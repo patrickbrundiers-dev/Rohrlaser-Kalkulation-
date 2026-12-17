@@ -27,8 +27,10 @@ NEUERUNGEN = [
                 "ihre Teilschritte. Damit lässt sich mit dem nächsten Support-Paket sehen, was bei großen Angeboten "
                 "die Sekunden kostet. Außerdem rechnet die Kalkulation die Abfallschnitte an Sonderenden (Sattel, Gegenrohr, "
                 "gemessener Umriss) nur noch aus den Enden statt aus dem ganzen 3D-Teil: Ergebnis genau gleich, beim "
-                "ersten Rechnen eines Angebots etwa dreimal so schnell.",
-                "tempo.log genauer; Kalkulation mit Sonderenden etwa dreimal so schnell, Ergebnis gleich"],
+                "ersten Rechnen eines Angebots etwa dreimal so schnell. Beim Programmstart baut das Hauptfenster seine "
+                "Oberfläche nur noch einmal auf statt zweimal (im Testsystem 3,2 s auf 2,7 s), und der Schritt "
+                "„Einstellungen, Menüs, Leisten“ steht mit seinen Teilschritten im tempo.log.",
+                "tempo.log genauer; Kalkulation mit Sonderenden etwa dreimal so schnell; Start etwas schneller"],
     ["0.9.764", "<b>STEP-Prüfdialog öffnet schneller</b> (Performance-Plan, Paket 4): Die 3D-Gegenprobe vor dem "
                 "Prüfdialog sucht die nächste Kante der STEP nur noch dort, wo sie überhaupt näher liegen kann. Das "
                 "Ergebnis ist genau dasselbe, die Gegenprobe braucht aber etwa die Hälfte der Zeit; offene Profile "

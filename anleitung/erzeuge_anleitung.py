@@ -946,7 +946,9 @@ def kapitel_start(i):
            "hält sie alles kurz an. <i>STEP: Teile übernehmen</i> zeigt dazu die Teilschritte <i>Positionen "
            "bilden</i>, <i>Profile anlegen</i> und <i>Zukaufartikel anlegen</i>, das Optimieren die Schritte "
            "<i>Lieferlängen vergleichen</i>, <i>wenige Belegungen</i> und <i>Vergleich von Hand, ohne Drehung, "
-           "Wenden</i>.")
+           "Wenden</i>. Der Programmstart teilt den bisherigen Schritt <i>Einstellungen, Menüs, Leisten</i> auf in "
+           "<i>Einstellungen</i>, <i>Fracht, Vorlagen, Darstellung</i>, <i>Zukauf und Material</i>, <i>Menüs und "
+           "Werkzeugleiste</i>, <i>Einfacher Modus und Statusleiste</i> sowie <i>Symbole, Lizenz, Rest</i>.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "

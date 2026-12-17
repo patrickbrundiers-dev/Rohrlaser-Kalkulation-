@@ -104,3 +104,13 @@ nur die Endlinien gebraucht werden. Jetzt Netz ohne Innenkonturen (Konturen mit 
 Endlinien 49/49 Teile mit Sonderende gleich (beide Rechenproben, Test-STEPs, Kunden-STEPs), Kalkulation 2026-00260
 3,3 -> 1,1 s (dd4c32e091f75a2f), 2026-00241 3,4 -> 1,7 s (51253ce771d532d3), Fingerabdrücke unverändert.
 Offen aus dem Paket: Programmstart 80 s (Menüs 24,7 s, zuletzt offene Angebote 25,6 s), Schneidweg-Fenster 12,2 s.
+
+### P5a: Programmstart (Supportpaket 17.12.2026)
+
+PC 17.12. 17:35 nach dem Update: Programmstart 80 s ohne Warten, davon „Hauptfenster: Einstellungen, Menüs, Leisten“
+24,7 s (16.12.: 9,6 s), „Zuletzt offene Angebote öffnen“ 25,6 s. Im Testsystem Hauptfenster 3,2 s, der Schritt 2,1 s;
+das Hauptfenster setzte sein zentrales Widget erst auf die Reiter und nahm es in einfach_seite.einrichten wieder ab
+(Stapel Experte/Einfach): jeder Wechsel wendet alle Stile auf den ganzen Baum neu an (0,38 + 0,21 + 0,41 s). Jetzt
+setzt nur einfach_seite.einrichten das zentrale Widget: Hauptfenster 3,2 -> 2,7 s, Oberfläche gleich (Tests Bedienmodus,
+Layout-Rundgang, Fensterregister, Lesemodus, Dunkelmodus grün). Der Schritt hat jetzt sechs Teilschritte, damit das
+nächste Supportpaket zeigt, welcher Teil am PC so lange braucht.
