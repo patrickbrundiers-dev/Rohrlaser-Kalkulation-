@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.765", "<b>STEP sofort beim Klick anzeigen</b> (Plan Patrick 17.12., Pakete V0–V3): Ein Klick auf eine "
+                "STEP in der Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage) zeigt sofort ein 3D-Bild "
+                "(grob, dann fein) statt auf die ganze Messung zu warten; <i>Im STEP-Viewer messen</i> öffnet sie zum "
+                "Messen ([[anhang_vorschau]]). Schon gezeigte Dateien kommen direkt aus dem Vorschau-Speicher, ohne "
+                "Hilfsprozess. Jede Klickstelle schreibt „Messung STEP-Bild“ ins Tempo-Protokoll ([[step_viewer]]). "
+                "Messwerte und Konturen bleiben unverändert.",
+     "STEP-Anhänge zeigen sofort ein 3D-Bild"],
     ["0.9.764", "<b>STEP-Prüfdialog öffnet schneller</b> (Performance-Plan, Paket 4): Die 3D-Gegenprobe vor dem "
                 "Prüfdialog sucht die nächste Kante der STEP nur noch dort, wo sie überhaupt näher liegen kann. Das "
                 "Ergebnis ist genau dasselbe, die Gegenprobe braucht aber etwa die Hälfte der Zeit; offene Profile "

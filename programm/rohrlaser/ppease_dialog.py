@@ -369,7 +369,18 @@ class PpeaseDialog(QDialog):
             return None
         from . import anhang_vorschau
         eintraege = [dict(name=x.name, pfad=x.pfad) for x in self.dokumente]
-        w = anhang_vorschau.fenster(self, eintraege, self.dokumente.index(d), extern=self.oeffnen_fn)
+        befehl, args, f = None, None, self.parent()
+        try:            # 3D für STEP-Dateien der Ablage (Plan „STEP sofort beim Klick anzeigen“ V2; vorher gar kein 3D)
+            from . import anfrage_vorab, step, step_export
+            befehl = step.messprogramm(step_export.programmordner_von(self))
+            args = anfrage_vorab.vorschau_argumente(self.db) if befehl else None
+        except Exception:       # noqa: BLE001 – ohne Messung: Vorschau ohne 3D wie bisher
+            from . import protokoll
+            protokoll.warnung("Dokumentenablage: STEP-Vorschau nicht möglich")
+        viewer = (lambda p: f.step_viewer(p, stelle="Dokumentenablage › STEP-Viewer")) \
+            if hasattr(f, "step_viewer") else None
+        w = anhang_vorschau.fenster(self, eintraege, self.dokumente.index(d), extern=self.oeffnen_fn,
+                                    mess_befehl=befehl, mess_args=args, viewer=viewer, stelle="Dokumentenablage")
         w.show()
         return w
 
