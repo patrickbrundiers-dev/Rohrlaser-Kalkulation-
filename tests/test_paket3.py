@@ -65,16 +65,20 @@ assert z_gelb.it.toolTip(d.SP_HINWEIS).startswith("Erkennung: prüfen – Messun
     z_gelb.it.toolTip(d.SP_HINWEIS)
 info = d.ampel_info.text()
 assert "1 sicher erkannt" in info and "1 prüfen" in info and "1 nicht übernehmbar" in info, info
-assert not d.nur_pruefen.isHidden()
+assert not d.status_chips.knoepfe["pruefen"].isHidden() and "Zu prüfen  2" in d.status_chips.knoepfe["pruefen"].text()
 d.nur_pruefen.setChecked(True)
 z_gruen = next(z for z in d.zeilen if z.ampel == "gruen")
 assert z_gruen.it.isHidden() and not z_gelb.it.isHidden()
 assert z_gruen.it.parent().isHidden()            # Gruppe nur mit sicheren Teilen ebenfalls weg
+d.status_chips.knoepfe["rot"].click()           # S2: nur nicht übernehmbare
+assert z_gelb.it.isHidden() and not d.nur_pruefen.isChecked()
+d.status_chips.knoepfe["pruefen"].click()
+assert d.nur_pruefen.isChecked() and not z_gelb.it.isHidden()
 d.nur_pruefen.setChecked(False)
 assert not z_gruen.it.isHidden() and not z_gruen.it.parent().isHidden()
 d.close()
 d2 = StepPruefDialog(None, [gut], k, "S235-10219", 1)
-assert d2.ampel_zahlen() == (1, 0, 0) and d2.nur_pruefen.isHidden()
+assert d2.ampel_zahlen() == (1, 0, 0) and d2.status_chips.knoepfe["pruefen"].isHidden()
 d2.close()
 ok("C1 Prüfdialog: Punkt in der Spalte Hinweis, Grund im Tooltip, „1 sicher · 1 prüfen · 1 nicht übernehmbar“, "
    "Filter „Nur zu prüfende“")

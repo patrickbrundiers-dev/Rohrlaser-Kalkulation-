@@ -211,6 +211,9 @@ class Teil:
         kurz = {"U-Profil": "U", "C-Profil": "C", "L-Profil": "L"}.get(self.profilform)
         if kurz:
             return f"{kurz} {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
+        if self.profilform == "Vieleckrohr" and getattr(self, "_vieleck", None):
+            # Q2 (E-4): 'PG6 40x2' = Seitenzahl, Schlüsselweite x Wand (rohrlaser/vieleckprofile.py)
+            return f"PG{self._vieleck[0]} {f(self._vieleck[1])}x{f(self.wandstaerke)}"
         if self.profilform == "Flachstahl":
             return f"FL {f(self.abm_a)}x{f(self.abm_b)}"
         if self.profilform == "Vierkantstahl":
@@ -339,7 +342,7 @@ def leser_art(pfad):
     return endung or "STEP"
 
 
-def lies_step_info(pfad, _voll=False):
+def lies_step_info(pfad, _voll=False, _ersatz=None):
     """Liest eine STEP-Datei. Ergebnis: (Körper, Info). Körper = Liste (Art, Shape) mit Art 'Volumenkörper',
     'aus Flächenmodell genäht' (geschlossene Fläche zu Volumen gemacht) oder 'Flächenmodell offen' (nicht messbar).
     Info: einheit, meldungen (Fehler/Warnungen des Lesers), baugruppe (mehrere Körper). Nichts wird still verworfen:
@@ -357,7 +360,24 @@ def lies_step_info(pfad, _voll=False):
     if art in ("BPF", "ARTUBE"):    # BLM ArTube/BPF (Patrick 24.11.2026) wie STEP
         from step_blm import lies_blm_info
         return lies_blm_info(pfad)
+    if _ersatz is None:     # Algorithmus 3.0: Gewindestangen mit Freiform-Gewinde ohne Heilung als Zylinder
+        import step_normersatz
+        (kopie, liste), _ = _konsole_mitschneiden(lambda: step_normersatz.ersetzen(pfad))
+        _ersatz = (kopie, liste) if kopie else ()
+    try:
+        return _lies_step(pfad, _voll, _ersatz)
+    finally:
+        if _ersatz and not _voll:
+            try:
+                os.unlink(_ersatz[0])
+            except OSError:
+                pass
+
+
+def _lies_step(pfad, _voll, _ersatz):
+    """lies_step_info für STEP; _ersatz = (Kopie mit Ersatzzylindern, Liste) aus step_normersatz.ersetzen oder ()."""
     from OCP.IFSelect import IFSelect_RetVoid
+    lesen = _ersatz[0] if _ersatz else pfad
     try:            # mit Baugruppenstruktur und Namen (XCAF); Körper in derselben Reihenfolge wie ohne
         from OCP.STEPCAFControl import STEPCAFControl_Reader
         caf = STEPCAFControl_Reader()
@@ -366,7 +386,7 @@ def lies_step_info(pfad, _voll=False):
     except ImportError:
         caf, r = None, STEPControl_Reader()
     uhr = time.monotonic()
-    status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
+    status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(lesen)))
     schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
     heilgrenze_einstellen([x for x in (caf, r) if x is not None])     # nur Messwerkzeug (RL_HEILUNG_MAX_MM, E-2)
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
@@ -393,7 +413,7 @@ def lies_step_info(pfad, _voll=False):
     if doc is None:
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
-            r.ReadFile(str(pfad))
+            r.ReadFile(str(lesen))
             schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
             heilgrenze_einstellen(r)
             rueckfall = True
@@ -402,7 +422,7 @@ def lies_step_info(pfad, _voll=False):
     if schnell and not form_gueltig(shape):
         # C-2026-002 Paket 1b, Variante c: ohne die zwei Prüfungen ungültig (z. B. sich kreuzende Kontur) – dann mit
         # voller Heilung neu lesen, damit die Messung dieselbe Form sieht wie bisher
-        koerper, info = lies_step_info(pfad, _voll=True)
+        koerper, info = lies_step_info(pfad, _voll=True, _ersatz=_ersatz)
         info["pruefprofil"]["nachgelesen"] = True
         info["pruefprofil"]["grund"] = "schnell gelesen ungültig: mit voller Heilung neu gelesen"
         info["phasen"]["schnell_verworfen_s"] = time.monotonic() - uhr
@@ -440,6 +460,8 @@ def lies_step_info(pfad, _voll=False):
                                      rueckfall)
     info["heilung"] = _heilmeldungen(r)         # C-2026-002 Paket 2: Heilungsprotokoll (je Datei)
     info["naehen"] = naehen
+    if _ersatz:
+        info["normersatz"] = _ersatz[1]
     return koerper, info
 
 
@@ -3762,6 +3784,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         vieleck = _vieleck(aussen) if t.kammern == 1 else None
         if vieleck:     # AA-08 (Algorithmus 2.0 Paket 1): regelmäßiges Vieleckrohr benennen, Maße/Schneidweg wie STEP
             n, sw_, kante = vieleck
+            t._vieleck = vieleck    # Q2 (E-4): am Ende der Messung ggf. Profilform Vieleckrohr (_vieleckrohr_benennen)
             t.hinweise.append(f"Vieleckrohr erkannt: {n}-kant, Schlüsselweite {_mm(sw_)} mm, Seite {_mm(kante)} mm, "
                               f"Wand {_mm(t.wandstaerke)} mm – kein Stammdatenprofil: Profil anlegen bzw. wählen und "
                               "Fläche prüfen (Schneidweg und Konturen wie STEP)")
@@ -7765,7 +7788,27 @@ def _zeitlimit_rohr(solid, datei, koerper, grund, fraes=None):
 LAGER_HUELLE = "Lager"      # Kategorie, die ohne runde Form nur per Hüllmaß übernommen wird (R2b)
 
 
-def normteil_laut_name(solid, datei, koerper, name, pfad=""):
+def normersatz_von(solid, liste, name):
+    """Eintrag aus info["normersatz"] (step_normersatz), wenn solid der Ersatzzylinder dieses Bauteils ist: gleicher
+    Bauteilname, drei Flächen, Hülle Durchmesser × Durchmesser × Länge. Sonst None."""
+    if not liste or not name:
+        return None
+    try:
+        import step_drehfraes as df
+        n = sum(1 for _ in _liste(solid, TopAbs_FACE))
+        gr = sorted(df._huelle(solid)) if n == 3 else None
+    except Exception:  # dann wie bisher
+        return None
+    for e in liste:
+        if e.get("bauteil") != name or not gr:
+            continue
+        soll = sorted((e["durchmesser"], e["durchmesser"], e["laenge"]))
+        if all(abs(a - b) <= 1e-6 * max(1.0, b) for a, b in zip(gr, soll)):
+            return e
+    return None
+
+
+def normteil_laut_name(solid, datei, koerper, name, pfad="", ersatz=None):
     """Sicher erkannte Normteile werden nicht gemessen (Patrick 01.12.2026; Stufe 1 seit 21.11.2026 nur für runde
     Teile): nennt der Bauteilname eine bekannte Norm eines Verbindungselements (zukaufteile.NORMEN, z. B. DIN 933,
     DIN 125, ISO 4032 – keine Rohr-/Blechnorm) oder eine Lagerbezeichnung (6204 ZZ, UCFL204) und ist das Teil
@@ -7778,13 +7821,18 @@ def normteil_laut_name(solid, datei, koerper, name, pfad=""):
     Lager …) muss der Körper als Normteil, Dreh- oder Rundteil erkennbar sein, sonst wird er voll gemessen; Ergebnis
     dann der Hinweis (Text) „… Form passt nicht …“ statt None (eine Platte „DIN 933 M8x20“ ist keine Schraube)."""
     from rohrlaser import zukaufteile
-    grund, kat = zukaufteile.sicher_laut_name(name or "", pfad)     # pfad: Baugruppe als Normteil (A-2026-007 P5)
+    if ersatz:      # Algorithmus 3.0: Gewindestange ohne Heilung als Zylinder gelesen (step_normersatz), jede Länge
+        grund = (f"Gewindestange laut Bauteilname, Gewinde nicht gelesen: als Zylinder Ø{_mm(ersatz['durchmesser'])} "
+                 f"× {_mm(ersatz['laenge'])} mm übernommen (schnelles Einlesen)")
+        kat = zukaufteile.GEWINDE
+    else:
+        grund, kat = zukaufteile.sicher_laut_name(name or "", pfad)     # pfad: Baugruppe als Normteil (A-2026-007 P5)
     if not grund:
         return None
     try:
         import step_drehfraes as df
         gr = df._huelle(solid)
-        if not gr or max(gr) > zukaufteile.KLEIN_BIS:
+        if not gr or (max(gr) > zukaufteile.KLEIN_BIS and not ersatz):
             return None
         t = _normteil(solid, datei, koerper) or _gewindeteil(solid, datei, koerper) or \
             df.pruefen(solid, None, datei, koerper, erzwingen=True)
@@ -7980,7 +8028,10 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         return t
     else:
         try:
-            t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, *(tuple(info["bauteile"].get(i, ("", "")))[:2]))
+            bt = tuple(info["bauteile"].get(i, ("", "")))[:2]
+            ersatz = normersatz_von(k, info.get("normersatz"), bt[0])     # Gewindestange ohne Heilung (3.0)
+            t = normteil_laut_name(k, gel.name, i, *bt, ersatz=ersatz) if ersatz else \
+                None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, *bt)
             form = t if isinstance(t, str) else ""      # Name nennt ein Normteil, die Form passt nicht (E2)
             if t is None or form:
                 t = analysiere(k, gel.name, i, netz, flach_bis, gel.info.get("aus_programm", False))
@@ -7990,6 +8041,7 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"Messung fehlgeschlagen: {e or type(e).__name__}")
     t = _geometrie_pruefen(t, k, art, gel, i, netz, flach_bis)
+    _vieleckrohr_benennen(t)
     t.einheit, t.meldungen = info["einheit"], info["meldungen"]
     t.bauteil, t.pfad, t.knoten = info["bauteile"].get(i, ("", "", ""))
     t.struktur = info["struktur"]
@@ -8012,6 +8064,35 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         t.volumen = t._volumen_rohr
     t._rohr = getattr(t, "_rahmen", None) is not None       # Hohlprofil mit Abwicklung (Anbauteile)
     return t
+
+
+VIELECK_FLAECHE_TOL = 0.01     # Querschnitt der Messung ↔ Formel (Innenkontur parallel um die Wand), relativ
+VIELECK_HINWEIS = "Vieleckrohr erkannt"
+
+
+def _vieleckrohr_benennen(t):
+    """Algorithmus 3.0 Q2 (E-4, Patrick 16.12.2026): ein als Sonderprofil gemessenes regelmäßiges Vieleckrohr
+    (Außenkontur regelmäßig, _vieleck) wird zur Profilform „Vieleckrohr“ (Profil-ID 'PG6 40x2'), wenn die Wand sicher
+    gemessen ist und der gemessene Querschnitt auf 1 % zur Formel passt (Innenkontur parallel um die Wand; eine
+    runde Bohrung wie bei einer Mutter passt nicht und bleibt Sonderprofil). Erst ganz am Ende der Messung: alle
+    Messwerte, Konturen, Enden und Art-Entscheidungen bleiben wie beim Sonderprofil (abm_a/abm_b = Hüllrechteck wie
+    gemessen); nur Name, Sicherheit und Profil-Vorschlag ändern sich."""
+    v = getattr(t, "_vieleck", None)
+    if not v or t.profilform != "Sonderprofil" or t.bauteiltyp != "Profil" or t.kammern != 1 or t.normprofil \
+            or t.sicherheit.get("wandstaerke") != "sicher" or not t.wandstaerke or not t.flaeche:
+        return False
+    n, sw_, _kante = v
+    s = t.wandstaerke
+    if 2 * s >= sw_:
+        return False
+    soll = n * math.tan(math.pi / n) * ((sw_ / 2) ** 2 - (sw_ / 2 - s) ** 2)
+    if abs(t.flaeche - soll) > VIELECK_FLAECHE_TOL * soll:
+        return False
+    t.profilform = "Vieleckrohr"
+    t.sicherheit["profil"] = "sicher"
+    t._vieleck_sw = sw_
+    t.hinweise = [h for h in t.hinweise if not h.startswith(VIELECK_HINWEIS)]
+    return True
 
 
 def teil_uebergeben(t):

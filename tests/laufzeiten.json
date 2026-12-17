@@ -319,6 +319,8 @@
 "test_bausteine_u2.py": 3,
 "test_meldungen_u3.py": 4,
 "test_angebot_u4.py": 5,
+"test_vorgangslisten_u5.py": 3,
+"test_stammdaten_formular_u7.py": 6,
 "test_dialog_direkt.py": 23,
 "test_editoren_wiederholung.py": 88
 }
