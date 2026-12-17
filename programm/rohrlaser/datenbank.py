@@ -532,6 +532,7 @@ class Datenbank:
             from . import werkstoff_namen       # MAT-015: eigene Werkstoff-Gleichnamen für die Erkennung
             werkstoff_namen.eigene_setzen(self.einstellung("werkstoff_gleichnamen"))
             self._ovale_ergaenzen()
+            self._vieleck_ergaenzen()
             self._dynamik_ergaenzen()
             self._einstich_ergaenzen()
             self._drehbeschl_anpassen()
@@ -1646,6 +1647,19 @@ class Datenbank:
                 i = formen.index("Sonderprofil") if "Sonderprofil" in formen else len(formen)
                 self._einstellung_schreiben("profilformen", "\n".join(formen[:i] + neu + formen[i:]))
             self._einstellung_schreiben("ovale_stand", 1)
+
+    def _vieleck_ergaenzen(self):
+        """Profilform Vieleckrohr (vieleckprofile.py, Algorithmus 3.0 Q2) einmal in die Auswahlliste Profilformen (vor
+        'Sonderprofil'); ein später gelöschter Eintrag bleibt gelöscht."""
+        from . import vieleckprofile
+        if self.con.execute("SELECT 1 FROM einstellungen WHERE name = 'vieleck_stand'").fetchone():
+            return
+        with self.con:
+            formen = [s.strip() for s in (self.einstellung("profilformen") or "").splitlines() if s.strip()]
+            if formen and vieleckprofile.FORM not in formen:
+                i = formen.index("Sonderprofil") if "Sonderprofil" in formen else len(formen)
+                self._einstellung_schreiben("profilformen", "\n".join(formen[:i] + [vieleckprofile.FORM] + formen[i:]))
+            self._einstellung_schreiben("vieleck_stand", 1)
 
     def _rp_anpassen(self):
         """RP-Profile (Patricks Bibliothek RP-ROHRE, rp_profile.json): selbst geladene Konturen (Einstellung

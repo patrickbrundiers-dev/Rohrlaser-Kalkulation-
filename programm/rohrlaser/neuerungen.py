@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.756", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
+                "andere regelmäßige Vieleckrohre haben in den Stammdaten die Form <i>Vieleckrohr</i> mit "
+                "Schlüsselweite (A), Seitenzahl (B) und Wand, Profil-ID <i>PG6 40x2</i>. Gewicht, Umfang, "
+                "Trennschnitt und Hüllkreis rechnen exakt. Der STEP-Import erkennt sie (Innenkontur passend, "
+                "Querschnitt auf 1 % geprüft), legt das Profil an und rechnet sie wie ein Kastenrohr; vorher blieben "
+                "sie Sonderprofil ohne Profil und damit ohne Preis. Messwerte, Konturen und Schneidweg bleiben "
+                "unverändert wie die STEP ([[vieleckprofile]]).",
+                "Vieleckrohr (Sechskant, Achtkant) als Profilform mit Preis"],
     ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
                 "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
                 "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
