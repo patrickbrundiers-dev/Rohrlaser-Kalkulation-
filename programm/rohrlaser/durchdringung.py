@@ -158,6 +158,9 @@ LAGEN = (WAAGERECHT, SENKRECHT)
 KONTAKT_AUSSEN, KONTAKT_INNEN = "außen", "innen"
 KONTAKTE = (KONTAKT_AUSSEN, KONTAKT_INNEN)
 GESCHLOSSEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr")
+# Ende auf einem Gegenrohr (Stufe 2 S2, Katalog B08): auch Flachoval = Rechteck mit Eckradius H/2, wie es der Editor
+# rechnet (skizze.KASTEN_RUND). Durchbruch und STEP-Erkennung bleiben bei GESCHLOSSEN.
+ENDE_FORMEN = GESCHLOSSEN + ("Flachoval",)
 
 
 def gegen_lesen(e):
@@ -288,8 +291,8 @@ def _kante_zwei(qs, g, schritte=SCHRITTE):
 def ende_gegen(qs, g):
     """Ende auf dem Gegenrohr g: dict(laenge, tiefe, kurve) wie ende(); ValueError bei unmöglichen Maßen. Mit
     zweitem Gegenrohr (Y-/K-Knoten): echte Länge der Schnittkante an der inneren Hülle beider Rohre (E7)."""
-    if qs.form not in GESCHLOSSEN:
-        raise ValueError("Gegenrohr nur bei Rund-, Quadrat- und Rechteckrohr.")
+    if qs.form not in ENDE_FORMEN:
+        raise ValueError("Gegenrohr nur bei Rund-, Quadrat-, Rechteckrohr und Flachoval.")
     if zweites(g):
         k = _kante_zwei(qs, g)
         zs = [p[2] for p in k]

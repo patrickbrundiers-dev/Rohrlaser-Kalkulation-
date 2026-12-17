@@ -39,7 +39,7 @@ import bisect
 import hashlib
 import json
 
-from . import blech, fracht_angebot, rechnen, satzgruppen, zukauf, zusatz_global
+from . import blech, fracht_angebot, rechnen, satzgruppen, zukauf, zusatz_global, zusatz_mehr
 from .angebot_spalten import kompakt_zeilen
 from .angebot import KALKULATION, ZAHLUNG, KOPF as ANGEBOT_KOPF
 ABRUF_FELDER = tuple(f.name for f in ANGEBOT_KOPF if f.name == "abruf" or f.name.startswith("abruf_"))
@@ -125,10 +125,15 @@ KOPF_JSON = tuple(n for n, k in STUFE_KOPF_KLASSE.items() if k == EIGEN and n no
 # Weitere Werte im JSON der Stufe, die kein Feld des Angebotskopfs sind (C-2026-005 P4, Entscheidung E6): IDs der
 # allgemeinen Zusatzarbeiten des Hauptangebots, die im Einzelangebot der Stufe NICHT stehen (leer = alle wie Hauptangebot)
 ZUSATZ_AUS = "zusatz_aus"
-JSON_FELDER = KOPF_JSON + (ZUSATZ_AUS,)
+# Zusatzarbeiten je Staffel (Patrick 16.12.2026): Preise der Zusatzarbeiten in dieser Stufe {Name: {preis, kosten, fix,
+# mindest, pos: {Pos.-Nr.: {…}}}} (zusatz_mehr.preise_lesen; leer = wie Hauptangebot) und Menge/Preis der allgemeinen
+# Zusatzarbeiten im Einzelangebot der Stufe {ID: {menge, preis}}
+ZUSATZ_PREISE = zusatz_mehr.ZUSATZ_PREISE
+ZUSATZ_GLOBAL = "zusatz_global_stufe"
+JSON_FELDER = KOPF_JSON + (ZUSATZ_AUS, ZUSATZ_PREISE, ZUSATZ_GLOBAL)
 # eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe.
 # Allgemeine Zusatzarbeiten laufen nicht in der Staffel (zusatz_global.ohne), nur im Einzelangebot als eigene Zeilen
-OHNE_RECHNUNG = (ZUSATZ_AUS, "bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
+OHNE_RECHNUNG = (ZUSATZ_AUS, ZUSATZ_GLOBAL, "bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
                  "bearbeiter", "teilbestell_vorbehalt", "englisch", "kunde_ansprech_uid", "kunde_ansprech", "liefer_uid",
                  "lieferadresse", "skonto_tage")
 # Verwaltung der Stufe als Einzelangebot (Schema 111): Werte, Vorlage, Kennung, Status, Versand. Die Sperre gegen
@@ -154,7 +159,7 @@ def kopf_werte(stufe):
             roh = {}
     if not isinstance(roh, dict):
         return {}
-    return {n: w for n, w in roh.items() if n in JSON_FELDER and w is not None and w != "" and w != []}
+    return {n: w for n, w in roh.items() if n in JSON_FELDER and w is not None and w != "" and w != [] and w != {}}
 
 
 def kopf_werte_text(werte):
@@ -162,7 +167,7 @@ def kopf_werte_text(werte):
     fremd = [n for n in werte or {} if n not in JSON_FELDER]
     if fremd:
         raise KeyError(", ".join(sorted(fremd)))
-    w = {n: v for n, v in (werte or {}).items() if v is not None and v != "" and v != []}
+    w = {n: v for n, v in (werte or {}).items() if v is not None and v != "" and v != [] and v != {}}
     return json.dumps(w, ensure_ascii=False, sort_keys=True, default=str) if w else None
 
 
@@ -731,7 +736,19 @@ def stufe_kopf(kopf, stufe):
             k2.update(fracht=stufe["fracht"], fracht_modus=fracht_angebot.MANUELL, fracht_auto=None)
         else:
             k2["fracht_sendung"] = _fracht_der_stufe(kopf, eigen)
+        zp = zusatz_mehr.preise_lesen(eigen.get(ZUSATZ_PREISE))
+        if zp:          # Preise der Zusatzarbeiten in dieser Stufe (rechnen.zusatz_werte liest sie aus dem Kopf)
+            z = dict(zusatz_global._zusatz(k2))
+            z[ZUSATZ_PREISE] = zp
+            k2["zusatz"] = z
     return k2
+
+
+def zusatz_preise(stufe):
+    """Preise der Zusatzarbeiten in der Stufe (bereinigt, leer = wie Hauptangebot)."""
+    if not stufe or stufe.get("schluessel") is not None:
+        return {}
+    return zusatz_mehr.preise_lesen(kopf_werte(stufe).get(ZUSATZ_PREISE))
 
 
 FRACHT_ZIEL = ("fracht_plz", "fracht_land", "fracht_km")
@@ -805,17 +822,43 @@ def stufe_kontext(kopf, stufe):
     Werte der Stufe (Spalten und JSON); gemeinsame Felder und die Nummer bleiben die des Hauptangebots. Rechnet wie
     stufe_kopf; dazu nur die allgemeinen Zusatzarbeiten, die im Einzelangebot der Stufe stehen (E6)."""
     k2 = stufe_kopf(kopf, stufe)
-    if stufe and stufe.get("schluessel") is None and kopf_werte(stufe).get(ZUSATZ_AUS):
-        z = dict(zusatz_global._zusatz(kopf))
+    if stufe and stufe.get("schluessel") is None and (kopf_werte(stufe).get(ZUSATZ_AUS)
+                                                     or kopf_werte(stufe).get(ZUSATZ_GLOBAL)):
+        z = dict(zusatz_global._zusatz(k2))      # k2: mit den Preisen der Zusatzarbeiten der Stufe
         z[zusatz_global.SCHLUESSEL] = stufe_zusatz(kopf, stufe)
         k2["zusatz"] = z
     return k2
 
 
 def stufe_zusatz(kopf, stufe):
-    """Allgemeine Zusatzarbeiten im Einzelangebot der Stufe: die des Hauptangebots ohne die abgewählten (E6)."""
+    """Allgemeine Zusatzarbeiten im Einzelangebot der Stufe: die des Hauptangebots ohne die abgewählten (E6), mit
+    Menge und Preis der Stufe, wo gesetzt (16.12.2026)."""
     aus = set(kopf_werte(stufe or {}).get(ZUSATZ_AUS) or [])
-    return [e for e in zusatz_global.liste(kopf) if e.get("id") not in aus]
+    eigen = zusatz_global_stufe(stufe)
+    out = []
+    for e in zusatz_global.liste(kopf):
+        if e.get("id") in aus:
+            continue
+        w = eigen.get(e.get("id")) or {}
+        out.append(dict(e, **w) if w else e)
+    return out
+
+
+def zusatz_global_stufe(stufe):
+    """Menge/Preis der allgemeinen Zusatzarbeiten in der Stufe {ID: {menge, preis}} (nur gültige Zahlen >= 0)."""
+    roh = kopf_werte(stufe or {}).get(ZUSATZ_GLOBAL)
+    if isinstance(roh, str):
+        try:
+            roh = json.loads(roh)
+        except ValueError:
+            roh = None
+    out = {}
+    for i, w in (roh or {}).items() if isinstance(roh, dict) else ():
+        e = {n: zusatz_mehr.zahl(w.get(n)) for n in ("menge", "preis")
+             if isinstance(w, dict) and zusatz_mehr.zahl(w.get(n)) is not None}
+        if e:
+            out[str(i)] = e
+    return out
 
 
 def stufe_zusatz_zeilen(kopf, stufe, basis_netto):
@@ -1274,7 +1317,30 @@ def kalkulation_der_stufe(positionen, kz, summen, einst):
                 kompakt=[_knapp(z) for z in kompakt_zeilen(positionen, mit)],
                 kosten=[[t, round(w, 6) if isinstance(w, float) else w, fett]
                         for t, w, fett in rechnen.kostenarten(summen, einst)],
-                zeiten=[_knapp(z, leer=True) for z in summen.get("zeiten") or ()], teile=summen.get("teile"))
+                zeiten=[_knapp(z, leer=True) for z in summen.get("zeiten") or ()], teile=summen.get("teile"),
+                **({"zusatz": z} if (z := zusatz_aufstellung(mit)) else {}))
+
+
+def zusatz_aufstellung(kz):
+    """Zusatzarbeiten einer Stufe je Name (Plan Zusatzarbeiten je Staffel, Paket C): [[Name, Menge gesamt, Einheit,
+    Preis je Einheit (bei verschiedenen Preisen None), Quelle, € gesamt inkl. Fixanteil/Rüsten/Mindestbetrag]]; leer
+    ohne Zusatzarbeiten. € gesamt = Kosten der Zusatzarbeit (bei Preis = Verkauf der Verkaufspreis)."""
+    out = {}
+    for z in kz or ():
+        if z is None:
+            continue
+        c = _zahl(z.get("stueck"))
+        for e in z.get("zusatzarbeiten") or ():
+            q = e.get("quelle_preis") or (f"Regel {e['regel']}" if e.get("regel") else
+                                          "Preisstaffel der Stammdaten" if e.get("staffel") else "")
+            a = out.setdefault(e["name"], [e["name"], 0.0, e.get("einheit") or "", e.get("preis"), q, 0.0])
+            a[1] += _zahl(e.get("menge")) * c
+            a[5] += _zahl(e.get("teil")) * c
+            if a[3] is not None and not _gleich(a[3], e.get("preis")):
+                a[3] = None
+            if q and q not in a[4].split(" / "):
+                a[4] = " / ".join(x for x in (a[4], q) if x)
+    return [[n, round(m, 6), ei, p, q, round(g, 6)] for n, m, ei, p, q, g in out.values()]
 
 
 def kalkulation_der_zeile(zeilen, z):

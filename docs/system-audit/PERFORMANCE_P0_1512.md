@@ -65,7 +65,7 @@ Offen: Lieferlängen und Auswertung (laengen_vergleich_gruppe/mischung_planen), 
 Teile), doppeltes Optimieren beim Neuladen mit Staffeln (diagnose.txt 14:49: 3× Optimieren je neu laden auf
 2026-00248), Prüfdialog aufbauen, Programmstart.
 
-## P4 (0.9.756): 3D-Gegenprobe vor dem STEP-Prüfdialog
+## P4 (0.9.764): 3D-Gegenprobe vor dem STEP-Prüfdialog
 
 PC 16.12.: „STEP: Gegenprobe Rohr (Prüfdialog)“ 8,3 s bei 11 Teilen, 9,0 s bei 294 Teilen. Nachgemessen mit den 9
 Kunden-STEPs der Prüfsammlung (82 Teile, seriell): 11,3 s, davon drei C-Profile je ~7 s (offene Profile: Ausrichten in

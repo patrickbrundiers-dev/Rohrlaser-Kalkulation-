@@ -295,6 +295,13 @@ class StepPruefDialog(QDialog):
         from . import importanalyse_dialog
         self.schrittleiste = importanalyse_dialog.schrittleiste(messwerte)
         kopf_lay.addWidget(self.schrittleiste)
+        # S2: Statuschips der Erkennung, Anfragefilter, „Nächstes prüfen“/„Passt“ (weiter unten gefüllt)
+        self._status_zeile = QHBoxLayout()
+        kopf_lay.addLayout(self._status_zeile)
+        self.ampel_zusatz = QLabel()        # Kalkulationsbereiche, Anfragewerte, offener Widerspruch
+        self.ampel_zusatz.setWordWrap(True)
+        self.ampel_zusatz.hide()
+        kopf_lay.addWidget(self.ampel_zusatz)
         kopf_lay.addLayout(kunde_zeile)
         kopf_lay.addLayout(datei_zeile)
         kl = datei_zeile
@@ -511,17 +518,18 @@ class StepPruefDialog(QDialog):
             b.setToolTip("Alle Teile aller STEP-Dateien")
             b.clicked.connect(lambda _=False, an=an: self.alle_waehlen(an))
             alle.addWidget(b)
-        alle.addSpacing(12)
-        # Erkennungs-Ampel (Optimierungsplan C1): nur die gelben und roten Teile ansehen
+        alle.addStretch(1)
+        # Erkennungs-Ampel (Optimierungsplan C1, S2: als Statuschips oben): nur die gelben und roten Teile ansehen.
+        # ampel_info behält die ganze Zusammenfassung als Text (Tooltip der Chips), sichtbar ist ampel_zusatz.
+        from . import step_pruef_kopf
+        self.ampel_filter = "alle"
         self.ampel_info = QLabel()
-        self.ampel_info.setToolTip("Wie sicher Art, Profil und Konturen aus der STEP-Datei erkannt sind (Punkt in der "
-                                   "Spalte Hinweis, Grund im Tooltip). Grün = sicher, gelb = bitte prüfen, rot = nicht "
-                                   "übernehmbar.")
-        alle.addWidget(self.ampel_info)
-        self.nur_pruefen = QCheckBox("Nur zu prüfende")
+        self.status_chips = step_pruef_kopf.statuschips(self.ampel_filter_setzen)
+        st = self._status_zeile
+        st.addWidget(self.status_chips, 1)
+        self.nur_pruefen = QCheckBox("Nur zu prüfende")    # bleibt als Schalter (wie Chip „Zu prüfen“), ohne Anzeige
         self.nur_pruefen.setToolTip("Sicher erkannte (grüne) Teile ausblenden")
         self.nur_pruefen.toggled.connect(self.nur_pruefen_setzen)
-        alle.addWidget(self.nur_pruefen)
         # A-2026-006 P5: Anfrageprüfer – Teile nach dem Stand der Anfragewerte filtern
         from . import anfrage_befund
         self.befund_filter = QComboBox()
@@ -530,22 +538,21 @@ class StepPruefDialog(QDialog):
                                       "filtern: Prüfen = gelb oder mehrdeutig, Widerspruch = Quellen nennen "
                                       "Verschiedenes, Fehlt = keine Menge gefunden, Bestätigt = von Hand bzw. mit "
                                       "„Passt“ bestätigt")
-        self.befund_filter.currentIndexChanged.connect(lambda *_: self.nur_pruefen_setzen(self.nur_pruefen.isChecked()))
-        alle.addWidget(self.befund_filter)
+        self.befund_filter.currentIndexChanged.connect(lambda *_: self.filter_anwenden())
+        st.addWidget(self.befund_filter)
         self.widerspruch_bestaetigt = False     # F5: offene Widersprüche einmal bestätigen (zweites Übernehmen)
         # Vorschlag M3: gelbe Teile der Reihe nach durchgehen (F8), „Passt“ (Leertaste) bestätigt das gezeigte Teil
         self.naechst_knopf = QPushButton("Nächstes prüfen")
         self.naechst_knopf.setToolTip("Zum nächsten gelben Teil springen, die 3D-Ansicht zeigt es (F8)")
         self.naechst_knopf.clicked.connect(lambda: self.naechstes_pruefen())
-        alle.addWidget(self.naechst_knopf)
+        st.addWidget(self.naechst_knopf)
         self.passt_knopf = QPushButton("Passt")
         self.passt_knopf.setToolTip("Gezeigtes gelbes Teil ist richtig: anhaken, grün, weiter zum nächsten (Leertaste)")
         self.passt_knopf.clicked.connect(lambda: self.passt())
-        alle.addWidget(self.passt_knopf)
+        st.addWidget(self.passt_knopf)
         from PySide6.QtGui import QKeySequence, QShortcut
         QShortcut(QKeySequence("F8"), self, activated=lambda: self.naechstes_pruefen())
         QShortcut(QKeySequence(Qt.Key_Space), self.baum, activated=self._leertaste, context=Qt.WidgetShortcut)
-        alle.addStretch(1)
         self._ampel_zeigen()
         # 3D-Schnittbearbeitung (nur wenn ausgewählt): Gehrungen und schräge Bohrungen aller Teile in 3D
         zeile_3d = QHBoxLayout()
@@ -661,10 +668,14 @@ class StepPruefDialog(QDialog):
         ll = QVBoxLayout(links)
         ll.setContentsMargins(0, 0, 0, 0)
         ll.addWidget(self.kopf)
-        ll.addWidget(self.knick_zeile)
-        ll.addWidget(self.aufteil_zeile)
-        ll.addWidget(self.profil_zeile)
-        ll.addWidget(self.nachmess_info)
+        # S2: Hinweiszeilen in EINEM Band „Offene Punkte“ (doppelte Artikelnummern kommen unten dazu)
+        self.doppelt_info = QLabel()        # gleiche Artikelnummer an verschiedenen Teilen (artikel_pruefen)
+        stil.textrolle(self.doppelt_info, "fehler")
+        self.doppelt_info.setWordWrap(True)
+        self.doppelt_info.hide()
+        self.aufgaben = step_pruef_kopf.Aufgabenband([self.knick_zeile, self.aufteil_zeile, self.profil_zeile,
+                                                      self.nachmess_info, self.doppelt_info])
+        ll.addWidget(self.aufgaben)
         ll.addWidget(self.baum, 1)
         ll.addWidget(self.leiste)
         ll.addLayout(zeile_3d)
@@ -688,10 +699,6 @@ class StepPruefDialog(QDialog):
             stil.textrolle(w, "warn")
             vz.addWidget(w)
         ll.addWidget(self.vor_zeile)
-        self.doppelt_info = QLabel()        # gleiche Artikelnummer an verschiedenen Teilen (artikel_pruefen)
-        stil.textrolle(self.doppelt_info, "fehler")
-        self.doppelt_info.setWordWrap(True)
-        ll.addWidget(self.doppelt_info)
         self.artikel_pruefen()
         self.ansicht = Ansicht3DMitKnoepfen()
         wahl = self.ansicht.ansicht.wahl                # Auswahl im 3D: Körper der Baugruppe = Zeilen der Liste
@@ -1302,12 +1309,17 @@ class StepPruefDialog(QDialog):
         if getattr(self, "_widerspruch_hinweis", ""):
             text += f"<br><b style='color:{design.ROT}'>{self._widerspruch_hinweis}</b>"
         self.ampel_info.setText(text)
+        zusatz = text.split("<br>", 1)[1] if "<br>" in text else ""     # S2: Erkennung steht in den Statuschips
+        self.ampel_zusatz.setText(zusatz)
+        self.ampel_zusatz.setVisible(bool(zusatz))
+        from . import step_pruef_kopf
+        step_pruef_kopf.chips_setzen(self.status_chips, gruen, gelb, rot)
+        self.status_chips.setToolTip(self.ampel_info.text())
         if hasattr(self, "befund_filter"):
             self.befund_filter.setVisible(bool(zf))
         if hasattr(self, "schrittleiste"):      # Importengine: gleiche Zahlen oben in der Schrittleiste
             from . import importanalyse_dialog
             importanalyse_dialog.auffrischen(self.schrittleiste, (gruen, gelb, rot))
-        self.nur_pruefen.setVisible(bool(gelb or rot))
         if hasattr(self, "naechst_knopf"):
             self.naechst_knopf.setVisible(bool(gelb))
             z = self._zeile(self.baum.currentItem())
@@ -1315,11 +1327,11 @@ class StepPruefDialog(QDialog):
             self.passt_knopf.setEnabled(bool(z and getattr(z, "ampel", "") == "gelb"))
             n = len(self.gleiche_gelbe(z)) if z is not None and getattr(z, "ampel", "") == "gelb" else 0
             self.passt_knopf.setText(f"Passt ({n} gleiche)" if n else "Passt")     # L2
-        if not (gelb or rot) and self.nur_pruefen.isChecked():     # nichts mehr zu prüfen: Filter aus, alle zeigen
-            self.nur_pruefen.blockSignals(True)
-            self.nur_pruefen.setChecked(False)
-            self.nur_pruefen.blockSignals(False)
-        self.nur_pruefen_setzen(self.nur_pruefen.isChecked())
+        zahl = {"alle": 1, "pruefen": gelb + rot, "rot": rot, "gruen": gruen}
+        if not zahl.get(self.ampel_filter):      # nichts mehr zu prüfen: Filter aus, alle zeigen
+            self.ampel_filter_setzen("alle")
+        else:
+            self.filter_anwenden()
 
     def _zeilen_der_reihe(self):
         """Zeilen in der Reihenfolge der Liste (über alle Dateien)."""
@@ -1417,13 +1429,29 @@ class StepPruefDialog(QDialog):
         return anfrage_befund.klassen(anfrage_befund.aus_messwerte(m), m.get("_geprueft"))
 
     def nur_pruefen_setzen(self, an):
-        """Nur gelbe und rote Teile zeigen (grüne ausblenden); leere Gruppen ebenfalls. Dazu der Filter der
-        Anfragewerte (Alle/Prüfen/Widerspruch/Fehlt/Bestätigt, A-2026-006 P5)."""
-        from . import anfrage_befund
+        """Nur gelbe und rote Teile zeigen (= Statuschip „Zu prüfen“), aus = alle."""
+        self.ampel_filter_setzen("pruefen" if an else "alle")
+
+    def ampel_filter_setzen(self, key):
+        """Statuschip gewählt (S2): alle, pruefen (gelb+rot), rot oder gruen; Häkchen nur_pruefen zieht mit."""
+        self.ampel_filter = key if key in ("alle", "pruefen", "rot", "gruen") else "alle"
+        self.status_chips.waehlen(self.ampel_filter)
+        self.nur_pruefen.blockSignals(True)
+        self.nur_pruefen.setChecked(self.ampel_filter == "pruefen")
+        self.nur_pruefen.blockSignals(False)
+        self.filter_anwenden()
+
+    def filter_anwenden(self):
+        """Zeilen nach Statuschip und Filter der Anfragewerte (Alle/Prüfen/Widerspruch/Fehlt/Bestätigt, A-2026-006
+        P5) ein- und ausblenden; leere Gruppen ebenfalls."""
+        from . import anfrage_befund, step_pruef_kopf
         filt = self.befund_filter.currentText() if hasattr(self, "befund_filter") else "Alle"
+        an = self.ampel_filter != "alle"
         for z in self.zeilen:
-            z.it.setHidden((bool(an) and getattr(z, "ampel", "gruen") == "gruen")
+            z.it.setHidden(not step_pruef_kopf.sichtbar(getattr(z, "ampel", "gruen"), self.ampel_filter)
                            or not anfrage_befund.passt_filter(filt, self.befund_klassen(z)))
+        for g in getattr(self, "fehler_gruppen", {}).values():    # nicht übernehmbare Teile (rot) stehen extra
+            g.setHidden(self.ampel_filter == "gruen")
 
         def leer(it):
             return it.childCount() > 0 and all(it.child(i).isHidden() for i in range(it.childCount()))

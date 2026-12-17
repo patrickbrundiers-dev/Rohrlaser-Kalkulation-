@@ -20,6 +20,10 @@ import json
 import math
 
 GRENZE = 0.1            # mm: so weit darf eine Linie neben der STEP liegen
+# Linien der STEP in genauer Fassung (netz 'lg', höchstens 0,02 mm neben der Kante) statt der Anzeige-Tessellierung:
+# die liegt an kleinen Eckradien mit Gehrung bis 0,12 mm innen (Rundreise J2, RE 120x60x6 r3, 16.12.2026) und gab
+# einen Hinweis, obwohl das Teil genau wie die STEP war
+GENAUE_LINIEN = True
 SCHRITT = 1.0           # mm: Abtastung der Linien
 ZELLE = 2.0             # mm: Raster für die Suche der nächsten Strecke
 WEITE = 3.0             # mm: weiter wird nicht gesucht (Abweichung „über 3 mm“)
@@ -267,6 +271,8 @@ def abweichung(m, profil, eingaben, laenge, ohne=()):
         return None
     if not st or not isinstance(st.get("l"), dict):
         return None
+    if GENAUE_LINIEN:
+        st = netz_daten.genaue_linien(st)
     # gemerkt (12.11.2026): die Gegenprobe läuft schon vor dem Prüfdialog (step.rohre_gegenprobe) und beim Übernehmen
     # noch einmal mit denselben Eingaben; gleiche Körper einer Baugruppe haben dieselben Linien
     try:

@@ -270,6 +270,7 @@
   "Klasse:ZuordnungDialog": {"paket": "P8", "stand": "offen"},
   "Klasse:ZusammenDialog": {"paket": "P5", "stand": "offen"},
   "Klasse:ZusatzDialog": {"paket": "P6", "stand": "offen"},
+  "Klasse:ZusatzMatrixDialog": {"paket": "Staffeln 2.0", "stand": "offen"},
   "Klasse:ZusatzNeuDialog": {"paket": "P6", "stand": "offen"},
   "Klasse:ZusatzWahl": {"paket": "P6", "stand": "offen"},
   "Klasse:_Mit3D": {"paket": "P6", "stand": "geprüft"},
