@@ -4205,6 +4205,7 @@ class Hauptfenster(QMainWindow):
         a.triggered.connect(self.neuerungen_zeigen)
         hilfe.addAction(a)
         a = QAction("Tastenkürzel …", self)
+        a.setShortcut(QKeySequence("Ctrl+F1"))         # UI 3.0 U9: Kürzelübersicht mit Suche
         a.triggered.connect(self.kuerzel_zeigen)
         hilfe.addAction(a)
         a = QAction("Systemprüfung …", self)
@@ -4372,20 +4373,51 @@ class Hauptfenster(QMainWindow):
         return True
 
     def kuerzel_zeigen(self):
-        from PySide6.QtWidgets import QDialog, QDialogButtonBox
+        """Hilfe → Tastenkürzel … (Strg+F1): alle Kürzel als Tabelle mit Suche nach Taste, Wirkung oder Ort
+        (UI 3.0 U9; bis 0.9.746 ein langer Text ohne Suche und ohne Rollbalken)."""
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QTableWidget, QTableWidgetItem
+        from .einstellungen_nav import passt
         d = QDialog(self)
         d.setWindowTitle("Tastenkürzel")
-        zeilen = "".join(f"<tr><td><b>{t}</b></td><td>{w}</td><td style='color:{design.TEXT_GRAU}'>{o}</td></tr>"
-                         for t, w, o in tastatur.UEBERSICHT)
-        text = QLabel(f"<table cellpadding='3'><tr><th align='left'>Taste</th><th align='left'>Wirkung</th>"
-                      f"<th align='left'>Wo</th></tr>{zeilen}</table><p>In Textfeldern wirken Strg+Z, Strg+C, "
-                      "Strg+V, Strg+X und Entf wie gewohnt im Text.</p>")
-        text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay = QVBoxLayout(d)
+        erkl = QLabel("Alle Tastenkürzel des Programms. Suchen nach Taste, Wirkung oder Ort, z. B. „Strg+D“, "
+                      "„Position“ oder „3D“. In Textfeldern wirken Strg+Z, Strg+C, Strg+V, Strg+X und Entf wie "
+                      "gewohnt im Text.")
+        erkl.setWordWrap(True)
+        lay.addWidget(erkl)
+        d.suche = QLineEdit()
+        d.suche.setPlaceholderText("Kürzel suchen …")
+        d.suche.setClearButtonEnabled(True)
+        lay.addWidget(d.suche)
+        t = QTableWidget(len(tastatur.UEBERSICHT), 3)
+        t.setHorizontalHeaderLabels(["Taste", "Wirkung", "Wo"])
+        t.verticalHeader().hide()
+        t.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        t.setSelectionBehavior(QAbstractItemView.SelectRows)
+        t.setWordWrap(True)
+        for r, zeile in enumerate(tastatur.UEBERSICHT):
+            for c, wert in enumerate(zeile):
+                it = QTableWidgetItem(wert)
+                it.setToolTip(wert)
+                t.setItem(r, c, it)
+        kopf = t.horizontalHeader()
+        kopf.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        kopf.setSectionResizeMode(1, QHeaderView.Stretch)
+        kopf.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        t.resizeRowsToContents()
+        lay.addWidget(t, 1)
+        d.tabelle = t
+
+        def filtern(text):
+            for r, zeile in enumerate(tastatur.UEBERSICHT):
+                t.setRowHidden(r, bool(text.strip()) and not passt(" ".join(zeile), text))
+        d.suche.textChanged.connect(filtern)
+        d.filtern = filtern
         knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
         knoepfe.rejected.connect(d.reject)
-        lay = QVBoxLayout(d)
-        lay.addWidget(text)
         lay.addWidget(knoepfe)
+        d.setProperty("groesse", "gross")
+        d.resize(860, 620)          # wie Lizenzbedingungen; der Dialog-Rahmen begrenzt auf den Bildschirm
         if not self.stumm:
             d.exec()
         return d
