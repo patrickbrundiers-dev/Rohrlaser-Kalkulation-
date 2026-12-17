@@ -211,6 +211,9 @@ class Teil:
         kurz = {"U-Profil": "U", "C-Profil": "C", "L-Profil": "L"}.get(self.profilform)
         if kurz:
             return f"{kurz} {f(self.abm_a)}x{f(self.abm_b)}x{f(self.wandstaerke)}"
+        if self.profilform == "Vieleckrohr" and getattr(self, "_vieleck", None):
+            # Q2 (E-4): 'PG6 40x2' = Seitenzahl, Schlüsselweite x Wand (rohrlaser/vieleckprofile.py)
+            return f"PG{self._vieleck[0]} {f(self._vieleck[1])}x{f(self.wandstaerke)}"
         if self.profilform == "Flachstahl":
             return f"FL {f(self.abm_a)}x{f(self.abm_b)}"
         if self.profilform == "Vierkantstahl":
@@ -3918,6 +3921,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         vieleck = _vieleck(aussen) if t.kammern == 1 else None
         if vieleck:     # AA-08 (Algorithmus 2.0 Paket 1): regelmäßiges Vieleckrohr benennen, Maße/Schneidweg wie STEP
             n, sw_, kante = vieleck
+            t._vieleck = vieleck    # Q2 (E-4): am Ende der Messung ggf. Profilform Vieleckrohr (_vieleckrohr_benennen)
             t.hinweise.append(f"Vieleckrohr erkannt: {n}-kant, Schlüsselweite {_mm(sw_)} mm, Seite {_mm(kante)} mm, "
                               f"Wand {_mm(t.wandstaerke)} mm – kein Stammdatenprofil: Profil anlegen bzw. wählen und "
                               "Fläche prüfen (Schneidweg und Konturen wie STEP)")
@@ -8150,6 +8154,7 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
             t = Teil(datei=gel.name, koerper=i)
             t.hinweise.append(f"Messung fehlgeschlagen: {e or type(e).__name__}")
     t = _geometrie_pruefen(t, k, art, gel, i, netz, flach_bis)
+    _vieleckrohr_benennen(t)
     t.einheit, t.meldungen = info["einheit"], info["meldungen"]
     t.bauteil, t.pfad, t.knoten = info["bauteile"].get(i, ("", "", ""))
     t.struktur = info["struktur"]
@@ -8172,6 +8177,35 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         t.volumen = t._volumen_rohr
     t._rohr = getattr(t, "_rahmen", None) is not None       # Hohlprofil mit Abwicklung (Anbauteile)
     return t
+
+
+VIELECK_FLAECHE_TOL = 0.01     # Querschnitt der Messung ↔ Formel (Innenkontur parallel um die Wand), relativ
+VIELECK_HINWEIS = "Vieleckrohr erkannt"
+
+
+def _vieleckrohr_benennen(t):
+    """Algorithmus 3.0 Q2 (E-4, Patrick 16.12.2026): ein als Sonderprofil gemessenes regelmäßiges Vieleckrohr
+    (Außenkontur regelmäßig, _vieleck) wird zur Profilform „Vieleckrohr“ (Profil-ID 'PG6 40x2'), wenn die Wand sicher
+    gemessen ist und der gemessene Querschnitt auf 1 % zur Formel passt (Innenkontur parallel um die Wand; eine
+    runde Bohrung wie bei einer Mutter passt nicht und bleibt Sonderprofil). Erst ganz am Ende der Messung: alle
+    Messwerte, Konturen, Enden und Art-Entscheidungen bleiben wie beim Sonderprofil (abm_a/abm_b = Hüllrechteck wie
+    gemessen); nur Name, Sicherheit und Profil-Vorschlag ändern sich."""
+    v = getattr(t, "_vieleck", None)
+    if not v or t.profilform != "Sonderprofil" or t.bauteiltyp != "Profil" or t.kammern != 1 or t.normprofil \
+            or t.sicherheit.get("wandstaerke") != "sicher" or not t.wandstaerke or not t.flaeche:
+        return False
+    n, sw_, _kante = v
+    s = t.wandstaerke
+    if 2 * s >= sw_:
+        return False
+    soll = n * math.tan(math.pi / n) * ((sw_ / 2) ** 2 - (sw_ / 2 - s) ** 2)
+    if abs(t.flaeche - soll) > VIELECK_FLAECHE_TOL * soll:
+        return False
+    t.profilform = "Vieleckrohr"
+    t.sicherheit["profil"] = "sicher"
+    t._vieleck_sw = sw_
+    t.hinweise = [h for h in t.hinweise if not h.startswith(VIELECK_HINWEIS)]
+    return True
 
 
 def teil_uebergeben(t):
