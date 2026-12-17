@@ -13,6 +13,7 @@ Gespeichert je Position als JSON (positionen.step_merkmale): {merkmale, roh (Mes
 [{am, feld, alt, neu}], geprueft (am, wer)}. Ändert jemand nach dem Import ein gemessenes Feld der Position, hängt
 die Datenbank (position_aendern) eine Korrektur an; die Korrekturen bleiben mit der Position gespeichert.
 """
+from . import design
 import datetime
 import json
 
@@ -151,10 +152,10 @@ def kurztext(liste):
 
 def html(liste):
     """Zeile für den Prüfdialog: offene Merkmale farbig."""
-    farbe = {PRUEFEN: "#7A5A00", NICHT: "#B42318"}
+    farbe = {PRUEFEN: design.GELB_TEXT, NICHT: design.ROT}
     offen = [x for x in liste if x["status"] != SICHER]
     if not offen:
-        return "<span style='color:#1E6B34'>Merkmale: alle sicher erkannt</span>"
+        return f"<span style='color:{design.GRUEN}'>Merkmale: alle sicher erkannt</span>"
     return "Merkmale: " + "; ".join(f"<b style='color:{farbe[x['status']]}'>{x['merkmal']} {x['status']}</b>"
                                     + (f" ({x['grund']})" if x["grund"] else "") for x in offen)
 

@@ -114,7 +114,7 @@ class BlecheDialog(QDialog):
                 if c not in (PREIS, LIEFERANT) or self.nur_lesen:
                     it.setFlags(it.flags() & ~Qt.ItemIsEditable)
                 else:
-                    it.setBackground(stil.farbe("#FFF2CC" if w else "#FFFFFF"))
+                    it.setBackground(stil.farbe(design.GELB_FLAECHE if w else design.WEISS))
                 if c in (0, 3, 5, 6, 7, 9, 10):
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 if c == 7 and "zeit" in (erg.get("aus_step") or ()):

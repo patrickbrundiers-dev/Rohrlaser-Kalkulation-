@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderV
 from . import design
 from . import step_pruefung, stil
 
-FARBE = {step_pruefung.SICHER: design.GRUEN_FLAECHE, step_pruefung.PRUEFEN: "#FFF6DB", step_pruefung.NICHT: design.ROT_FLAECHE}
+FARBE = {step_pruefung.SICHER: design.GRUEN_FLAECHE, step_pruefung.PRUEFEN: design.GELB_FLAECHE, step_pruefung.NICHT: design.ROT_FLAECHE}
 
 
 def _tabelle(titel, zeilen):
@@ -37,7 +37,7 @@ class MerkmaleDialog(QDialog):
         self.merkmale = _tabelle(("Merkmal", "Wert", "Status", "Grund / Annahme"),
                                  [(x["merkmal"], x["wert"], x["status"], x["grund"]) for x in m])
         for r, x in enumerate(m):
-            self.merkmale.item(r, 2).setBackground(QBrush(stil.farbe(FARBE.get(x["status"], "#FFFFFF"))))
+            self.merkmale.item(r, 2).setBackground(QBrush(stil.farbe(FARBE.get(x["status"], design.WEISS))))
         self.korrekturen = _tabelle(("Zeitpunkt", "Feld", "gemessen bzw. vorher", "von Hand"),
                                     [(k["am"], k["feld"], k["alt"], k["neu"]) for k in d.get("korrekturen") or ()])
         self.roh = _tabelle(("Messwert", "Wert"), sorted((d.get("roh") or {}).items()))

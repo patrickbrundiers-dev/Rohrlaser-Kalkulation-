@@ -134,8 +134,8 @@ assert len(texte) == 1 and texte[0][4] == "L-01 Lasche Größe 1" and texte[0][1
 assert abs(dxf.schnittlaenge(gelesen)["AUSSENKONTUR"] - zs["aussen"]) < 1e-3
 assert math.isclose(dxf.schnittlaenge(gelesen)["INNENKONTUR"], innen, rel_tol=1e-6)
 # Kontur mit Fehler (Anzahl 0): keine Datei
-from rohrlaser import blech_dialog  # noqa: E402
-blech_dialog.QMessageBox.warning = staticmethod(lambda *a: None)
+from PySide6.QtWidgets import QMessageBox  # noqa: E402
+QMessageBox.warning = lambda *a, **k: None   # bausteine.warnen ruft den Stellvertreter (seit U3)
 d2 = BlechDialog(None, db, dict(e, werkstoff=werkstoff, konturen=[dict(art=sw.BOHRUNG, anzahl=0, d=8, x=20, y=20)]))
 d2.stumm = True
 assert d2.dxf_speichern(str(tmp / "falsch.dxf")) is None and not (tmp / "falsch.dxf").exists()

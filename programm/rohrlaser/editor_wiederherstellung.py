@@ -20,6 +20,7 @@ from pathlib import Path
 from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton
 
+from . import design
 from . import stil
 
 ORDNER = "Wiederherstellung"
@@ -115,7 +116,7 @@ class Leiste(QFrame):
     def __init__(self, zeit, neu=False):
         super().__init__()
         self.setObjectName("wiederherstellung")
-        self.setStyleSheet(stil.umsetzen("QFrame#wiederherstellung { background: #FFF4CE; border: 1px solid #F0D98C; "
+        self.setStyleSheet(stil.umsetzen(f"QFrame#wiederherstellung {{ background: {design.GELB_FLAECHE}; border: 1px solid #F0D98C; "
                                          "border-radius: 6px; } QLabel { background: transparent; border: none; }"))
         lay = QHBoxLayout(self)
         lay.setContentsMargins(10, 4, 10, 4)

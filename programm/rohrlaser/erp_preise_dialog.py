@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QPointF, Qt, QTimer
 from PySide6.QtGui import QBrush, QPainter, QPen
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
+                               QHBoxLayout, QHeaderView, QLabel, QPushButton,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -16,8 +16,9 @@ from . import hilfe, stil
 from .kunden_csv_dialog import dateifehler
 from .stammdaten import ROH
 from .zukauf_preise import _fuellen, _tabelle
+from . import bausteine
 
-AMPEL = {E.GRUEN: "#E2F0D9", E.GELB: "#FFF2CC", E.ROT: "#F8D7DA"}
+AMPEL = {E.GRUEN: "#E2F0D9", E.GELB: design.GELB_FLAECHE, E.ROT: "#F8D7DA"}
 KEINE = "(keine)"
 WEG = "– überspringen –"
 
@@ -373,8 +374,8 @@ class ErpPreiseDialog(QDialog):
         r = self._markiert() if r is None else r
         a = self.artikel[r] if r is not None else None
         if a is None or a.get("profil_id") or not a.get("vorschlag"):
-            QMessageBox.information(self, "Profil anlegen", "Bitte einen roten ERP-Artikel mit erkannter Abmessung "
-                                    "markieren.")
+            bausteine.einblenden(self, "Bitte einen roten ERP-Artikel mit erkannter Abmessung "
+                                 "markieren.")
             return None
         if werte is None:
             from .profil_neu import ProfilNeuDialog
@@ -384,7 +385,7 @@ class ErpPreiseDialog(QDialog):
                 return None
             werte = d.werte()
         if werte["profil_id"] in self.k.profile:
-            QMessageBox.information(self, "Profil anlegen", f"{werte['profil_id']} gibt es schon.")
+            bausteine.einblenden(self, f"{werte['profil_id']} gibt es schon.")
             return None
         self.db.neu("profile", werte)
         self.neu_rechnen()
@@ -456,7 +457,7 @@ def importieren(seite, db, pfad=None, zuordnung=None, zeigen=True, heute=None):
             f"{f' ({len(liste) - neu} schon vorhanden)' if neu < len(liste) else ''}; Zeitraum "
             f"{_d(min(k['datum'] for k in liste))} – {_d(max(k['datum'] for k in liste))}.")
     if meldungen:
-        text += f" <span style='color:#B42318'>{len(meldungen)} Zeile(n) übersprungen: " + \
+        text += f" <span style='color:{design.ROT}'>{len(meldungen)} Zeile(n) übersprungen: " + \
             "; ".join(meldungen[:3]) + (" …" if len(meldungen) > 3 else "") + "</span>"
     d = ErpPreiseDialog(seite, db, text, heute=heute or datetime.date.today())
     d.meldungen = meldungen

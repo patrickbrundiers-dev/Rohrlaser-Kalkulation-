@@ -9,6 +9,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QCheckBox, QDoubleSpinBox, QHBoxLayout, QLineEdit, QPushButton
 
+from . import design
 from . import csv_import
 from . import erp_preise as E
 from . import import_assistent as IA
@@ -61,7 +62,7 @@ class MaterialSchritt(IA.TabellenSchritt):
             f"<b>{z[E.EXAKT]}</b> exakt erkannt (werden automatisch zugeordnet) · <b>{z[E.WAHRSCHEINLICH]}</b> "
             f"wahrscheinlich (Haken = bestätigen) · <b>{z[E.KEIN_TREFFER]}</b> ohne Treffer. Neu anzulegen: "
             f"{len(p['profile'])} Profile, {len(p['werkstoffe'])} Werkstoffe"
-            + (f"; <span style='color:#B42318'>{len(p['offen'])} nicht erkennbar (bleiben offen)</span>"
+            + (f"; <span style='color:{design.ROT}'>{len(p['offen'])} nicht erkennbar (bleiben offen)</span>"
                if p["offen"] else "") + ". Gleiche Abmessung in anderer Schreibweise wird nicht doppelt angelegt.")
         self.anzeigen()
 
@@ -167,9 +168,9 @@ class VorschauSchritt(IA.TabellenSchritt):
 
     def betreten(self):
         z = self.a.vorschau()["zaehler"]
-        self.kopf.setText(f"<b style='color:#2E7D32'>{z[E.NEU_KAUF]} neu</b> · {z[E.VORHANDEN]} unverändert (schon "
-                          f"eingelesen) · <b style='color:#9A6700'>{z[E.DOPPELT]} doppelt</b> in der Datei · "
-                          f"<b style='color:#B42318'>{z[E.FEHLERHAFT]} fehlerhaft</b> (werden nicht übernommen, "
+        self.kopf.setText(f"<b style='color:{design.GRUEN}'>{z[E.NEU_KAUF]} neu</b> · {z[E.VORHANDEN]} unverändert (schon "
+                          f"eingelesen) · <b style='color:{design.ORANGE}'>{z[E.DOPPELT]} doppelt</b> in der Datei · "
+                          f"<b style='color:{design.ROT}'>{z[E.FEHLERHAFT]} fehlerhaft</b> (werden nicht übernommen, "
                           "stehen im Fehlerbericht). Es wurde noch nichts gespeichert.")
         self.anzeigen()
 
@@ -240,7 +241,7 @@ class AbschlussSchritt(IA.QWidget):
         except E.ErpFehler as e:
             raise ValueError(str(e)) from e
         e = self.ergebnis
-        self.info.setText(f"<b style='color:#2E7D32'>Import Nr. {e['import_id']} abgeschlossen:</b> {e['neu']} Käufe "
+        self.info.setText(f"<b style='color:{design.GRUEN}'>Import Nr. {e['import_id']} abgeschlossen:</b> {e['neu']} Käufe "
                           f"gespeichert, {e['zuordnungen']} Zuordnungen, {e['profile']} Profile und {e['werkstoffe']} "
                           f"Werkstoffe angelegt, {e['stamm_neu']} Materialstamm-Zeilen. Protokoll unter „Letzte "
                           "Importe“.")
