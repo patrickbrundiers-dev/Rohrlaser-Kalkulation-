@@ -4783,6 +4783,11 @@ def abschnitte_profirst_angebot(i):
             "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
             "der Mitte im 40 × 2: innen und außen 8 mm). Vorher lag der Rand innen zur Mitte hin versetzt und die "
             "Bohrung sah schräg aus; Rechnung und Schnittlänge waren davon nicht betroffen.",
+            "<b>Konturen an offenen Profilen</b> (seit 0.9.742): An U-, C-, L-, T-Profil und I-/H-Träger ist eine "
+            "Bohrung oder Kontur im 3D durch die Wand ausgeschnitten, mit Lochwand, senkrecht zur Wand. Liegt sie "
+            "über einer anderen Wand (z. B. Flansch des T-Profils genau über dem Steg), bleibt sie eine Linie auf "
+            "der Fläche. Im STEP-Export geht eine Bohrung im Flansch eines Trägers durch den ganzen Flansch, auch wenn "
+            "er dicker ist als der Steg. Rechnung und Schnittlänge hängen nicht davon ab.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
