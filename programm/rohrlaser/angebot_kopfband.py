@@ -130,9 +130,11 @@ class Kopfband(QFrame):
         self.versand.setVisible(False)
         oben.addWidget(self.versand, 0, Qt.AlignVCenter)
         oben.addStretch(1)
-        self.unter = QLabel()
+        from .angebot_oben import KurzZeile     # vorhandene Kurzzeile („…“ + Tooltip), kein eigener Baustein
+        # Kunde · Kd.-Nr. · Maschine kürzt mit „…“ statt das Band zu verbreitern: mit breiterer Schrift (CI, Windows-
+        # Skalierung) zwang die volle Zeile das Fenster bei 1024 px auf 1047 px (Layout-Rundgang L5, 17.12.2026)
+        self.unter = KurzZeile()
         self.unter.setObjectName("nebentext")
-        self.unter.setTextInteractionFlags(Qt.TextSelectableByMouse)
         links.addLayout(oben)
         links.addWidget(self.unter)
         zeile.addLayout(links, 1)
@@ -140,7 +142,6 @@ class Kopfband(QFrame):
         # Mitte (UI 3.0, U4): Status und Termine; elidiert statt das Band zu verbreitern (Mindestbild 1366 px)
         mitte = QVBoxLayout()
         mitte.setSpacing(2)
-        from .angebot_oben import KurzZeile     # vorhandene Kurzzeile („…“ + Tooltip), kein eigener Baustein
         self.termin, self.termin_unter = KurzZeile(), KurzZeile()
         self.termin_unter.setObjectName("nebentext")
         mitte.addStretch(1)
@@ -200,6 +201,20 @@ class Kopfband(QFrame):
                                     "bestätigt das Programm den Versand auch selbst aus den Gesendeten Elementen.")
         return bool(offen)
 
+    def vk_setzen(self, vk):
+        """Verkaufspreis: Betrag groß, Zustandstext („wird berechnet …“) klein und grau. Der Zustandstext in der
+        großen Kennzahlschrift war fast doppelt so breit wie ein Preis und zwang das Fenster bei 1024 px während der
+        Berechnung breiter; Qt verkleinert es danach nicht mehr (Layout-Rundgang L5 in CI, 17.12.2026)."""
+        if isinstance(vk, (int, float)):
+            text, name = f"{_z(vk)} €", "kennzahl_gross"
+        else:
+            text, name = (str(vk) if vk else "–"), ("nebentext" if vk else "kennzahl_gross")
+        self.vk.setText(text)
+        if self.vk.objectName() != name:
+            self.vk.setObjectName(name)
+            self.vk.style().unpolish(self.vk)
+            self.vk.style().polish(self.vk)
+
     def setzen(self, kopf, vk=None, stand="noch nicht optimiert", bewertung=None, deckung=None, gueltig=None,
                vorgang="Entwurf", fehler=0):
         """Werte zeigen. vk: Betrag oder Text („wird berechnet …“); deckung: Deckungsbeitrag in €. fehler = Zahl der
@@ -215,7 +230,7 @@ class Kopfband(QFrame):
         else:
             bausteine.chip_setzen(self.stand, *stand_chip(stand))
             self.stand.setToolTip("" if stand in STAND_CHIP else str(stand))
-        self.unter.setText(unterzeile(kopf))
+        self.unter.setText(escape(unterzeile(kopf)))
         oben, unten, stufe = termine(kopf, gueltig, vorgang)
         self.termin.setText(escape(oben))
         self.termin.setObjectName({"fehler": "fehlertext", "warnung": "warntext"}.get(stufe, ""))
@@ -225,10 +240,7 @@ class Kopfband(QFrame):
         self.termin_unter.setToolTip("\n".join(x for x in (
             unten, f"Projekt: {kopf['projekt']}" if kopf.get("projekt") else "",
             "Ändern unter Angebotsdaten (Kopf des Angebots)") if x))
-        if isinstance(vk, (int, float)):
-            self.vk.setText(f"{_z(vk)} €")
-        else:
-            self.vk.setText(str(vk) if vk else "–")
+        self.vk_setzen(vk)
         text, stufe = marge_chip(bewertung)
         if fehler:                          # Preis unvollständig: Marge nie grün
             text, stufe = (text + " (unvollständig)" if bewertung and bewertung.get("marge") is not None

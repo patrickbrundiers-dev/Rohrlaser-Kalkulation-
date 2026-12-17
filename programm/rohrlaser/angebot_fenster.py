@@ -3858,7 +3858,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self._auto_timer.start(self.AUTO_PAUSE_MS)      # jede weitere Änderung schiebt den Lauf hinaus
             self.uebersicht_bereich.wird_berechnet()        # V7: kein vorläufiger Preis ohne Material
             if getattr(self, "kopfband", None) is not None:
-                self.kopfband.vk.setText("wird berechnet …")
+                self.kopfband.vk_setzen("wird berechnet …")
         else:
             self._auto_timer.stop()
 
