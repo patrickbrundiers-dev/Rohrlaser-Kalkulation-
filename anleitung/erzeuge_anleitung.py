@@ -6665,6 +6665,15 @@ def kapitel_step(i):
            "der Achse und die Abweichung der Schnittkanten von ihrer Ebene. Daraus folgt das <b>Vertrauen</b>: "
            "sicher, wahrscheinlich (komplexe Enden) oder unsicher.", kurz=True)
     i.genauer()
+    i.liste("<b>Komplexe Enden gegen die Schnittfläche geprüft</b> (seit 0.9.777): Bei einem komplexen Ende "
+            "(mehrere Flächen, Sattel, Freiform) läuft längs der Außenkontur alle 0,5 mm ein Prüfstrahl parallel zur "
+            "Rohrachse knapp unter der Außenhaut auf das Ende zu. Wo er zuerst auf das Teil trifft, ist die echte "
+            "Schnittkante der STEP; sie muss überall höchstens 0,02 mm neben der gemessenen Endkontur liegen. Dann "
+            "heißt das Ende <b>sicher</b> statt wahrscheinlich. Bestätigt die Prüfung es nicht, bleibt es "
+            "wahrscheinlich (keine neue Warnung). Maße, Schneidweg und Preis ändern sich dadurch nicht.",
+            "<b>Endart Knoten</b> (seit 0.9.777): Ein Ende an zwei Rohren (Y- oder K-Knoten) heißt im Schnellimport "
+            "und in der Importanalyse <i>Knoten</i> statt Freiform-Ende. Das ist nur die Bezeichnung; geschnitten "
+            "und gerechnet wird wie bisher genau die Kontur aus der STEP.")
     i.liste("<b>Unsicher</b> heißt: zwei unabhängige Wege widersprechen sich (die Flächen am Ende sind aufwändiger als "
             "die erkannte Form, eine ebene Form gegen die Lage der Schnittkanten) oder die Endkontur ist offen bzw. hat doppelte "
             "Segmente.",

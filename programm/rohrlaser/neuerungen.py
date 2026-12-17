@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.777", "<b>Komplexe Rohrenden sicher eingeordnet</b> (Plan „Jede Rohrgeometrie“ Phase 2, H3): Ein Ende aus "
+                "mehreren Flächen, ein Sattel oder ein Freiform-Ende wird jetzt gegen die echte Schnittfläche der STEP "
+                "geprüft (Prüfstrahlen alle 0,5 mm längs der Außenkontur). Stimmt die Endkontur überall auf 0,02 mm, "
+                "heißt das Ende <i>sicher</i> statt <i>wahrscheinlich</i>. Ein Ende an zwei Rohren (Y- oder K-Knoten) "
+                "heißt jetzt <i>Knoten</i>. Maße, Schneidweg und Preise bleiben gleich ([[step_enden_pruefung]]).",
+                "Komplexe Rohrenden gegen die Schnittfläche geprüft, Endart Knoten."],
     ["0.9.776", "<b>Schneidweg-Bilanz auch für offene Profile</b> (Plan „Jede Rohrgeometrie“ Phase 2, H2): Beim "
                 "Messen von U-, C-, L-, T-, I/H-Profilen, Flachstahl und RP-Profilen prüft das Programm jetzt wie bei "
                 "Rohren, dass jede geschnittene Kante zu genau einer Kontur gehört. Stimmt alles, steht unter Erkennung "
