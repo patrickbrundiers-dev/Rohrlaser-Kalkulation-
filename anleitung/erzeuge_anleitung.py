@@ -891,7 +891,7 @@ def kapitel_start(i):
             "Ist eine Datei beschädigt, gesperrt oder der Ordner weg, rechnet das Programm ohne sie und schreibt eine "
             "Warnung ins Protokoll. Jeder PC hat seinen eigenen Cache, es gibt keine Schreibkonflikte im Netz.",
             "<b>Datenträger voll:</b> lässt sich nichts mehr speichern, rechnet das Programm ohne Cache weiter (richtig, "
-            "aber langsamer) und zeigt das einmal in der Statuszeile. Seit 0.9.768 prüft es alle 5 Minuten, ob wieder "
+            "aber langsamer) und zeigt das einmal in der Statuszeile. Seit 0.9.769 prüft es alle 5 Minuten, ob wieder "
             "mindestens 1 GB frei ist, und schaltet den Cache dann von selbst wieder an (vorher erst nach einem "
             "Neustart). Eine Datei wird bei vollem Datenträger nie als beschädigt gelöscht.",
             "<b>Teilen mit den Kollegen:</b> sind Kürzel und gemeinsamer Ordner eingetragen ([[gemeinsamer_ordner]]), legt jeder PC "
@@ -937,7 +937,7 @@ def kapitel_start(i):
            "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
            "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
            "gerade dauert.")
-    i.text("Seit 0.9.768 steht auch das <b>Programmende</b> im tempo.log: eine Zeile <i>Messung Programmende … | "
+    i.text("Seit 0.9.769 steht auch das <b>Programmende</b> im tempo.log: eine Zeile <i>Messung Programmende … | "
            "Abschnitte: Beenden: Abgleich gemeinsamer Ordner …; Beenden: Sicherung …</i>. Dauert das Beenden länger "
            "als 10 Sekunden, nennt die Hänger-Zeile den Schritt (<i>läuft: Programm beenden › Beenden: Sicherung</i>) "
            "statt nur den letzten Klick davor.")

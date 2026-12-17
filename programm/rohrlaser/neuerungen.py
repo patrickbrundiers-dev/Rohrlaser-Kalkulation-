@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.768", "<b>Rechenmerker nach vollem Datenträger wieder an</b> (Supportpaket 17.12.): War die Festplatte "
+    ["0.9.769", "<b>Rechenmerker nach vollem Datenträger wieder an</b> (Supportpaket 17.12.): War die Festplatte "
                 "voll, rechnete das Programm bis zum Neustart ohne gespeicherte Zwischenergebnisse (am 17.12. über "
                 "vier Stunden). Jetzt zeigt die Statuszeile das einmal, und sobald wieder 1 GB frei ist, merkt das "
                 "Programm von selbst wieder ([[angebots_cache]]); eine Merkerdatei wird bei vollem Datenträger nicht "
