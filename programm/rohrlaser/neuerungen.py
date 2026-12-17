@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.750", "<b>Konturen an offenen Profilen im 3D ausgeschnitten</b>: An U-, C-, L-, T-Profil und I-/H-Träger "
+                "war eine Bohrung oder Kontur im 3D (Editor, Viewer) nur als Linie auf der Fläche gezeichnet, die "
+                "Wand blieb zu. Jetzt ist das Loch durch die Wand ausgeschnitten, mit Lochwand, wie beim Rohr. Liegt "
+                "eine Kontur über einer anderen Wand (Flansch genau über dem Steg), bleibt sie wie bisher eine Linie. "
+                "Im STEP-Export geht eine Bohrung im Flansch eines Trägers jetzt durch den ganzen Flansch (vorher nur so tief "
+                "wie der Steg dick ist). Rechnung, Schnittlänge und Preise bleiben gleich ([[profile]]).",
+                "Konturen an offenen Profilen im 3D ausgeschnitten"],
     ["0.9.749", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
                 "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
                 "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
