@@ -462,7 +462,14 @@ def textrolle(w, rolle=None, fett=None):
     (Hell/Dunkel) ohne eigene Umsetzung und lässt ein späteres setStyleSheet des Elements unberührt."""
     if rolle is not None and rolle not in TEXTROLLEN:
         raise ValueError(rolle)
+    sichtbar = w.isVisible()
+    if sichtbar:                    # vor dem Ändern lösen: unpolish setzte sonst die alte Palette zurück
+        w.style().unpolish(w)
     w.setProperty("textrolle", rolle)
+    if rolle is None:
+        # zurück auf Standard (UI 3.0 U10: textrolle(w, None) ersetzt setStyleSheet("")): leere Palette = erben
+        from PySide6.QtGui import QPalette
+        w.setPalette(QPalette())
     if rolle is not None:
         # Rückfall für Fenster ohne das Programm-Stylesheet (ohne Elternfenster): dieselbe Farbe in der Palette
         from PySide6.QtGui import QPalette
@@ -474,8 +481,7 @@ def textrolle(w, rolle=None, fett=None):
         f = w.font()
         f.setBold(bool(fett))
         w.setFont(f)
-    if w.isVisible():               # schon gezeichnet: neu polieren, damit die Regel greift
-        w.style().unpolish(w)
+    if sichtbar:                    # schon gezeichnet: neu polieren, damit die Regel greift
         w.style().polish(w)
     return w
 

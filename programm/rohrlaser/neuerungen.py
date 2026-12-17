@@ -27,6 +27,11 @@ NEUERUNGEN = [
                 "Rechteckrohre; das zweite hat den Hinweis „zwei Teile übereinander, Anzahl prüfen“ "
                 "([[geometriepruefung]]). Alle übrigen STEPs aus dem Supportpaket messen gleich.",
      "Zwei gleiche Rohre an derselben Stelle: kein Verbundkern mehr, Hinweis Anzahl prüfen"],
+    ["0.9.772", "<b>Aufgeräumte Farbangaben</b> (UI 3.0, Paket U10): weitere Hinweistexte (Admin-Schutz, Fracht, "
+                "PPEASE, Normteilkatalog, Maschinen-Editor, Ausschnitt mit Tiefe) nutzen die gemeinsamen Textfarben "
+                "und folgen damit dem Dunkelmodus. Ein zurückgesetzter Hinweis verliert seine Farbe jetzt vollständig. "
+                "Berechnungen sind unverändert.",
+                "Hinweistexte mit gemeinsamen Farben"],
     ["0.9.771", "<b>Editoren: gleiche Tasten, Menüband ohne gekürzte Texte</b> (UI 3.0, Paket U6): Rohr-, Blech-Editor, "
                 "Schweißbaugruppe und Satz in 3D bedienen sich gleich: Strg+Z/Strg+Y, Strg+1 und Strg+2 blenden die "
                 "linke bzw. rechte Seite aus und ein, F passt im 3D ein. Ist das Fenster schmal, zeigen einzelne große "
