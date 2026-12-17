@@ -7516,15 +7516,11 @@ def kapitel_optimieren(i):
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
-<<<<<<< HEAD
             "<b>Spitze einer Kerbe am Ende</b> (seit 0.9.760): Der Grund einer V-Kerbe oder Zahnlücke am Rohrende "
             "liegt im Editor genau an der Ecke der STEP; vorher fehlte dort bis 0,1 mm, weil der Umriss des Endes in "
             "einem Raster von 0,05 mm abgetastet wird. Die Konturen-Matrix prüft das auch an Quadratrohren "
             "scharfkantig, mit Radius unter der Wanddicke, mit großem Radius und an dünner Wand (1,5 mm).",
-            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.753): Verglichen wird mit den genauen Linien der STEP "
-=======
             "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.759): Verglichen wird mit den genauen Linien der STEP "
->>>>>>> origin/main
             "(höchstens 0,02 mm neben der Kante) statt mit der gröberen 3D-Darstellung. An kleinen Eckradien mit "
             "Gehrung stand vorher bis 0,12 mm Abweichung, obwohl das Teil genau wie die STEP war.",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
