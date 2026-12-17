@@ -209,6 +209,7 @@ class VorschauDienst(QObject):
         self.ordner = Path(tempfile.mkdtemp(prefix="vorschau_dienst_"))
         self.nr = 0
         self.offen = []             # Aufträge in Arbeit (nr)
+        self.verworfen = set()      # Aufträge, auf die keiner mehr wartet (rechnen zu Ende, außer es kommt ein neuer)
         self._rest = b""
         self.uhr = QTimer(self)
         self.uhr.setSingleShot(True)
@@ -225,6 +226,10 @@ class VorschauDienst(QObject):
 
     def laeuft(self):
         return self.proz.state() != QProcess.NotRunning
+
+    def frei(self):
+        """Kann ein neuer Auftrag sofort beginnen? Nein, solange ein verworfener Auftrag noch rechnet."""
+        return not any(nr in self.verworfen for nr in self.offen)
 
     def auftrag(self, pfad, cache, stufen):
         """Auftrag senden. Ergebnis: Nummer (in VORSCHAU-Zeilen und fertig)."""
@@ -247,6 +252,7 @@ class VorschauDienst(QObject):
                     continue
                 if "fertig" in d:
                     nr = d["fertig"]
+                    self.verworfen.discard(nr)
                     if nr in self.offen:
                         self.offen.remove(nr)
                     if not self.offen:
@@ -254,11 +260,16 @@ class VorschauDienst(QObject):
                     self.fertig.emit(nr)
                 continue
             d = zeile_lesen(z)
-            if d is not None:
+            if d is not None and d.get("nr") in self.verworfen:
+                try:
+                    Path(d.get("netz") or "").unlink()      # keiner holt es ab
+                except OSError:
+                    pass
+            elif d is not None:
                 self.zeile.emit(d)
 
     def _zu(self, *_):
-        self.offen = []
+        self.offen, self.verworfen = [], set()
         try:
             self.ende.emit()
         except RuntimeError:        # Programmende: Objekt schon abgebaut
@@ -282,8 +293,8 @@ _dienst = {"d": None}
 def dienst_holen(mess_befehl):
     """Laufenden Vorschau-Dienst für diesen Messbefehl oder einen neuen."""
     d = _dienst["d"]
-    if d is not None and (not d.laeuft() or d.befehl != list(mess_befehl)):
-        d.stoppen()
+    if d is not None and (not d.laeuft() or d.befehl != list(mess_befehl) or not d.frei()):
+        d.stoppen()             # tot, anderes Programm oder rechnet noch an einem verworfenen Auftrag: neu starten
         d = None
     if d is None:
         d = _dienst["d"] = VorschauDienst(mess_befehl)
@@ -362,12 +373,13 @@ class DienstLauf(QObject):
                 pass
 
     def beenden(self):
-        """Abbruch (anderer Klick, Fenster zu): läuft der Auftrag noch, endet der Dienst (startet beim nächsten Klick
-        neu), damit der nächste Auftrag nicht hinter diesem warten muss."""
+        """Abbruch (anderer Klick, Fenster zu, Messung fertig): läuft der Auftrag noch, rechnet der Dienst ihn zu Ende
+        (meist nur noch das feine Netz, der Dienst bleibt warm). Kommt vorher ein neuer Auftrag, startet der Dienst
+        neu (dienst_holen), damit der nicht hinter dem verworfenen warten muss."""
         if self.aktiv:
             self._loesen()
             if self.nr in self.dienst.offen:
-                dienst_stoppen()
+                self.dienst.verworfen.add(self.nr)
 
 
 def cache_von(db):

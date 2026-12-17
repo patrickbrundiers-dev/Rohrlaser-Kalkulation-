@@ -3,8 +3,8 @@
 Geprüft:
 - Vorschau-Dienst (STEP-Import.exe --vorschau ORDNER --dienst): Aufträge über stdin, VORSCHAU-Zeilen, DIENST fertig,
   „ende“ beendet ihn; nicht lesbarer Auftrag wird gemeldet
-- SofortBild nutzt den Dienst: zweiter Klick im selben Prozess (Weg „Vorschau-Dienst“), Abbruch eines laufenden
-  Auftrags beendet den Dienst (nächster Klick startet neu), nach DIENST_MIN ohne Auftrag ist er zu
+- SofortBild nutzt den Dienst: zweiter Klick im selben Prozess (Weg „Vorschau-Dienst“), verworfener Auftrag rechnet
+  zu Ende, ein neuer Klick währenddessen startet den Dienst neu, nach DIENST_MIN ohne Auftrag ist er zu
 - Einstellung step_vorschau_dienst = nein: eigener Vorschau-Prozess je Klick wie bisher; Dienst ohne Ergebnis
   (abgestürzt): einmal eigener Vorschau-Prozess
 - STEP-Viewer: ein Fenster für alle Klicks (neue Datei im offenen Fenster), zweites nur mit „In neuem Fenster
@@ -96,13 +96,18 @@ try:
     print(f"OK: zweiter Klick im warmen Dienst (bis Netz {sb.teile['netz_da_s']:.2f} s -> "
           f"{sb2.teile['netz_da_s']:.2f} s)")
 
-    # Abbruch eines laufenden Auftrags beendet den Dienst; der nächste Klick startet ihn neu
+    # verworfener Auftrag: rechnet zu Ende, der Dienst bleibt warm ...
+    sb3 = sofort3d.bild_holen(BEFEHL, K01, None, None, stelle="Test")
+    nr3 = sb3.lauf.nr
+    sb3.beenden()
+    assert nr3 in d.verworfen and not d.frei()
+    assert warten(lambda: d.frei(), 60) and d.laeuft() and sofort3d._dienst["d"] is d, "Dienst bleibt warm"
+    # ... kommt aber ein neuer Klick, solange er noch rechnet, startet der Dienst neu (kein Warten dahinter)
     sb3 = sofort3d.bild_holen(BEFEHL, I05, None, None, stelle="Test")
     sb3.beenden()
-    assert sofort3d._dienst["d"] is None and not d.laeuft(), "Dienst nach Abbruch beendet"
     sb4, bilder, fehler = holen(K07)
-    assert not fehler and bilder and sofort3d._dienst["d"] is not None and sofort3d._dienst["d"] is not d
-    print("OK: Abbruch beendet den Dienst, nächster Klick startet neu")
+    assert not fehler and bilder and sofort3d._dienst["d"] is not d and not d.laeuft()
+    print("OK: verworfener Auftrag rechnet zu Ende (Dienst warm); neuer Klick währenddessen startet neu")
 
     # nach DIENST_MIN ohne Auftrag zu
     alt = sofort3d.DIENST_MIN
