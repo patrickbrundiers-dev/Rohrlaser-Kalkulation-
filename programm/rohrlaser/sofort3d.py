@@ -44,6 +44,8 @@ _lauf_nr = [0]
 # Große Vorschau-Modelle „Schattiert“ zeichnen: die Kantenberechnung kostet beim ersten Bild ein Vielfaches (gemessen
 # 74.000 Dreiecke: Mit Kanten 6,1 s, Schattiert 1,3 s); danach gilt wieder die Darstellung des Benutzers
 SCHATTIERT_AB = 20_000
+# wie step_vorschau3d.FEIN_HOECHSTENS (Test prüft Gleichheit): darüber gibt es kein feines Vorschaunetz
+FEIN_HOECHSTENS = 400_000
 
 
 def an(db):
@@ -59,12 +61,13 @@ def vorschau_dateien(dateien):
     return [str(d) for d in dateien if Path(d).suffix.lower() in ENDUNGEN]
 
 
-def befehl(mess_befehl, dateien, ordner, cache=None):
+def befehl(mess_befehl, dateien, ordner, cache=None, stufen=("grob", "fein")):
     """Aufruf des Vorschau-Prozesses (dieselbe STEP-Import.exe wie die Messung)."""
     liste = Path(ordner) / "vorschau_liste.txt"
     liste.write_text("\n".join(str(d) for d in dateien), encoding="utf-8")
     return list(mess_befehl) + ["--vorschau", str(Path(ordner) / "netze"), "--liste", str(liste)] \
-        + (["--cache", str(cache)] if cache else [])
+        + (["--cache", str(cache)] if cache else []) \
+        + (["--stufen", ",".join(stufen)] if tuple(stufen) != ("grob", "fein") else [])
 
 
 def zeile_lesen(z):
@@ -108,7 +111,7 @@ class VorschauLauf(QObject):
     meldung = Signal(int, str, str)
     fertig = Signal()
 
-    def __init__(self, mess_befehl, dateien, cache=None, parent=None):
+    def __init__(self, mess_befehl, dateien, cache=None, parent=None, stufen=("grob", "fein")):
         super().__init__(parent)
         _lauf_nr[0] += 1
         self.nummer = _lauf_nr[0]           # Generation: nur Meldungen dieses Laufs gelten
@@ -125,7 +128,7 @@ class VorschauLauf(QObject):
         umgebung = self.proz.processEnvironment()
         umgebung.insert("PYTHONIOENCODING", "utf-8")
         self.proz.setProcessEnvironment(umgebung)
-        b = befehl(mess_befehl, self.dateien, self.ordner, cache)
+        b = befehl(mess_befehl, self.dateien, self.ordner, cache, stufen)
         self.proz.start(b[0], b[1:])
 
     def laeuft(self):
@@ -165,6 +168,154 @@ class VorschauLauf(QObject):
             self.proz.kill()
             self.proz.waitForFinished(3000)
         shutil.rmtree(self.ordner, ignore_errors=True)
+
+
+def cache_von(db):
+    """Zwischenspeicher-Ordner der Messung (dort liegen auch die Vorschaunetze vorschau_<Schlüssel>) oder None, wenn der
+    Zwischenspeicher aus ist oder es keine Datenbank gibt (Plan „STEP sofort beim Klick anzeigen“ V1)."""
+    if db is None:
+        return None
+    try:
+        from . import anfrage_vorab, step_einstellungen
+        return anfrage_vorab.cache_aus(step_einstellungen.mess_argumente(db))
+    except Exception:       # noqa: BLE001 – ohne Speicher wird eben neu gerechnet
+        from . import protokoll
+        protokoll.warnung("Sofort-Bild: Zwischenspeicher-Ordner nicht bestimmbar")
+        return None
+
+
+def _mb(pfad):
+    try:
+        return Path(pfad).stat().st_size / 1e6
+    except OSError:
+        return 0.0
+
+
+class SofortBild(QObject):
+    """Sofort-Bild einer STEP/IGES-Datei für jede Klickstelle (Plan „STEP sofort beim Klick anzeigen“, Patrick
+    17.12.2026, Pakete V0/V1): STEP-Viewer, Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage), Position
+    „Im STEP-Viewer öffnen“. Weg: Vorschau-Prozess (grob, dann fein) mit dem Zwischenspeicher der Messung.
+
+    Signale: bild(stufe, netz, kopf) je Netz (stufe „grob“ | „fein“), fehler(text) wenn es keine Vorschau gibt (dann
+    zeigt der Aufrufer wie bisher das Netz der Messung). Das Netz ist nur Bild (Schlüssel „vorschau“: Messen gesperrt).
+
+    Messpunkt (V0): gezeigt(stufe) nach dem Anzeigen aufrufen; nach dem ersten gezeichneten Bild steht im tempo.log
+    „Messung STEP-Bild N s | Stelle, Weg, Teilzeiten, Datei“. start = Zeitpunkt des Klicks (perf_counter)."""
+    bild = Signal(str, object, object)
+    fehler = Signal(str)
+
+    def __init__(self, mess_befehl, pfad, cache=None, parent=None, stelle="", start=None):
+        super().__init__(parent)
+        self.pfad = Path(pfad)
+        self.stelle = stelle or "STEP"
+        self.start = time.perf_counter() if start is None else start
+        self.weg = None             # „Vorschau-Prozess“ bzw. „Speicher“ (Prozess mit Treffer im Vorschau-Speicher)
+        self.teile = {}             # Teilzeiten für die Messzeile
+        self.gemeldet = False
+        self.lauf = None
+        self._fehler_gemeldet = False
+        self._beendet = False
+        if mess_befehl is None or not vorschau_dateien([self.pfad]):
+            QTimer.singleShot(0, lambda: self.fehler.emit("keine Vorschau für dieses Format"))
+            return
+        # V3: Treffer im Vorschau-Speicher direkt lesen (ohne Prozess); fein bevorzugt, grob genügt fürs erste Bild
+        stufen = ("grob", "fein")
+        uhr = time.perf_counter()
+        for stufe in ("fein", "grob"):
+            erg = vorschau_netz.speicher_direkt(cache, self.pfad, stufe, mess_befehl[0])
+            if erg is not None:
+                kopf, netz = erg
+                self.teile.update(speicher_s=time.perf_counter() - uhr, dreiecke=kopf.get("dreiecke"),
+                                  netz_da_s=time.perf_counter() - self.start)
+                self.weg = "Speicher"
+                QTimer.singleShot(0, lambda st=stufe, n=netz, k=dict(kopf, speicher=True): self._direkt(st, n, k))
+                if stufe == "fein" or (kopf.get("dreiecke") or 0) * 8 > FEIN_HOECHSTENS:
+                    return          # nichts mehr zu rechnen (feines Netz da bzw. bei sehr großen Modellen ausgelassen)
+                stufen = ("fein",)  # grob ist da: der Prozess rechnet nur noch das feine Netz
+                break
+        self.lauf = VorschauLauf(mess_befehl, [self.pfad], cache, self, stufen=stufen)
+        self.lauf.netz_da.connect(self._netz_da)
+        self.lauf.meldung.connect(self._meldung)
+        self.lauf.fertig.connect(self._fertig)
+
+    def _direkt(self, stufe, netz, kopf):
+        if self._beendet:
+            return
+        self.bild.emit(stufe, netz, kopf)
+
+    def fertig_oder_fehler(self):
+        """Tests/Aufrufer: kommt von diesem Sofort-Bild nichts mehr (Prozess zu Ende oder beendet)?"""
+        return self.lauf is None or not self.lauf.laeuft()
+
+    def _fertig(self):
+        if self.lauf is None or self.sender() is not self.lauf:
+            return
+        if "netz_da_s" not in self.teile and not self._fehler_gemeldet:
+            self._fehler_gemeldet = True
+            self.fehler.emit("Vorschau-Prozess ohne Ergebnis")
+
+    def _netz_da(self, nr, stufe, netz, kopf):
+        if self.lauf is None or self.sender() is not self.lauf:
+            return
+        if "netz_da_s" not in self.teile:
+            jetzt = time.perf_counter() - self.start
+            self.teile["netz_da_s"] = jetzt
+            s = kopf.get("s")
+            if isinstance(s, (int, float)):
+                self.teile["prozessstart_s"] = max(jetzt - s, 0.0)
+            speicher = bool(kopf.get("speicher"))
+            self.teile["lesen_s"] = None if speicher else kopf.get("lesen_s")
+            self.teile["netz_s"] = None if speicher else kopf.get("netz_s")
+            self.teile["dreiecke"] = kopf.get("dreiecke")
+            self.weg = "Speicher über Prozess" if speicher else "Vorschau-Prozess"
+        self.bild.emit(stufe, netz, kopf)
+
+    def _meldung(self, nr, stufe, text):
+        if self.lauf is None or self.sender() is not self.lauf:
+            return
+        if "netz_da_s" in self.teile or self._fehler_gemeldet:
+            return                  # die grobe Vorschau bleibt bzw. Fehler schon gemeldet
+        self._fehler_gemeldet = True
+        self.fehler.emit(text)
+
+    def gezeigt(self, stufe=""):
+        """Aufrufer hat das Netz angezeigt: nach dem Zeichnen (nächster Durchlauf der Ereignisschleife) einmal die
+        Messzeile schreiben. Ergebnis: None."""
+        if self.gemeldet:
+            return
+        self.gemeldet = True
+        bis_netz = self.teile.get("netz_da_s") or 0.0
+        QTimer.singleShot(0, lambda: self._melden(stufe, bis_netz))
+
+    def _melden(self, stufe, bis_netz):
+        from . import tempo
+        gesamt = time.perf_counter() - self.start
+        self.teile["zeichnen_s"] = max(gesamt - bis_netz, 0.0)
+        self.teile["gesamt_s"] = gesamt
+        self.zeile = tempo.messung("STEP-Bild", gesamt, messzeile(self.stelle, self.weg, stufe, self.teile,
+                                                                  self.pfad))
+
+    def beenden(self):
+        self._beendet = True
+        if self.lauf is not None:
+            self.lauf.beenden()
+            self.lauf = None
+
+
+def messzeile(stelle, weg, stufe, teile, pfad):
+    """Details der tempo-Zeile „Messung STEP-Bild“ (V0): Stelle, Weg, Teilzeiten, Datei mit Größe."""
+    def z(k):
+        v = teile.get(k)
+        return f"{v:.2f} s" if isinstance(v, (int, float)) else "–"
+    return (f"{stelle}, Weg {weg or '–'}, {stufe or '–'}, Speicher {z('speicher_s')}, "
+            f"Prozessstart {z('prozessstart_s')}, Lesen {z('lesen_s')}, "
+            f"Netz {z('netz_s')}, bis Netz {z('netz_da_s')}, Zeichnen {z('zeichnen_s')}, "
+            f"{teile.get('dreiecke') or 0} Dreiecke, {Path(pfad).name} {_mb(pfad):.2f} MB")
+
+
+def bild_holen(mess_befehl, pfad, cache=None, parent=None, stelle="", start=None):
+    """Sofort-Bild starten (siehe SofortBild). Ergebnis: das SofortBild (Signale bild/fehler, beenden())."""
+    return SofortBild(mess_befehl, pfad, cache, parent, stelle, start)
 
 
 class ImportFenster(QDialog):

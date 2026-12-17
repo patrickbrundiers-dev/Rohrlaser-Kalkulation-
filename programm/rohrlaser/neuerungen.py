@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.753", "<b>STEP sofort beim Klick anzeigen</b> (Plan Patrick 17.12., Pakete V0–V3): Ein Klick auf eine "
+                "STEP in der Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage) zeigt sofort ein 3D-Bild "
+                "(grob, dann fein) statt auf die ganze Messung zu warten; <i>Im STEP-Viewer messen</i> öffnet sie zum "
+                "Messen ([[anhang_vorschau]]). Schon gezeigte Dateien kommen direkt aus dem Vorschau-Speicher, ohne "
+                "Hilfsprozess. Jede Klickstelle schreibt „Messung STEP-Bild“ ins Tempo-Protokoll ([[step_viewer]]). "
+                "Messwerte und Konturen bleiben unverändert.",
+     "STEP-Anhänge zeigen sofort ein 3D-Bild"],
     ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
                 "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
                 "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
