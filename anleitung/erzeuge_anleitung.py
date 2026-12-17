@@ -4710,6 +4710,11 @@ def abschnitte_profirst_angebot(i):
             "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
             "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
             "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
+            "<b>Bohrungen am Rohr ohne Radius</b> (seit 0.9.744): Beim Quadrat- und Rechteckrohr ohne Außenradius "
+            "(z. B. Aluminium scharfkantig) oder mit Radius bis zur Wanddicke geht jede Kontur im 3D gerade, senkrecht "
+            "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
+            "der Mitte im 40 × 2: innen und außen 8 mm). Vorher lag der Rand innen zur Mitte hin versetzt und die "
+            "Bohrung sah schräg aus; Rechnung und Schnittlänge waren davon nicht betroffen.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
@@ -6220,7 +6225,7 @@ def kapitel_step(i):
            "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
            "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
            "und keinen Preis.")
-    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.744): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
+    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.745): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
            "hinter <i>Sicherheit</i>. Sie zeigt die Klasse des Teils (A, B, C oder E, E rot) und erscheint, sobald eine "
            "Position aus dem STEP-Import eine Klasse hat; der Tooltip nennt alle Rechengrößen mit Grund. Ausblenden "
            "lässt sie sich wie jede optionale Spalte über <i>Weitere Spalten</i> oder Rechtsklick auf den Spaltenkopf "
