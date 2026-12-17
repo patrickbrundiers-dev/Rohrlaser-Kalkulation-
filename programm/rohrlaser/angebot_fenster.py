@@ -1645,6 +1645,7 @@ class PositionenModell(QAbstractTableModel):
         # Plan 4.0 R4 (F-4): Genauigkeitsklasse aus dem STEP-Import gleich hinter der Sicherheit; optional (erscheint mit
         # Werten), ausblendbar je Arbeitsplatz über Weitere Spalten / Rechtsklick auf den Kopf
         self.spalten.insert(st + 2, ("genauigkeit", None))
+        self._genau = {}        # Zeile -> (step_merkmale-Objekt, Klasse): JSON nur einmal je Stand lesen (Malen)
         self.sicherheit = []
         self._ag = {}
         self.blech_ek = []
@@ -1802,6 +1803,17 @@ class PositionenModell(QAbstractTableModel):
         art, x = self.spalten[c]
         return x.name if art in ("feld",) + EIGENE else ("berechnet:" + x[1] if art == "berechnet" else art)
 
+    def _genauigkeit(self, r):
+        """Genauigkeitsklasse der Zeile r (Plan 4.0 R4), gemerkt solange step_merkmale dasselbe Objekt ist."""
+        sm = self.daten[r].get("step_merkmale")
+        alt = self._genau.get(r)
+        if alt is not None and alt[0] is sm:
+            return alt[1]
+        from . import genauigkeit
+        k = genauigkeit.position_klasse(self.daten[r])
+        self._genau[r] = (sm, k)
+        return k
+
     def roh(self, r, c):
         art, x = self.spalten[c]
         if art in ("feld", "bohrbild"):
@@ -1820,8 +1832,7 @@ class PositionenModell(QAbstractTableModel):
         if art == "sicherheit":
             return (self.sicherheit[r]["text"] or None) if r < len(self.sicherheit) else None
         if art == "genauigkeit":
-            from . import genauigkeit
-            return genauigkeit.position_klasse(self.daten[r]) or None
+            return self._genauigkeit(r) or None
         if art == "naht":
             return naht.text(self.daten[r], self.k.profile.get(self.daten[r].get("profil_id")))
         if art == "anbau":
