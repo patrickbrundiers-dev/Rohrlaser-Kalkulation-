@@ -1181,6 +1181,8 @@ def kapitel_start(i):
            "<b>⌕ Befehl, Angebot oder Kunde suchen Strg+K</b>. Mit "
            "durchsucht werden auch die <b>Knöpfe der offenen Seite</b>, im Angebot z. B. <i>Optimieren</i>, "
            "<i>Zusatzarbeiten …</i>, <i>Material …</i> oder <i>Angebot (PDF)</i>.")
+    i.text("Seit 0.9.747 findet die Suche auch <b>Aufträge</b> (Auftragsnummer, Kunde, Projekt, Status); "
+           "<b>Enter</b> öffnet die Seite Aufträge mit dem gewählten Auftrag.")
     i.abschnitt("Kopf der Bereiche", marke="seitenkopf_bereiche")
     i.text("Jeder Bereich der Seitenleiste beginnt mit einer Kopfzeile: links der Name des Bereichs groß "
            "(z. B. <b>Angebote</b>, <b>Aufträge</b>, <b>Versand</b>), daneben in Grau ein Satz, wofür der Bereich da "
@@ -4118,7 +4120,11 @@ def kapitel_angebot(i):
             "erzeugt das Angebots-PDF.")
     i.text("In Textfeldern (Kopf, Suchfelder, eine Zelle in Bearbeitung) wirken Strg+Z, Strg+C, Strg+V und Entf wie "
            "gewohnt nur im Text. Alle Kürzel stehen im Anhang ([[tastenkuerzel]]) und im Programm unter "
-           "<i>Hilfe → Tastenkürzel …</i>.")
+           "<i>Hilfe → Tastenkürzel …</i> (<b>Strg+F1</b>): seit 0.9.770 als Tabelle mit Suchfeld, z. B. „Strg+D“, "
+           "„Position“ oder „3D“.")
+    i.text("Ein <b>Rechtsklick</b> in eine Tabelle ohne eigenes Menü zeigt seit 0.9.770 <i>Kopieren</i> (Strg+C) und "
+           "<i>Alles markieren</i> (Strg+A); Tabellen mit eigenem Menü (z. B. Positionen, Angebote) behalten ihr "
+           "Menü.")
     i.abschnitt("Meldungen ohne OK-Klick", marke="meldungen")
     i.text("Hinweise und Erfolge erscheinen als kleine <b>Einblendung</b> unten rechts und verschwinden von selbst; "
            "nichts muss mit OK bestätigt werden. Nach dem Löschen oder einer Sammeländerung steht in der Einblendung "
@@ -6319,7 +6325,7 @@ def kapitel_step(i):
             "genau, der Körper liegt deckungsgleich auf einem anderen (doppelt im CAD, Anzahl prüfen) oder die "
             "Prüfwerte des CAD weichen leicht ab (0,1 bis 0,5 %).",
             "<b>Zwei gleiche Rohre an derselben Stelle</b> (z. B. Variante links und rechts übereinander gezeichnet, "
-            "mit verschiedenen Bohrungen): seit 0.9.770 werden beide als Rohr gemessen, nicht mehr eines als "
+            "mit verschiedenen Bohrungen): seit 0.9.773 werden beide als Rohr gemessen, nicht mehr eines als "
             "Verbundkern. Das zweite trägt den Hinweis „zwei Teile übereinander, Anzahl prüfen“ und steht auf prüfen.",
             "<b>blau – reparierbar</b>: der Körper hat Fehler (z. B. falsch orientierte Flächen, Selbstüberschneidung), "
             "eine Reparatur an einer Kopie war erfolgreich.",
