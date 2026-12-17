@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.768", "<b>Dokumentenspiegel ohne doppelten Platz</b> (Datenhaltung, Messung 17.12.): Liegt der Spiegel der "
+                "Angebotsdokumente und Anfrage-Akten unter <i>Sicherung\\Dokumente</i> auf derselben Platte wie die "
+                "Ablage, ist jede Datei darin ein Verweis statt einer zweiten Kopie. Vorhandene Kopien werden beim "
+                "nächsten Sichern nach Inhaltsvergleich zu Verweisen, ältere Stände mit genau dem Inhalt der jetzigen "
+                "Datei fallen weg. Versehentlich gelöschte oder ersetzte Dokumente bleiben rettbar; nur ein Spiegel auf "
+                "einer anderen Platte schützt auch vor Plattenausfall. Der Spiegel am Server bleibt unverändert "
+                "([[datensicherung]])",
+     "Dokumentenspiegel auf derselben Platte als Verweis statt Kopie"],
     ["0.9.767", "<b>Lager ohne runde Form schneller</b> (Algorithmus 4.0, Paket R2b): Lager mit sicherer "
                 "Bezeichnung im Namen (6204 ZZ, UCFL204), die nicht rund sind, werden bis 150 mm nur mit den "
                 "Hüllmaßen übernommen statt voll gemessen; sie bleiben sicheres Zukaufteil, ein Hinweis zeigt es.",
