@@ -21,11 +21,18 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.747", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+    ["0.9.748", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
                 "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
                 "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
                 "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
      "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
+    ["0.9.746", "<b>Deutlich weniger Paletten</b> (Frachtkosten-Optimierung, Pakete F2–F4): Lange Teile füllen die "
+                "Breite neben kurzen auf (Überstand weiter nur an der 1.200er Seite), eine Lage trägt die nächste, "
+                "sobald sie die Breite belegt (Lücken in der Länge erlaubt), und angefangene oberste Lagen mehrerer "
+                "Paletten werden zusammengepackt. Beispiele aus dem Betrieb: 4 statt 1 und 12 statt 2 Europaletten "
+                "werden jetzt 1 und 2. Der Packeditor zeigt die Untergrenze („2 Packstücke, mindestens 1 nötig“). "
+                "Gespeicherte Frachtberechnungen bleiben, bis die Fracht neu berechnet wird ([[packkern]]).",
+                "Fracht: deutlich weniger Paletten, Untergrenze im Packeditor"],
     ["0.9.745", "<b>Keine Gitterbox mehr für zu lange Teile</b> (Frachtkosten-Optimierung, Paket F1): Der Vergleich "
                 "der Ladungsträger im Frachtrechner bietet Gitterbox, Karton und Palette mit Aufsetzrahmen nur noch "
                 "an, wenn jedes Teil hineinpasst (Länge, Querschnitt, Gewicht). Bisher stand dort z. B. eine "
