@@ -94,3 +94,13 @@ Rechenprobe, zusammen 0,5 s. Darum jetzt gemessen statt geändert:
 
 Nächster Schritt: Supportpaket nach dem nächsten Sammel-Update; bestätigt sich die Bereinigung, gc.freeze() nach dem
 Laden großer, dauerhafter Daten bzw. höhere Schwelle (ändert keine Rechnung), sonst der benannte Teilschritt.
+
+### P2b: Endabfall ohne Innenkonturen (Supportpaket 17.12.2026)
+
+Supportpaket 17.12. 17:45 (PC 0.9.753, Rechenmerker ab 13:04 wegen vollem Datenträger aus): Angebot 2026-00260, 6
+Positionen/11 Teile, „Angebot: Positionstabelle rechnen“ 13,9 s. Rechenprobe 2026-00260 im Container: Kalkulation
+3,3 s, davon 2,8 s zeit_zusatz.ende_abfall -> rohr3d.netz mit allen Innenkonturen (mantel_loch, innen_gemessen), obwohl
+nur die Endlinien gebraucht werden. Jetzt Netz ohne Innenkonturen (Konturen mit Mündung bleiben, sie formen das Ende):
+Endlinien 49/49 Teile mit Sonderende gleich (beide Rechenproben, Test-STEPs, Kunden-STEPs), Kalkulation 2026-00260
+3,3 -> 1,1 s (dd4c32e091f75a2f), 2026-00241 3,4 -> 1,7 s (51253ce771d532d3), Fingerabdrücke unverändert.
+Offen aus dem Paket: Programmstart 80 s (Menüs 24,7 s, zuletzt offene Angebote 25,6 s), Schneidweg-Fenster 12,2 s.

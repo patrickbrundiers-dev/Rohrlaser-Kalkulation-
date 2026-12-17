@@ -11,6 +11,12 @@ Pythons Speicherbereinigung die Zeit braucht. Darum:
   Vergleich von Hand/ohne Drehung/Wenden; PC: 7,7 s bei 30 Teilen).
 Nur Zeitmessung: Rechenprobe 2026-00241 mit denselben Fingerabdrücken (Optimieren 84e6ff773f85d07c).
 
+Dazu eine bitgleiche Beschleunigung (Supportpaket 17.12., Angebot 2026-00260, „Positionstabelle rechnen“ 13,9 s bei 6
+Positionen ohne Rechenmerker): zeit_zusatz.ende_abfall baute das ganze 3D-Netz mit allen Innenkonturen, braucht aber
+nur die Endlinien. Jetzt ohne Innenkonturen (Konturen mit Mündung am Ende bleiben): gleiche Linienzüge, Kalkulation
+2026-00260 3,3 s -> 1,1 s, 2026-00241 3,4 s -> 1,7 s, Fingerabdrücke unverändert. Geprüft: Endabfall gleich wie mit
+dem vollen Netz, Endlinien gleich.
+
 Aufruf: python tests/test_performance_p2_1712.py
 """
 import gc
@@ -94,4 +100,51 @@ for name in ("Optimieren: Lieferlängen vergleichen", "Optimieren: wenige Belegu
              "Optimieren: Vergleich von Hand, ohne Drehung, Wenden"):
     assert f'"{name}"' in re_, name
 ok("Teilschritte für Übernehmen und Lieferlängen sind markiert")
+# ------------------------------------------------------------------ Endabfall ohne Innenkonturen, bitgleich
+import os  # noqa: E402
+import tempfile  # noqa: E402
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from rohrlaser import rechnen, rohr3d, schneidfolge as sf, schneidweg as sw, zeit_zusatz  # noqa: E402
+from rohrlaser.datenbank import Datenbank  # noqa: E402
+
+db = Datenbank(Path(tempfile.mkdtemp()) / "rohrlaser.db")
+k = db.kontext()
+rr = "RR 48,3x2,6"
+pr = k.profile[rr]
+m = rechnen.maschine(dict(maschine="T11"), k)
+einst = dict(db.einstellungen() or {}, ende_abfall_ab=5.0)     # flache Sättel: auch Abfallschnitte
+
+
+def abfall_voll(e, laenge):
+    """Wie bis 0.9.764: Endlinien aus dem Netz mit allen Konturen."""
+    rg = sf.mit_teil(sf.regel(einst, m), e)
+    zz = sf.zuege(rohr3d.netz_rechnen(e, pr, laenge))
+    n, mm, st = 0, 0.0, 0
+    for mid, s_ in ((sf.ENDE_A, "a"), (sf.ENDE_B, "b")):
+        if sf.ende_sonder(e.get(s_)) and zz.get(mid):
+            ea = sf.ende_abfall(sf.ende_zug(zz[mid]), mid, rg, 3.0)
+            if ea:
+                n, mm, st = n + len(ea["schnitte"]), mm + ea["mm"], st + len(ea["stege"])
+    return n, mm, st
+
+
+faelle = mit_abfall = 0
+for sattel in (60, 90, 140):
+    for konturen in ([], [dict(art=sw.BOHRUNG, anzahl=1, d=10, x=100, seite="oben"),
+                          dict(art=sw.LANGLOCH, anzahl=1, l=30, b=10, x=300, seite="rechts"),
+                          dict(art=sw.BOHRUNG, anzahl=2, d=8, x=520, seite="unten")]):
+        e = dict(laenge=600, a=dict(sattel=sattel), b=dict(sattel=sattel, versatz=10), konturen=konturen)
+        p = dict(technik=sw.speichern(e), profil_id=rr, laenge=600)
+        neu = zeit_zusatz.ende_abfall(p, m, k, 3.0, einst)
+        alt = abfall_voll(sw.lesen(p["technik"]), 600.0)
+        assert repr(neu) == repr(alt), (sattel, len(konturen), neu, alt)
+        ohne = dict(sw.lesen(p["technik"]), konturen=[])
+        voll = sf.zuege(rohr3d.netz_rechnen(sw.lesen(p["technik"]), pr, 600.0))
+        nur = sf.zuege(rohr3d.netz_rechnen(ohne, pr, 600.0))
+        assert all(repr(voll.get(x)) == repr(nur.get(x)) for x in (sf.ENDE_A, sf.ENDE_B))
+        faelle += 1
+        mit_abfall += neu[0] > 0
+assert faelle == 6 and mit_abfall >= 2, (faelle, mit_abfall)
+ok("Endabfall ohne Innenkonturen gleich wie mit vollem Netz (Sattel 60/90/140 mm, mit und ohne Konturen)")
 print("Alle Prüfungen bestanden.")

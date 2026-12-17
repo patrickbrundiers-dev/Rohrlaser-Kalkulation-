@@ -25,8 +25,10 @@ NEUERUNGEN = [
                 "auch die Speicherbereinigung des Programms, die bei großem Arbeitsspeicher alles kurz anhält, und "
                 "zerlegt „Teile übernehmen“ nach dem STEP-Import und „Lieferlängen und Auswertung“ beim Optimieren in "
                 "ihre Teilschritte. Damit lässt sich mit dem nächsten Support-Paket sehen, was bei großen Angeboten "
-                "die Sekunden kostet. Berechnungen sind unverändert.",
-                "tempo.log: Speicherbereinigung und Teilschritte von Übernehmen und Lieferlängen"],
+                "die Sekunden kostet. Außerdem rechnet die Kalkulation die Abfallschnitte an Sonderenden (Sattel, Gegenrohr, "
+                "gemessener Umriss) nur noch aus den Enden statt aus dem ganzen 3D-Teil: Ergebnis genau gleich, beim "
+                "ersten Rechnen eines Angebots etwa dreimal so schnell.",
+                "tempo.log genauer; Kalkulation mit Sonderenden etwa dreimal so schnell, Ergebnis gleich"],
     ["0.9.764", "<b>STEP-Prüfdialog öffnet schneller</b> (Performance-Plan, Paket 4): Die 3D-Gegenprobe vor dem "
                 "Prüfdialog sucht die nächste Kante der STEP nur noch dort, wo sie überhaupt näher liegen kann. Das "
                 "Ergebnis ist genau dasselbe, die Gegenprobe braucht aber etwa die Hälfte der Zeit; offene Profile "
