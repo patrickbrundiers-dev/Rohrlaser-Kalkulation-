@@ -25,8 +25,10 @@ NEUERUNGEN = [
                 "Auftrags storniert, blieb er auf „Ausgeliefert“ stehen, und „Liefern …“ ging nicht mehr. Jetzt steht "
                 "er danach wieder auf „Fertiggestellt“ (mit Grund in der Historie) und die richtige Lieferung lässt "
                 "sich erfassen ([[auftraege]]). Gefunden durch neue Klickweg-Tests für Qualität, Auslieferung, Versand "
-                "und Rahmenaufträge.",
-                "Nach Storno der Lieferung wieder „Fertiggestellt“ und neu lieferbar"],
+                "und Rahmenaufträge. <b>Server: Löschprotokoll</b>: Jedes gelöschte Angebot steht im "
+                "Serverprotokoll (Datenbankereignisse) mit Kürzel, Nummer und Grund; wer am Programm vorbei direkt in "
+                "der Datenbank löscht, erscheint dort mit „ohne Programm“ ([[admin_server]]).",
+                "Storno der Lieferung wieder lieferbar; Serverprotokoll zeigt gelöschte Angebote"],
     ["0.9.790", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
                 "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
                 "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "

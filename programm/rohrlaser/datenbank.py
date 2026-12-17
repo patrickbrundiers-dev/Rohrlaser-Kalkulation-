@@ -3299,6 +3299,8 @@ class Datenbank:
             fertigung.angebot_geloescht(self, angebot_id)          # Statusjournal gehört zum Angebot
             etiketten.angebot_geloescht(self, angebot_id)          # Rückmeldungen per Scan ebenso
             reklamation.angebot_geloescht(self, angebot_id)
+            from .server_rechte import loeschgrund_setzen     # Löschprotokoll am Server (Lückenplan L05)
+            loeschgrund_setzen(self.con, "im Programm gelöscht" + (" trotz Löschschutz" if trotz_schutz else ""))
             self.con.execute("DELETE FROM angebote WHERE id=?", (angebot_id,))
 
     @schreibt

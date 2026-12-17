@@ -187,6 +187,8 @@ def _archivieren_pg(db, ids_je_jahr, fortschritt=None):
                     for t in OHNE_KASKADE:
                         if t in tabellen:
                             con.execute(f'DELETE FROM "{t}" WHERE angebot_id IN ({frage})', stueck)
+                    from .server_rechte import loeschgrund_setzen     # Löschprotokoll am Server (L05)
+                    loeschgrund_setzen(con, f"ins Archiv {jahr} verschoben")
                     con.execute(f"DELETE FROM angebote WHERE id IN ({frage})", stueck)     # Rest: ON DELETE CASCADE
                 if fortschritt:
                     fortschritt(jahr, min(teil + 500, len(ids)), len(ids))

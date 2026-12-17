@@ -19542,6 +19542,9 @@ def kapitel_admin_datenbank(i):
             "Kürzel. <b>Arbeitsplätze</b>: Name, Version, zuletzt verbunden und erkannte Probleme (falsche Version, "
             "Verbindung abgebrochen, lange nicht gesehen); <i>Umbenennen</i>, <i>Deaktivieren</i>, <i>Freigeben</i>. "
             "<b>Protokolle</b>: Fehler, Server-, Datenbank-, Benutzer- und Installationsereignisse mit Suche. "
+            "Jedes gelöschte Angebot steht unter <i>Datenbankereignisse</i> mit Kürzel, Nummer und Grund (im "
+            "Programm gelöscht, ins Archiv verschoben); „ohne Programm, direkt in der Datenbank“ heißt: jemand hat "
+            "am Programm vorbei gelöscht. "
             "<b>Sicherungen</b>: Liste mit Rücksicherungsprobe und <i>Jetzt sichern</i>: der Server-Dienst sichert "
             "innerhalb einer Minute. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",
