@@ -29,6 +29,38 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.759", "<b>Bohrung und Langloch aus der STEP sicherer erkannt</b> (Rundreise Editor → STEP → Import): Auf "
+                "der ebenen Wand eines Quadrat- oder Rechteckrohrs wurde eine exakte Bohrung oder ein exaktes Langloch "
+                "manchmal zur Sonderkontur (z. B. Kernlöcher Ø 5 mitten auf der Wand mit dem Text „auf der Rundung“), "
+                "weil die Messung den Umriss auf 0,05 mm ausdünnt und das genau an der Toleranz lag. Jetzt zählt dort "
+                "die Ausdünnung nicht mehr mit; echte Abweichungen bleiben Sonderkontur, am Rundrohr bleibt es streng. "
+                "Die <b>3D-Gegenprobe</b> vergleicht mit den genauen Linien der STEP und meldet an kleinen Eckradien "
+                "mit Gehrung keine Abweichung mehr, die es nicht gibt. Schnittlängen und Preise bleiben gleich "
+                "([[geometriepruefung]]).",
+                "Bohrung/Langloch aus STEP sicherer erkannt, Gegenprobe genauer"],
+    ["0.9.758", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
+                "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
+                "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
+                "„Nächstes prüfen“ und „Passt“ stehen gleich daneben. Die einzelnen Hinweiszeilen (Knickrahmen möglich, "
+                "Aufteilen, Profil fehlt, langsame Teile, doppelte Artikelnummern) sind in einem Band „Offene Punkte“ "
+                "zusammengefasst ([[erkennung_ampel]]). Erkennung, Positionen und Preise sind unverändert.",
+                "STEP-Prüfdialog: Statuschips mit Filter und Band „Offene Punkte“"],
+    ["0.9.757", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
+                "Stammdaten (Werkstoffe, Profile, Preise …) steht ab etwa 1400 Pixel Breite rechts neben der Tabelle "
+                "die gewählte Zeile als Formular: eine Zeile je Spalte, die Einheit neben dem Feld, und schon beim "
+                "Tippen ein roter Hinweis, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt. "
+                "Gespeichert wird genau wie in der Zelle. In den Einstellungen stehen geänderte Werte fett in Blau, "
+                "der Tooltip nennt Standard und Admin-Vorgabe, und <i>Nur geänderte Werte</i> zeigt nur, was vom "
+                "Standard abweicht. Berechnungen sind unverändert.",
+                "Stammdaten-Formular rechts, geänderte Einstellungen markiert"],
+    ["0.9.756", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
+                "andere regelmäßige Vieleckrohre haben in den Stammdaten die Form <i>Vieleckrohr</i> mit "
+                "Schlüsselweite (A), Seitenzahl (B) und Wand, Profil-ID <i>PG6 40x2</i>. Gewicht, Umfang, "
+                "Trennschnitt und Hüllkreis rechnen exakt. Der STEP-Import erkennt sie (Innenkontur passend, "
+                "Querschnitt auf 1 % geprüft), legt das Profil an und rechnet sie wie ein Kastenrohr; vorher blieben "
+                "sie Sonderprofil ohne Profil und damit ohne Preis. Messwerte, Konturen und Schneidweg bleiben "
+                "unverändert wie die STEP ([[vieleckprofile]]).",
+                "Vieleckrohr (Sechskant, Achtkant) als Profilform mit Preis"],
     ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
                 "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
                 "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
