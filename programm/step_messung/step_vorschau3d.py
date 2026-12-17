@@ -39,7 +39,6 @@ import sys
 import time
 from pathlib import Path
 
-VORSILBE = "vorschau_"
 ENDUNGEN_STEP = (".step", ".stp")
 ENDUNGEN_IGES = (".igs", ".iges")
 TEILFARBEN_N = 12           # Arten F0 … F11 (netz_daten.TEILFARBEN)
@@ -56,14 +55,19 @@ from step_heilung import GROSS_AB_MB, SCHNELL_OHNE, form_gueltig, schnell_einste
 SCHNELL_STAND = 3           # 3: nach ReadFile vollständig gesetzt, ungültig → voll neu (Paket 1b): Teil des Schlüssels
 
 
-def _ocp_version():
-    """Version von OpenCascade (Teil des Schlüssels). Erst aus den Paketdaten (ohne OCP zu laden: ein Treffer im
-    Zwischenspeicher braucht OCP gar nicht), sonst aus OCP selbst (z. B. in STEP-Import.exe)."""
+def _ocp_version(cache=None):
+    """Version von OpenCascade (Teil des Schlüssels). Erst aus den Paketdaten, dann aus dem gemerkten Stand im
+    Speicher-Ordner, wenn er von derselben .exe stammt (V3: ein Treffer braucht OCP gar nicht; die STEP-Import.exe hat
+    keine Paketdaten und lud OCP bisher nur dafür), sonst aus OCP selbst."""
     from importlib.metadata import PackageNotFoundError, version
     try:
         return "cadquery-ocp " + version("cadquery-ocp")
     except (PackageNotFoundError, ValueError):
-        pass        # keine Paketdaten (z. B. STEP-Import.exe): Version aus OCP selbst
+        pass        # keine Paketdaten (z. B. STEP-Import.exe): gemerkter Stand oder OCP selbst
+    if cache:
+        st = stand_lesen(cache)
+        if st is not None and st.get("exe") == exe_kennung(sys.executable):
+            return st["ocp"]
     try:
         import OCP
         return str(getattr(OCP, "__version__", "") or "")
@@ -77,18 +81,16 @@ def abweichung(diagonale, stufe):
     return min(s["max_mm"], max(s["min_mm"], (diagonale or 0.0) * s["anteil"])), s["winkel"]
 
 
-def schluessel(pfad, stufe):
+def stand(cache=None):
+    """Stand dieses Vorschau-Prozesses (vorschau_netz.schluessel, V3)."""
+    return dict(verfahren=VERFAHREN, stufen=STUFEN, ocp=_ocp_version(cache), gross_ab_mb=GROSS_AB_MB,
+                schnell_stand=SCHNELL_STAND, exe=exe_kennung(sys.executable))
+
+
+def schluessel(pfad, stufe, cache=None):
     """Schlüssel des Zwischenspeichers: Inhalt der Datei (nie nur der Name), Verfahren, Stufe mit Parametern,
-    OpenCascade-Version und die Leser-Einstellung für große Dateien."""
-    h = hashlib.sha256()
-    with open(pfad, "rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
-            h.update(block)
-    gross = Path(pfad).stat().st_size >= GROSS_AB_MB * 1e6
-    h.update(json.dumps([VERFAHREN, stufe, STUFEN[stufe], _ocp_version(), [gross, SCHNELL_STAND] if gross else gross,
-                         Path(pfad).suffix.lower()],
-                        sort_keys=True).encode("utf-8"))
-    return h.hexdigest()
+    OpenCascade-Version und die Leser-Einstellung für große Dateien (vorschau_netz.schluessel, auch im Programm)."""
+    return vorschau_netz.schluessel(pfad, stufe, stand(cache))
 
 
 # ------------------------------------------------------------------ Netz prüfen, schreiben, lesen
@@ -96,7 +98,9 @@ def schluessel(pfad, stufe):
 _sys_pfad = str(Path(__file__).resolve().parents[1])
 if _sys_pfad not in sys.path:
     sys.path.insert(0, _sys_pfad)
-from rohrlaser.vorschau_netz import VERFAHREN, netz_gueltig, netz_lesen, netz_schreiben  # noqa: E402,F401
+from rohrlaser import vorschau_netz  # noqa: E402
+from rohrlaser.vorschau_netz import (VERFAHREN, VORSILBE, exe_kennung, netz_gueltig, netz_lesen, netz_schreiben,  # noqa: E402,F401
+                                      stand_lesen, stand_schreiben)
 
 
 def speicher_laden(ordner, schl):
@@ -262,7 +266,7 @@ def datei_vorschau(pfad, nr, n, ziel, cache=None, stufen=("grob", "fein"), start
     form = diag = None
     for stufe in stufen:
         try:
-            schl = schluessel(pfad, stufe)
+            schl = schluessel(pfad, stufe, cache)
         except OSError as e:
             _melden(nr=nr, dateien=n, datei=pfad.name, fehler=f"Datei nicht lesbar: {e}")
             return
@@ -326,6 +330,7 @@ def main(argv):
     Path(a.vorschau).mkdir(parents=True, exist_ok=True)
     if a.cache:
         Path(a.cache).mkdir(parents=True, exist_ok=True)
+        stand_schreiben(a.cache, stand(a.cache))     # V3: Programm liest Treffer ohne Prozess
     start = time.monotonic()
     for nr, p in enumerate(pfade, start=1):
         datei_vorschau(p, nr, len(pfade), a.vorschau, a.cache, stufen, start)

@@ -165,12 +165,14 @@ def _verteilen(auftraege, reihe, n, melden=None):
 # Eingaben (step.rohr_gegenprobe), das Ergebnis ist also genau dasselbe; die Merker der Gegenprobe kommen mit zurück,
 # damit das Übernehmen sie wie bisher nicht noch einmal rechnet
 GEGENPROBE_AB = 12          # erst ab so vielen Rohren lohnt das Verteilen
+OFFEN_GEWICHT = 4           # ein offenes Profil zählt so viel wie 4 Rohre (Ausrichten in 16 Lagen, Messung 16.12.2026)
 
 
-def gegenproben(auftraege):
+def gegenproben(auftraege, gewicht=None):
     """auftraege [(m, profile, d3)] (profile nur mit dem Profil des Teils). Ergebnis: {Nummer: Ergebnis von
-    step.rohr_gegenprobe}; fehlende rechnet der Aufrufer selbst. Die Merker der Gegenprobe übernimmt dieser Prozess."""
-    if len(auftraege) < GEGENPROBE_AB:
+    step.rohr_gegenprobe}; fehlende rechnet der Aufrufer selbst. Die Merker der Gegenprobe übernimmt dieser Prozess.
+    gewicht: Aufwand in „Rohren“ (Vorgabe: Anzahl der Aufträge), verteilt wird ab GEGENPROBE_AB."""
+    if (len(auftraege) if gewicht is None else gewicht) < GEGENPROBE_AB or len(auftraege) < 2:
         return {}
     n = min(PROZESSE_MAX, (os.cpu_count() or 1) - 1, len(auftraege))
     if n < 2:

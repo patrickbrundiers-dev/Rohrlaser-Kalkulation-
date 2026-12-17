@@ -213,11 +213,11 @@ ok("bewegt = a._maus is not None or a._eilig" in gl_q, "V6 OpenGL: Umriss beim D
 if befehl:
     v = av.fenster(None, [dict(name="REF02.step", pfad=REF / "REF02_QR40x40x2_L1000.step")], 0, None, befehl)
     w0 = v.flaeche.currentWidget()
-    ok(getattr(w0, "balken", None) is not None and "3D wird berechnet" in w0.meldung,
-       "V6 STEP-Viewer: Laufbalken während der Messung")
+    ok(getattr(w0, "balken", None) is not None and "3D wird geladen" in w0.meldung,
+       "V6 STEP-Viewer: Laufbalken bis die Vorschau da ist")
     v._start -= 3
     v._step_pruefen()
-    if v._lauf is not None:
+    if v._sofort is not None and v.flaeche.currentWidget() is w0:
         ok(" s" in w0.text_feld.text(), f"V6 STEP-Viewer: verstrichene Zeit ({w0.text_feld.text()[:30]})")
     v.step_warten()
     ok(type(v.flaeche.currentWidget()).__name__ == "Ansicht3D", "V6 STEP-Viewer: danach das 3D-Modell")

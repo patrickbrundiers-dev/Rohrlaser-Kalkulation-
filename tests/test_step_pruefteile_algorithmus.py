@@ -1,6 +1,6 @@
 """Prüfteile Algorithmus 2.0 Paket 1 (tests/step_algorithmus, Generator tests/erzeuge_pruefteile_algorithmus.py).
 
-P1 Vieleckrohr 6-/8-kant (AA-08): Sonderprofil mit Hinweis „Vieleckrohr erkannt“ (Seitenzahl, Schlüsselweite),
+P1 Vieleckrohr 6-/8-kant (AA-08, seit 3.0 Q2 eigene Profilform „Vieleckrohr“, Profil-ID 'PG6 40x2'),
    Schneidweg je Ende = n × Seite genau, Bohrungen wie STEP.
 P2 Kegelrohr (AA-09): nie als Rohr mit Maßen gemessen, gemeldet.
 P3 Große Koordinaten: dasselbe Rohr 10 / 100 / 1000 km vom Ursprung misst genau wie im Ursprung.
@@ -48,9 +48,11 @@ def main():
     for name, n, sw in (("V6_Vieleckrohr6_SW40x2_L1000", 6, 40), ("V8_Vieleckrohr8_SW60x3_L1000", 8, 60)):
         k = k1(m, name)
         seite = sw * math.tan(math.pi / n)
-        pruef(k.get("profiltyp") == "Sonderprofil", f"{name}: Profil {k.get('profiltyp')}")
-        pruef(any(f"Vieleckrohr erkannt: {n}-kant" in w for w in k.get("warnungen") or ()),
-              f"{name}: Hinweis Vieleckrohr fehlt: {k.get('warnungen')}")
+        # Algorithmus 3.0 Q2 (E-4): eigene Profilform Vieleckrohr mit Profil-ID 'PG6 40x2' (vorher Sonderprofil
+        # mit Hinweis „Vieleckrohr erkannt“)
+        pruef(k.get("profiltyp") == "Vieleckrohr", f"{name}: Profil {k.get('profiltyp')}")
+        pruef(k.get("profil_id_vorschlag") == f"PG{n} {sw}x{2 if n == 6 else 3}",
+              f"{name}: Profil-ID {k.get('profil_id_vorschlag')}")
         sw_ = k.get("schneidweg") or {}
         for e in ("ende_a", "ende_b"):
             pruef(abs((sw_.get(e) or 0) - n * seite) < 0.02, f"{name} {e}: {sw_.get(e)} statt {n * seite:.2f}")
@@ -58,7 +60,7 @@ def main():
             pruef(abs((sw_.get("innen") or 0) - 2 * math.pi * 10) < 0.05, f"{name}: Innenkonturen {sw_.get('innen')}")
         else:
             pruef((sw_.get("innen") or 0) > 2 * math.pi * 10, f"{name}: Innenkonturen {sw_.get('innen')}")
-    print("OK     P1 Vieleckrohr 6-/8-kant benannt, Schneidweg n × Seite genau, Bohrungen wie STEP")
+    print("OK     P1 Vieleckrohr 6-/8-kant als Profilform Vieleckrohr, Schneidweg n × Seite genau, Bohrungen wie STEP")
     k = k1(m, "K1_Kegelrohr_D60-40x2_L500")
     pruef(k.get("pruefstatus") == "nicht messbar" and not k.get("laenge"), f"Kegelrohr gemessen: {k.get('pruefstatus')}")
     pruef(any("keine Maße übernommen" in w for w in k.get("warnungen") or ()), "Kegelrohr ohne Meldung")

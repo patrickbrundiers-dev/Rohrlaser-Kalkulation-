@@ -466,7 +466,10 @@ POSITIONEN = Tabelle(
      Feld("alt_status", "Status der Alternative", breite=90),
      Feld("alt_titel", "Titel der Alternative", breite=150),
      Feld("alt_protokoll", "Herkunft und Änderungen der Alternative", breite=120),
-     Feld("alt_ergebnis", "Kalkulation der Alternative", breite=120)),
+     Feld("alt_ergebnis", "Kalkulation der Alternative", breite=120),
+     # Schema 115 (16.12.2026, Plan Gewinde mit Zeiten): Gewindeliste je Position (gewinde.py, JSON): Verfahren,
+     # Gewindelänge, Zeit/Preis von Hand, „nach dem Schweißen“; leer = aus Gewinde geprüft und Bohrbild abgeleitet
+     Feld("gewinde_liste", "Gewinde (Zeilen)", breite=120)),
     (),
     "Positionen eintragen oder per STEP-Import übernehmen. Die Spalte Status zeigt "
     "FEHLER, WARNUNG, HINWEIS oder OK.")
