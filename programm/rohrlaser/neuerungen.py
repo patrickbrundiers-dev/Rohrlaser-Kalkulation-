@@ -21,13 +21,32 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.754", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
+    ["0.9.758", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
                 "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
                 "„Nächstes prüfen“ und „Passt“ stehen gleich daneben. Die einzelnen Hinweiszeilen (Knickrahmen möglich, "
                 "Aufteilen, Profil fehlt, langsame Teile, doppelte Artikelnummern) sind in einem Band „Offene Punkte“ "
                 "zusammengefasst ([[erkennung_ampel]]). Erkennung, Positionen und Preise sind unverändert.",
                 "STEP-Prüfdialog: Statuschips mit Filter und Band „Offene Punkte“"],
+    ["0.9.756", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
+                "andere regelmäßige Vieleckrohre haben in den Stammdaten die Form <i>Vieleckrohr</i> mit "
+                "Schlüsselweite (A), Seitenzahl (B) und Wand, Profil-ID <i>PG6 40x2</i>. Gewicht, Umfang, "
+                "Trennschnitt und Hüllkreis rechnen exakt. Der STEP-Import erkennt sie (Innenkontur passend, "
+                "Querschnitt auf 1 % geprüft), legt das Profil an und rechnet sie wie ein Kastenrohr; vorher blieben "
+                "sie Sonderprofil ohne Profil und damit ohne Preis. Messwerte, Konturen und Schneidweg bleiben "
+                "unverändert wie die STEP ([[vieleckprofile]]).",
+                "Vieleckrohr (Sechskant, Achtkant) als Profilform mit Preis"],
+    ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
+                "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
+                "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
+                "die STEP), beide Gegenrohre erscheinen im 3D, Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr: Ende an zwei Rohren (Y-/K-Knoten)"],
+    ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+                "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
+                "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
+                "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
+                "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
+                "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
     ["0.9.753", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
                 "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
                 "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "

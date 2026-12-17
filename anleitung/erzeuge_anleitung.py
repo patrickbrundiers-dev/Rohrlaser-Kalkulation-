@@ -3823,6 +3823,22 @@ def kapitel_angebot(i):
            "Sonderkontur mit dem Umriss der STEP. <b>Halbflachoval</b> und <b>Elliptisch</b> kennt das Editor-Modell "
            "nur als Hüllrechteck: Schneidweg und Konturen gelten wie gemessen, die 3D-Ansicht im Editor zeigt den "
            "Körper der STEP mit allen Konturen (Hinweis im Importbericht).", kurz=True)
+    i.abschnitt("Vieleckrohr (Sechskant, Achtkant …)", marke="vieleckprofile")
+    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.756): A = <b>Schlüsselweite</b> (Abstand zweier "
+           "gegenüberliegender Seiten), B = <b>Seitenzahl</b> (3 bis 12), Wandstärke. Profil-ID <i>PG6 40x2</i> = "
+           "Sechskant, Schlüsselweite 40, Wand 2. Das Programm rechnet exakt: Umfang und Trennschnitt n × SW × "
+           "tan(180°/n), Querschnitt (Gewicht) mit der Innenkontur um die Wand parallel, Hüllkreis = Eckmaß "
+           "SW ÷ cos(180°/n). Im Fenster <i>Profil neu</i> heißen die Felder Schlüsselweite (A) und Seitenzahl (B); "
+           "getippt wird <i>pg6 40x2</i> erkannt. Ältere Datendateien bekommen die Form beim ersten Start in die "
+           "Auswahl Profilformen.", kurz=True)
+    i.text("<b>Aus der STEP</b>: Ein Rohr mit regelmäßigem Vieleck außen wird Vieleckrohr, wenn die Wand sicher "
+           "gemessen ist und der gemessene Querschnitt auf 1 % zur Formel passt; sonst (z. B. runde Bohrung) bleibt "
+           "es Sonderprofil. Alle Messwerte, Konturen, Enden und der Schneidweg bleiben genau wie die STEP; neu sind "
+           "nur Profilform, Profil-ID und Status <i>sicher</i>. Der Import legt die Abmessung in den Stammdaten an, "
+           "wenn sie fehlt. Wie beim Halbflachoval kennt das Editor-Modell nur das Hüllrechteck (Eckmaß × "
+           "Schlüsselweite) mit dem echten Umriss im Bild: Konturen liegen in der Skizze auf der Seite, in deren "
+           "Richtung sie sitzen, die 3D-Ansicht im Editor zeigt den Körper der STEP. Die Maschine sucht an einem "
+           "Vieleckrohr keine Naht (Prüfung <i>Naht nicht suchbar</i>).", kurz=True)
     i.abschnitt("Schrift ausschneiden", marke="schrift_ausschneiden")
     i.text("Eine Text-Gravur im Rohr-Editor kann statt graviert auch durchgeschnitten werden: Häkchen "
            "<b>ausschneiden (Schablonenschrift mit Stegen)</b> in den Eigenschaften der Kontur. Jeder Strich wird "
@@ -6296,10 +6312,10 @@ def kapitel_step(i):
             "Gewinde-Vorschlag, Anbauteile und Hinweise der Messung, je mit Status <b>sicher</b> (grün), "
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
-            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs- oder Achtkant, "
-            "seit 0.9.696) bleibt Sonderprofil, der Hinweis nennt aber Seitenzahl, Schlüsselweite, Seitenlänge und "
-            "Wand (<i>Vieleckrohr erkannt: 6-kant, Schlüsselweite 40,0 mm …</i>); Schneidweg und Konturen kommen "
-            "genau aus der STEP, das Profil in den Stammdaten anlegen bzw. wählen.",
+            "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs-, Achtkant …) ist "
+            "ab 0.9.756 eine eigene Profilform mit Profil-ID wie <i>PG6 40x2</i> (siehe "
+            "<i>Vieleckrohr</i>); passt die Innenkontur nicht (z. B. Sechskant mit runder Bohrung), bleibt es "
+            "Sonderprofil mit dem Hinweis <i>Vieleckrohr erkannt: 6-kant, Schlüsselweite …</i>.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
             "Schneidweg, Einstiche, Enden, Innenkonturen, Gravur, Bohrungen, Gewinde) mit Zeitpunkt, gemessenem und "
             "neuem Wert. Die Korrekturen bleiben mit der Position gespeichert.",
@@ -7621,6 +7637,14 @@ def kapitel_optimieren(i):
             "Gegenrohr fällt weg; <i>Kein Gegenrohr</i> im Dialog entfernt es). Zu kleine Gegenrohre (Rohr ragt seitlich heraus) meldet der Dialog rot. Die alte "
             "Ausklinkung auf Rundrohr Ø rechnet genauso und ist seit 0.9.93 richtig herum gezeichnet (oben und unten "
             "am längsten).",
+            "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
+            "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
+            "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
+            "Rohrachse gegenüber dem ersten Gegenrohr, + = zum Ende hin). Das Ende wird an der Fläche geschnitten, "
+            "die das Rohr zuerst trifft (innere Hülle beider Rohre); Schweißspalt und Kontakt gelten für beide. Die "
+            "Schnittlänge ist die echte Länge dieser Kante. Im 3D stehen beide Gegenrohre als Hilfskörper, die "
+            "Position nennt beide (<i>auf Ø 60,3 und Ø 60,3, senkrecht</i>). Im Bild gibt es zusätzlich Griffe für "
+            "Winkel, Ø und Abstand des zweiten Gegenrohrs.",
             "<b>Endkontur</b> (seit 0.9.488, Rund-, Quadrat- und Rechteckrohr; offene Profile nicht): Knopf "
             "<i>Endkontur …</i> neben dem Ende, im Menüband unter <i>Gegenrohr</i> (Endkontur an Ende A/B …), in den Eigenschaften des "
             "3D-Editors oder Rechtsklick auf das Ende – in allen Editoren gleich (Rohr, Baugruppe, Satz in 3D). Arten: "
@@ -13598,10 +13622,11 @@ def kapitel_auftraege(i):
             "<i>In Produktion</i>, alle Arbeitsgänge der Werkstatt fertig → <i>Qualitätskontrolle</i>, einzelne "
             "Positionen geprüft → <i>Teilweise fertiggestellt</i>, alle → <i>Fertiggestellt</i>, alles geliefert → "
             "<i>Ausgeliefert</i>.",
-            "<b>Position ergänzen …</b> (Fenster <i>Position im Auftrag ergänzen</i>) legt eine Position nur im "
+            "<b>Position ergänzen …</b> (seit 0.9.754 unter <i>Weitere Aktionen</i>, Fenster <i>Position im Auftrag "
+            "ergänzen</i>) legt eine Position nur im "
             "Auftrag an (Artikel, Bezeichnung, Menge, Preis je "
             "Stück, Bemerkung), z. B. für ein Zukaufteil oder Muster; die Kalkulation des Angebots bleibt. <b>Angebot "
-            "lösen …</b> nimmt ein irrtümlich zugeordnetes Angebot mit seinen Positionen wieder heraus, nur vor der "
+            "lösen …</b> (ebenfalls unter <i>Weitere Aktionen</i>) nimmt ein irrtümlich zugeordnetes Angebot mit seinen Positionen wieder heraus, nur vor der "
             "Produktion und nur mit Grund; danach lässt es sich in einen anderen Auftrag übernehmen. <i>Zuständig</i> "
             "im Fenster <i>Bearbeiten</i> bietet die Kollegen aus dem gemeinsamen Ordner zur Auswahl.",
             "<b>Arbeitsvorbereitung</b> (Reiter <i>Arbeitsvorbereitung</i>): oben die <b>Prüfliste mit Ampel</b>. "
@@ -13897,7 +13922,9 @@ def kapitel_versand(i):
             "auf ein Wochenende oder einen Feiertag, steht das dahinter.",
             "Mehrere Aufträge markieren: <b>Palettenscheine drucken</b> (ein PDF für alle), <b>Verladeliste</b> "
             "(Übersicht für die Verladung), <b>✓ Verladebereit</b>, <b>✓ Versendet</b>, <b>Lieferdatum …</b> und "
-            "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück).",
+            "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück). Ab zwei markierten "
+            "Aufträgen steht unter der Liste eine Leiste „3 Aufträge ausgewählt“ mit <b>Verladebereit</b>, "
+            "<b>Versendet</b> und <b>Palettenscheine drucken</b> sowie <i>Auswahl aufheben</i> (seit 0.9.754).",
             "Aufträge, deren Lieferdatum (ohne Lieferdatum: Angebotsdatum) mehr als <b>90 Tage</b> zurückliegt und für "
             "die nie ein Palettenschein bearbeitet oder gedruckt wurde, stehen automatisch unter <i>Archiviert</i>. "
             "Zurückholen geht wie oben; ein zurückgeholter Auftrag bleibt dann in der Liste. Der Reiter rechnet die "
@@ -17532,9 +17559,10 @@ def kapitel_zukauf(i):
         (3, "Suche nach Artikelnummer, Bezeichnung, Lieferantenartikelnummer oder EAN"),
         (4, "Filter Kategorie, Lieferant und Status (aktive, <i>EK fehlt</i>, archivierte, alle), Sortieren nach Kategorie, "
             "Lieferant, Artikelnummer, Bezeichnung oder EK je Einheit"),
-        (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>Duplizieren</b>, <b>Archivieren</b> bzw. <b>Wieder "
-            "aktivieren</b>, <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot übernehmen …</b> ([[zukauf_angebot]]); dieselben Befehle mit der rechten "
-            "Maustaste. Rechts <b>CSV exportieren</b> und <b>CSV importieren …</b> ([[zukauf_csv]])"),
+        (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot "
+            "übernehmen …</b> ([[zukauf_angebot]]); seit 0.9.754 unter <b>Weitere Aktionen</b>: <b>Duplizieren</b>, "
+            "<b>Archivieren</b> bzw. <b>Wieder aktivieren</b>, <b>CSV exportieren</b>, <b>CSV importieren …</b> "
+            "([[zukauf_csv]]) und <b>Normteilkatalog …</b>; dieselben Befehle mit der rechten Maustaste"),
         (6, "Details des markierten Artikels: alle Lieferanten mit Staffelpreisen und die Rechnung je Einheit")])
     i.text("Rot = <b>kein Preis</b> oder <b>kein Aufschlag</b>, gelb = Preis abgelaufen. Doppelklick öffnet den "
            "Artikel.", kurz=True)
