@@ -16901,7 +16901,12 @@ def kapitel_stammdaten(i):
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
             "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
-            "Schnitt.",
+            "Schnitt. Ab 0.9.749 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
+            "<i>schmalster Steg</i> der Maschine (Vorgabe 0,7 × Wand) die Stufe der Regel, darüber bis 1,0 × Wand nur "
+            "ein Hinweis „knapp“. Neu geprüft wird auch der Abstand zur freien Längskante offener Profile: bei U-, C- "
+            "und L-Profilen die Schenkelspitzen, beim Flachstahl die Kanten der breiten Seiten. Die Ecke zwischen "
+            "Flansch und Steg zählt nicht (dafür gibt es die Regel zum Kantenradius); T-Profile und Träger werden "
+            "hier nicht geprüft.",
             "<b>Teil zu kurz für die Maschine</b>: kürzer als <i>Kürzestes Teil</i> der Maschine (Vorgabe FEHLER).",
             "<b>Bauteilprüfung</b> (seit 0.9.402, alle Vorgabe WARNUNG): <i>Doppelte Kontur</i> (zwei Konturen "
             "deckungsgleich, würde doppelt geschnitten), <i>Konturen überlappen</i> (zwei Schnittkonturen schneiden "
