@@ -7,7 +7,8 @@ A2 PPEASE-Ablage wird nie angefasst (auch wenn sie unter der Ablage liegt).
 A3 Austausch _Versionen: alt + Original da -> weg; ohne Original bleibt; PPEASE-Bereich nie.
 A4 Original verschwindet zwischen Plan und Ausführung: Fassung bleibt. Einmal am Tag (Merker).
 A5 Spiegel Dokumente\\alt: ersetzte Stände nach 30 Tagen weg, Stände gelöschter Dateien bleiben bis 60 Tage.
-A6 Angebots-Cache: unbenutzt seit 30 Tagen (vorher 180)."""
+A6 Angebots-Cache: unbenutzt seit 30 Tagen (vorher 180).
+A7 Spiegel auf derselben Platte als Verweis (Patrick 17.12.2026)."""
 import datetime
 import os
 import sys
@@ -124,6 +125,37 @@ assert not ersetzt.exists() and geloescht.exists() and jung.exists() and not ura
 ds.aufraeumen(sich, heute)                  # ohne Ablage: nur die 60-Tage-Regel
 assert geloescht.exists()
 ok("A5 Spiegel: ersetzte Stände nach 30 Tagen weg, letzte Kopie gelöschter Dateien bleibt bis 60 Tage")
+
+# ---------------------------------------------------------------- A7 Spiegel als Verweis (Patrick 17.12.2026)
+q7, s7 = tmp / "A7" / "Ablage", tmp / "A7" / "Sicherung"
+f1 = datei(q7 / "2026-1" / "a.pdf", b"A" * 5000)
+f2 = datei(q7 / "2026-1" / "b.stp", b"B" * 7000)
+z = ds.spiegeln(q7, s7, verweis=False)                     # alter Zustand: volle Kopien
+sp1, sp2 = s7 / ds.ORDNER / ds.AKTUELL / "2026-1" / "a.pdf", s7 / ds.ORDNER / ds.AKTUELL / "2026-1" / "b.stp"
+assert z["neu"] == 2 and not os.path.samefile(f1, sp1)
+heute = datetime.date.today()
+gleich_alt = datei(s7 / ds.ORDNER / ds.ALT / heute.isoformat() / "2026-1" / "a.pdf", b"A" * 5000)
+anders_alt = datei(s7 / ds.ORDNER / ds.ALT / heute.isoformat() / "2026-1" / "b.stp", b"X" * 7000)
+assert ds.verweis_moeglich(q7, s7)
+z = ds.spiegeln(q7, s7)                                    # gleiche Platte: Kopien werden Verweise
+assert z["verweise"] == 2 and os.path.samefile(f1, sp1) and os.path.samefile(f2, sp2), z
+assert not gleich_alt.exists() and anders_alt.exists(), "gleicher alter Stand weg, anderer bleibt"
+assert z["frei"] == 5000 + 7000 + 5000, z
+f3 = datei(q7 / "2026-1" / "c.pdf", b"C" * 3000)
+ds.spiegeln(q7, s7)
+assert os.path.samefile(f3, s7 / ds.ORDNER / ds.AKTUELL / "2026-1" / "c.pdf"), "neue Datei als Verweis"
+neu = q7 / "2026-1" / "a.neu"                              # Programm ersetzt a.pdf (neue Datei, gleicher Name)
+neu.write_bytes(b"N" * 4000)
+os.replace(neu, f1)
+f3.unlink()                                                # versehentlich gelöscht
+z = ds.spiegeln(q7, s7)
+assert z["geaendert"] == 1 and z["weg"] == 1, z
+alt7 = s7 / ds.ORDNER / ds.ALT / heute.isoformat() / "2026-1"
+assert (alt7 / "a.pdf").read_bytes() == b"A" * 5000, "alter Stand bleibt über den Verweis"
+assert (alt7 / "c.pdf").read_bytes() == b"C" * 3000, "gelöschte Datei rettbar"
+assert sp1.read_bytes() == b"N" * 4000 and os.path.samefile(f1, sp1)
+ok("A7 Spiegel auf derselben Platte als Verweis: Kopien werden Verweise, gleiche alte Stände weg, "
+   "ersetzte und gelöschte Dateien bleiben rettbar")
 
 assert dauermerker.UNBENUTZT_TAGE == 30 and ab.TAGE == 30 and ds.ERSETZT_TAGE == 30
 ok("A6 Angebots-Cache: unbenutzte Angebotsdateien nach 30 Tagen weg")

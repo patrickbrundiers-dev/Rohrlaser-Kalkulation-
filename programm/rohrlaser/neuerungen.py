@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.774", "<b>Dokumentenspiegel ohne doppelten Platz</b> (Datenhaltung, Messung 17.12.): Liegt der Spiegel der "
+                "Angebotsdokumente und Anfrage-Akten unter <i>Sicherung\\Dokumente</i> auf derselben Platte wie die "
+                "Ablage, ist jede Datei darin ein Verweis statt einer zweiten Kopie. Vorhandene Kopien werden beim "
+                "nächsten Sichern nach Inhaltsvergleich zu Verweisen, ältere Stände mit genau dem Inhalt der jetzigen "
+                "Datei fallen weg. Versehentlich gelöschte oder ersetzte Dokumente bleiben rettbar; nur ein Spiegel auf "
+                "einer anderen Platte schützt auch vor Plattenausfall. Der Spiegel am Server bleibt unverändert "
+                "([[datensicherung]])",
+     "Dokumentenspiegel auf derselben Platte als Verweis statt Kopie"],
     ["0.9.773", "<b>Zwei gleiche Rohre an derselben Stelle</b> (Supportpaket 17.12., STEP 2501590-10-40Z): Lagen "
                 "zwei Rechteckrohre mit gleichem Querschnitt, aber verschiedenen Konturen übereinander (z. B. Variante "
                 "links/rechts), wurde das zweite als <i>Verbundkern</i> gemeldet und nicht kalkuliert. Jetzt sind beide "
