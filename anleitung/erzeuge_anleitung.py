@@ -7474,11 +7474,11 @@ def kapitel_optimieren(i):
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
-            "<b>Spitze einer Kerbe am Ende</b> (seit 0.9.752): Der Grund einer V-Kerbe oder Zahnlücke am Rohrende "
+            "<b>Spitze einer Kerbe am Ende</b> (seit 0.9.753): Der Grund einer V-Kerbe oder Zahnlücke am Rohrende "
             "liegt im Editor genau an der Ecke der STEP; vorher fehlte dort bis 0,1 mm, weil der Umriss des Endes in "
             "einem Raster von 0,05 mm abgetastet wird. Die Konturen-Matrix prüft das auch an Quadratrohren "
             "scharfkantig, mit Radius unter der Wanddicke, mit großem Radius und an dünner Wand (1,5 mm).",
-            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.751): Verglichen wird mit den genauen Linien der STEP "
+            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.752): Verglichen wird mit den genauen Linien der STEP "
             "(höchstens 0,02 mm neben der Kante) statt mit der gröberen 3D-Darstellung. An kleinen Eckradien mit "
             "Gehrung stand vorher bis 0,12 mm Abweichung, obwohl das Teil genau wie die STEP war.",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
@@ -7561,7 +7561,7 @@ def kapitel_optimieren(i):
             "Bohrungen gleichen Ø (Doppelbohrung, lag als eine Bohrung bis 3 mm daneben), eine Bohrung auf der "
             "Rundung eines Quadrat-/Rechteckrohrs (Text <i>Bohrung Ø … auf der Rundung: Umriss wie STEP</i>) und "
             "bei Flachstahl und Winkeln z. B. ein Sechskant (wurde Langloch) genau wie gezeichnet in den Editor.",
-            "<b>Toleranz auf der ebenen Wand</b> (seit 0.9.751): Die Messung dünnt den Umriss auf 0,05 mm aus und "
+            "<b>Toleranz auf der ebenen Wand</b> (seit 0.9.752): Die Messung dünnt den Umriss auf 0,05 mm aus und "
             "rundet auf 0,01 mm. Auf der ebenen Wand eines Quadrat- oder Rechteckrohrs zählt das beim Vergleich mit "
             "Bohrung, Langloch und Rechteck nicht mehr als Abweichung; vorher wurde eine exakte Bohrung oder ein "
             "exaktes Langloch dort manchmal zur Sonderkontur. Echte Abweichungen (Ellipse, verschobene Kante) bleiben "
@@ -8654,6 +8654,16 @@ def kapitel_optimieren(i):
             "Verlauf; danach lässt sich jeder Punkt im Bild ziehen. Die Schnittlänge rechnet dann aus den Punkten wie "
             "bei jeder Endkontur. Ein Verlauf, der nicht am Teilende beginnt, wird nicht umgewandelt. Gehrung, "
             "Gegenrohr und Ausklinkung behalten ihre eigenen Griffe bzw. Fenster.",
+            "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (seit 0.9.751, im 3D-Modell und "
+            "im Fenster <b>Abwicklung</b>): Ein Ende auf einem Gegenrohr (auch die Ausklinkung auf ein Rundrohr) hat "
+            "Quadrate für den <i>Winkel zum Gegenrohr</i>, den <i>Gegenrohr-Ø</i> (nur rundes Gegenrohr), den "
+            "<i>Versatz</i> und beim Rundrohr die <i>Drehung</i> um die Rohrachse; der zweiachsige Schrägschnitt hat "
+            "je ein Quadrat für den Winkel über Höhe und über Breite. Jeder Griff sitzt dort auf der Schnittlinie, wo "
+            "sein Wert die Kante am stärksten verschiebt; beim Ziehen wird der Wert so gesucht, dass die Kante unter "
+            "dem Mauszeiger liegt (Winkel ganze Grad, fängt 15°, Maße 0,5 mm, Alt = frei). Versatz und Drehung "
+            "zieht man am Umfang entlang. Eine Ausklinkung bleibt beim Ziehen des Ø eine Ausklinkung; Winkel, "
+            "Versatz oder Drehung machen daraus ein Gegenrohr mit demselben Ø. Ein Zug ist ein Schritt für "
+            "Rückgängig; nicht gezogene Enden rechnen unverändert.",
             "<b>Griffe im Blech-Editor</b> (seit 0.9.737, in der Abwicklung und am gefalteten Blech im 3D): die "
             "gewählte Innenkontur hat dieselben Griffe wie am Rohr: Quadrate für Länge, Breite, Durchmesser und "
             "Radius, ein Kreis für die Drehung (Rechteck, Langloch, Polygon …), beim Polygon ein weißer Kreis je "
