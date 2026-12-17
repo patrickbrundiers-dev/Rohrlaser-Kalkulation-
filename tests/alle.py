@@ -54,6 +54,7 @@ TESTS = [
     ("test_aufbewahrung.py", {}),
     ("test_step_ergebnis.py", QT),
     ("test_3d_step.py", QT),
+    ("test_rundreise.py", QT),
     ("test_step_viewer.py", QT),
     ("test_sofort3d_0112.py", QT),
     ("test_messung_zeitlimit.py", QT),
