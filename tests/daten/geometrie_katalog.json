@@ -662,7 +662,7 @@
    "id": "D01",
    "gruppe": "Merkmale ohne Durchschnitt",
    "name": "Gravur Linie und Text",
-   "plan_status": "teilweise",
+   "plan_status": "erkannt und dargestellt",
    "erwartet": "erkannt",
    "pruefteile": [
     "step/T07_QR40x3_L1000_Gewinde_Gravur",
@@ -674,8 +674,8 @@
      "Gravur"
     ]
    },
-   "notiz": "3D nur als Linie",
-   "paket": "G1"
+   "notiz": "Gravurflächen stehen im 3D-Netz als eigene Flächenart G (grün), Linie und Fläche (H4 nachgeprüft)",
+   "paket": "H4"
   },
   {
    "id": "D02",
@@ -709,8 +709,8 @@
    "id": "D04",
    "gruppe": "Merkmale ohne Durchschnitt",
    "name": "Sicke, Prägung, Körnung",
-   "plan_status": "Lücke",
-   "erwartet": "luecke",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
    "pruefteile": [
     "step_katalog/GK07_RR42-4x2_Sicke",
     "step_referenz/REF12_QR40x2_Sicke"
@@ -718,7 +718,7 @@
    "treffer": {
     "hinweis": "Sicke"
    },
-   "notiz": "Rundrohr mit Sicke erkannt (G4b, 0.9.732): Rohr volle Länge + Hinweis „Sicke … Umformen als Zusatzarbeit“; offen: Prägung an Quadratrohr (REF12) nur „Wandstärke nicht einheitlich“",
+   "notiz": "Rundrohr mit Sicke (G4b) und Quadrat-/Rechteckrohr mit Längssicke (H4, REF12): Rohr bleibt Rohr, Schnitt wie STEP, Hinweis „Umformen als Zusatzarbeit prüfen“, kein Preis (F2); Körnung ohne Prüfteil",
    "paket": "H4"
   },
   {

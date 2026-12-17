@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.778", "<b>Längssicke an Quadrat- und Rechteckrohren</b> (Plan „Jede Rohrgeometrie“ Phase 2, H4): Eine über "
+                "die ganze Länge eingeprägte Rinne in einer Seite macht das Rohr nicht mehr zum Fall „Wandstärke nicht "
+                "einheitlich“. Es bleibt Quadrat- bzw. Rechteckrohr, Schnitt wie in der STEP, und der Bericht nennt die "
+                "Sicke mit Breite und Tiefe: Umformen als Zusatzarbeit prüfen (ohne Preis) ([[step]]).",
+                "Längssicke (Prägung) an Quadrat-/Rechteckrohren erkannt und gemeldet."],
     ["0.9.777", "<b>Komplexe Rohrenden sicher eingeordnet</b> (Plan „Jede Rohrgeometrie“ Phase 2, H3): Ein Ende aus "
                 "mehreren Flächen, ein Sattel oder ein Freiform-Ende wird jetzt gegen die echte Schnittfläche der STEP "
                 "geprüft (Prüfstrahlen alle 0,5 mm längs der Außenkontur). Stimmt die Endkontur überall auf 0,02 mm, "

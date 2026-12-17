@@ -5099,6 +5099,15 @@ def kapitel_step(i):
             "Import am Rohr ohne Sicke, die 3D-Ansicht zeigt die Sicke wie in der STEP. Der Bericht nennt „Sicke "
             "(Wulst 2 mm, 10 mm breit) bei z = 150 mm: nicht gelasert, Umformen als Zusatzarbeit prüfen“; die "
             "Sicke wird nie als Anbauteil abgetrennt. Das Teil steht auf <i>prüfen</i>.",
+            "<b>Quadrat- und Rechteckrohr mit Längssicke</b> (seit 0.9.778): Ist in eine Seite über die ganze Länge "
+            "eine Rinne eingeprägt (Prägung, Wand folgt mit gleicher Stärke), bleibt es Quadrat- bzw. Rechteckrohr. "
+            "Schnitt und Schneidweg kommen genau aus der STEP (der Endschnitt läuft um die Rinne herum). Der Bericht "
+            "nennt „Längssicke (Prägung) an der Seite 0°: 10,0 mm breit, 5,0 mm tief, über die ganze Länge: nicht "
+            "gelasert, Umformen als Zusatzarbeit prüfen“; einen Preis setzt das Programm dafür nicht. Ist die Wand "
+            "nur an den schrägen Flanken der Rinne etwas dicker, steht statt „Wandstärke nicht einheitlich“ die "
+            "Wandstärke mit dem Wert an den Flanken. Anbaubleche gelten nie als Sicke. Das Teil steht auf "
+            "<i>prüfen</i>. Der Rohr-Editor zeigt die Rinne nicht; die Gegenprobe meldet deshalb an solchen Rohren "
+            "eine Abweichung über 3 mm, obwohl Schnitt und Konturen genau wie in der STEP sind.",
             "<b>Schräge Konturen</b> (seit 0.9.505): Steht die Schnittfläche einer Sonderkontur in der STEP schräg "
             "zur Wand (gemessen ab 0,5°, z. B. ein Fenster mit Schlitz, dessen Flanken 33° geneigt sind), misst der "
             "Import auch ihren Rand auf der Innenwand. Mit <i>3D-Schnittbearbeitung</i> zeigt der Editor die Kontur "
