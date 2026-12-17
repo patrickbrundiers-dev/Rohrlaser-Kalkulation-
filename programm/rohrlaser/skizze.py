@@ -14,7 +14,7 @@ mit dem Namen der Fläche und dem Versatz q [mm] quer zur Flächenmitte. Ohne Se
 import bisect
 import math
 
-from . import durchdringung as dd, normprofile, optimierung as opt, ovalprofile, rp_profile
+from . import durchdringung as dd, normprofile, optimierung as opt, ovalprofile, rp_profile, vieleckprofile
 from .schneidweg import (AUSKLINKUNG, AUSSCHNITT, BOHRUNG, FLOWDRILL, GRAVUR, GRAVUREN, LANGLOCH, LOCHFELD, OHNE_HUELLE,
                          POLYGON,
                          RECHTECK, SCHLITZ, SENKUNG, SONDERKONTUR, TEXT_GRAVUR, _z, kontur, punkte)
@@ -125,6 +125,17 @@ class Querschnitt:
             e = rp_profile.daten(profil.get("profil_id"))
             self.B, self.H, self.a_waagrecht = e["breite"], e["hoehe"], True
             self.umriss = rp_profile.umriss(e)
+            u1, v1 = self.B / 2, self.H / 2
+            self.flaechen = [Flaeche("oben", (-u1, v1), (u1, v1), (0, 1)),
+                             Flaeche("vorne", (u1, v1), (u1, -v1), (1, 0)),
+                             Flaeche("unten", (u1, -v1), (-u1, -v1), (0, -1)),
+                             Flaeche("hinten", (-u1, -v1), (-u1, v1), (-1, 0))]
+        elif form == vieleckprofile.FORM and vieleckprofile.gueltig(a, b):
+            # Vieleckrohr (Q2): A = Schlüsselweite, B = Seitenzahl. Umriss echt (eine Seite unten), Lage der Konturen
+            # wie beim Sonderprofil auf den vier Seiten des Hüllrechtecks; Konturen und Schneidweg wie die STEP
+            br, h = vieleckprofile.huelle(a, b)
+            self.B, self.H = max(br, h), min(br, h)
+            self.umriss = vieleckprofile.umriss(a, b, t)
             u1, v1 = self.B / 2, self.H / 2
             self.flaechen = [Flaeche("oben", (-u1, v1), (u1, v1), (0, 1)),
                              Flaeche("vorne", (u1, v1), (u1, -v1), (1, 0)),
