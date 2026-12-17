@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.754", "<b>3D-Bild neuer STEP-Dateien vorab</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V4): Das "
+                "Programm rechnet die Vorschaubilder eingehender STEP-Dateien im Hintergrund (Anfragen bei der "
+                "Vormessung, Austauschordner, Angebots- und ERP-Ablage); der erste Klick zeigt das Bild dann ohne "
+                "Wartezeit. Ein Klick hat Vorrang, der Hintergrund wartet; die Vorschaubilder einer Anfrage gehen wie "
+                "die Vormessung an alle Plätze ([[anhang_vorschau]]).",
+     "Neue STEP-Dateien: 3D-Bild schon beim ersten Klick"],
     ["0.9.753", "<b>STEP sofort beim Klick anzeigen</b> (Plan Patrick 17.12., Pakete V0–V3): Ein Klick auf eine "
                 "STEP in der Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage) zeigt sofort ein 3D-Bild "
                 "(grob, dann fein) statt auf die ganze Messung zu warten; <i>Im STEP-Viewer messen</i> öffnet sie zum "
