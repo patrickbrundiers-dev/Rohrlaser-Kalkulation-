@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.763", "<b>Zusatzarbeiten: Vorbereitung für das gemeinsame Fenster</b> (Plan „Zusatzarbeiten, Bohrungen "
+                "prüfen und Vorschläge zusammenführen“, Z2): Suchliste, Tabelle „Bohrungen prüfen“ und die Liste der "
+                "Arbeitsgänge sind jetzt gemeinsame Bausteine. Sichtbar und an den Preisen ändert sich nichts; die "
+                "Fenster sehen genau gleich aus ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten: gemeinsame Bausteine, sichtbar unverändert"],
     ["0.9.762", "<b>Zusatzarbeiten: nichts geht mehr verloren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z0): wer im offenen Fenster Zusatzarbeiten <i>Bohrungen prüfen …</i> "
                 "öffnete und dort z. B. eine Senkung bestätigte, verlor beim OK des Zusatz-Fensters die eben "
