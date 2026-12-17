@@ -17,7 +17,7 @@ import re
 from PySide6.QtCore import QEvent, QItemSelectionModel, QPoint, Qt, QTimer
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton, QGroupBox, QInputDialog, QMessageBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton, QGroupBox, QInputDialog, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
@@ -36,6 +36,7 @@ from .angebot import BAUGRUPPE, ist_baugruppe, kein_laserteil
 from .stammdaten import KATEGORIEN, NACHARBEIT_STUFEN, NAHTARTEN, POSITIONIERHILFEN, zahl_als_text, zahl_aus_text
 from .stil import BLAU_FLAECHE, GELB_FLAECHE, GELB_TEXT
 from . import geister  # noqa: E402
+from . import bausteine
 
 FEHLER_FARBE = design.ROT
 GRAU = design.TEXT_GRAU
@@ -488,7 +489,7 @@ class SteckEditor:
                 kopf = f"Alle {len(erg['schritte'])} Teile lassen sich stecken. Reihenfolge: {folge}"
             else:
                 kopf = "Achtung, so nicht steckbar bzw. nicht sauber:\n" + "\n".join(texte or ["?"])
-            QMessageBox.information(self, "Steckbarkeit prüfen", kopf)
+            bausteine.mitteilen(self, "Steckbarkeit prüfen", kopf)
         return erg
 
     def marken_nummerieren(self):
@@ -2740,7 +2741,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                 zeilen.append("Stückliste passt zu den Einzelteilen." if not abw else
                               "Stückliste weicht ab:\n" + "\n".join(abw[:10]))
             zeilen += erg["hinweise"]
-            QMessageBox.information(self, "Zeichnung der Baugruppe", "\n".join(zeilen))
+            bausteine.mitteilen(self, "Zeichnung der Baugruppe", "\n".join(zeilen))
         return out
 
     def regel_bestaetigen(self, zeilen=None):
@@ -4508,7 +4509,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             return self.vorlage_speichern(name)
         except ValueError as e:
             if "gibt es schon" not in str(e):
-                QMessageBox.warning(self, "Vorlage", str(e))
+                bausteine.warnen(self, "Vorlage", str(e))
                 return None
             # Rückgängig statt Rückfrage (R4, Patrick 07.11.2026): die alte Vorlage kommt mit „Rückgängig“ zurück
             alt = dict(next(z for z in self.vorlagen() if z["name"] == name.strip()))

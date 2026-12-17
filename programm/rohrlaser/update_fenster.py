@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (QApplication, QDialog, QDialogButtonBox, QHBoxLay
 
 from . import NAME, protokoll, update, update_quellen, update_verteilen
 from .klartext import fehler_text
+from . import bausteine
 
 SUCHEN_NACH_MS = 3000        # nach dem Start etwas warten, das Fenster soll zuerst da sein
 SPAETER_FRAGEN_MS = 30000    # ist gerade ein Dialog offen (z. B. STEP-Import), später nachfragen
@@ -227,8 +228,8 @@ class Updater:
         self._laeuft = False
         if fehler:
             if not still:
-                QMessageBox.warning(self.f, "Update-Ordner", f"Der Update-Ordner lässt sich nicht lesen:\n\n"
-                                    f"{fehler_text(fehler)}\n\nHilfe → Update-Center → Diagnose zeigt die Ursache.")
+                bausteine.warnen(self.f, "Update-Ordner", f"Der Update-Ordner lässt sich nicht lesen:\n\n"
+                                 f"{fehler_text(fehler)}\n\nHilfe → Update-Center → Diagnose zeigt die Ursache.")
             return
         if not update.neuer(online, self.lokal):
             if not still:
@@ -259,7 +260,7 @@ class Updater:
         Derselbe Weg für Dateiauswahl und Drag-and-drop (Update-Center)."""
         from pathlib import Path
         if Path(str(pfad)).suffix.lower() != update_verteilen.ENDUNG or update.ist_adresse(pfad):
-            QMessageBox.warning(self.f, "Update", f"Bitte eine Update-Datei ({update_verteilen.ENDUNG}) wählen.")
+            bausteine.warnen(self.f, "Update", f"Bitte eine Update-Datei ({update_verteilen.ENDUNG}) wählen.")
             return False
         q = update_quellen.DateiQuelle(pfad, self.ordner / update.ARBEITSORDNER / "import")
         return self._aus_quelle(q)
@@ -273,12 +274,12 @@ class Updater:
             online = q.liste()
         except update.UpdateFehler as e:
             protokoll.info(f"Update aus {q.text()} abgelehnt: {e}")
-            QMessageBox.warning(self.f, "Update", f"Das Update lässt sich nicht verwenden:\n\n{e}")
+            bausteine.warnen(self.f, "Update", f"Das Update lässt sich nicht verwenden:\n\n{e}")
             return False
         if not update.neuer(online, self.lokal):
-            QMessageBox.information(self.f, "Update", f"{q.text()} enthält {update.stand_text(online)}. Installiert "
-                                    f"ist schon {update.stand_text(self.lokal)} – nichts zu tun (ältere Stände werden "
-                                    "nie eingespielt).")
+            bausteine.mitteilen(self.f, "Update", f"{q.text()} enthält {update.stand_text(online)}. Installiert "
+                                f"ist schon {update.stand_text(self.lokal)} – nichts zu tun (ältere Stände werden "
+                                "nie eingespielt).")
             return False
         self.quelle_obj, self.quelle = q, q.adresse()
         self.freigabe = q.freigabe() if hasattr(q, "freigabe") else {}
@@ -310,7 +311,7 @@ class Updater:
         problem = update.schema_pruefen(online, SCHEMA_VERSION)
         if problem:
             protokoll.info("Update abgelehnt: " + problem)
-            QMessageBox.warning(self.f, "Update", problem)
+            bausteine.warnen(self.f, "Update", problem)
             return False
         fortschritt = QProgressDialog("Programmdateien prüfen …", "Abbrechen", 0, len(online["dateien"]), self.f)
         fortschritt.setWindowTitle("Update")
@@ -386,9 +387,9 @@ class Updater:
             protokoll.info(f"Update ließ sich nicht laden: {e}")
             update_quellen.verlauf_schreiben(verlauf, art="geladen", ergebnis="fehler", nach=online.get("stand"),
                                              quelle=quelle.text(), fehler=str(e))
-            QMessageBox.warning(self.f, "Update", f"Das Update ließ sich nicht laden, das Programm bleibt wie es "
-                                f"war.\n\n{e}\n\nDetails stehen im Protokoll (Daten\\Protokoll\\fehler.log). "
-                                "Hilfe → Update-Center → Diagnose hilft bei der Ursache.")
+            bausteine.warnen(self.f, "Update", f"Das Update ließ sich nicht laden, das Programm bleibt wie es "
+                             f"war.\n\n{e}\n\nDetails stehen im Protokoll (Daten\\Protokoll\\fehler.log). "
+                             "Hilfe → Update-Center → Diagnose hilft bei der Ursache.")
             return False
         fortschritt.close()
         update_quellen.verlauf_schreiben(verlauf, art="geladen", ergebnis="ok", von=(self.lokal or {}).get("stand"),
@@ -405,10 +406,10 @@ class Updater:
             return True
         protokoll.info(f"Update: {update.stand_text(online)} geladen ({len(plan['neu'])} Dateien), Programm wird "
                        "zum Austauschen beendet")
-        QMessageBox.information(self.f, "Update", f"{update.stand_text(online)} ist geladen "
-                                f"({len(plan['neu'])} Dateien, {mb(plan['groesse'])}).\n\n"
-                                f"{NAME} schließt jetzt alle Fenster, legt die Angebote ab, sichert die Daten, "
-                                "tauscht die Dateien aus und startet neu.")
+        bausteine.mitteilen(self.f, "Update", f"{update.stand_text(online)} ist geladen "
+                            f"({len(plan['neu'])} Dateien, {mb(plan['groesse'])}).\n\n"
+                            f"{NAME} schließt jetzt alle Fenster, legt die Angebote ab, sichert die Daten, "
+                            "tauscht die Dateien aus und startet neu.")
         if not self.beenden():
             self.ausstehend = None
             update.verwerfen(self.ordner)
@@ -420,8 +421,8 @@ class Updater:
         """Vorige Version wiederherstellen (Wiederherstellungspunkt aus dem letzten Update, ohne Internet)."""
         vorige = update.vorige_version(self.ordner)
         if vorige is None:
-            QMessageBox.information(self.f, "Vorige Version", "Es ist keine vorige Version gespeichert. Sie entsteht "
-                                    "beim nächsten Update.")
+            bausteine.einblenden(self.f, "Es ist keine vorige Version gespeichert. Sie entsteht "
+                                 "beim nächsten Update.")
             return False
         from .datenbank import SCHEMA_VERSION
         schema = vorige.get("schema")
@@ -441,7 +442,7 @@ class Updater:
                 self.f.meldung(fehler, fehler=True)
         except (update.UpdateFehler, OSError) as e:
             update.verwerfen(self.ordner)
-            QMessageBox.warning(self.f, "Vorige Version", str(e))
+            bausteine.warnen(self.f, "Vorige Version", str(e))
             return False
         self.quelle_obj = None
         self.quelle = "vorige Version"
@@ -553,8 +554,8 @@ def nach_beenden(ordner, ausstehend, starten=None, exe=None):
         else:
             protokoll.info("Update fehlgeschlagen: " + fehler)
             fortschritt.hide()
-            QMessageBox.warning(None, f"{NAME} – Update", "Das Update ist nicht gelungen, die bisherige Version "
-                                f"bleibt und startet wieder.\n\n{fehler}")
+            bausteine.warnen(None, f"{NAME} – Update", "Das Update ist nicht gelungen, die bisherige Version "
+                             f"bleibt und startet wieder.\n\n{fehler}")
             ergebnis = "fehler"
     fortschritt.close()
     if ergebnis != "ok":

@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
 from . import design
 from . import austausch_dateien as ad
 from .klartext import fehler_text
+from . import bausteine
 
 MIME = "application/x-rohrlaser-austausch"
 SPALTEN = (("name", "Name"), ("art", "Typ"), ("groesse", "Größe"), ("zeit", "Geändert"), ("kundennr", "Kunde"),
@@ -1296,7 +1297,7 @@ class AustauschSeite(QWidget):
         text = str(e) if isinstance(e, ad.AustauschFehler) else fehler_text(e)
         self.f.meldung(text, fehler=True)
         if not self.stumm:
-            QMessageBox.warning(self, "Austausch", text)
+            bausteine.warnen(self, "Austausch", text)
 
     def info_speichern(self):
         e = self.gewaehlt_eins()

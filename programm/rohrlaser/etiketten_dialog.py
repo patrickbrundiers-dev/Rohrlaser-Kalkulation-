@@ -2,13 +2,14 @@
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
-                               QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QPushButton,
+                               QDoubleSpinBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                                QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import design
 from . import ausgabe, etiketten, stil, tastatur
 from .klartext import fehler_text
 from .angebot import aktiv as position_aktiv
+from . import bausteine
 
 
 class EtikettenDialog(QDialog):
@@ -90,7 +91,7 @@ def drucken(fenster, angebot_id, parent=None, dialog=None, schritt=""):
         finally:
             QApplication.restoreOverrideCursor()
     except OSError as e:
-        QMessageBox.warning(parent or fenster, "Etiketten", f"Die Datei konnte nicht gespeichert werden:\n{fehler_text(e)}")
+        bausteine.warnen(parent or fenster, "Etiketten", f"Die Datei konnte nicht gespeichert werden:\n{fehler_text(e)}")
         return None
     if d.format.currentText() != db.einstellung("etikett_format") and not db.nur_lesen:
         db.einstellung_setzen("etikett_format", d.format.currentText())      # nächstes Mal dasselbe Format

@@ -8,7 +8,7 @@ import json
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
-                               QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+                               QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -24,6 +24,7 @@ from .teile_editor import EditorRahmen
 from .stammdaten import zahl_aus_text
 from .step import KERNLOCH
 from .eingabe import RechenSpin, RechenSpinGanz
+from . import bausteine
 
 KONTUR_SPALTEN = ("Art", "Anzahl", "Maß 1 [mm]", "Maß 2 [mm]", "Maß 3 [mm]", "Lage ab Ende A [mm]",
                   "Abstand Muster [mm]", "Seite", "Versatz quer [mm]", "3D", "Neigung längs [°]", "Neigung quer [°]",
@@ -1128,7 +1129,7 @@ class SchneidwegDialog(QDialog):
                                          step_export.teilname(self.p),
                                          grenze=self.schwenk_grenze(), artikel=g_text, gravur_h=g_h)
         except (ValueError, TypeError, ZeroDivisionError) as x:
-            QMessageBox.warning(self, "STEP speichern", f"Kein 3D-Modell aus den Eingaben: {x}")
+            bausteine.warnen(self, "STEP speichern", f"Kein 3D-Modell aus den Eingaben: {x}")
             return None
         if self.knick:
             plan["meldungen"].append("Knickrahmen: als gestrecktes Rohr mit V-Ausschnitten (vor dem Knicken)")
@@ -1169,7 +1170,7 @@ class SchneidwegDialog(QDialog):
         try:
             erg = dxf_rohr_dialog.rohr_erkennen(self, self.db, pfad, dialog=zuordnung, auch_fehler=True)
         except (OSError, ValueError) as x:
-            QMessageBox.warning(self, "DXF importieren", str(x))
+            bausteine.warnen(self, "DXF importieren", str(x))
             return False
         if erg.get("abgebrochen"):
             return False

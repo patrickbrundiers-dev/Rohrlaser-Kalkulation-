@@ -9,11 +9,12 @@ import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QBuffer, QByteArray, QIODevice, Qt
-from PySide6.QtWidgets import QApplication, QDialog, QMessageBox
+from PySide6.QtWidgets import QApplication, QDialog
 
 from . import akte_ablage, akte_pdf, angebotsakte, protokoll, rechnen
 from .angebot import kein_laserteil
 from .klartext import fehler_text
+from . import bausteine
 
 BILD_PX = (512, 352)        # 64 × 44 mm bei rund 200 dpi
 
@@ -177,8 +178,8 @@ class AkteMixin:
                 version = akte_ablage.naechste_version(akte_ablage.ordner(o))
             except OSError as e:
                 if not still:
-                    QMessageBox.warning(self, "Angebotsakte", f"Der Ordner des Angebots lässt sich nicht anlegen:\n"
-                                                              f"{fehler_text(e)}")
+                    bausteine.warnen(self, "Angebotsakte", f"Der Ordner des Angebots lässt sich nicht anlegen:\n"
+                                     f"{fehler_text(e)}")
                 return None
             QApplication.setOverrideCursor(Qt.WaitCursor)
             try:
@@ -197,8 +198,8 @@ class AkteMixin:
                 QApplication.restoreOverrideCursor()
                 protokoll.warnung(f"Angebotsakte: PDF nicht erstellt ({type(e).__name__}: {e})")
                 if not still:
-                    QMessageBox.warning(self, "Angebotsakte", f"Das Dokument konnte nicht erstellt werden:\n"
-                                                              f"{fehler_text(e)}")
+                    bausteine.warnen(self, "Angebotsakte", f"Das Dokument konnte nicht erstellt werden:\n"
+                                     f"{fehler_text(e)}")
                 return None
             QApplication.restoreOverrideCursor()
             schutz = None
@@ -246,12 +247,12 @@ class AkteMixin:
                                               schnitt, eintrag)
             except PermissionError:
                 if not still:
-                    QMessageBox.warning(self, "Angebotsakte", "Eine Datei der Akte ist noch in einem anderen Programm "
-                                                              "geöffnet. Bitte schließen und erneut versuchen.")
+                    bausteine.warnen(self, "Angebotsakte", "Eine Datei der Akte ist noch in einem anderen Programm "
+                                     "geöffnet. Bitte schließen und erneut versuchen.")
                 return None
             except OSError as e:
                 if not still:
-                    QMessageBox.warning(self, "Angebotsakte", f"Die Akte lässt sich nicht speichern:\n{fehler_text(e)}")
+                    bausteine.warnen(self, "Angebotsakte", f"Die Akte lässt sich nicht speichern:\n{fehler_text(e)}")
                 return None
             pfad = bericht["dateien"][art]
             self.f.meldung(f"Angebotsakte Version {bericht['version']} gespeichert: {pfad}")
