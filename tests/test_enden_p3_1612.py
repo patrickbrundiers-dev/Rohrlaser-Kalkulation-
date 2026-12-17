@@ -3,7 +3,7 @@
   Rechteckrohr: Griff liegt auf der Schnittlinie, Ziehen ohne Weg ändert nichts, Tiefe folgt der Maus genau, Breite
   und Versatz setzen die Kante bzw. Mitte genau an die Mausstelle (Richtung w auf der echten Außenhaut).
 - K2 Gehrung: Griff gegenüber der längsten Seite, tan(w) = Abstand / Hebel wie die Schnittebene im 3D, über die
-  Spitze hinaus andersherum; zweiachsig, Gegenrohr, Ausklinkung ohne Griff.
+  Spitze hinaus andersherum; zweiachsig, Gegenrohr, Ausklinkung haben seit Stufe 2 S2 Griffe (test_enden_s2_1612).
 - K3 In Freiform-Ende umwandeln: gemessener Verlauf (auch offenes Profil mit Lücken) und jede Endkontur als
   Freiform Abwicklung bis 0,01 mm; verschobener Verlauf abgelehnt. Punkt einfügen (Form bleibt), löschen (2 bleiben).
 - K4 Befund B4: T-Profil/I-Träger Schnittlinie springt am Übergang Flansch – Steg als Stufe; Kastenrohr, L, U, C
@@ -113,11 +113,11 @@ for prof in PROFILE:
     assert ec.gehrung_eingabe(qs, dict(winkel=10), -20)["richtung"] == (sk._richtung(qs, {}) + 180) % 360
 g = ec.griffe(qs, {})[0]
 assert ec.zug(qs, {}, g, 0, g["d"] + g["abstand"] * math.tan(math.radians(44.2)))[0] == dict(winkel=45.0), "15°"
-for e in (dict(winkel=20, achse=sw.ACHSE_ZWEI, winkel_h=10, winkel_b=10), dict(sattel=60),
-          dict(gegen=dict(form="Rundrohr", d=60))):
-    assert ec.griffe(qs_von(PROFILE[1]), e) == [] and ec.art(e) is None, e
+for e, a_ in ((dict(winkel=20, achse=sw.ACHSE_ZWEI, winkel_h=10, winkel_b=10), "zwei"), (dict(sattel=60), "gegen"),
+              (dict(gegen=dict(form="Rundrohr", d=60)), "gegen")):     # seit Stufe 2 S2 mit Griffen (test_enden_s2)
+    assert ec.art(e) == a_ and ec.griffe(qs_von(PROFILE[1]), e), e
 ok("K2 Gehrung: Griff gegenüber der längsten Seite, tan(w) = Abstand/Hebel wie im 3D, andersherum, Fangen 15°; "
-   "zweiachsig/Sattel/Gegenrohr ohne Griff")
+   "zweiachsig/Sattel/Gegenrohr mit Griffen (S2)")
 
 # ------------------------------------------------------------------ K3 Freiform-Ende
 for prof in PROFILE:

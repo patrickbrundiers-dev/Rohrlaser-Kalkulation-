@@ -9,6 +9,10 @@ Abstand von der Spitze ins Teil). Er wirkt längs (richtung "d"), am Umfang ("s"
   Radius des Bogens (an der tiefsten Stelle), je Stufe Breite (an ihrer Kante) und Tiefe, je Punkt der Freiform
   beide Werte. Die Maße gelten in der Richtung w der Kontur auf der echten Außenhaut (skizze.rund_ort) – genau so,
   wie endkontur den Verlauf rechnet; der Griff übersetzt nur die Mausstelle in w.
+- Gegenrohr/Sattel und Schrägschnitt zweiachsig (Stufe 2 S2, 16.12.2026): Griffe für Gegenrohr-Ø, Winkel zum
+  Gegenrohr, Versatz, Drehung (Rundrohr) bzw. Winkel über Höhe und über Breite. Jeder sitzt dort am Umfang, wo sein
+  Wert die Schnittkante am stärksten verschiebt; beim Ziehen sucht der Kern den Wert, bei dem die Kante unter der Maus
+  liegt (Halbierung über skizze.schnitt_x – dieselbe Kante, die Abwicklung und 3D zeichnen).
 - frei_aus(): jedes Ende mit Verlauf (gemessenes komplexes STEP-Ende, jede Endkontur) als „Freiform Abwicklung“
   mit denselben Punkten (vereinfacht bis 0,005 mm), danach Punkt für Punkt bearbeitbar.
 Ein nicht gezogenes Ende bleibt unberührt (Rechnung bitgleich)."""
@@ -22,7 +26,13 @@ MIN_MASS = 0.5
 FREI_TOL = 0.005        # In Freiform-Ende umwandeln: so genau bleibt der Verlauf [mm]
 EBENE_FORMEN = (None, "", "gerade", "Gehrung", "Schrägschnitt zweiachsig")
 NAMEN = dict(winkel="Gehrung", tiefe="Tiefe t", breite="Breite b", versatz="Versatz", radius="Radius R",
-             stufe_b="Stufe {n}: Breite", stufe_t="Stufe {n}: Tiefe", punkt="Punkt {n}")
+             stufe_b="Stufe {n}: Breite", stufe_t="Stufe {n}: Tiefe", punkt="Punkt {n}",
+             gegen_d="Gegenrohr Ø", gegen_winkel="Winkel zum Gegenrohr", gegen_versatz="Versatz",
+             gegen_drehung="Drehung", winkel_h="Schräg über Höhe", winkel_b="Schräg über Breite")
+GEGEN_FELD = dict(gegen_d="d", gegen_winkel="winkel", gegen_versatz="versatz", gegen_drehung="drehung")
+ZWEI_FELDER = ("winkel_h", "winkel_b")
+GRAD_FELDER = ("gegen_winkel", "gegen_drehung") + ZWEI_FELDER
+PROBEN = 72             # Stellen am Umfang, an denen ein Griff sitzen kann
 _MIT_VERSATZ = (ek.V_SPITZE, ek.V_KERBE, ek.U_KERBE, ek.U_ZUNGE, ek.S_KURVE, ek.BOGEN_VEX, ek.BOGEN_KAV)
 _MIT_BREITE = (ek.V_KERBE, ek.U_KERBE, ek.U_ZUNGE)
 
@@ -41,18 +51,20 @@ def fangen(wert, an=True):
 
 
 def art(e):
-    """Was am Ende e im Bild bearbeitbar ist: "gehrung", "kontur", "umriss" (gemessen, erst umwandeln) oder None
-    (Gegenrohr, Ausklinkung, Schrägschnitt zweiachsig)."""
+    """Was am Ende e im Bild bearbeitbar ist: "gehrung", "kontur", "umriss" (gemessen, erst umwandeln), "gegen"
+    (Gegenrohr bzw. Ausklinkung auf Rundrohr), "zwei" (Schrägschnitt zweiachsig) oder None."""
     e = e or {}
     if dd.gegen_lesen(e) or sw._z(e.get("sattel")):
-        return None
+        return "gegen"
     if ek.lesen(e.get("kontur")):
         return "kontur"
     w = abs(sw._z(e.get("winkel")))
     if e.get("umriss") and (not w or w >= 80):
         return "umriss"
-    if e.get("achse") == sw.ACHSE_ZWEI or e.get("form") not in EBENE_FORMEN or w >= 80:
+    if e.get("form") not in EBENE_FORMEN or w >= 80:
         return None
+    if e.get("achse") == sw.ACHSE_ZWEI:
+        return "zwei" if sw.gesamtwinkel(e.get("winkel_h"), e.get("winkel_b")) < 80 else None
     return "gehrung"
 
 
@@ -141,6 +153,11 @@ def griffe(qs, e):
             return _gehrung_griff(qs, e)
         except (ValueError, ZeroDivisionError, TypeError):
             return []
+    if a in ("gegen", "zwei"):
+        try:
+            return _ebene_griffe(qs, e) if a == "zwei" else _gegen_griffe(qs, e)
+        except (ValueError, ZeroDivisionError, TypeError):
+            return []
     if a != "kontur" or not qs.umfang:
         return []
     k = ek.lesen(e["kontur"])
@@ -200,10 +217,202 @@ def griffe(qs, e):
     return out
 
 
+# ---------------------------------------------------------------------- Gegenrohr und Schrägschnitt zweiachsig
+def _gegen(e):
+    """Gegenrohr des Endes als neues dict (die alte Ausklinkung sattel = rundes Gegenrohr)."""
+    return dict(dd.gegen_lesen(e) or {})
+
+
+def mit_wert(e, feld, wert):
+    """Ende e mit dem neuen Wert des Feldes (Griff S2) – so, wie die Eingabe es speichert."""
+    if feld in ZWEI_FELDER:
+        n = dict(e, **{feld: wert})
+        n["winkel"] = round(sw.gesamtwinkel(n.get("winkel_h"), n.get("winkel_b")), 2)
+        return n
+    if feld == "gegen_d" and not e.get("gegen"):
+        return dict(e, sattel=wert)                 # alte Ausklinkung bleibt Ausklinkung
+    g = _gegen(e)
+    g[GEGEN_FELD[feld]] = wert
+    return dict(e, gegen=g, sattel=None)
+
+
+def _wert(e, feld):
+    return sw._z(e.get(feld)) if feld in ZWEI_FELDER else sw._z(_gegen(e).get(GEGEN_FELD[feld]))
+
+
+def _d_an(qs, e, s):
+    """Schnittkante des Endes e an der Stelle s: d hinter der Spitze (wie Abwicklung und 3D zeichnen)."""
+    (u, v), _ = qs.s_zu_uv(s % qs.umfang)
+    return sk.schnitt_x(qs, e, u, v)
+
+
+def _proben(qs):
+    U = qs.umfang
+    return [U * (i + 0.5) / PROBEN for i in range(PROBEN)]
+
+
+def _wirkt(qs, e, feld, lo, hi, frei):
+    """Stelle s, an der der Wert des Feldes die Kante am stärksten verschiebt (nicht in 'frei' belegt): (s, Steigung)
+    oder None; bei gleicher Wirkung die Stelle, an der ein größerer Wert die Kante tiefer ins Teil legt."""
+    w = _wert(e, feld)
+    h = max(0.5, abs(w) * 0.02)
+    a, b = max(lo, w - h), min(hi, w + h)
+    if b - a < 1e-9:
+        return None
+    e0, e1 = mit_wert(e, feld, a), mit_wert(e, feld, b)
+    U = qs.umfang
+    best = None
+    for s in _proben(qs):
+        if any(min(abs(s - f), U - abs(s - f)) < U / 16 for f in frei):
+            continue
+        st = (_d_an(qs, e1, s) - _d_an(qs, e0, s)) / (b - a)
+        k = (round(abs(st), 4), st > 0)
+        if best is None or k > best[0]:
+            best = (k, s, st)
+    return (best[1], best[2]) if best and best[0][0] > 1e-6 else None
+
+
+def _grenzen(qs, e, feld):
+    if feld in ZWEI_FELDER:
+        return 0.0, 79.9
+    if feld == "gegen_winkel":
+        return -79.9, 79.9
+    lo = dd.querschnitt_rohr(qs, _gegen(e).get("lage")).quer + 0.01    # rundes Gegenrohr breiter als das Rohr
+    return lo, max(20 * lo, 2000.0)
+
+
+def _num_griff(qs, e, feld, frei, out):
+    lo, hi = _grenzen(qs, e, feld)
+    x = _wirkt(qs, e, feld, lo, hi, frei)
+    if x is None:
+        return
+    s, st = x
+    frei.append(s)
+    out.append(dict(feld=feld, name=NAMEN[feld], s=s, d=_d_an(qs, e, s), richtung="d", wert=_wert(e, feld),
+                    lo=lo, hi=hi, steigung=st))
+
+
+def _ebene_griffe(qs, e):
+    """Schrägschnitt zweiachsig: je ein Griff für den Winkel über Höhe und über Breite."""
+    out, frei = [], []
+    for f in ZWEI_FELDER:
+        _num_griff(qs, e, f, frei, out)
+    return out
+
+
+def _gegen_griffe(qs, e):
+    """Gegenrohr bzw. Ausklinkung: Winkel, Gegenrohr-Ø (rund), Versatz, Drehung (nur Rundrohr) – siehe Kopf."""
+    g = _gegen(e)
+    if not (qs.r or e.get("gegen")) or qs.form not in dd.GESCHLOSSEN:
+        return []
+    if not e.get("gegen") and sw._z(e.get("sattel")) < 2 * qs.r - 1e-9:
+        return []                       # Ausklinkung kleiner als das Rohr = gerade (wie die Rechnung, Befund B6)
+    out, frei = [], []
+    _num_griff(qs, e, "gegen_winkel", frei, out)
+    if not sw._z(g.get("t")):
+        _num_griff(qs, e, "gegen_d", frei, out)
+    ds = [(_d_an(qs, e, s), s) for s in _proben(qs)]
+    d_max, s_max = max(ds)
+    h = qs.umfang / PROBEN                      # tiefste Stelle zwischen den Nachbarn genau suchen
+    a_, b_ = s_max - h, s_max + h
+    for _ in range(40):
+        m1, m2 = a_ + (b_ - a_) / 3, b_ - (b_ - a_) / 3
+        if _d_an(qs, e, m1) < _d_an(qs, e, m2):
+            a_ = m1
+        else:
+            b_ = m2
+    if _d_an(qs, e, (a_ + b_) / 2) > d_max:
+        s_max = ((a_ + b_) / 2) % qs.umfang
+        d_max = _d_an(qs, e, s_max)
+    if d_max < 1e-6:
+        return out
+    if qs.r:
+        out.append(dict(feld="gegen_drehung", name=NAMEN["gegen_drehung"], s=s_max, d=0.0, richtung="s",
+                        wert=sw._z(g.get("drehung"))))
+    out.append(dict(feld="gegen_versatz", name=NAMEN["gegen_versatz"], s=s_max, d=d_max / 2 if qs.r else 0.0,
+                    richtung="s", wert=sw._z(g.get("versatz")), dyds=_dy_ds(qs, g, s_max)))
+    return out
+
+
+def _quer_gegen(qs, g, s):
+    """Lage quer zum Gegenrohr (y der Durchdringung) der Stelle s."""
+    (u, v), _ = qs.s_zu_uv(s % qs.umfang)
+    return dd._xy(*dd._ins_gegen(u, v, dd.drehung(qs, g)), g.get("lage"))[1]
+
+
+def _dy_ds(qs, g, s, h=0.5):
+    return (_quer_gegen(qs, g, s + h) - _quer_gegen(qs, g, s - h)) / (2 * h)
+
+
+def _suchen(qs, e, g, ziel):
+    """Wert des Feldes, bei dem die Kante an der Stelle des Griffs bei d = ziel liegt (Halbierung)."""
+    feld, s = g["feld"], g["s"]
+    lo, hi = g["lo"], g["hi"]
+
+    def f(w):
+        try:
+            return _d_an(qs, mit_wert(e, feld, w), s) - ziel
+        except (ValueError, ZeroDivisionError):
+            return None
+    fa, fb = f(lo), f(hi)
+    if fa is None or fb is None or fa * fb > 0:
+        w = g["wert"] + (ziel - g["d"]) / g["steigung"] if g.get("steigung") else g["wert"]
+        return min(max(w, lo), hi)
+    for _ in range(50):
+        m = (lo + hi) / 2
+        fm = f(m)
+        if fm is None:
+            break
+        if fa * fm <= 0:
+            hi = m
+        else:
+            lo, fa = m, fm
+    return (lo + hi) / 2
+
+
+def _drehung_fangen(w, an=True):
+    w = (w + 180) % 360 - 180
+    if not an:
+        return round(w, 1)
+    f = round(w / WINKEL_FANG) * WINKEL_FANG
+    return float(f if abs(w - f) <= 2 else round(w))
+
+
+def _zug_s2(qs, e, g, s_neu, d_neu, an):
+    feld = g["feld"]
+    U = qs.umfang
+    ds = (s_neu - g["s"] + U / 2) % U - U / 2
+    if feld == "gegen_drehung":
+        # s läuft im Abwicklungssinn (u = r·sin φ, v = r·cos φ), die Drehung von u zu v: gegenläufig (Codex-Befund PR 946)
+        phi = -math.degrees(ds / qs.r) if qs.r else 0.0
+        wert = _drehung_fangen(g["wert"] + phi, an)
+    elif feld == "gegen_versatz":
+        wert = fangen(g["wert"] + ds * (g.get("dyds") or 1.0), an)
+    else:
+        w = _suchen(qs, e, g, max(0.0, d_neu))
+        if feld in GRAD_FELDER:
+            wert = math.copysign(winkel_fangen(abs(w), an), w)
+        else:
+            wert = max(g["lo"], fangen(w, an))
+    n = mit_wert(e, feld, wert)
+    if feld in ZWEI_FELDER:
+        aend = dict(winkel=n["winkel"], winkel_h=sw._z(n.get("winkel_h")), winkel_b=sw._z(n.get("winkel_b")))
+    elif feld == "gegen_d" and not e.get("gegen"):
+        aend = dict(sattel=n["sattel"])
+    else:
+        aend = dict(gegen=n["gegen"], sattel=None)
+    einheit = "°" if feld in GRAD_FELDER else " mm"
+    return aend, f"{g['name']} {rechnen.zahl(wert, 1)}{einheit}"
+
+
 # ---------------------------------------------------------------------- Ziehen
 def zug(qs, e, g, s_neu, d_neu, an=True):
     """Neue Werte, wenn der Griff g an die Stelle (s_neu, d_neu) gezogen wird: (Änderung des Endes, Text).
-    Änderung: {"winkel": w} (mit Vorzeichen: < 0 = auf die Gegenseite gekippt) bzw. {"kontur": neue Kontur}."""
+    Änderung: {"winkel": w} (mit Vorzeichen: < 0 = auf die Gegenseite gekippt), {"kontur": neue Kontur}, beim
+    Schrägschnitt zweiachsig {"winkel", "winkel_h", "winkel_b"}, beim Gegenrohr {"gegen", "sattel": None} bzw. bei der
+    Ausklinkung {"sattel": Ø}."""
+    if g["feld"] in NAMEN and (g["feld"] in GEGEN_FELD or g["feld"] in ZWEI_FELDER):
+        return _zug_s2(qs, e, g, s_neu, d_neu, an)
     dd_ = d_neu - g["d"]
     if g["feld"] == "winkel":
         alt = math.tan(math.radians(g["wert"])) * g["abstand"]
