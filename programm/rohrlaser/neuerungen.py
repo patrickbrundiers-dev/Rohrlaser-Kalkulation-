@@ -21,29 +21,29 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.757", "<b>Längssicke an Quadrat- und Rechteckrohren</b> (Plan „Jede Rohrgeometrie“ Phase 2, H4): Eine über "
+    ["0.9.763", "<b>Längssicke an Quadrat- und Rechteckrohren</b> (Plan „Jede Rohrgeometrie“ Phase 2, H4): Eine über "
                 "die ganze Länge eingeprägte Rinne in einer Seite macht das Rohr nicht mehr zum Fall „Wandstärke nicht "
                 "einheitlich“. Es bleibt Quadrat- bzw. Rechteckrohr, Schnitt wie in der STEP, und der Bericht nennt die "
                 "Sicke mit Breite und Tiefe: Umformen als Zusatzarbeit prüfen (ohne Preis) ([[step]]).",
                 "Längssicke (Prägung) an Quadrat-/Rechteckrohren erkannt und gemeldet."],
-    ["0.9.756", "<b>Komplexe Rohrenden sicher eingeordnet</b> (Plan „Jede Rohrgeometrie“ Phase 2, H3): Ein Ende aus "
+    ["0.9.762", "<b>Komplexe Rohrenden sicher eingeordnet</b> (Plan „Jede Rohrgeometrie“ Phase 2, H3): Ein Ende aus "
                 "mehreren Flächen, ein Sattel oder ein Freiform-Ende wird jetzt gegen die echte Schnittfläche der STEP "
                 "geprüft (Prüfstrahlen alle 0,5 mm längs der Außenkontur). Stimmt die Endkontur überall auf 0,02 mm, "
                 "heißt das Ende <i>sicher</i> statt <i>wahrscheinlich</i>. Ein Ende an zwei Rohren (Y- oder K-Knoten) "
                 "heißt jetzt <i>Knoten</i>. Maße, Schneidweg und Preise bleiben gleich ([[step_enden_pruefung]]).",
                 "Komplexe Rohrenden gegen die Schnittfläche geprüft, Endart Knoten."],
-    ["0.9.755", "<b>Schneidweg-Bilanz auch für offene Profile</b> (Plan „Jede Rohrgeometrie“ Phase 2, H2): Beim "
+    ["0.9.761", "<b>Schneidweg-Bilanz auch für offene Profile</b> (Plan „Jede Rohrgeometrie“ Phase 2, H2): Beim "
                 "Messen von U-, C-, L-, T-, I/H-Profilen, Flachstahl und RP-Profilen prüft das Programm jetzt wie bei "
                 "Rohren, dass jede geschnittene Kante zu genau einer Kontur gehört. Stimmt alles, steht unter Erkennung "
                 "„schneidweg geprüft“, sonst kommt ein Hinweis. Messwerte und Preise bleiben gleich ([[step]]).",
                 "Schneidweg-Bilanz jetzt auch für offene Profile."],
-    ["0.9.754", "<b>Spitze einer Kerbe am Rohrende wie in der STEP</b> (Konturen-Matrix): Der Grund einer V-Kerbe oder "
+    ["0.9.760", "<b>Spitze einer Kerbe am Rohrende wie in der STEP</b> (Konturen-Matrix): Der Grund einer V-Kerbe oder "
                 "Zahnlücke am Ende lag im Editor und im 3D bis 0,1 mm zu kurz, weil das Programm den Umriss des Endes "
                 "in einem Raster von 0,05 mm abtastet. Jetzt gilt dort die Ecke aus der STEP. Schnittlänge und Preise "
                 "bleiben gleich. Die Konturen-Matrix prüft zusätzlich Quadratrohr scharfkantig, mit kleinem und mit "
                 "großem Eckradius und Rechteckrohr mit dünner Wand ([[geometriepruefung]]).",
                 "Spitze einer Kerbe am Ende wie in der STEP"],
-    ["0.9.753", "<b>Bohrung und Langloch aus der STEP sicherer erkannt</b> (Rundreise Editor → STEP → Import): Auf "
+    ["0.9.759", "<b>Bohrung und Langloch aus der STEP sicherer erkannt</b> (Rundreise Editor → STEP → Import): Auf "
                 "der ebenen Wand eines Quadrat- oder Rechteckrohrs wurde eine exakte Bohrung oder ein exaktes Langloch "
                 "manchmal zur Sonderkontur (z. B. Kernlöcher Ø 5 mitten auf der Wand mit dem Text „auf der Rundung“), "
                 "weil die Messung den Umriss auf 0,05 mm ausdünnt und das genau an der Toleranz lag. Jetzt zählt dort "
@@ -52,6 +52,46 @@ NEUERUNGEN = [
                 "mit Gehrung keine Abweichung mehr, die es nicht gibt. Schnittlängen und Preise bleiben gleich "
                 "([[geometriepruefung]]).",
                 "Bohrung/Langloch aus STEP sicherer erkannt, Gegenprobe genauer"],
+    ["0.9.758", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
+                "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
+                "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
+                "„Nächstes prüfen“ und „Passt“ stehen gleich daneben. Die einzelnen Hinweiszeilen (Knickrahmen möglich, "
+                "Aufteilen, Profil fehlt, langsame Teile, doppelte Artikelnummern) sind in einem Band „Offene Punkte“ "
+                "zusammengefasst ([[erkennung_ampel]]). Erkennung, Positionen und Preise sind unverändert.",
+                "STEP-Prüfdialog: Statuschips mit Filter und Band „Offene Punkte“"],
+    ["0.9.757", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
+                "Stammdaten (Werkstoffe, Profile, Preise …) steht ab etwa 1400 Pixel Breite rechts neben der Tabelle "
+                "die gewählte Zeile als Formular: eine Zeile je Spalte, die Einheit neben dem Feld, und schon beim "
+                "Tippen ein roter Hinweis, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt. "
+                "Gespeichert wird genau wie in der Zelle. In den Einstellungen stehen geänderte Werte fett in Blau, "
+                "der Tooltip nennt Standard und Admin-Vorgabe, und <i>Nur geänderte Werte</i> zeigt nur, was vom "
+                "Standard abweicht. Berechnungen sind unverändert.",
+                "Stammdaten-Formular rechts, geänderte Einstellungen markiert"],
+    ["0.9.756", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
+                "andere regelmäßige Vieleckrohre haben in den Stammdaten die Form <i>Vieleckrohr</i> mit "
+                "Schlüsselweite (A), Seitenzahl (B) und Wand, Profil-ID <i>PG6 40x2</i>. Gewicht, Umfang, "
+                "Trennschnitt und Hüllkreis rechnen exakt. Der STEP-Import erkennt sie (Innenkontur passend, "
+                "Querschnitt auf 1 % geprüft), legt das Profil an und rechnet sie wie ein Kastenrohr; vorher blieben "
+                "sie Sonderprofil ohne Profil und damit ohne Preis. Messwerte, Konturen und Schneidweg bleiben "
+                "unverändert wie die STEP ([[vieleckprofile]]).",
+                "Vieleckrohr (Sechskant, Achtkant) als Profilform mit Preis"],
+    ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
+                "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
+                "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
+                "die STEP), beide Gegenrohre erscheinen im 3D, Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr: Ende an zwei Rohren (Y-/K-Knoten)"],
+    ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+                "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
+                "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
+                "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
+                "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
+                "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
+    ["0.9.753", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
+                "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
+                "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "
+                "ohne Fenster und sind dadurch einzeln geprüft. Das Fenster sieht aus und arbeitet wie vorher; "
+                "Erkennung, Positionen und Preise sind bitgleich. Vorbereitung für den neuen Prüfdialog.",
+                "STEP-Prüfdialog: Regeln vom Fenster getrennt (sonst unverändert)"],
     ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
                 "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
                 "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "

@@ -42,6 +42,7 @@ from .stammdaten import TABELLEN, EINSTELLUNG, EINSTELLUNGEN, Feld, Kontext, pru
 from .eingabe import RechenSpin, RechenSpinGanz, Schalter, Segment, segment_passt
 from .erp import t as erp_t
 from . import bausteine
+from . import stammdaten_formular
 
 ANLEITUNG = "Bedienungsanleitung.pdf"
 ANLEITUNG_KOPIE = "Anleitung"     # Unterordner im Datenordner (anleitung_kopie)
@@ -672,8 +673,15 @@ class StammdatenSeite(QWidget):
             self.ansicht_stapel.addWidget(self.editor)
             self.ansicht_stapel.addWidget(self.ansicht)
             lay.addWidget(self.ansicht_stapel, 1)
-        else:
+        elif tabelle.name in stammdaten_formular.OHNE:
             lay.addWidget(self.ansicht, 1)
+        else:
+            # UI 3.0 U7: Formular der gewählten Zeile rechts (ab BREITE_AB px; schmaler nur die Tabelle wie bisher)
+            self.formular = stammdaten_formular.StammdatenFormular(self)
+            self.liste_detail = bausteine.ListeMitDetail(self.ansicht, self.formular, breite_ab=0, anteil=(3, 1),
+                                                         verbergen_unter=stammdaten_formular.BREITE_AB)
+            self.formular.hide()
+            lay.addWidget(self.liste_detail, 1)
         self.modell.modelReset.connect(self.zaehlen)
         self.zaehlen()
 
@@ -1545,7 +1553,8 @@ class EinstellungenSeite(QScrollArea):
     # gezeigt wird oder jemand ihre Felder braucht (felder, boxen …). Das Hauptfenster hat 29 Seiten mit über 400
     # Feldern; bis 0.9.472 entstanden alle beim Start, obwohl meist keine einzige geöffnet wird.
     _SPAET = frozenset(("felder", "wert_schalter", "boxen", "zeilen", "_formulare", "sterne", "zurueck", "kopf",
-                        "warnung", "hinweis", "spalten", "_spalten_lay", "zweispaltig", "geteilt", "profil_3d"))
+                        "warnung", "hinweis", "spalten", "_spalten_lay", "zweispaltig", "geteilt", "profil_3d",
+                        "_titel_label", "nur_geaenderte"))
 
     def __init__(self, db, meldung, gruppen=None, ohne=(), seite=None, spaet=False):
         super().__init__()
@@ -1598,6 +1607,8 @@ class EinstellungenSeite(QScrollArea):
             self.hinweis.setObjectName("nebentext")
             aussen.addWidget(self.hinweis)
         self.kopf = None
+        self.nur_geaenderte = None
+        self._zustaende = {}
         if seite is not None and getattr(seite, "schluessel", "") != "e_favoriten":
             aussen.addLayout(self._kopf_bauen())
         # Plausibilitätsprüfung (19.11.2026): Warnungen zu den Werten dieser Seite
@@ -1619,6 +1630,7 @@ class EinstellungenSeite(QScrollArea):
         self.wert_schalter = {}     # Name -> Schalter vor einem Wert mit „0 = aus“ (einstellungen_ordnung.WERT_SCHALTER)
         self.boxen = []
         self.zeilen = []            # (Einstellung, Formular, Zeile, Karte) für die Suche (filtern)
+        self._titel_label = {}      # Name -> (Bezeichnung links, Tooltip ohne Zustand) für zustand_zeigen (UI 3.0 U7)
         self._formulare = {}        # id(Karte) -> (Formular links, rechts, [(Einstellung, Titel, Eingabe)])
         self._box_ebene = {}        # id(Karte) -> Ebene des Abschnitts (26.11.2026)
         lokal = ordnung.lokal() if seite is not None and seite.schluessel not in ("e_arbeitsplatz", "e_navigation",
@@ -1658,6 +1670,7 @@ class EinstellungenSeite(QScrollArea):
                     titel.setToolTip(f.text)
                 titel.setWordWrap(True)
                 titel.setFixedWidth(self.BREITE_TITEL)
+                self._titel_label[e.name] = (titel, titel.toolTip())
                 self.zeilen.append((e, form, form.rowCount(), box))
                 self._formulare[id(box)][2].append((e, titel, w))
                 form.addRow(titel, w)
@@ -1774,6 +1787,12 @@ class EinstellungenSeite(QScrollArea):
         kopf.addWidget(k)
         self.kopf["export"] = k
         kopf.addStretch(1)
+        # UI 3.0 U7: nur die vom Standard abweichenden Werte zeigen (geänderte stehen fett in Akzentfarbe)
+        self.nur_geaenderte = QCheckBox("Nur geänderte Werte")
+        self.nur_geaenderte.setToolTip("Nur Einstellungen zeigen, die vom Standard abweichen; sie stehen fett und "
+                                       "blau, ↺ daneben setzt den einzelnen Wert zurück")
+        self.nur_geaenderte.toggled.connect(lambda _an: self.filtern(self._suche))
+        kopf.addWidget(self.nur_geaenderte)
         return kopf
 
     # ------------------------------------------------ Favoriten, Standard, Verlauf, Export (19.11.2026)
@@ -1917,13 +1936,18 @@ class EinstellungenSeite(QScrollArea):
             return
         fav = set(einstellungen_extras.favoriten(self.db))
         frei = set(einstellungen_extras.erlaubte(list(sterne)))
+        self._geaendert = set()
         for name, stern in sterne.items():
             an = name in fav
             stern.setChecked(an)
             stern.setText("★" if an else "☆")
             z = self.zurueck[name]
-            z.setVisible(name in frei and not einstellungen_extras.ist_standard(self.db, name))
+            geaendert = name in frei and not einstellungen_extras.ist_standard(self.db, name)
+            if geaendert:
+                self._geaendert.add(name)
+            z.setVisible(geaendert)
             z.setEnabled(name not in self.gesperrte)
+        self._zustand_zeigen()
         befunde = einstellungen_extras.pruefen_fuer(self.db.einstellungen(), sterne)
         if befunde:
             self.warnung.setText("Prüfung: " + " · ".join(t for _, t, _ in befunde))
@@ -1986,7 +2010,10 @@ class EinstellungenSeite(QScrollArea):
             ja = not suche.strip() or passt(f"{e.titel} {kurztitel(e)} {e.gruppe} {box.title()}", suche)
             # A-2026-004 Ergänzung A: Einstellungen ausgeschalteter Bereiche sind nicht zu sehen
             ja = ja and funktionen.einstellung_zeigen(e.name, self.schluessel)
-            if ja and suche.strip() and box.isCheckable() and not box.isChecked():
+            nur = self.nur_geaenderte is not None and self.nur_geaenderte.isChecked()
+            if nur:
+                ja = ja and self.zustand(e.name) == "geaendert"
+            if ja and (suche.strip() or nur) and box.isCheckable() and not box.isChecked():
                 box.setChecked(True)
             form.setRowVisible(zeile, ja and (not box.isCheckable() or box.isChecked()))
             sichtbar[id(box)] = sichtbar.get(id(box), False) or ja
@@ -2479,9 +2506,39 @@ class EinstellungenSeite(QScrollArea):
         self.gesperrte = frozenset(namen)
         self._schutz_anwenden()
 
+    # ------------------------------------------------ UI 3.0 U7: geändert / vom Admin gesperrt sichtbar
+    def zustand(self, name):
+        """„geaendert“ (weicht vom Standard ab, auch wenn gesperrt), „gesperrt“ (Admin-Vorgabe) oder ""."""
+        if name in getattr(self, "_geaendert", ()):
+            return "geaendert"
+        return "gesperrt" if name in self.gesperrte else ""
+
+    def feld_titel(self, name):
+        """Bezeichnung (QLabel) links neben der Einstellung name oder None."""
+        paar = self._titel_label.get(name)
+        return paar[0] if paar else None
+
+    def _zustand_zeigen(self):
+        """Bezeichnungen markieren: geändert fett in Akzentfarbe, gesperrt grau mit Hinweis im Tooltip."""
+        if not self._gebaut:
+            return
+        zusatz = {"geaendert": "Geändert: weicht vom Standard ab. ↺ rechts daneben setzt den Wert zurück.",
+                  "gesperrt": "Vom Admin vorgegeben: nur der Administrator kann diesen Wert ändern."}
+        for name, (label, tipp) in self._titel_label.items():
+            z = self.zustand(name)
+            teile = [zusatz["geaendert"]] * (z == "geaendert") + [zusatz["gesperrt"]] * (name in self.gesperrte)
+            if self._zustaende.get(name) == (z, len(teile)):
+                continue
+            self._zustaende[name] = (z, len(teile))
+            label.setProperty("zustand", z)
+            label.setToolTip("<br><br>".join([tipp] * bool(tipp) + [f"<i>{t}</i>" for t in teile]))
+            label.style().unpolish(label)
+            label.style().polish(label)
+
     def _schutz_anwenden(self):
         if not self._gebaut:        # gilt beim Bauen (neu_laden)
             return
+        self._zustand_zeigen()
         for name, z in getattr(self, "zurueck", {}).items():
             z.setEnabled(name not in self.gesperrte)
         for name, w in self.felder.items():

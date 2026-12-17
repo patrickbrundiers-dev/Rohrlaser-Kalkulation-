@@ -232,7 +232,8 @@ from datetime import datetime
 
 SCHEMA = "rohrlaser-step-messung"
 SCHEMA_VERSION = "1.32"
-HOHL = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval", "Halbflachoval", "Elliptisch", "Sonderprofil")
+HOHL = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval", "Halbflachoval", "Elliptisch", "Sonderprofil",
+        "Vieleckrohr")
 VOLL = ("Flachstahl", "Vierkantstahl", "Rundstahl")
 BLECH = ("Blech", "Blech gekantet")
 

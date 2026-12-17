@@ -39,7 +39,7 @@ import threading
 from array import array
 from dataclasses import dataclass, field, replace
 
-from . import normprofile, ovalprofile, rp_profile
+from . import normprofile, ovalprofile, rp_profile, vieleckprofile
 
 EPS = 1e-6
 EXAKT_MAX_TEILE = 60     # exakte Suche nur für Gruppen bis zu so vielen Teilen
@@ -2119,6 +2119,8 @@ def umfang(form, a, b, wand=None, flaeche=None, pid=None, r=None):
         return 2 * flaeche / wand + 2 * wand
     if form in ovalprofile.FORMEN:      # Flachoval, Halbflachoval, Elliptisch (Plan ArTube G1)
         return ovalprofile.umfang(form, a, b)
+    if form == vieleckprofile.FORM:     # A = Schlüsselweite, B = Seitenzahl (Q2): n · SW · tan(π/n)
+        return vieleckprofile.umfang(a, b)
     return 0.0
 
 
@@ -2145,6 +2147,9 @@ def profil_aus_name(pid):
     n = normprofile.daten(pid)
     if n is not None and n["flaeche"]:       # Normprofil, z. B. 'IPE 200', 'HEB 160', 'UPN 100', 'T 50'
         return dict(form=n["form"], a=n["h"], b=n["b"], wand=n["tw"], flaeche_manuell=n["flaeche"])
+    v = vieleckprofile.aus_name(pid)
+    if v is not None:                        # Vieleckrohr 'PG6 40x2' (Q2): Seitenzahl, Schlüsselweite x Wand
+        return v
     r = rp_profile.daten(pid)
     if r is not None:                        # RP-Profil aus der Bibliothek, z. B. 'RP 0106-35'
         z = rp_profile.stammdaten_zeile(r)
