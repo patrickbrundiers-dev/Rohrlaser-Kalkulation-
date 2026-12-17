@@ -8,6 +8,7 @@ das Tabellenmodell (gleiche Prüfung, Teilen-Sperre und Admin-Schutz wie in der 
 unverändert. Die Tabelle bleibt über „Als Tabelle“ erreichbar."""
 import re
 
+from . import stil
 from . import stammdaten, zeit_zusatz
 from .stammdaten import MASCHINEN, wert_als_text
 from .zahlen import ist_zahl as _zahl  # Audit 26.11.2026 R-01: gemeinsame Hilfsfunktion
@@ -269,7 +270,7 @@ def _widgets():
             self.zurueck.clicked.connect(self.auf_richtwert)
             self.hinweis = QLabel()
             self.hinweis.setWordWrap(True)
-            self.hinweis.setStyleSheet(f"color: {design.TEXT_GRAU};")
+            stil.textrolle(self.hinweis, "neben")
             self.zusatz = zusatz
             if self.kompakt:            # Raster Baustein × Werkstoff: nur das Eingabefeld
                 self.eingabe.setMaximumWidth(110)
@@ -354,7 +355,7 @@ def _widgets():
                 t.setStyleSheet("font-size: 14px; font-weight: 600;")
                 e = QLabel(erkl)
                 e.setWordWrap(True)
-                e.setStyleSheet(f"color: {design.TEXT_GRAU};")
+                stil.textrolle(e, "neben")
                 lay.addWidget(t)
                 lay.addWidget(e)
                 erg = QLabel()
@@ -369,7 +370,7 @@ def _widgets():
                 if schl == "kalibrierung":
                     for c, t in enumerate(("Allgemein (Stahl)", "Edelstahl", "Aluminium", "Buntmetall"), 1):
                         kopf = QLabel(t)
-                        kopf.setStyleSheet("font-weight: 600;")
+                        stil.textrolle(kopf, fett=True)
                         raster.addWidget(kopf, 0, c)
                     raster.setColumnStretch(3, 0)
                     raster.setColumnStretch(5, 1)

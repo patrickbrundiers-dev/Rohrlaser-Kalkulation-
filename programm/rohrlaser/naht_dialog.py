@@ -15,7 +15,7 @@ from . import design
 from . import hilfe, naht, stil
 from .stil import TEXT_GRAU as GRAU  # noqa: E402
 from .eingabe import RechenSpin
-NAHT_FARBE = "#C0392B"
+NAHT_FARBE = design.ROT
 
 
 class Querschnitt(QWidget):
@@ -60,7 +60,7 @@ class Querschnitt(QWidget):
         p.setRenderHint(QPainter.Antialiasing, True)
         r = self._rahmen()
         p.setPen(QPen(stil.farbe(design.TEXT), 3))
-        p.setBrush(stil.farbe("#E8EEF5"))
+        p.setBrush(stil.farbe(design.AKZENT_FLAECHE))
         if self.form == "Rundrohr":
             p.drawEllipse(r)
         elif self.form:

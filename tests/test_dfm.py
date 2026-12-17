@@ -131,6 +131,44 @@ assert gehrung([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=30, seite="oben")]) == []
 assert regeln_von(gehrung([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=30, seite="unten")])) == [dfm.RAND]  # im Abfall
 ok("P3 Kontur zu nah am Rand: Enden des Rohrs (Schlitz offen), Blechkante und Polygon; Gehrung mit Schnittlinie")
 
+# Algorithmus 4.0 R5 Restwand: Rand am Rohr wie der Steg mit Maschinengrenze (fb_steg_faktor, Vorgabe 0,7 × Wand)
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=7.5, seite="oben")])            # 2,5 mm: über 2,1, unter 3
+assert regeln_von(b) == [dfm.RAND] and b[0].stufe == dfm.HINWEIS and "knapp: über der Grenze der Maschine" in b[0].text, b
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=7, seite="oben")])              # 2 mm: unter 2,1
+assert b[0].stufe == dfm.WARNUNG and "unter der Grenze der Maschine 0,7 × Wand (2,1 mm)" in b[0].text, b
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=7.5, seite="oben")], maschine=dict(fb_steg_faktor=1.0))
+assert [x.stufe for x in b] == [dfm.WARNUNG], b                                    # Maschine verlangt 1 × Wand
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=6, seite="oben")], maschine=dict(fb_steg_faktor=0))
+assert [x.stufe for x in b] == [dfm.HINWEIS], b                                    # Maschinengrenze aus
+# freie Profilkante offener Profile: Spitze des Flanschs zählt, die Ecke zum Steg nicht (Kantenradius-Regel)
+U = dict(form="U-Profil", a=100, b=50, wand=5, profil_id="U 100x50x5")
+FL = dict(form="Flachstahl", a=50, b=5, wand=5, profil_id="FL 50x5")
+T = dict(form="T-Profil", a=50, b=50, wand=6, profil_id="T 50")
+L = dict(form="L-Profil", a=50, b=50, wand=5, profil_id="L 50x50x5")
+
+
+def kante(profil, seite, q, d=10, art=sw.BOHRUNG, **z):
+    return rohr([dict(dict(art=art, anzahl=1, d=d, x=100, seite=seite, q=q), **z)], profil=profil)
+
+
+assert kante(U, "Flansch oben", -15) == []                                         # 5 mm = 1 × Wand
+b = kante(U, "Flansch oben", -16)                                                  # 4 mm: über 3,5
+assert regeln_von(b) == [dfm.RAND] and b[0].stufe == dfm.HINWEIS and "an der freien Profilkante" in b[0].text, b
+b = kante(U, "Flansch oben", -19)                                                  # 1 mm: unter 3,5
+assert b[0].stufe == dfm.WARNUNG and "kleinster Abstand 1 mm" in b[0].text, b
+assert kante(U, "Flansch oben", 19) == []                                          # an der Ecke zum Steg
+assert kante(U, "Flansch unten", 19)[0].regel == dfm.RAND                         # Spitze unten (s = Umfang)
+assert kante(U, "Steg", 44) == []                                                  # Steg hat keine freie Kante
+assert kante(L, "Schenkel a", -19)[0].regel == dfm.RAND
+assert kante(L, "Schenkel b", 19)[0].regel == dfm.RAND
+assert kante(FL, "oben", 18)[0].regel == dfm.RAND and kante(FL, "oben", -18)[0].regel == dfm.RAND
+assert kante(FL, "oben", 15) == [] and kante(FL, "unten", 0) == []
+assert kante(T, "Flansch", -24) == []                                              # T/Träger: Kette ohne echte Kanten
+assert kante(U, "Flansch oben", -19, art=sw.AUSKLINKUNG, l=20, b=8) == []          # zur Kante offen gewollt
+b = rohr([dict(art=sw.BOHRUNG, anzahl=1, d=10, x=7, seite="Flansch oben", q=-19)], profil=U)
+assert sorted(x.text.split(" mm)")[1].split(",")[0].strip() for x in b) == ["am Ende", "an der freien Profilkante"], b
+ok("P3b Restwand (R5): Rand mit Maschinengrenze; freie Profilkante an U, L, Flachstahl (Ecke, Steg, T nicht)")
+
 # ------------------------------------------------------------------ P4 Teil zu kurz
 b = rohr([], laenge=40, maschine=dict(min_teil=50))
 assert regeln_von(b) == [dfm.KURZ] and b[0].stufe == dfm.FEHLER and b[0].text == "40 mm, die Maschine nimmt Teile " \

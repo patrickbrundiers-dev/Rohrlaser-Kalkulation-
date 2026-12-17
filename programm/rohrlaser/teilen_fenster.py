@@ -12,9 +12,11 @@ from PySide6.QtWidgets import (QApplication, QSystemTrayIcon, QCheckBox, QComboB
                                QHBoxLayout, QInputDialog, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
                                QPushButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import nummern, stil, teilen, tempo
 from .klartext import fehler_text, platz_voll
 from .angebot import kuerzel_sauber
+from . import bausteine
 
 
 class BenutzerDialog(QDialog):
@@ -136,12 +138,12 @@ def _erst_frage(fenster, e):
 
 
 def _belegt_frage(fenster, e):
-    return QMessageBox.question(
+    return bausteine.entscheiden(
         fenster, "Kürzel schon belegt",
         f"{e}\n\nArbeiten Sie selbst jetzt an einem neuen Rechner (oder nach einer Neuinstallation)? Dann übernimmt "
         "dieser Arbeitsplatz die Datei; Ihre Angebote von dort kommen hierher.\n\nGehört das Kürzel einem Kollegen, "
         "bitte „Nein“ wählen und unter Zusammenarbeit → Benutzer und gemeinsamer Ordner ein anderes Kürzel eintragen.",
-        QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes
+        ja="Ja", nein="Nein", standard_nein=True)
 
 
 def offen_nummern(fenster, beenden=False):
@@ -170,7 +172,7 @@ def status_setzen(fenster, text, tipp="", fehler=False):
         fenster.statusBar().addPermanentWidget(lab)
     lab.setText(text)
     lab.setToolTip(tipp)
-    lab.setStyleSheet("color: #B42318; padding: 0 6px;" if fehler else "padding: 0 6px;")
+    lab.setStyleSheet(f"color: {design.ROT}; padding: 0 6px;" if fehler else "padding: 0 6px;")
     lab.setVisible(bool(text))
 
 
@@ -251,7 +253,7 @@ def _vorgaenge_zeigen(fenster, bericht, leise):
     if texte:
         fenster.meldung(" ".join(texte))
         if not (leise or fenster.stumm):
-            QMessageBox.information(fenster, "Kollegen", "\n\n".join(texte))
+            bausteine.mitteilen(fenster, "Kollegen", "\n\n".join(texte))
     if fenster.stumm or not bericht.get("anfragen"):
         return
     beantwortet = False
@@ -819,7 +821,7 @@ def abgleichen(fenster, lesen=True, schreiben=True, leise=False, beenden=False, 
         if leise or fenster.stumm:
             fenster.meldung(f"Abgleich nicht möglich: {fehler_text(e)}", fehler=True)
         else:
-            QMessageBox.warning(fenster, "Abgleichen", f"Abgleich nicht möglich:\n\n{fehler_text(e)}")
+            bausteine.warnen(fenster, "Abgleichen", f"Abgleich nicht möglich:\n\n{fehler_text(e)}")
         return None
     finally:
         if QApplication.overrideCursor() is not None:
@@ -835,7 +837,7 @@ def abgleichen(fenster, lesen=True, schreiben=True, leise=False, beenden=False, 
                         aktion=("Konflikte …", lambda: konflikte_zeigen(fenster)) if bericht.get("konflikte") else None)
     _status_nach(fenster, bericht)
     if bericht.get("hinweise") and not (leise or fenster.stumm):
-        QMessageBox.information(fenster, "Abgleichen", "\n\n".join(bericht["hinweise"]))
+        bausteine.mitteilen(fenster, "Abgleichen", "\n\n".join(bericht["hinweise"]))
     if not beenden:
         _vorgaenge_zeigen(fenster, bericht, leise)
     return bericht

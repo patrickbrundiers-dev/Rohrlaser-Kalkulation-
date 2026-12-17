@@ -8,7 +8,7 @@ Richtwertzeile) werden beim Zurücksetzen einer Maschine entfernt, außer 'eigen
 Standardzeilen kommen dazu. Bei 'nur markierte Zeilen' wird nichts entfernt und nichts ergänzt."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
-                               QHBoxLayout, QHeaderView, QLabel, QMessageBox, QRadioButton, QTableWidget,
+                               QHBoxLayout, QHeaderView, QLabel, QRadioButton, QTableWidget,
                                QTableWidgetItem, QVBoxLayout)
 
 from . import stil
@@ -16,6 +16,7 @@ from .stammdaten import LASER
 # Vergleich ohne Qt (Audit 26.11.2026, A-01): hier weitergeführt
 from .schneiddaten_werte import (TITEL, WERTE, _leer, abweichungen, gleich, schluessel, standard_je_schluessel,  # noqa: F401
                                  standard_zeilen, vergleich, vorschau_zeilen, wert_text, zeile_text, zusammenfassung)
+from . import bausteine
 
 
 class StandardDialog(QDialog):
@@ -109,9 +110,9 @@ class StandardDialog(QDialog):
                 "festgeschriebenen Preisen rechnen mit ihren gespeicherten Schneiddaten weiter.")
 
     def _ok(self):
-        if not self.stumm and QMessageBox.question(
+        if not self.stumm and not bausteine.entscheiden(
                 self, "Schneiddaten zurücksetzen", self.bestaetigung_text(),
-                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                ja="Zurücksetzen", nein="Behalten", gefaehrlich=True):
             return
         self.wahl = self.umfang()
         self.accept()

@@ -17,7 +17,7 @@ import re
 from PySide6.QtCore import QEvent, QItemSelectionModel, QPoint, Qt, QTimer
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton, QGroupBox, QInputDialog, QMessageBox, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
+                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QPushButton, QGroupBox, QInputDialog, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
                                QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
@@ -36,12 +36,13 @@ from .angebot import BAUGRUPPE, ist_baugruppe, kein_laserteil
 from .stammdaten import KATEGORIEN, NACHARBEIT_STUFEN, NAHTARTEN, POSITIONIERHILFEN, zahl_als_text, zahl_aus_text
 from .stil import BLAU_FLAECHE, GELB_FLAECHE, GELB_TEXT
 from . import geister  # noqa: E402
+from . import bausteine
 
 FEHLER_FARBE = design.ROT
 GRAU = design.TEXT_GRAU
 WARNUNG = "warnung"         # Anzeige (Text, WARNUNG): Zeile gelb hinterlegt (D4)
 VORLAGEN = "baugruppen_vorlagen"
-RICHTWERT = (f"<span style='background: {BLAU_FLAECHE}; color: #1F4E78; border-radius: 3px;'>&nbsp;Richtwert&nbsp;"
+RICHTWERT = (f"<span style='background: {BLAU_FLAECHE}; color: {design.AKZENT}; border-radius: 3px;'>&nbsp;Richtwert&nbsp;"
              "</span>")
 DIREKT = "(Baugruppe selbst)"
 NAHT_SCHLUESSEL = vorkalk.NAHT_SCHLUESSEL       # neuer Stand, wenn geändert
@@ -488,7 +489,7 @@ class SteckEditor:
                 kopf = f"Alle {len(erg['schritte'])} Teile lassen sich stecken. Reihenfolge: {folge}"
             else:
                 kopf = "Achtung, so nicht steckbar bzw. nicht sauber:\n" + "\n".join(texte or ["?"])
-            QMessageBox.information(self, "Steckbarkeit prüfen", kopf)
+            bausteine.mitteilen(self, "Steckbarkeit prüfen", kopf)
         return erg
 
     def marken_nummerieren(self):
@@ -1434,7 +1435,7 @@ class AuswahlEditor:
         q = t.get("_q") or {}
         titel = " ".join(str(x) for x in (f"Pos. {q.get('pos') or ''}", q.get("artikel") or q.get("bezeichnung") or "")
                          if x).strip()
-        e = zusatz_3d.fragen(self, tab.get("zusatzarbeiten") or [], titel, 1, wahl)
+        e = zusatz_3d.fragen(self, tab.get("zusatzarbeiten") or [], titel, 1, wahl, tab.get("gewinde") or ())
         if e is None:
             return None
         if getattr(self, "zusatz_neu", None) is None:
@@ -1519,7 +1520,7 @@ class VorschlaegeDialog(QDialog):
                 it = QTableWidgetItem(text)
                 it.setToolTip(rechnung)
                 if c == 3 and v["saldo"] is not None:
-                    it.setForeground(QBrush(stil.farbe_fest("#1E7B34" if v["saldo"] >= 0 else FEHLER_FARBE)))
+                    it.setForeground(QBrush(stil.farbe_fest(design.GRUEN if v["saldo"] >= 0 else FEHLER_FARBE)))
                     it.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
                 self.tab.setItem(r, c, it)
         self.tab.itemChanged.connect(self._haken)
@@ -2536,7 +2537,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         self.naht_weg = QLabel()
         self.naht_weg.setWordWrap(True)
         self.naht_weg.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.naht_weg.setStyleSheet("color: #3A4656;")
+        self.naht_weg.setStyleSheet(f"color: {design.AKZENT_DUNKEL};")
         lay.addWidget(self.naht_weg)
         leiste = FlussLayout()
         neu = QPushButton("Nahtgruppe hinzufügen")
@@ -2740,7 +2741,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                 zeilen.append("Stückliste passt zu den Einzelteilen." if not abw else
                               "Stückliste weicht ab:\n" + "\n".join(abw[:10]))
             zeilen += erg["hinweise"]
-            QMessageBox.information(self, "Zeichnung der Baugruppe", "\n".join(zeilen))
+            bausteine.mitteilen(self, "Zeichnung der Baugruppe", "\n".join(zeilen))
         return out
 
     def regel_bestaetigen(self, zeilen=None):
@@ -4508,7 +4509,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             return self.vorlage_speichern(name)
         except ValueError as e:
             if "gibt es schon" not in str(e):
-                QMessageBox.warning(self, "Vorlage", str(e))
+                bausteine.warnen(self, "Vorlage", str(e))
                 return None
             # Rückgängig statt Rückfrage (R4, Patrick 07.11.2026): die alte Vorlage kommt mit „Rückgängig“ zurück
             alt = dict(next(z for z in self.vorlagen() if z["name"] == name.strip()))

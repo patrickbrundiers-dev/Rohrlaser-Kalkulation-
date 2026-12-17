@@ -9,6 +9,7 @@ import os
 from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHeaderView, QInputDialog, QLabel,
                                QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
+from . import design
 from . import funktionen, rechnen, stil
 from .klartext import fehler_text
 from .stammdaten import zahl_als_text as zahl
@@ -567,7 +568,7 @@ class VorschlaegeMixin:
                            if e.get("gewaehlt") else ("eingelesen – prüfen" if e.get("eingelesen") else ""),
                            e.get("eingang") or ""])
             if e.get("eingelesen") and not e.get("gewaehlt"):     # aus Mail/PDF gelesen (7a): erst prüfen
-                farben[r] = stil.farbe("#A66A00")
+                farben[r] = stil.farbe(design.ORANGE)
             elif z["bester"]:
                 farben[r] = stil.farbe(stil.GRUEN)
 

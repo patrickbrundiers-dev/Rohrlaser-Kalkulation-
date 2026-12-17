@@ -334,7 +334,7 @@ class Werkzeug:
             p.setFont(f)
             rect = QRectF(pos.x() + 14, pos.y() + 10, 320, 20)
             p.fillRect(QRectF(rect.x() - 3, rect.y(), p.fontMetrics().horizontalAdvance(self.live) + 8, 20),
-                       stil.farbe("#FFFFFF", 220))
+                       stil.farbe(design.WEISS, 220))
             p.setPen(MASS)
             p.drawText(rect, Qt.AlignLeft | Qt.AlignVCenter, self.live)
 
@@ -366,7 +366,7 @@ class Werkzeug:
             z = sk.schnitt_x(qs, ee, u, v) + nasen_plus(ee)
             pg = self._punkt(bild, z if s == "a" else L - z, u, v)
             p.setPen(QPen(stil.farbe(EBENE), 2.0))
-            p.setBrush(QBrush(stil.farbe("#FFFFFF")))
+            p.setBrush(QBrush(stil.farbe(design.WEISS)))
             p.drawEllipse(pg, 6, 6)
             p.setBrush(Qt.NoBrush)
             w = sw._z(ee.get("winkel"))
@@ -385,7 +385,7 @@ class Werkzeug:
         vorne = []
         for seite in ("a", "b"):
             ee = e.get(seite) or {}
-            if ec.art(ee) != "kontur":
+            if ec.art(ee) not in ("kontur", "gegen", "zwei"):     # S2: auch Gegenrohr und zweiachsig
                 continue
             try:
                 liste = ec.griffe(qs, ee)
@@ -498,6 +498,10 @@ class Werkzeug:
                 ux, uq = gr["richtung"]
                 q1 = self._punkt(bild, *self._ort_3d(d0, gr["punkt"][0] + ux, gr["punkt"][1] + uq))
                 richtung = q1 - q
+                if gr.get("normal"):    # S1: Tiefe zieht senkrecht in die Wand (1 mm nach innen = 1 mm tiefer)
+                    qn = self._punkt(bild, *self._ort_3d(d0, *gr["punkt"], ab=0.4 - 1.0)) - q
+                    if math.hypot(qn.x(), qn.y()) > 0.3 * math.hypot(richtung.x(), richtung.y()):
+                        richtung = qn
             else:
                 richtung = QPointF(0, 0)
             p.setPen(QPen(QColor(Qt.white), 1.5))
@@ -569,7 +573,7 @@ class Werkzeug:
             breite = fm.horizontalAdvance(text) + 8
             m = (a + b) / 2
             rect = QRectF(m.x() - breite / 2, m.y() - 17, breite, 15)
-            p.fillRect(rect, stil.farbe("#FFFFFF", 215))
+            p.fillRect(rect, stil.farbe(design.WEISS, 215))
             p.drawText(rect, Qt.AlignCenter, text)
             self._mass_felder.append(dict(art=art, rect=rect, wert=wert,
                                           bezug=nachbar["x"] if art == "nachbar" else None))

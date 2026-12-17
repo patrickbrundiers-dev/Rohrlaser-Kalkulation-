@@ -3,6 +3,7 @@ Die Logik steht in einstellungen_extras.py."""
 from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHeaderView, QLabel, QLineEdit, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import einstellungen_extras as X
 from .einstellungen_nav import passt
 
@@ -68,7 +69,7 @@ class FavoritenSeite(QWidget):
                            "ein Klick merkt die Einstellung hier, so sind häufig geänderte Werte mit einem Klick "
                            "erreichbar. Die Favoriten gelten nur für Sie (diesen Arbeitsplatz).")
         self.leer.setWordWrap(True)
-        self.leer.setStyleSheet("color: #5F6B7A; padding: 12px;")
+        self.leer.setStyleSheet(f"color: {design.TEXT_GRAU}; padding: 12px;")
         self._lay.addWidget(self.leer)
         self._namen = None
         self.neu_bauen()

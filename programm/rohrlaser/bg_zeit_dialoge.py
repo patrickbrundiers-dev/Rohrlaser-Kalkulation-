@@ -8,11 +8,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QLabel, QListWidget, QPushButton, QSizePolicy, QTableWidget, QTableWidgetItem,
                                QTabWidget, QToolTip, QVBoxLayout, QWidget)
 
+from . import design
 from . import bg_vorgabe as bv
 from . import bg_zeitlernen as zl
 from . import stil
 
-FARBE_MEHR, FARBE_WENIGER, FARBE_REIHE = "#C2571A", "#2F6FB3", "#2F6FB3"     # mehr Zeit warm, weniger kühl
+FARBE_MEHR, FARBE_WENIGER, FARBE_REIHE = design.ORANGE, "#2F6FB3", "#2F6FB3"     # mehr Zeit warm, weniger kühl
 
 
 def _pct(f):
