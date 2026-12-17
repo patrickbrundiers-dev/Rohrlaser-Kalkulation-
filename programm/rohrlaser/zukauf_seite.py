@@ -982,6 +982,15 @@ class ArtikelSeite(QWidget):
                                   "Aliasse, Import/Export")
         self.k_katalog.clicked.connect(lambda: self.normteil_katalog())
         self.aktionen.addWidget(self.k_katalog)
+        # UI 3.0, U5: sichtbar die täglichen Schritte (Bearbeiten, EK eintragen, In Angebot übernehmen); Duplizieren,
+        # Archivieren, CSV und Normteilkatalog unter „Weitere Aktionen“ (dieselben Knöpfe, Text und Aktivierung
+        # werden beim Öffnen übernommen)
+        from . import dialog_rahmen
+        selten = (self.k_duplizieren, self.k_archiv, self.k_export, self.k_import, self.k_katalog)
+        for k in selten:
+            self.aktionen.removeWidget(k)
+        self.k_weitere = dialog_rahmen.weitere_knopf(list(selten), self)
+        self.aktionen.addWidget(self.k_weitere)
         self.detail = QLabel()
         self.detail.setTextFormat(Qt.RichText)
         self.detail.setWordWrap(True)
