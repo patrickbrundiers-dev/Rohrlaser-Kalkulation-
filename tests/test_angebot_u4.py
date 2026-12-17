@@ -95,8 +95,28 @@ pruefe(band.termin.isVisible() and "gültig bis" in band.termin.text() and "Lief
        in band.termin_unter.text() and "Bearbeiter AB" in band.termin_unter.text(),
        f"K1 Kopfband Mitte „{band.termin.text()}“ / „{band.termin_unter.text()}“")
 pruefe(band.width() <= s.width() and band.termin.x() > band.unter.x(), "K1 Mitte steht zwischen Kunde und Preis")
+# L5-Nachtrag 17.12.2026: die Zeile Kunde · Kd.-Nr. · Maschine kürzt mit „…“ (ganzer Text im Tooltip) und hält
+# das Band schmal; vorher setzte ihr volle Länge die Mindestbreite (CI-Schrift: Fenster 1047 statt 1024 px)
+from rohrlaser.angebot_kopfband import Kopfband  # noqa: E402
+kurz, lang = Kopfband(), Kopfband()
+kurz.setzen(dict(nummer="A-1", kunde="AB", kundennr="1"))
+lang.setzen(dict(nummer="A-1", kunde="Sehr lange Kundenbezeichnung Metallbau & Stahlhandel (erfunden) " * 3,
+                 kundennr="1234567890"))
+pruefe(lang.minimumSizeHint().width() == kurz.minimumSizeHint().width()
+       and "Stahlhandel" in lang.unter.toolTip() + lang.unter.text(),
+       f"K1 langer Kundenname verbreitert das Band nicht ({kurz.minimumSizeHint().width()} / "
+       f"{lang.minimumSizeHint().width()} px)")
 pruefe(s.pos_summe.isVisible() and s.pos_summe.text().endswith(f"Verkaufspreis {vk[:-2]} € netto")
        and "30 Teile" in s.pos_summe.text(), f"K2 Summenzeile „{s.pos_summe.text()}“ passt zum Kopfband {vk}")
+# vorher in Kennzahlschrift etwa doppelt so breit wie der Preis -> Fenster bei 1024 px breiter (CI 17.12.2026)
+breit_preis = band.vk.minimumSizeHint().width()
+band.vk_setzen("wird berechnet …")
+QTest.qWait(20)
+breit_rechnet = band.vk.minimumSizeHint().width()
+pruefe(breit_rechnet <= breit_preis + 10 and band.vk.objectName() == "nebentext",
+       f"K1 „wird berechnet …“ klein, kaum breiter als der Preis ({breit_rechnet} / {breit_preis} px)")
+band.vk_setzen(0.0)
+band.vk.setText(vk)                 # wieder der berechnete Preis
 
 # K3 Rechenweg
 s.pos_ansicht.setCurrentIndex(s.pos_ansicht.model().index(1, 1))
