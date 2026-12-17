@@ -7474,11 +7474,11 @@ def kapitel_optimieren(i):
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
-            "<b>Spitze einer Kerbe am Ende</b> (seit 0.9.753): Der Grund einer V-Kerbe oder Zahnlücke am Rohrende "
+            "<b>Spitze einer Kerbe am Ende</b> (seit 0.9.754): Der Grund einer V-Kerbe oder Zahnlücke am Rohrende "
             "liegt im Editor genau an der Ecke der STEP; vorher fehlte dort bis 0,1 mm, weil der Umriss des Endes in "
             "einem Raster von 0,05 mm abgetastet wird. Die Konturen-Matrix prüft das auch an Quadratrohren "
             "scharfkantig, mit Radius unter der Wanddicke, mit großem Radius und an dünner Wand (1,5 mm).",
-            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.752): Verglichen wird mit den genauen Linien der STEP "
+            "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.753): Verglichen wird mit den genauen Linien der STEP "
             "(höchstens 0,02 mm neben der Kante) statt mit der gröberen 3D-Darstellung. An kleinen Eckradien mit "
             "Gehrung stand vorher bis 0,12 mm Abweichung, obwohl das Teil genau wie die STEP war.",
             "<b>Gegenprobe schon vor dem Prüfdialog</b> (seit 0.9.294): Dieselbe Gegenprobe läuft jetzt, bevor das "
@@ -7561,7 +7561,7 @@ def kapitel_optimieren(i):
             "Bohrungen gleichen Ø (Doppelbohrung, lag als eine Bohrung bis 3 mm daneben), eine Bohrung auf der "
             "Rundung eines Quadrat-/Rechteckrohrs (Text <i>Bohrung Ø … auf der Rundung: Umriss wie STEP</i>) und "
             "bei Flachstahl und Winkeln z. B. ein Sechskant (wurde Langloch) genau wie gezeichnet in den Editor.",
-            "<b>Toleranz auf der ebenen Wand</b> (seit 0.9.752): Die Messung dünnt den Umriss auf 0,05 mm aus und "
+            "<b>Toleranz auf der ebenen Wand</b> (seit 0.9.753): Die Messung dünnt den Umriss auf 0,05 mm aus und "
             "rundet auf 0,01 mm. Auf der ebenen Wand eines Quadrat- oder Rechteckrohrs zählt das beim Vergleich mit "
             "Bohrung, Langloch und Rechteck nicht mehr als Abweichung; vorher wurde eine exakte Bohrung oder ein "
             "exaktes Langloch dort manchmal zur Sonderkontur. Echte Abweichungen (Ellipse, verschobene Kante) bleiben "
@@ -8244,7 +8244,12 @@ def kapitel_optimieren(i):
             "Rechteckrohr, Rohre durchdringen sich, Kontur nicht schneidbar), Gelb = übernehmbar mit Hinweis (länger "
             "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
             "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
-            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen).",
+            "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen). Ab "
+            "0.9.752 nennt es darunter je Knoten die Schweißnähte mit ihrer Länge (Außenkante des anliegenden Endes, "
+            "wie der Schneidweg-Rechner das Ende rechnet) und die Summe aller Nähte. Bleibt an der Außenkante ein "
+            "Spalt über 0,1 mm, steht er dabei, z. B. „Spalt an der Kante bis 2,5 mm“: bei gleich breiten "
+            "Kastenrohren liegt die gerade Stirn über dem Kantenradius des durchlaufenden Rohrs, die Naht muss das "
+            "füllen. Diese Zeilen sind nur Anzeige und sperren nichts.",
             "<b>Reiter Stückliste</b>: je gleichem Rohr Anzahl, Profil, Länge, Enden (gerade, Gehrung, Sattel, "
             "auf Rohr schräg) und Bohrungen, darunter der Zuschnitt aller Sätze je Profil mit geschätzten Stangen "
             "(6000 mm, 3 mm Schnittfuge je Schnitt). Die Kalkulation der Positionen rechnet wie immer je Position. "
@@ -16897,7 +16902,7 @@ def kapitel_stammdaten(i):
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
             "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
-            "Schnitt. Ab 0.9.749 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
+            "Schnitt. Ab 0.9.752 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
             "<i>schmalster Steg</i> der Maschine (Vorgabe 0,7 × Wand) die Stufe der Regel, darüber bis 1,0 × Wand nur "
             "ein Hinweis „knapp“. Neu geprüft wird auch der Abstand zur freien Längskante offener Profile: bei U-, C- "
             "und L-Profilen die Schenkelspitzen, beim Flachstahl die Kanten der breiten Seiten. Die Ecke zwischen "
