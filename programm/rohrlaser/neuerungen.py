@@ -21,12 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.752", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+    ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
                 "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
                 "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
                 "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
                 "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
                 "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
+    ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
+                "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
+                "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
+                "(T-, X-, Y-Stoß, Sattel, Gehrung).",
+     "Fugen prüfen zeigt Nahtlänge und Spalt je Knoten"],
     ["0.9.751", "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (Plan „Jede Kontur "
                 "bearbeitbar“, Stufe 2 S2): im 3D und in der Abwicklung lassen sich Winkel zum Gegenrohr, "
                 "Gegenrohr-Ø, Versatz und Drehung bzw. die Winkel über Höhe und Breite direkt an der Schnittlinie "

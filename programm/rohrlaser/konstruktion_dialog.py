@@ -373,7 +373,7 @@ class KonstruktionDialog(QDialog):
         self.ampel.setText(f"<b style='color:{FARBE[st]}'>● {TEXT[st]}</b>" + (f" · {zusatz}" if zusatz else ""))
         self.befunde.clear()
         for b in befunde:
-            it = QListWidgetItem(("● " if b["stufe"] == kp.ROT else "▲ ") + b["text"])
+            it = QListWidgetItem(("● " if b["stufe"] == kp.ROT else "▲ " if b["stufe"] == kp.GELB else "· ") + b["text"])
             it.setForeground(stil.farbe_fest(FARBE[b["stufe"]]))
             it.setData(Qt.UserRole, (b.get("element"), b.get("knoten")))
             self.befunde.addItem(it)
@@ -1184,7 +1184,10 @@ class KonstruktionDialog(QDialog):
             return []
         f = ko.fugen(self.k, self.profile, r, hinweise=True)
         rot = [b for b in f if b["stufe"] == kp.ROT]
-        self._befunde_zeigen(r["befunde"] + f, "Fugen an den 3D-Rohren geprüft" + ("" if rot else ": alle dicht"))
+        # Algorithmus 4.0 R6: Schweißnaht je Knoten (Länge der Außenkante, größter Spalt), nur Anzeige
+        naehte = [] if rot else ko.naehte_befunde(ko.naehte(self.k, self.profile, r))
+        self._befunde_zeigen(r["befunde"] + f + naehte,
+                             "Fugen an den 3D-Rohren geprüft" + ("" if rot else ": alle dicht"))
         if rot:
             self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(False)
         return f
