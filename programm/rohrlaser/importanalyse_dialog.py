@@ -687,11 +687,22 @@ def protokoll_html(z):
     if q.get("doppelt_zu"):
         out.append(f"Liegt deckungsgleich auf Körper {q['doppelt_zu']}.")
     out += kanten_zeilen(q.get("kantenkatalog"))
+    out += genauigkeit_zeilen(m)
     out += umfang_zeilen(q)
     out += herkunft_zeilen(q)
     for h in q.get("hinweise") or ():
         out.append("• " + h)
     return "<br>".join(out)
+
+
+def genauigkeit_zeilen(m):
+    """Algorithmus 3.0 Q0: Genauigkeitsklasse je Rechengröße (genauigkeit.py) als eine Zeile des Prüfprotokolls."""
+    from . import genauigkeit
+    try:
+        liste = genauigkeit.klassen(m)
+    except Exception:       # noqa: BLE001 – Zusatzzeile
+        return []
+    return [genauigkeit.text(liste, html_=True)] if liste else []
 
 
 def umfang_zeilen(q):

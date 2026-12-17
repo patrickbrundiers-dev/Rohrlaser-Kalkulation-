@@ -17,6 +17,7 @@ from . import nummern as angebotsnummern
 from .angebot import aktiv as position_aktiv, kein_laserteil
 from . import protokoll
 from . import diagnose
+from . import bausteine
 
 
 def preis_aenderung(vorher, nachher):
@@ -123,7 +124,7 @@ class AusgabeMixin:
             if self.f.stumm:                    # ohne Bediener (Tests, Systemcheck): melden statt auf einen Klick warten
                 self.f.meldung(text.replace("\n", " "), fehler=True)
             else:
-                QMessageBox.warning(self, "Ablage", text)
+                bausteine.warnen(self, "Ablage", text)
             return None
 
     def _schreiben(self, art, pfad, schreiben, oeffnen=True, vorschau=False):
@@ -153,8 +154,8 @@ class AusgabeMixin:
                 schreiben(pfad)
         except PermissionError:
             QApplication.restoreOverrideCursor()
-            QMessageBox.warning(self, art, f"Die Datei konnte nicht gespeichert werden:\n{gesperrt}\n\n"
-                                "Ist sie noch in einem anderen Programm geöffnet?")
+            bausteine.warnen(self, art, f"Die Datei konnte nicht gespeichert werden:\n{gesperrt}\n\n"
+                             "Ist sie noch in einem anderen Programm geöffnet?")
             return None
         QApplication.restoreOverrideCursor()
         self.f.meldung(f"{art} gespeichert: {pfad}" + (
@@ -198,8 +199,8 @@ class AusgabeMixin:
                         raise
                     shutil.copyfile(zwischen, pfad)
             except PermissionError:
-                QMessageBox.warning(self, art, f"Die Datei konnte nicht gespeichert werden:\n{gesperrt}\n\n"
-                                    "Ist sie noch in einem anderen Programm geöffnet?")
+                bausteine.warnen(self, art, f"Die Datei konnte nicht gespeichert werden:\n{gesperrt}\n\n"
+                                 "Ist sie noch in einem anderen Programm geöffnet?")
                 return None
             self.f.meldung(f"{art} gespeichert: {pfad}" + (
                 f" (die bisherige Datei {Path(gesperrt).name} ist noch in einem anderen Programm geöffnet)"
@@ -465,9 +466,9 @@ class AusgabeMixin:
             if self.f.stumm:
                 self.f.meldung("Auftragsbestätigung: das Angebot ist noch nicht beauftragt.", fehler=True)
                 return None
-            if QMessageBox.question(self, "Auftragsbestätigung", "Das Angebot ist noch nicht beauftragt.\n\nJetzt "
-                                    "als beauftragt markieren (Bestellnummer und Liefertermin) und die "
-                                    "Auftragsbestätigung erstellen?") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Auftragsbestätigung", "Das Angebot ist noch nicht beauftragt.\n\nJetzt "
+                                         "als beauftragt markieren (Bestellnummer und Liefertermin) und die "
+                                         "Auftragsbestätigung erstellen?", ja="Erstellen", nein="Abbrechen"):
                 return None
             if not self.f.angebote.vorgang_setzen("Beauftragt", angebot_id=self.id):
                 return None
@@ -484,14 +485,15 @@ class AusgabeMixin:
                      f"{ausgabe.datum_text(verschickt[-1].get('datum'))}: {ausgabe.euro_text(verschickt[-1]['netto'])} € "
                      f"netto\nAuftragsbestätigung: {ausgabe.euro_text(ang['netto'])} € netto\n\nTrotzdem erstellen?")
             if abweichung_ok is None:
-                abweichung_ok = not self.f.stumm and QMessageBox.question(
-                    self, "Auftragsbestätigung", frage) == QMessageBox.Yes
+                abweichung_ok = not self.f.stumm and bausteine.entscheiden(
+                    self, "Auftragsbestätigung", frage, ja="Erstellen",
+                                                                                   nein="Abbrechen")
             if not abweichung_ok:
                 return None
         try:
             nr = angebotsnummern.ab_nummer(self.db, kopf)
         except OSError as e:
-            QMessageBox.warning(self, "Auftragsbestätigung", f"Keine AB-Nummer: {fehler_text(e)}")
+            bausteine.warnen(self, "Auftragsbestätigung", f"Keine AB-Nummer: {fehler_text(e)}")
             return None
         # Liefertermin passend zur Lieferbedingung (F4a): frei Haus = Ankunft beim Kunden, sonst ab Werk
         from . import frachtzeit
@@ -768,7 +770,7 @@ class AusgabeMixin:
                                                                                                    "Teilebilder")
             bericht = teilebilder.schreiben(ziel, self.positionen, self.db.netze(self.id))
         except OSError as e:
-            QMessageBox.warning(self, "Teilebilder", f"Der Ordner lässt sich nicht schreiben:\n{fehler_text(e)}")
+            bausteine.warnen(self, "Teilebilder", f"Der Ordner lässt sich nicht schreiben:\n{fehler_text(e)}")
             return None
         self.f.meldung(teilebilder.text(bericht), fehler=not bericht["dateien"])
         return ziel if bericht["dateien"] else None
@@ -790,7 +792,7 @@ class AusgabeMixin:
             finally:
                 QApplication.restoreOverrideCursor()
         except OSError as e:
-            QMessageBox.warning(self, "Übergabe an CAM", f"Der Ordner lässt sich nicht schreiben:\n{fehler_text(e)}")
+            bausteine.warnen(self, "Übergabe an CAM", f"Der Ordner lässt sich nicht schreiben:\n{fehler_text(e)}")
             return None
         self.f.meldung(cam_paket.text(bericht))
         if not self.f.stumm and not ordner:
@@ -813,7 +815,7 @@ class AusgabeMixin:
             if self.f.stumm:
                 self.f.meldung("CSV-Export: " + text.replace("\n", " "), fehler=True)
             else:
-                QMessageBox.warning(self, "CSV-Export", text)
+                bausteine.warnen(self, "CSV-Export", text)
             return None
 
         if not self._vor_ausgabe():

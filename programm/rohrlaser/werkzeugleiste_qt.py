@@ -12,11 +12,12 @@ einrichten(f) hängt alles ans Hauptfenster:
 """
 from PySide6.QtCore import QByteArray, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QPainter, QPixmap
-from PySide6.QtWidgets import (QDockWidget, QInputDialog, QLabel, QMenu, QMessageBox, QPushButton, QScrollArea,
+from PySide6.QtWidgets import (QDockWidget, QInputDialog, QLabel, QMenu, QPushButton, QScrollArea,
                                QToolBar, QToolButton, QVBoxLayout, QWidget)
 
 from . import aktionen, design, stil
 from . import werkzeugleiste as wl
+from . import bausteine
 
 ZUSTAND = "leiste_fenster"          # {Kürzel: Base64 von QMainWindow.saveState}: Lage von Leiste und Info-Panel
 _cache = {}
@@ -155,7 +156,7 @@ class MeineLeiste(QToolBar):
         if not aktionen.sichtbar(a):
             return None
         px = self.iconSize().width()
-        farbe = "#FFFFFF" if e.get("farbe") == "akzent" else None
+        farbe = design.WEISS if e.get("farbe") == "akzent" else None
         act = QAction(icon(e.get("symbol") or a.symbol, px, farbe), e.get("text") or a.titel, self)
         act.setData(a.id)
         if a.menue is not None:
@@ -563,17 +564,18 @@ def arbeitsbereich_anwenden(f, name):
 
 
 def arbeitsbereich_loeschen(f, name):
-    if not f.stumm and QMessageBox.question(f, "Arbeitsbereich löschen", f"Arbeitsbereich „{name}“ löschen?") \
-            != QMessageBox.Yes:
+    if not f.stumm and not bausteine.entscheiden(f, "Arbeitsbereich löschen", f"Arbeitsbereich „{name}“ löschen?",
+                                                 ja="Löschen", nein="Behalten", gefaehrlich=True):
         return False
     return wl.profil_loeschen(f.db, name)
 
 
 def standard_wiederherstellen(f):
     """Eigene Leiste, Startseite, Schnellzugriffe und Info-Panel verwerfen; Leiste wieder oben."""
-    if not f.stumm and QMessageBox.question(
+    if not f.stumm and not bausteine.entscheiden(
             f, "Standardlayout", "Eigene Werkzeugleiste, Dashboard und Schnellzugriffe verwerfen und das Standardlayout "
-            "(bzw. die Vorgabe des Admins für die eigene Rolle) wiederherstellen?") != QMessageBox.Yes:
+            "(bzw. die Vorgabe des Admins für die eigene Rolle) wiederherstellen?",
+            ja="Zurücksetzen", nein="Behalten", gefaehrlich=True):
         return False
     wl.zuruecksetzen(f.db)
     f.removeToolBar(f.meine_leiste)
