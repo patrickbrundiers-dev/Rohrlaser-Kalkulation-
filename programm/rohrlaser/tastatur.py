@@ -9,11 +9,12 @@ from PySide6.QtCore import QEvent, QObject, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import QAbstractItemView
 
+from . import editor_kuerzel
+
 # (Taste, Wirkung, wo) – Reihenfolge wie im Menü; Hilfe → Tastenkürzel und der Anhang der Anleitung zeigen sie
 UEBERSICHT = [
     ("Strg+Z", "Rückgängig: letzte Änderung am Angebot zurücknehmen (bis zu 100 Schritte)", "geöffnetes Angebot"),
     ("Strg+Y", "Wiederholen: zurückgenommene Änderung wiederherstellen (auch Strg+Umschalt+Z)", "geöffnetes Angebot"),
-    ("Strg+Z / Strg+Y", "Rückgängig / Wiederholen der Eingaben im Teile-Editor", "Schneidweg-Rechner, Blech-Editor"),
     ("Strg+X", "Ausschneiden: markierte Zellen kopieren und leeren", "Tabellen"),
     ("Strg+C", "Kopieren: markierte Zellen (auch mehrere) für Excel oder eine andere Tabelle", "alle Tabellen"),
     ("Strg+V", "Einfügen ab der aktuellen Zelle, auch Blöcke aus Excel", "Tabellen"),
@@ -67,8 +68,10 @@ UEBERSICHT = [
      "Teile-Editor (Rohr, Blech)"),
     ("Strg+Pfeiltasten", "3D-Ansicht um 90° drehen", "alle 3D-Fenster"),
     ("F1", "Bedienungsanleitung", "überall"),
+    ("Strg+F1", "Tastenkürzel: diese Übersicht, mit Suche", "überall"),
     ("Alt+F4", "Programm beenden", "überall"),
 ]
+UEBERSICHT += editor_kuerzel.uebersicht()      # UI 3.0 U6: gleiche Kürzel in allen Editoren
 
 
 def _quelle(ansicht, index):
@@ -252,12 +255,57 @@ class EnterRegel(QObject):
         return True
 
 
+def tabelle_ohne_menue(w):
+    """Die Tabelle/Liste, zu der w (meist ihr Viewport) gehört, wenn sie kein eigenes Rechtsklickmenü hat
+    (Standard-Richtlinie und contextMenuEvent nicht überschrieben); sonst None."""
+    from PySide6.QtWidgets import QAbstractScrollArea
+    ansicht = w.parentWidget() if w is not None else None
+    if not isinstance(ansicht, QAbstractItemView) or ansicht.viewport() is not w:
+        return None
+    if ansicht.contextMenuPolicy() != Qt.DefaultContextMenu or w.contextMenuPolicy() != Qt.DefaultContextMenu:
+        return None
+    if type(ansicht).contextMenuEvent is not QAbstractScrollArea.contextMenuEvent:
+        return None
+    return ansicht
+
+
+def tabellen_menue(ansicht):
+    """Einheitliches Rechtsklickmenü für Tabellen ohne eigenes Menü (UI 3.0 U9): Kopieren und Alles markieren,
+    mit denselben Kürzeln wie überall (Strg+C, Strg+A). Ergebnis: QMenu (noch nicht gezeigt)."""
+    from PySide6.QtWidgets import QMenu
+    m = QMenu(ansicht)
+    a = m.addAction("Kopieren", lambda: kopieren(ansicht))
+    a.setShortcut(QKeySequence.Copy)
+    a.setEnabled(bool(_bereich(ansicht)))
+    b = m.addAction("Alles markieren", ansicht.selectAll)
+    b.setShortcut(QKeySequence.SelectAll)
+    b.setEnabled(ansicht.selectionMode() in (QAbstractItemView.ExtendedSelection, QAbstractItemView.MultiSelection))
+    return m
+
+
+class TabellenMenueRegel(QObject):
+    """Rechtsklick auf eine Tabelle ohne eigenes Menü zeigt tabellen_menue (bis 0.9.746 passierte dort nichts,
+    andere Tabellen hatten Kopieren im Menü)."""
+
+    def eventFilter(self, obj, e):
+        if e.type() != QEvent.ContextMenu:
+            return False
+        ansicht = tabelle_ohne_menue(obj)
+        if ansicht is None or ansicht.model() is None:
+            return False
+        tabellen_menue(ansicht).exec(e.globalPos())
+        return True
+
+
 def einrichten(app):
-    """Einmal nach dem Anlegen der QApplication aufrufen: die Enter-Regel gilt dann in allen Dialogen."""
+    """Einmal nach dem Anlegen der QApplication aufrufen: die Enter-Regel gilt dann in allen Dialogen, das
+    einheitliche Rechtsklickmenü in allen Tabellen ohne eigenes Menü."""
     if getattr(app, "_enter_regel", None) is None:
         from . import ereignis_verteiler
         app._enter_regel = EnterRegel(app)
         ereignis_verteiler.anmelden(app._enter_regel, (QEvent.KeyPress,), app)
+        app._tabellen_menue = TabellenMenueRegel(app)
+        ereignis_verteiler.anmelden(app._tabellen_menue, (QEvent.ContextMenu,), app)
     return app._enter_regel
 
 

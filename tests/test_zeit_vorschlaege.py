@@ -44,7 +44,15 @@ v = {x["schluessel"][0]: x for x in kennwerte.vorschlaege(db) if x["quelle"] == 
 assert v["Entgraten"]["status"] == "ok" and abs(v["Entgraten"]["faktor"] - 1.2) < 1e-6 and v["Entgraten"]["n"] == 3
 assert v["Verpackung"]["status"] != "ok"
 assert zv.betroffen_text(db, "entgraten") == "Entgraten (Preis bzw. Zeit je Stück)"
-assert "nur Vorschlag" in zv.betroffen_text(db, "laser") and "nur Vorschlag" in zv.betroffen_text(db, "bohren")
+assert "nur Vorschlag" in zv.betroffen_text(db, "laser") and "Gewinde Grundzeit" in zv.betroffen_text(db, "bohren")
+# Bohren/Gewinde (16.12.2026, F8a): Freigabe ändert nur die Gewinde-Grundzeiten, Zurücknehmen stellt sie her
+g0 = (db.einstellung("gewinde_grund_schneiden"), db.einstellung("gewinde_grund_formen"))
+hid_b = kennwerte.freigeben(db, dict(quelle=zv.QUELLE, schluessel=("Bohren/Gewinde",), faktor=1.25, status="ok", n=3,
+                                     streuung=0.1), "Test Gewinde", "0")
+assert (db.einstellung("gewinde_grund_schneiden"), db.einstellung("gewinde_grund_formen")) == (
+    round(g0[0] * 1.25, 2), round(g0[1] * 1.25, 2))
+assert kennwerte.zuruecknehmen(db, hid_b) == 2
+assert (db.einstellung("gewinde_grund_schneiden"), db.einstellung("gewinde_grund_formen")) == g0
 ok("Fälle je Arbeitsgang, Vorschlag ab 3 Aufträgen, Wirkung vorab lesbar")
 
 d = KennwerteDialog(None, db)
@@ -57,7 +65,8 @@ assert hid
 neu = next(z for z in db.zeilen("zusatzarbeiten") if z["id"] == entgraten["id"])
 assert abs(neu["preis"] - round(entgraten["preis"] * 1.2, 2)) < 1e-9, neu
 assert next(z for z in db.zeilen("zusatzarbeiten") if z["id"] == bohren["id"])["preis"] == bohren["preis"]
-ok("Freigabe ändert nur die passende eigene Zusatzarbeit; Rohrlaser nur Vorschlag; Bohren bleibt (nur €/Stück)")
+ok("Freigabe ändert nur die passende eigene Zusatzarbeit; Rohrlaser nur Vorschlag; Bohren bleibt (nur €/Stück); "
+   "Gewinde-Grundzeiten freigeben und zurücknehmen")
 
 r = next(i for i, h in enumerate(d.historie) if h["id"] == hid)
 assert d.zuruecknehmen(r) == 1
