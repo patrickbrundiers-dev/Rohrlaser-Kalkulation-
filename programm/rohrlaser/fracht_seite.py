@@ -14,7 +14,7 @@ from pathlib import Path
 from PySide6.QtCore import QDate, Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QDateEdit, QDialog, QDialogButtonBox, QDoubleSpinBox, QFileDialog,
-    QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton,
+    QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton,
     QScrollArea, QSplitter, QTableWidget, QTableWidgetItem, QTabWidget,
     QTextBrowser, QVBoxLayout, QWidget)
 
@@ -28,6 +28,7 @@ from .fracht_daten import (DIENSTLEISTER, DIESELPREISE, DIESELSTAFFEL, LAENDER, 
                            plz_csv_lesen, preise_csv, preise_csv_lesen)
 from .stammdaten import zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpin, RechenSpinGanz
+from . import bausteine
 
 SCHMAL = 1100          # darunter steht das Ergebnis unter der Eingabe
 FARBE = {"ok": design.GRUEN, "warnung": design.GELB_TEXT, "fehler": design.ROT, "auswahl": design.GELB_TEXT}
@@ -82,18 +83,18 @@ def ergebnis_html(erg):
         info.append(("Preisstaffel", "; ".join(erg["staffeln"])))
     if info:
         teile.append("<table cellspacing='0' cellpadding='2'>" + "".join(
-            f"<tr><td valign='top' style='color:#5F6B7A; padding-right:8px'>{_e(a)}</td><td>{_e(b)}</td></tr>"
+            f"<tr><td valign='top' style='color:{design.TEXT_GRAU}; padding-right:8px'>{_e(a)}</td><td>{_e(b)}</td></tr>"
             for a, b in info) + "</table>")
     if erg.get("zeilen"):
         zeilen = "".join(f"<tr><td>{_e(z['text'])}</td><td align='right'>{fracht.euro(z['betrag'])}</td>"
-                         f"<td style='color:#5F6B7A'>{_e(z['erklaerung'])}</td></tr>" for z in erg["zeilen"])
+                         f"<td style='color:{design.TEXT_GRAU}'>{_e(z['erklaerung'])}</td></tr>" for z in erg["zeilen"])
         summe = (f"<tr><td><b>Gesamtfrachtkosten</b></td><td align='right'><b>{fracht.euro(erg['gesamt'])}</b></td>"
                  "<td></td></tr>" if erg.get("gesamt") is not None else "")
-        teile.append("<table cellspacing='0' cellpadding='3' style='margin-top:6px'><tr style='background:#F1F3F6'>"
+        teile.append(f"<table cellspacing='0' cellpadding='3' style='margin-top:6px'><tr style='background:{design.ARBEITSFLAECHE}'>"
                      "<th align='left'>Position</th><th align='right'>Betrag</th><th align='left'>Rechnung</th></tr>"
                      + zeilen + summe + "</table>")
     for titel, schl, farbe in (("Fehler und fehlende Tarifdaten", "fehler", design.ROT),
-                               ("Warnungen", "warnungen", design.GELB_TEXT), ("Hinweise", "hinweise", "#3A4656"),
+                               ("Warnungen", "warnungen", design.GELB_TEXT), ("Hinweise", "hinweise", design.AKZENT_DUNKEL),
                                ("Nicht angewendete Zuschläge", "nicht_angewendet", design.TEXT_GRAU)):
         if erg.get(schl):
             teile.append(f"<p style='margin-bottom:0; color:{farbe}'><b>{titel}</b></p><ul style='margin-top:0'>"
@@ -104,7 +105,7 @@ def ergebnis_html(erg):
             + (fracht.euro(w["gesamt"]) if w.get("gesamt") is not None else "nicht berechenbar – "
                + _e("; ".join(w.get("fehler") or [])))
             + "</li>" for w in erg["weitere_tarife"]) + "</ul>")
-    teile.append("<p style='color:#5F6B7A; font-size:small'>Alle Werte stammen aus den gepflegten Frachtdaten; "
+    teile.append(f"<p style='color:{design.TEXT_GRAU}; font-size:small'>Alle Werte stammen aus den gepflegten Frachtdaten; "
                  "Tarife mit BEISPIEL sind keine echten Preise.</p>")
     return "".join(teile)
 
@@ -481,7 +482,7 @@ class RechnerSeite(QWidget):
             zeilen.append(f"<b>✓ {t} ({wahl}, übernommen)</b>" if i == 0 else t)
         kopf = f"{paletten.kurz(self.packliste)}"
         if self.packplan_grund:
-            self.packplan_status.setText(f"<span style='color:#B42318'>{html.escape(self.packplan_grund)}</span>")
+            self.packplan_status.setText(f"<span style='color:{design.ROT}'>{html.escape(self.packplan_grund)}</span>")
         elif self.packliste.get("packplan"):
             self.packplan_status.setText(f"<b>{html.escape(self.packliste.get('packplan_text') or 'Packplan')}</b>"
                                          " – Fracht, Packmittel und Palettenschein rechnen mit diesem Plan")
@@ -595,7 +596,7 @@ class RechnerSeite(QWidget):
         self.packplan, self.packplan_grund = None, None     # anderes Angebot: Packplan gilt nicht mehr
         teile = sum(int(p.get("stueck") or 0) for p, w in zip(pos, werte) if w is not None)
         self.ware_text.setText(f"Angebot {kopf.get('nummer') or ''}: {zahl_als_text(teile, 0)} Teile, "
-                               f"{zahl_als_text(netto, 1)} kg" + (f"; <span style='color:#B42318'>Gewicht fehlt bei "
+                               f"{zahl_als_text(netto, 1)} kg" + (f"; <span style='color:{design.ROT}'>Gewicht fehlt bei "
                                                                   f"Pos. {', '.join(fehlt)}</span>" if fehlt else ""))
         self.packvorschlag()
         return True
@@ -718,8 +719,9 @@ class RechnerSeite(QWidget):
             self.packplan_setzen(dlg.plan)
 
     def packplan_verwerfen(self):
-        if self.packplan is not None and QMessageBox.question(
-                self, "Packplan", "Packplan von Hand verwerfen und wieder automatisch packen?") == QMessageBox.Yes:
+        if self.packplan is not None and bausteine.entscheiden(
+                self, "Packplan", "Packplan von Hand verwerfen und wieder automatisch packen?",
+                ja="Neu packen", nein="Behalten", gefaehrlich=True):
             self.packplan_setzen(None)
 
     def sendung(self):
@@ -931,7 +933,7 @@ class RechnerSeite(QWidget):
                     teile.append(f"{text}: {_e(e[art]['bezeichnung'])} {fracht.euro(e[art]['gesamt'])}")
             self.empfehlung.setText("<br>".join([self.empfehlung_kopf(e)] + teile[:1] + [" · ".join(teile[1:])]))
         else:
-            self.empfehlung.setText("<span style='color:#B42318'>" + _e("; ".join(v["hinweise"]) or
+            self.empfehlung.setText(f"<span style='color:{design.ROT}'>" + _e("; ".join(v["hinweise"]) or
                                                                       fracht_vergleich.FEHLT) + "</span>")
         self.live_knopf.setEnabled(False)      # Live-Preise abgeschaltet (keine Verbindung nach außen, 01.12.2026)
 
@@ -949,7 +951,7 @@ class RechnerSeite(QWidget):
         w = e.get("automatisch") or {}
         if w.get("tarif_id") and w["tarif_id"] != t["tarif_id"] and w.get("gesamt") is not None \
                 and round(w["gesamt"], 2) < round(g["gesamt"], 2):
-            kopf += (f"<br><span style='color:#7A5A00'><b>Günstiger:</b> {_e(w['bezeichnung'])} "
+            kopf += (f"<br><span style='color:{design.GELB_TEXT}'><b>Günstiger:</b> {_e(w['bezeichnung'])} "
                      f"{fracht.euro(w['gesamt'])} – Zeile markieren und „Tarif übernehmen“, wenn das passt"
                      + (" (Schätzwert eigene Kosten)" if w.get("versandart") == fracht_richtwerte.EIGEN else "") + "</span>")
         return kopf
@@ -1038,7 +1040,7 @@ class RechnerSeite(QWidget):
         teile.append(self._aufschluesselung(pm))
         if pm["hinweise"]:
             teile.append("<ul>" + "".join(f"<li>{_e(h)}</li>" for h in pm["hinweise"]) + "</ul>")
-        teile.append("<p style='color:#5F6B7A'>Preise, Wiederbeschaffungswert, Sicherungsmaterial, Packzeit und "
+        teile.append(f"<p style='color:{design.TEXT_GRAU}'>Preise, Wiederbeschaffungswert, Sicherungsmaterial, Packzeit und "
                      "Aufsetzrahmen stehen unter Einstellungen → Fracht → Packmittel und Ladungsträger, die "
                      "Tauschregeln je Dienstleister unter Dienstleister. Ins Angebot kommen sie mit dem Haken "
                      "„Verpackung aus der Packliste“ beim Übernehmen.</p>")
@@ -1088,7 +1090,7 @@ class FrachtDialog(QDialog):
         self.hinweis.setWordWrap(True)
         text = f"Aus dem Angebot: Nettogewicht {zahl_als_text(netto, 1)} kg, längstes Teil {zahl_als_text(laenge, 0)} mm."
         if fehlt:
-            text += f" <span style='color:#B42318'>Gewicht fehlt bei Pos. {', '.join(fehlt)}.</span>"
+            text += f" <span style='color:{design.ROT}'>Gewicht fehlt bei Pos. {', '.join(fehlt)}.</span>"
         self.hinweis.setText(text)
         r = self.rechner
         alt = fracht_angebot.daten(seite.kopf)
@@ -1298,8 +1300,8 @@ class ZonenSeite(QWidget):
                    "diese Preise gelten dann nicht mehr.\n\n" if fremd else "")
                 + "Angebote mit gespeicherter Frachtberechnung behalten ihre Tarifkopie. Vorher wird eine "
                 "Datensicherung angelegt (zurückholen mit „Sicherung wiederherstellen …“ auf der Startseite).\n\nWirklich zurücksetzen?")
-        if not self.f.stumm and QMessageBox.question(self, "Frachtzonen auf Standard zurücksetzen", text,
-                                                     QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+        if not self.f.stumm and not bausteine.entscheiden(self, "Frachtzonen auf Standard zurücksetzen", text,
+                                                          ja="Zurücksetzen", nein="Behalten", gefaehrlich=True):
             return None
         try:
             weg, neu, pfad = self.db.fracht_zonen_zuruecksetzen(plz)
@@ -1341,8 +1343,8 @@ class ZonenSeite(QWidget):
         text = f"{neu} PLZ-Zuordnungen neu, {ersetzt} ersetzt" + (f", {len(fehler)} Zeilen mit Fehler" if fehler else "")
         self.f.meldung(text, fehler=bool(fehler))
         if fehler and not self.f.stumm:
-            QMessageBox.warning(self, "CSV importieren", text + ":\n\n" + "\n".join(fehler[:30])
-                                + ("\n…" if len(fehler) > 30 else ""))
+            bausteine.warnen(self, "CSV importieren", text + ":\n\n" + "\n".join(fehler[:30])
+                             + ("\n…" if len(fehler) > 30 else ""))
         return neu, ersetzt, fehler
 
 
@@ -1471,7 +1473,7 @@ class TarifSeite(QWidget):
         text = f"{neu} Preiszeilen übernommen ({weg} ersetzt)" + (f", {len(fehler)} Zeilen mit Fehler" if fehler else "")
         self.f.meldung(text, fehler=bool(fehler))
         if fehler and not self.f.stumm:
-            QMessageBox.warning(self, "Preise aus CSV", text + ":\n\n" + "\n".join(fehler[:30]))
+            bausteine.warnen(self, "Preise aus CSV", text + ":\n\n" + "\n".join(fehler[:30]))
         return weg, neu, fehler
 
     def neue_version(self, ab=None):
@@ -1767,7 +1769,7 @@ class PackmittelSeite(QWidget):
         hinweis = QLabel("Preis je Stück, Abrechnung (Kauf, Miete, Tausch), Sicherungsmaterial und Packzeit ergeben "
                          "die Packmittelkosten; Aufsetzrahmen: Rahmenhöhe, höchstens Rahmen und Preis je Rahmen.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color: #5F6B7A;")
+        hinweis.setStyleSheet(f"color: {design.TEXT_GRAU};")
         oben.addWidget(hinweis, 1)
         oben.addWidget(knopf)
         lay = QVBoxLayout(self)
@@ -1816,7 +1818,7 @@ class FrachtBereich(QWidget):
         hinweis = QLabel("Zonen, Tarife, Paletten, Zuschläge, Dienstleister und Historie stehen unter "
                          "Einstellungen → Fracht.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet("color: #5F6B7A;")
+        hinweis.setStyleSheet(f"color: {design.TEXT_GRAU};")
         self.pflegen_knopf = QPushButton("Frachtdaten pflegen …")
         self.pflegen_knopf.setToolTip("Einstellungen → Fracht öffnen (Frachtzonen und Postleitzahlen)")
         self.pflegen_knopf.clicked.connect(lambda: self.zeigen(self.zonen))

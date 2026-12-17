@@ -723,7 +723,7 @@ class NestingDialog(QDialog):
         self.stange_wahl.setToolTip("Stange wählen")
         self.stange_wahl.currentIndexChanged.connect(lambda i: self.stange_gewaehlt(i) if i >= 0 else None)
         self.stange_titel = QLabel("")
-        self.stange_titel.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(self.stange_titel, "neben")
         for x in (self.k_voriger, self.stange_wahl, self.k_naechster):
             leiste.addWidget(x)
         leiste.addWidget(self.stange_titel, 1)

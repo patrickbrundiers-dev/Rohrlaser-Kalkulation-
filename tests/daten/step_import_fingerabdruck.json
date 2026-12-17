@@ -1,0 +1,25 @@
+{
+ "A": {
+  "dialog": "16efccc0a7d39f27",
+  "positionen": "a0d98631a21da0cd",
+  "info": "cf7a1c1bfb026f2e",
+  "profile": "2e29cceee6069d37",
+  "bericht": "a88014e5b9521df4",
+  "anzahl": 15,
+  "saetze": [
+   "S03_Rahmen_geschweisst"
+  ]
+ },
+ "B": {
+  "dialog": "700a736df14c863d",
+  "positionen": "81a5f54b0dd59bb1",
+  "info": "2b9a5ed848dad39f",
+  "profile": "2e29cceee6069d37",
+  "bericht": "a728a9bc5ba09ad3",
+  "anzahl": 13,
+  "saetze": [
+   "R08_Rahmen_4xRE80x40x3_Gehrung",
+   "S03_Rahmen_geschweisst"
+  ]
+ }
+}

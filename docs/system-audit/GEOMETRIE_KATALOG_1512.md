@@ -3,7 +3,22 @@
 Plan: https://claude.ai/artifact/J6Y6GE2a4XjN8qaWnYjv94, freigegeben von Patrick am 15.12.2026 („Ganzen Plan
 freigeben“). G0 misst nur, es ändert keinen Rechenweg und keinen Preis.
 
-## Ergebnis
+## Stand 16.12.2026 (Phase 2, Paket H0)
+
+Plan Phase 2: https://claude.ai/artifact/LZnyL7Kic5iPPDoScJ8pVZ, freigegeben von Patrick am 16.12.2026 („Alle
+Empfehlungen“). H0 zieht den Katalog auf den Stand nach G2–G5 (bis 0.9.737) nach; kein Rechenweg und kein Preis ändert sich.
+
+- Gemessen mit `--editor`: 33 erkannt und dargestellt, 12 teilweise, 3 Lücken (D04 Prägung, E03/E04 brauchen
+  echte STEPs), 6 Grenzen mit Meldung (54 Einträge; seit 16.12. 55 mit B12 offenes Profil als Sattel, GK09).
+- Neu erkannt mit unabhängigem Sollwert, jeweils 0,00 mm daneben: B10 abgeflachtes und B11 eingezogenes Ende
+  (gerades Rohr vor dem Umformen, π · 42,4 = 133,20 mm, Umformung als Zusatzarbeit gemeldet), C11 Schweißfase
+  (Laser schneidet Ø 18 innen, 56,55 mm), neuer Eintrag C12 Zylinderfläche ohne Loch (RP04, Sonderkontur 87,91 mm
+  statt „Bohrung Ø 8“).
+- B07 Ende an zwei Rohren ist jetzt erkannt und gemeldet; offen bleibt die eigene Endart „Knoten“ (H3).
+- D04 bleibt Lücke, bis die Prägung an Quadratrohren (REF12) erkannt wird (H4).
+- Die Befundtabelle unten ist der Stand vom 15.12. (vor Phase 1).
+
+## Ergebnis (15.12.2026)
 
 - 53 Geometriearten im Katalog `tests/daten/geometrie_katalog.json`, gemessen über 201 Prüf-STEPs (193 bisherige und 8
   neue Katalogteile `tests/step_katalog/`, erzeugt mit `tests/erzeuge_katalog_teile.py`), Laufzeit rund 80 s.

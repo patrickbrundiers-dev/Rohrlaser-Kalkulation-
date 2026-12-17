@@ -18,6 +18,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QGuiApplication, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout
 
+from . import design
 from . import stil
 from .mess_kern import abstand_linie as _abstand_linie, abstand_strecke as _abstand_strecke  # noqa: F401
 from .mess_kern import abstand_windschief as _abstand_windschief, dot as _dot, kreuz as _kreuz, norm as _norm
@@ -610,7 +611,7 @@ def fang_zeichnen(p, bild, t, farbe, beschriften=False):
     q = bild(t["punkt"])
     c = QPointF(q[0], q[1])
     p.setPen(QPen(farbe, 2.0))
-    p.setBrush(QBrush(stil.farbe("#FFFFFF")))
+    p.setBrush(QBrush(stil.farbe(design.WEISS)))
     if t["art"] in (KREISMITTE, KONTURMITTE):
         p.drawLine(c + QPointF(-7, 0), c + QPointF(7, 0))
         p.drawLine(c + QPointF(0, -7), c + QPointF(0, 7))
@@ -624,7 +625,7 @@ def fang_zeichnen(p, bild, t, farbe, beschriften=False):
         text = t["art"] + (f" Ø {zahl(el['d'], el.get('stellen', 3))}" if el.get("typ") == "kreis" else "")
         r = QRectF(q[0] + 10, q[1] + 8, p.fontMetrics().horizontalAdvance(text) + 10, 18)
         p.setPen(Qt.NoPen)
-        p.setBrush(QBrush(stil.farbe("#FFFFFF", 225)))
+        p.setBrush(QBrush(stil.farbe(design.WEISS, 225)))
         p.drawRoundedRect(r, 3, 3)
         p.setPen(QPen(farbe))
         p.drawText(r, Qt.AlignCenter, text)
@@ -672,7 +673,7 @@ class MessTafel(QFrame):
 
     def _stil_setzen(self):
         """Farben nach dem Theme (Dunkelmodus: dunkle Tafel, helle Schrift); beim Zeigen neu, falls umgeschaltet."""
-        t = stil.umsetzen("#messtafel {background: #FFFFFF; border: 1px solid #B42318; border-radius: 4px;} "
+        t = stil.umsetzen(f"#messtafel {{background: {design.WEISS}; border: 1px solid {design.ROT}; border-radius: 4px;}} "
                           "QLabel {color: #202020;}")
         if t != self._stil:
             self._stil = t

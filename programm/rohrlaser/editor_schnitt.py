@@ -8,11 +8,12 @@ from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import QDialog, QHBoxLayout, QLabel, QSlider, QVBoxLayout, QWidget
 
+from . import design
 from . import rechnen, skizze as sk, schneidweg as sw, stil
 from .eingabe import RechenSpin
 
 WAND = stil.farbe_fest("#9AA5B1")
-LOCH = stil.farbe_fest("#C62828")
+LOCH = stil.farbe_fest(design.ROT)
 OHNE = (sw.FLOWDRILL,) + sw.GRAVUREN       # nur markiert bzw. graviert: kein Loch in der Wand
 
 
@@ -70,7 +71,7 @@ class SchnittBild(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         qs = self.qs
         if qs is None or not qs.umriss:
             p.end()
@@ -91,7 +92,7 @@ class SchnittBild(QWidget):
         for poly in um:
             pfad.addPolygon(QPolygonF([bp(u, v) for u, v in poly] + [bp(*poly[0])]))
         p.fillPath(pfad, WAND)
-        p.setPen(QPen(stil.farbe("#5A6470"), 1.2))
+        p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1.2))
         p.drawPath(pfad)
         wand = qs.wand or 0.0
         for s0, s1, _, _ in self.liste:
@@ -103,7 +104,7 @@ class SchnittBild(QWidget):
                 innen.append(bp(u - nv[0] * (wand + 0.6), v - nv[1] * (wand + 0.6)))
             loch = QPolygonF(aussen + innen[::-1])
             p.setPen(Qt.NoPen)
-            p.setBrush(stil.farbe("#FFFFFF"))
+            p.setBrush(stil.farbe(design.WEISS))
             p.drawPolygon(loch)
             p.setPen(QPen(LOCH, 2.0))
             p.setBrush(Qt.NoBrush)

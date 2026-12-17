@@ -9,11 +9,13 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
                                QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import server_verwaltung as V
 from . import spaltenbreite
+from . import bausteine
 
 AUFFRISCHEN_MS = 30_000
-ROT, GELB, GRUEN = "#c62828", "#b26a00", "#2e7d32"
+ROT, GELB, GRUEN = design.ROT, design.ORANGE, design.GRUEN
 
 
 def _tabelle(spalten):
@@ -407,7 +409,7 @@ def oeffnen(f):
     except V.KeinVerwalter as e:
         f.meldung(str(e), fehler=True)
         if not getattr(f, "stumm", False):
-            QMessageBox.information(f, "Serververwaltung", str(e))
+            bausteine.mitteilen(f, "Serververwaltung", str(e))
         return None
     d = VerwaltungDialog(f, f.db)
     if not getattr(f, "stumm", False):

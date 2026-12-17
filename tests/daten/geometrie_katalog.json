@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-15",
+ "stand": "2026-12-16 Plan Phase 2 https://claude.ai/artifact/LZnyL7Kic5iPPDoScJ8pVZ (Patrick 16.12.2026), Paket H0; Phase 1 https://claude.ai/artifact/J6Y6GE2a4XjN8qaWnYjv94",
  "quelle": "Plan https://claude.ai/artifact/J6Y6GE2a4XjN8qaWnYjv94 (Patrick 15.12.2026), Paket G0",
  "status": [
   "erkannt und dargestellt",
@@ -162,7 +162,7 @@
      "Flachstahl"
     ]
    },
-   "notiz": "Schneidweg-Bilanz seit H2 (0.9.738); offen: Editor-Gegenprobe für T und I/H (H6)",
+   "notiz": "Schneidweg-Bilanz seit H2 (0.9.753); offen: Editor-Gegenprobe für T und I/H (H6)",
    "paket": "G1"
   },
   {
@@ -311,21 +311,21 @@
    "id": "B07",
    "gruppe": "Enden",
    "name": "Ende an zwei Rohren (Y- oder K-Knoten)",
-   "plan_status": "Lücke",
-   "erwartet": "luecke",
+   "plan_status": "teilweise",
+   "erwartet": "erkannt",
    "pruefteile": [
     "step_katalog/GK01_RR42-4x2_Ende_an_zwei_Rohren"
    ],
    "treffer": {
-    "hinweis": "zwei Rohre"
+    "hinweis": "zwei Rohren"
    },
    "soll_schnitt": {
     "ende": "Ende B",
     "laenge": 137.9,
     "quelle": "Integral Schnittkurve Zylinder ∩ zwei Gurte"
    },
-   "notiz": "Schnittlänge stimmt, aber keine eigene Rolle, im Editor nicht baubar",
-   "paket": "G2"
+   "notiz": "G2b (0.9.730): erkannt, Schnitt wie STEP, Hinweis „Ende an zwei Rohren“; offen: eigene Endart „Knoten“ (H3), Editor-Nachbau",
+   "paket": "H3"
   },
   {
    "id": "B08",
@@ -361,6 +361,10 @@
    "treffer": {
     "profil": [
      "Rundrohr"
+    ],
+    "hinweis": "aufgebohrt",
+    "ende_form": [
+     "gerade"
     ]
    },
    "soll_schnitt": {
@@ -368,42 +372,81 @@
     "laenge": 78.54,
     "quelle": "π · 25"
    },
-   "notiz": "Endform heißt „komplex“ statt gerade"
+   "notiz": "G2a (0.9.729): Ende gerade, Hinweis „innen aufgebohrt, die Bohrung wird nicht gelasert“"
   },
   {
    "id": "B10",
    "gruppe": "Enden",
    "name": "Abgeflachte oder gequetschte Enden",
-   "plan_status": "Lücke",
-   "erwartet": "luecke",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
    "pruefteile": [
     "step_katalog/GK03_RR42-4x2_Ende_abgeflacht"
    ],
    "treffer": {
-    "hinweis": "abgeflacht"
+    "profil": [
+     "Rundrohr"
+    ],
+    "hinweis": "abgeflacht",
+    "ende_form": [
+     "gerade"
+    ]
    },
-   "notiz": "heute: Rohr mit „Kopfplatte“, Ende B gerade 133,2 mm – still falsch",
-   "paket": "G5"
+   "notiz": "G5 (0.9.735): Rohr volle Länge 300 mm, Ende B gerade, Hinweis „abgeflacht … Umformen als Zusatzarbeit prüfen“, Umformung in 3D wie STEP",
+   "paket": "G5",
+   "soll_schnitt": {
+    "ende": "Ende B",
+    "laenge": 133.2,
+    "quelle": "π · 42,4: gerades Rohr vor dem Umformen (E2, Plan 15.12.)"
+   }
   },
   {
    "id": "B11",
    "gruppe": "Enden",
    "name": "Eingezogene oder aufgeweitete Enden",
-   "plan_status": "Lücke",
-   "erwartet": "luecke",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
    "pruefteile": [
     "step_katalog/GK02_RR42-4x2_Ende_eingezogen"
    ],
    "treffer": {
-    "hinweis": "eingezogen"
+    "profil": [
+     "Rundrohr"
+    ],
+    "hinweis": "eingezogen",
+    "ende_form": [
+     "gerade"
+    ]
    },
    "soll_schnitt": {
     "ende": "Ende B",
-    "laenge": 94.25,
-    "quelle": "π · 30"
+    "laenge": 133.2,
+    "quelle": "π · 42,4: gerades Rohr vor dem Umformen (E2, Plan 15.12.)"
    },
-   "notiz": "heute: Rohr mit „Kopfplatte“, Ende B 133,2 statt 94,25 mm – still falsch",
+   "notiz": "G5 (0.9.735): Rohr volle Länge 300 mm, Ende B gerade, Hinweis „eingezogen … Umformen als Zusatzarbeit prüfen“, Umformung in 3D wie STEP",
    "paket": "G5"
+  },
+  {
+   "id": "B12",
+   "gruppe": "Enden",
+   "name": "Ende eines offenen Profils als Sattel an Rundrohr",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_katalog/GK09_U60x30x4_Sattel_an_RR88-9"
+   ],
+   "treffer": {
+    "ende_form": [
+     "komplex"
+    ]
+   },
+   "soll_schnitt": {
+    "ende": "Ende B",
+    "laenge": 121.86,
+    "quelle": "Integral U 60x30x4 ∩ Zylinder Ø88,9, halber Rand der Schnittfläche (Außen- und Innenkante, wie offene Profile die Endlänge zählen)"
+   },
+   "notiz": "Prüfteil für den Editor-Nachbau (H5/H6): STEP misst Ende B 121,86 wie das Integral; Ende A gerade 116,0",
+   "paket": "H5"
   },
   {
    "id": "C01",
@@ -568,17 +611,44 @@
    "id": "C11",
    "gruppe": "Konturen in der Wand",
    "name": "Schräge Schnittkante an Kontur (Schweißfase)",
-   "plan_status": "teilweise",
-   "erwartet": "luecke",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
    "pruefteile": [
     "step_katalog/GK05_RE60x40x3_Bohrung_Schweissfase"
    ],
    "treffer": {
     "kontur": [
-     "Bohrung"
+     "Senkung"
     ]
    },
-   "notiz": "heute: „Senkung“ (nicht gelasert) – Durchgangsloch fehlt im Schneidweg",
+   "notiz": "G4a (0.9.731): Senkung mit schweissfase und Hinweis „Kegel durch die ganze Wand (Schweißfase)“; Durchgangsloch π·18 im Schneidweg",
+   "paket": "G4",
+   "soll_schnitt": {
+    "kontur": "Senkung",
+    "laenge": 56.55,
+    "quelle": "π · 18: Laser schneidet Ø innen, Fase ist Nacharbeit (Patrick 28.10.)"
+   }
+  },
+  {
+   "id": "C12",
+   "gruppe": "Konturen in der Wand",
+   "name": "Zylinderfläche ohne Loch (Bohrung in der Wandebene)",
+   "plan_status": "erkannt und dargestellt",
+   "erwartet": "erkannt",
+   "pruefteile": [
+    "step_rp/RP04_0106-35_2xD8_L700"
+   ],
+   "treffer": {
+    "kontur": [
+     "Sonderkontur"
+    ]
+   },
+   "soll_schnitt": {
+    "kontur": "Sonderkontur",
+    "laenge": 87.91,
+    "quelle": "Kantenlänge der Zylinderwand in der STEP (Rand statt π·8 = 25,1)"
+   },
+   "notiz": "G4c (0.9.733): Sonderkontur mit Hinweis „keine Bohrung, Kontur wie in der STEP“, zählt nicht in den Bohrungen",
    "paket": "G4"
   },
   {
@@ -641,8 +711,8 @@
    "treffer": {
     "hinweis": "Sicke"
    },
-   "notiz": "G4b (0.9.730): Rundrohr mit Sicke = Rohr volle Länge + Hinweis „Sicke … Umformen als Zusatzarbeit“; offen: Quadratrohr mit Prägung (REF12) nur „Wandstärke nicht einheitlich“",
-   "paket": "G4"
+   "notiz": "Rundrohr mit Sicke erkannt (G4b, 0.9.732): Rohr volle Länge + Hinweis „Sicke … Umformen als Zusatzarbeit“; offen: Prägung an Quadratrohr (REF12) nur „Wandstärke nicht einheitlich“",
+   "paket": "H4"
   },
   {
    "id": "E01",
