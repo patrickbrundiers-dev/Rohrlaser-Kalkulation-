@@ -31,6 +31,7 @@ FORMEN = ("Quadratrohr", "Rechteckrohr", "Rundrohr", "Flachoval")     # Flachova
 OFFEN = ("L-Profil", "U-Profil", "C-Profil", "Flachstahl")
 MERKEN = 2000           # so viele Ergebnisse höchstens merken
 _MERKER = {}
+SCHRANKE_TOL = 1e-6     # mm: Rundungsreserve der unteren Schranke in _Raster.abstand (sicher größer als Rundung)
 GRENZE_OFFEN = 0.25     # mm nach dem Ausrichten an Ende A (wie tests/test_step_robust.py)
 
 
@@ -61,7 +62,7 @@ class _Raster:
         self.strecken, self.weite, self.lang, self.vor = strecken, weite, [], []
         self.letzte = None
         self.k = max(1, math.ceil(2 * weite / ZELLE) + 1)      # feine Zellen je grober Zelle
-        self.grob, self.bereich, self.zellen = {}, [], {}
+        self.grob, self.bereich, self.zellen, self.sortiert, self.huelle = {}, [], {}, {}, []
         k = self.k
         for i, (a, b) in enumerate(strecken):
             lo = [math.floor((min(a[j], b[j]) - weite) / ZELLE) for j in range(3)]
@@ -70,6 +71,7 @@ class _Raster:
                 hi = lo         # ungewöhnlich lange Strecke: nur über die Liste (unten)
                 self.lang.append(i)
             self.bereich.append((lo, hi))
+            self.huelle.append((tuple(min(a[j], b[j]) for j in range(3)), tuple(max(a[j], b[j]) for j in range(3))))
             ab = (b[0] - a[0], b[1] - a[1], b[2] - a[2])     # vorbereitet wie in _abst gerechnet
             self.vor.append((a, ab, ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2))
             for x in range(lo[0] // k, hi[0] // k + 1):
@@ -120,12 +122,72 @@ class _Raster:
         d = math.dist(p, (a[0] + f * ab[0], a[1] + f * ab[1], a[2] + f * ab[2]))
         return d if d <= self.weite else None
 
+    def _kand_sortiert(self, p):
+        """Kandidaten der Zelle von p als [(untere Schranke, i)] aufsteigend: Abstand des Zellwürfels zum Hüllquader
+        der Strecke – kein Punkt der Zelle liegt näher an der Strecke (Performance-Plan P4, 16.12.2026)."""
+        zelle = tuple(math.floor(p[j] / ZELLE) for j in range(3))
+        liste = self.sortiert.get(zelle)
+        if liste is None:
+            z0 = [zelle[j] * ZELLE for j in range(3)]
+            z1 = [(zelle[j] + 1) * ZELLE for j in range(3)]
+            liste = []
+            for pos, i in enumerate(self._kand(p)):        # pos: Stelle in der Kandidatenliste (Gleichstand)
+                lo, hi = self.huelle[i]
+                g = [max(0.0, lo[j] - z1[j], z0[j] - hi[j]) for j in range(3)]
+                liste.append((math.sqrt(g[0] * g[0] + g[1] * g[1] + g[2] * g[2]), pos, i))
+            liste.sort()
+            self.sortiert[zelle] = liste
+        return liste
+
     def abstand(self, p):
+        """Abstand zur nächsten Strecke in der Nähe (höchstens weite). Performance-Plan P4 (16.12.2026: offene Profile
+        7 s je Teil in der Gegenprobe): die Kandidaten nach ihrer unteren Schranke geordnet, Schluss, sobald die
+        Schranke den bisher kleinsten Abstand sicher übersteigt. Jede Strecke wird wie in _naechst gerechnet, das
+        Minimum ist also derselbe Wert (bitgleich). letzte = eine Strecke mit diesem Abstand (für schranke() reicht
+        jede Strecke in der Nähe: sie liefert eine obere Schranke)."""
+        best = None
+        p0, p1, p2 = p
+        vor = self.vor
+        for unten, _, i in self._kand_sortiert(p):
+            if best is not None and unten > best + SCHRANKE_TOL:
+                break
+            a, ab, lg = vor[i]
+            f = 0.0 if lg < 1e-12 else max(0.0, min(1.0, sum(((p0 - a[0]) * ab[0], (p1 - a[1]) * ab[1],
+                                                              (p2 - a[2]) * ab[2])) / lg))
+            d = math.dist(p, (a[0] + f * ab[0], a[1] + f * ab[1], a[2] + f * ab[2]))
+            if best is None or d < best:
+                best = d
+                self.letzte = i
+        return self.weite if best is None else best
+
+    def abstand_voll(self, p):
+        """abstand über alle Kandidaten (Stand bis 0.9.753, Vergleich in Tests)."""
         best = self._naechst(p)
         return self.weite if best is None else best[0]
 
     def naechster(self, p):
-        """Nächster Punkt auf den Strecken in der Nähe oder None."""
+        """Nächster Punkt auf den Strecken in der Nähe oder None. Wie abstand mit unterer Schranke (P4); bei gleichem
+        Abstand gilt wie in _naechst die Strecke, die in der Kandidatenliste zuerst steht (pos) – derselbe Punkt."""
+        best = None
+        p0, p1, p2 = p
+        vor = self.vor
+        for unten, pos, i in self._kand_sortiert(p):
+            if best is not None and unten > best[0] + SCHRANKE_TOL:
+                break
+            a, ab, lg = vor[i]
+            f = 0.0 if lg < 1e-12 else max(0.0, min(1.0, sum(((p0 - a[0]) * ab[0], (p1 - a[1]) * ab[1],
+                                                              (p2 - a[2]) * ab[2])) / lg))
+            q = (a[0] + f * ab[0], a[1] + f * ab[1], a[2] + f * ab[2])
+            d = math.dist(p, q)
+            if best is None or d < best[0] or (d == best[0] and pos < best[1]):
+                best = (d, pos, i, q)
+        if best is None:
+            return None
+        self.letzte = best[2]
+        return best[3]
+
+    def naechster_voll(self, p):
+        """naechster über alle Kandidaten (Stand bis 0.9.753, Vergleich in Tests)."""
         best = self._naechst(p)
         return best[1] if best else None
 

@@ -3077,7 +3077,9 @@ def _gegenproben_verteilt(offen, profile, d3):
     sein Profil (bzw. keins, wenn es keins gibt), damit nicht die ganzen Stammdaten übertragen werden. Ergebnis:
     {id(m): Ergebnis}; was fehlt, rechnet rohre_gegenprobe selbst."""
     from . import parallel, step_gegenprobe
-    if len(offen) < parallel.GEGENPROBE_AB:
+    # offene Profile zählen mehr (Performance-Plan P4, Supportpaket 16.12.2026: 11 Teile 8,3 s ohne Verteilen)
+    if sum(parallel.OFFEN_GEWICHT if m.get("profilform") in step_gegenprobe.OFFEN else 1 for m in offen) \
+            < parallel.GEGENPROBE_AB:
         return {}
     teile, auftraege = [], []
     for m in offen:
@@ -3088,8 +3090,9 @@ def _gegenproben_verteilt(offen, profile, d3):
         eigen = {pid: profile[pid]} if pid and pid in profile else {}
         teile.append(m)
         auftraege.append((dict(m, _profil=pid) if pid and pid in profile else dict(m, _profil=None), eigen, d3))
+    gewicht = sum(parallel.OFFEN_GEWICHT if m.get("profilform") in step_gegenprobe.OFFEN else 1 for m in teile)
     try:
-        erg = parallel.gegenproben(auftraege)
+        erg = parallel.gegenproben(auftraege, gewicht)
     except Exception:       # noqa: BLE001 – Hilfsprozesse sind nur schneller: sonst wie bisher selbst rechnen
         return {}
     return {id(teile[i]): e for i, e in erg.items()}

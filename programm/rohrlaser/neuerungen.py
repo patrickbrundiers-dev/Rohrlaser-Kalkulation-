@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.764", "<b>STEP-Prüfdialog öffnet schneller</b> (Performance-Plan, Paket 4): Die 3D-Gegenprobe vor dem "
+                "Prüfdialog sucht die nächste Kante der STEP nur noch dort, wo sie überhaupt näher liegen kann. Das "
+                "Ergebnis ist genau dasselbe, die Gegenprobe braucht aber etwa die Hälfte der Zeit; offene Profile "
+                "(L, U, C, Flachstahl) brauchen am längsten und werden schon ab drei Teilen auf mehrere Prozesse "
+                "verteilt.",
+                "STEP-Prüfdialog: 3D-Gegenprobe etwa doppelt so schnell, Ergebnis gleich"],
     ["0.9.763", "<b>Gegenrohr am Flachoval</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): ein Flachoval-Ende "
                 "lässt sich auf ein Gegenrohr setzen, mit echter Schnittkurve und Länge (Prüfteil 162,93 mm wie die "
                 "STEP), Griffe im Bild ([[editor_griffe]]).",
