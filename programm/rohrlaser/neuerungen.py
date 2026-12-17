@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.751", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+    ["0.9.752", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
                 "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
@@ -29,6 +29,11 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.751", "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (Plan „Jede Kontur "
+                "bearbeitbar“, Stufe 2 S2): im 3D und in der Abwicklung lassen sich Winkel zum Gegenrohr, "
+                "Gegenrohr-Ø, Versatz und Drehung bzw. die Winkel über Höhe und Breite direkt an der Schnittlinie "
+                "ziehen; die Kante folgt dem Mauszeiger, ein Zug ist ein Schritt für Rückgängig ([[editor_griffe]]).",
+                "Enden: Gegenrohr und zweiachsiger Schrägschnitt im Bild bearbeiten"],
     ["0.9.750", "<b>Konturen an offenen Profilen im 3D ausgeschnitten</b>: An U-, C-, L-, T-Profil und I-/H-Träger "
                 "war eine Bohrung oder Kontur im 3D (Editor, Viewer) nur als Linie auf der Fläche gezeichnet, die "
                 "Wand blieb zu. Jetzt ist das Loch durch die Wand ausgeschnitten, mit Lochwand, wie beim Rohr. Liegt "
