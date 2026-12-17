@@ -895,6 +895,10 @@ def kapitel_start(i):
             "<b>Die Datenbank bleibt maßgeblich:</b> im Cache steht nur, was sich jederzeit aus ihr neu rechnen lässt. "
             "Ist eine Datei beschädigt, gesperrt oder der Ordner weg, rechnet das Programm ohne sie und schreibt eine "
             "Warnung ins Protokoll. Jeder PC hat seinen eigenen Cache, es gibt keine Schreibkonflikte im Netz.",
+            "<b>Datenträger voll:</b> lässt sich nichts mehr speichern, rechnet das Programm ohne Cache weiter (richtig, "
+            "aber langsamer) und zeigt das einmal in der Statuszeile. Seit 0.9.769 prüft es alle 5 Minuten, ob wieder "
+            "mindestens 1 GB frei ist, und schaltet den Cache dann von selbst wieder an (vorher erst nach einem "
+            "Neustart). Eine Datei wird bei vollem Datenträger nie als beschädigt gelöscht.",
             "<b>Teilen mit den Kollegen:</b> sind Kürzel und gemeinsamer Ordner eingetragen ([[gemeinsamer_ordner]]), legt jeder PC "
             "beim Schließen eines Angebots eine Kopie seiner Ergebnisse in den Unterordner <i>Rechenmerker</i> des "
             "gemeinsamen Ordners. Öffnet ein Kollege dasselbe Angebot, übernimmt sein PC daraus die passenden "
@@ -938,6 +942,10 @@ def kapitel_start(i):
            "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
            "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
            "gerade dauert.")
+    i.text("Seit 0.9.769 steht auch das <b>Programmende</b> im tempo.log: eine Zeile <i>Messung Programmende … | "
+           "Abschnitte: Beenden: Abgleich gemeinsamer Ordner …; Beenden: Sicherung …</i>. Dauert das Beenden länger "
+           "als 10 Sekunden, nennt die Hänger-Zeile den Schritt (<i>läuft: Programm beenden › Beenden: Sicherung</i>) "
+           "statt nur den letzten Klick davor.")
     i.text("Seit 0.9.724 misst der Wächter auch, was im <b>Hintergrund</b> rechnet (Optimieren großer Angebote, "
            "Staffelpreise): ab einer Sekunde steht eine Zeile <i>Messung Hintergrund Optimieren … | Abschnitte: …</i> "
            "mit den einzelnen Schritten (Gruppen, Schnittpläne je Profil, Lieferlängen, Kontrolle) im tempo.log. "
