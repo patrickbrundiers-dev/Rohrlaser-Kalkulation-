@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.766", "<b>Gewindestangen schneller einlesen</b> (Algorithmus 3.0, Normteile vor der Heilung): Heißt ein "
+                "Bauteil Gewindestange (auch <i>threaded rod</i>, <i>Esparrago</i>, <i>varilla roscada</i>, "
+                "<i>tige filetée</i>) und ist das Gewinde als Freiformfläche gezeichnet, setzt der STEP-Import einen "
+                "glatten Zylinder in Originallage und -maßen ein, statt das Gewinde minutenlang zu reparieren. Eine "
+                "Baugruppe mit 870 Körpern liest in 22 statt 630 Sekunden; alle anderen Körper bleiben genau gleich, "
+                "die Stange ist ein sicheres Zukaufteil ([[step_messung]]).",
+                "Baugruppen mit gezeichneten Gewindestangen lesen bis 25-mal schneller"],
     ["0.9.765", "<b>STEP sofort beim Klick anzeigen</b> (Plan Patrick 17.12., Pakete V0–V3): Ein Klick auf eine "
                 "STEP in der Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage) zeigt sofort ein 3D-Bild "
                 "(grob, dann fein) statt auf die ganze Messung zu warten; <i>Im STEP-Viewer messen</i> öffnet sie zum "
