@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.746", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+                "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
+                "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
+                "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
+     "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
     ["0.9.744", "<b>Bohrungen am Rohr ohne Radius gerade</b>: Am Quadrat- und Rechteckrohr ohne Außenradius (z. B. "
                 "Aluminium scharfkantig) liefen Bohrungen und Konturen neben der Wandmitte im 3D schräg durch die "
                 "Wand, weil der Rand innen zur Mitte hin versetzt war (40 × 2, Bohrung 8 mm neben der Mitte: innen "
