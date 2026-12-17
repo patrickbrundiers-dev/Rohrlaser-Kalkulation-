@@ -4975,7 +4975,7 @@ def kapitel_step(i):
             "<b>Viele Teile auf einmal (seit 0.9.401):</b> Die 3D-Gegenprobe vor dem Prüfdialog überspringt Punkte, "
             "die sicher nah genug an der STEP liegen, und rechnet ab 12 Rohren auf mehreren Prozessoren (dieselben "
             "Hilfsprozesse wie beim Optimieren). Ergebnis und Hinweise sind genau dieselben; der Dialog erscheint bei "
-            "rund 100 Teilen deutlich früher. Seit 0.9.756 sucht die Gegenprobe die nächste Kante nur dort, wo sie "
+            "rund 100 Teilen deutlich früher. Seit 0.9.764 sucht die Gegenprobe die nächste Kante nur dort, wo sie "
             "näher liegen kann (etwa doppelt so schnell, gleiches Ergebnis); offene Profile (L, U, C, Flachstahl) "
             "zählen beim Verteilen vierfach, drei davon laufen also schon auf mehreren Prozessoren.",
             "Nach der Messung zeigt der Dialog <b>STEP-Import prüfen</b> die Rohre einer STEP-Datei, gegliedert "
