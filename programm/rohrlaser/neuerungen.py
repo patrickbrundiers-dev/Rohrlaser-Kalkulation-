@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.750", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
+    ["0.9.751", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
                 "Stammdaten (Werkstoffe, Profile, Preise …) steht ab etwa 1400 Pixel Breite rechts neben der Tabelle "
                 "die gewählte Zeile als Formular: eine Zeile je Spalte, die Einheit neben dem Feld, und schon beim "
                 "Tippen ein roter Hinweis, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt. "
@@ -29,12 +29,17 @@ NEUERUNGEN = [
                 "der Tooltip nennt Standard und Admin-Vorgabe, und <i>Nur geänderte Werte</i> zeigt nur, was vom "
                 "Standard abweicht. Berechnungen sind unverändert.",
                 "Stammdaten-Formular rechts, geänderte Einstellungen markiert"],
-    ["0.9.749", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+    ["0.9.750", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
                 "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
                 "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
                 "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
                 "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
                 "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
+    ["0.9.749", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+                "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
+                "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
+                "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
+     "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
     ["0.9.748", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
                 "Nummer, Vorgang und Kunde, in der Mitte die Termine (Angebotsdatum, gültig bis, Lieferzeit, "
                 "Bearbeiter, Ihre Anfrage; ein verschicktes Angebot wird gelb kurz vor und rot nach dem Ablauf), rechts "
