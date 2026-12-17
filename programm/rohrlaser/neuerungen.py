@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.769", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
+    ["0.9.770", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
                 "Aufträge nach Nummer, Kunde, Projekt und Status. <i>Hilfe → Tastenkürzel …</i> öffnet mit "
                 "<b>Strg+F1</b> eine Tabelle aller Kürzel mit Suchfeld. Ein Rechtsklick in Tabellen ohne eigenes Menü "
                 "bietet Kopieren und Alles markieren. Berechnungen sind unverändert.",
