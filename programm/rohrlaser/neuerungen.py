@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.749", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+                "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
+                "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
+                "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
+     "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
     ["0.9.748", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
                 "Nummer, Vorgang und Kunde, in der Mitte die Termine (Angebotsdatum, gültig bis, Lieferzeit, "
                 "Bearbeiter, Ihre Anfrage; ein verschicktes Angebot wird gelb kurz vor und rot nach dem Ablauf), rechts "
