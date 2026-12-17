@@ -6225,7 +6225,7 @@ def kapitel_step(i):
            "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
            "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
            "und keinen Preis.")
-    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.745): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
+    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.746): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
            "hinter <i>Sicherheit</i>. Sie zeigt die Klasse des Teils (A, B, C oder E, E rot) und erscheint, sobald eine "
            "Position aus dem STEP-Import eine Klasse hat; der Tooltip nennt alle Rechengrößen mit Grund. Ausblenden "
            "lässt sie sich wie jede optionale Spalte über <i>Weitere Spalten</i> oder Rechtsklick auf den Spaltenkopf "
@@ -10279,7 +10279,10 @@ def kapitel_fracht(i):
             "Packvorschlag. Im Fenster <i>Fracht berechnen …</i> eines Angebots ist die Ware schon geladen.",
             "<b>Günstigste Kombination</b>: Jeder aktive Ladungsträger mit Maßen (Europalette, Einwegpalette, "
             "Industriepalette, Gitterbox, Sonderpalette …) wird als Standard durchgepackt, Teile länger als seine "
-            "max. Teillänge kommen wie bisher auf Langgut. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
+            "max. Teillänge kommen wie bisher auf Langgut. <b>Gitterbox, Karton und Palette mit Aufsetzrahmen nur, "
+            "wenn jedes Teil hineinpasst</b> (Länge, Querschnitt, Gewicht); sonst fehlen sie im Vergleich, auch "
+            "wenn Langgut eingestellt ist. Ist der Standard selbst zu klein, sagt der Hinweis „passt nicht in …, "
+            "Sonderladung prüfen“. Jede Variante wird mit dem Tarif der aktuellen Eingaben "
             "gerechnet (PLZ, Versandart, Zuschläge). <b>Der Betriebsstandard geht vor</b> (Einstellung "
             "<i>Standard-Ladungsträger</i>): Kann er die Ware tragen (lange Teile auf Langgut), kommt seine Ladung "
             "in die Liste der Ladehilfsmittel, auch wenn ein anderer Ladungsträger billiger wäre. Der Vergleich "
