@@ -21,12 +21,177 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.748", "<b>Abwicklung genau wie die STEP</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5): Abwicklung, "
+    ["0.9.764", "<b>Abwicklung genau wie die STEP</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5): Abwicklung, "
                 "DXF und Stangenabwicklung legen die Enden im Eckradius an den echten Ort der Außenhaut (Gehrung 30° "
                 "am QR 40 × 3: 0,64 → 0,01 mm), zeichnen Kreise fein und legen große Rundrohr-Bohrungen mit "
                 "STEP-Umriss richtig (0,2 mm zu breit → 0,06 mm). Neues Prüfwerkzeug vergleicht 2D mit der STEP. "
                 "Skizze und Rechnung bleiben gleich ([[abwicklung_exakt]]).",
                 "Abwicklung und DXF genauer wie die STEP"],
+    ["0.9.763", "<b>Gegenrohr am Flachoval</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): ein Flachoval-Ende "
+                "lässt sich auf ein Gegenrohr setzen, mit echter Schnittkurve und Länge (Prüfteil 162,93 mm wie die "
+                "STEP), Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr auch am Flachoval"],
+    ["0.9.762", "<b>Zusatzarbeiten: nichts geht mehr verloren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z0): wer im offenen Fenster Zusatzarbeiten <i>Bohrungen prüfen …</i> "
+                "öffnete und dort z. B. eine Senkung bestätigte, verlor beim OK des Zusatz-Fensters die eben "
+                "gespeicherte Zusatzarbeit Senken (bzw. Flowdrill, Bohren, den neuen Gewinde-Text) wieder. Jetzt "
+                "zählt beim OK nur, was im Fenster selbst geändert wurde ([[zusatzarbeiten_angebot]]). "
+                "<b>Eine Zählung</b> (Z1): gelber Knopf und einfacher Modus zählen offene Vorschläge und Bohrungen aus "
+                "STEP gleich; „Vorgeschlagene Arbeiten übernehmen“ im einfachen Modus übernimmt wie im Pro-Modus alles. "
+                "Senkung aus STEP und der daraus erkannte Vorschlag Einnietmuttern sind eine Entscheidung (bestätigen = "
+                "Senken, „⇄ stattdessen Einnietmuttern“, ablehnen); beides zugleich wird nicht mehr gerechnet.",
+                "Zusatzarbeiten: nichts geht beim OK verloren, eine Zählung, Senkung oder Einnietmutter"],
+    ["0.9.761", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
+                "hat eine eigene Zeile mit Größe, Anzahl und Verfahren (schneiden oder nach Flowdrill formen). Daraus "
+                "rechnet das Programm die Gewindezeit: Grundzeit + Gewindelänge ÷ Steigung ÷ Drehzahl × "
+                "Werkstofffaktor. Sie zählt für Zeiten, Auslastung und Arbeitsvorbereitung; der Preis bleibt € je "
+                "Gewinde. Im Fenster Zusatzarbeiten steht eine Gewinde-Tabelle (Verfahren, Zeit, Preis je Gewinde, "
+                "nach dem Schweißen); die Editoren zeigen die Gewindezeit, der Rechtsklick im 3D legt Gewinde an, die "
+                "Schweißbaugruppe schlägt den Arbeitsgang Gewindeschneiden vor. Auslastung und Arbeitsvorbereitung "
+                "nutzen die Zeit; die Kennwerte können die Grundzeiten aus Rückmeldungen nach Freigabe anpassen. "
+                "Bohren, Senken, Flowdrill, Einnietmuttern und Reiben bekommen ebenso eine Zeit je Stück. "
+                "Neu: Einstellungen → Gewinde "
+                "(Zeiten), Drehzahlen in den Stammdaten Gewinde. Ältere festgeschriebene Angebote rechnen "
+                "unverändert ([[gewinde_zeit]]).",
+                "Gewindezeit je Gewinde berechnet (Preis bleibt € je Stück)"],
+    ["0.9.760", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+                "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
+                "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
+                "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
+                "wirkt in jeder Stufe) und <b>Fix je Auftrag</b>. Allgemeine Zusatzarbeiten mit Menge und Preis je "
+                "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
+                "([[zusatz_staffel]]).",
+                "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.759", "<b>Bohrung und Langloch aus der STEP sicherer erkannt</b> (Rundreise Editor → STEP → Import): Auf "
+                "der ebenen Wand eines Quadrat- oder Rechteckrohrs wurde eine exakte Bohrung oder ein exaktes Langloch "
+                "manchmal zur Sonderkontur (z. B. Kernlöcher Ø 5 mitten auf der Wand mit dem Text „auf der Rundung“), "
+                "weil die Messung den Umriss auf 0,05 mm ausdünnt und das genau an der Toleranz lag. Jetzt zählt dort "
+                "die Ausdünnung nicht mehr mit; echte Abweichungen bleiben Sonderkontur, am Rundrohr bleibt es streng. "
+                "Die <b>3D-Gegenprobe</b> vergleicht mit den genauen Linien der STEP und meldet an kleinen Eckradien "
+                "mit Gehrung keine Abweichung mehr, die es nicht gibt. Schnittlängen und Preise bleiben gleich "
+                "([[geometriepruefung]]).",
+                "Bohrung/Langloch aus STEP sicherer erkannt, Gegenprobe genauer"],
+    ["0.9.758", "<b>STEP-Prüfdialog übersichtlicher: Statuschips und Offene Punkte</b> (STEP-Import-Dialog "
+                "modernisieren, Paket S2): Über der Liste stehen jetzt Chips mit Zahl – Alle, Zu prüfen, Nicht "
+                "übernehmbar, Sicher –, ein Klick zeigt nur diese Teile (ersetzt den Haken „Nur zu prüfende“ unten). "
+                "„Nächstes prüfen“ und „Passt“ stehen gleich daneben. Die einzelnen Hinweiszeilen (Knickrahmen möglich, "
+                "Aufteilen, Profil fehlt, langsame Teile, doppelte Artikelnummern) sind in einem Band „Offene Punkte“ "
+                "zusammengefasst ([[erkennung_ampel]]). Erkennung, Positionen und Preise sind unverändert.",
+                "STEP-Prüfdialog: Statuschips mit Filter und Band „Offene Punkte“"],
+    ["0.9.757", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
+                "Stammdaten (Werkstoffe, Profile, Preise …) steht ab etwa 1400 Pixel Breite rechts neben der Tabelle "
+                "die gewählte Zeile als Formular: eine Zeile je Spalte, die Einheit neben dem Feld, und schon beim "
+                "Tippen ein roter Hinweis, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt. "
+                "Gespeichert wird genau wie in der Zelle. In den Einstellungen stehen geänderte Werte fett in Blau, "
+                "der Tooltip nennt Standard und Admin-Vorgabe, und <i>Nur geänderte Werte</i> zeigt nur, was vom "
+                "Standard abweicht. Berechnungen sind unverändert.",
+                "Stammdaten-Formular rechts, geänderte Einstellungen markiert"],
+    ["0.9.756", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
+                "andere regelmäßige Vieleckrohre haben in den Stammdaten die Form <i>Vieleckrohr</i> mit "
+                "Schlüsselweite (A), Seitenzahl (B) und Wand, Profil-ID <i>PG6 40x2</i>. Gewicht, Umfang, "
+                "Trennschnitt und Hüllkreis rechnen exakt. Der STEP-Import erkennt sie (Innenkontur passend, "
+                "Querschnitt auf 1 % geprüft), legt das Profil an und rechnet sie wie ein Kastenrohr; vorher blieben "
+                "sie Sonderprofil ohne Profil und damit ohne Preis. Messwerte, Konturen und Schneidweg bleiben "
+                "unverändert wie die STEP ([[vieleckprofile]]).",
+                "Vieleckrohr (Sechskant, Achtkant) als Profilform mit Preis"],
+    ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
+                "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
+                "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
+                "die STEP), beide Gegenrohre erscheinen im 3D, Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr: Ende an zwei Rohren (Y-/K-Knoten)"],
+    ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+                "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
+                "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
+                "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
+                "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
+                "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
+    ["0.9.753", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
+                "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
+                "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "
+                "ohne Fenster und sind dadurch einzeln geprüft. Das Fenster sieht aus und arbeitet wie vorher; "
+                "Erkennung, Positionen und Preise sind bitgleich. Vorbereitung für den neuen Prüfdialog.",
+                "STEP-Prüfdialog: Regeln vom Fenster getrennt (sonst unverändert)"],
+    ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
+                "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
+                "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
+                "(T-, X-, Y-Stoß, Sattel, Gehrung).",
+     "Fugen prüfen zeigt Nahtlänge und Spalt je Knoten"],
+    ["0.9.751", "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (Plan „Jede Kontur "
+                "bearbeitbar“, Stufe 2 S2): im 3D und in der Abwicklung lassen sich Winkel zum Gegenrohr, "
+                "Gegenrohr-Ø, Versatz und Drehung bzw. die Winkel über Höhe und Breite direkt an der Schnittlinie "
+                "ziehen; die Kante folgt dem Mauszeiger, ein Zug ist ein Schritt für Rückgängig ([[editor_griffe]]).",
+                "Enden: Gegenrohr und zweiachsiger Schrägschnitt im Bild bearbeiten"],
+    ["0.9.750", "<b>Konturen an offenen Profilen im 3D ausgeschnitten</b>: An U-, C-, L-, T-Profil und I-/H-Träger "
+                "war eine Bohrung oder Kontur im 3D (Editor, Viewer) nur als Linie auf der Fläche gezeichnet, die "
+                "Wand blieb zu. Jetzt ist das Loch durch die Wand ausgeschnitten, mit Lochwand, wie beim Rohr. Liegt "
+                "eine Kontur über einer anderen Wand (Flansch genau über dem Steg), bleibt sie wie bisher eine Linie. "
+                "Im STEP-Export geht eine Bohrung im Flansch eines Trägers jetzt durch den ganzen Flansch (vorher nur so tief "
+                "wie der Steg dick ist). Rechnung, Schnittlänge und Preise bleiben gleich ([[profile]]).",
+                "Konturen an offenen Profilen im 3D ausgeschnitten"],
+    ["0.9.749", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+                "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
+                "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
+                "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
+     "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
+    ["0.9.748", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
+                "Nummer, Vorgang und Kunde, in der Mitte die Termine (Angebotsdatum, gültig bis, Lieferzeit, "
+                "Bearbeiter, Ihre Anfrage; ein verschicktes Angebot wird gelb kurz vor und rot nach dem Ablauf), rechts "
+                "Verkaufspreis und Marge. Unter der Positionsliste steht fest eine Summenzeile (Positionen, Teile, "
+                "Gewicht, Verkaufspreis). Im Detailbereich klappt <i>Rechenweg</i> auf, wie sich der Preis je Teil aus "
+                "den Kosten, Zuschlägen und Gewinn zusammensetzt. <i>Ausgaben → Alle Ausgaben im Überblick …</i> zeigt "
+                "alle Ausgaben in einem Fenster mit Vorschau, was entsteht. Bei 1024 Pixel Breite zwingt das Angebot "
+                "das Fenster nicht mehr breiter als den Bildschirm; dafür sind einige Felder in Fertigung, Lager, "
+                "Qualität und Nachkalkulation schmaler beschriftet (ganzer Text im Tooltip). Berechnungen sind "
+                "unverändert.",
+                "Angebot: Termine im Kopf, Summenzeile, Rechenweg, Ausgaben im Überblick"],
+    ["0.9.747", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
+                "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
+                "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
+                "unverändert.",
+     "Spalte Genauigkeit, Hinweis bei Klasse E, Zeile im Kalkulationsblatt"],
+    ["0.9.746", "<b>Deutlich weniger Paletten</b> (Frachtkosten-Optimierung, Pakete F2–F4): Lange Teile füllen die "
+                "Breite neben kurzen auf (Überstand weiter nur an der 1.200er Seite), eine Lage trägt die nächste, "
+                "sobald sie die Breite belegt (Lücken in der Länge erlaubt), und angefangene oberste Lagen mehrerer "
+                "Paletten werden zusammengepackt. Beispiele aus dem Betrieb: 4 statt 1 und 12 statt 2 Europaletten "
+                "werden jetzt 1 und 2. Der Packeditor zeigt die Untergrenze („2 Packstücke, mindestens 1 nötig“). "
+                "Gespeicherte Frachtberechnungen bleiben, bis die Fracht neu berechnet wird ([[packkern]]).",
+                "Fracht: deutlich weniger Paletten, Untergrenze im Packeditor"],
+    ["0.9.745", "<b>Keine Gitterbox mehr für zu lange Teile</b> (Frachtkosten-Optimierung, Paket F1): Der Vergleich "
+                "der Ladungsträger im Frachtrechner bietet Gitterbox, Karton und Palette mit Aufsetzrahmen nur noch "
+                "an, wenn jedes Teil hineinpasst (Länge, Querschnitt, Gewicht). Bisher stand dort z. B. eine "
+                "Gitterbox bis 1.200 mm für Teile mit 4.000 mm. Ist der eingestellte Standard zu klein, nennt der "
+                "Hinweis „passt nicht in …, Sonderladung prüfen“ ([[fracht_rechner]]).",
+                "Fracht: Gitterbox/Karton nur, wenn alle Teile hineinpassen"],
+    ["0.9.744", "<b>Bohrungen am Rohr ohne Radius gerade</b>: Am Quadrat- und Rechteckrohr ohne Außenradius (z. B. "
+                "Aluminium scharfkantig) liefen Bohrungen und Konturen neben der Wandmitte im 3D schräg durch die "
+                "Wand, weil der Rand innen zur Mitte hin versetzt war (40 × 2, Bohrung 8 mm neben der Mitte: innen "
+                "7,2 mm). Jetzt geht die Kontur senkrecht zur Wand hindurch; bei Radius bis zur Wanddicke ist die "
+                "Bohrung außen auch wieder genau so groß wie gezeichnet. Rechnung, Schnittlänge und Preise bleiben "
+                "gleich ([[profile]]).",
+                "Bohrungen am scharfkantigen Rohr gerade durch die Wand"],
+    ["0.9.743", "<b>Ruhigere Meldungen, klare Rückfragen</b> (UI 3.0, Paket U3): alle rund 200 Meldungsfenster laufen "
+                "über drei gemeinsame Bausteine. Kurze Hinweise (z. B. „Keine Teile mit 3D-Modell“, „STL gespeichert“) "
+                "erscheinen nur noch als Einblendung. Warnungen und Fehler bleiben als Fenster stehen, ihr Text lässt "
+                "sich markieren und kopieren, und sie stehen danach unter <i>Meldungen</i> in der Statusleiste. 58 "
+                "Rückfragen nennen die Aktion auf dem Knopf (<i>Löschen</i> / <i>Behalten</i>, <i>Übernehmen</i> / "
+                "<i>Abbrechen</i>) statt Ja/Nein; bei Löschen, Entfernen, Verwerfen und Zurücksetzen ist <i>Behalten</i> "
+                "vorgewählt. Eine gelöschte Anfrage lässt sich direkt mit <b>Rückgängig</b> in der Einblendung "
+                "zurückholen. Berechnungen sind unverändert.",
+                "Ruhigere Meldungen, Rückfragen mit klaren Knöpfen, Anfrage löschen rückgängig"],
+    ["0.9.742", "<b>Griffe für alle Konturarten</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S1): auch "
+                "Lochfeld (Ø, Teilung quer, Anzahl der Reihen), Senkung (Senk-Ø D), Ausschnitt mit Tiefe (Maße, "
+                "Tiefe im 3D senkrecht in die Wand), Durchbruch (Gegenrohr-Ø, Tiefe längs, Winkel), V-Ausschnitt "
+                "(Knickwinkel, Freistich) und Text-Gravur (Schrifthöhe) haben jetzt Griffe in der Abwicklung und im "
+                "3D, Senkung und Text-Gravur auch im Blech-Editor; ein Zug ist ein Schritt für Rückgängig "
+                "([[editor_griffe]]).",
+                "Griffe auch für Lochfeld, Senkung, Ausschnitt, Durchbruch, V-Ausschnitt, Text-Gravur"],
+    ["0.9.741", "<b>Einheitliche Farben, besser lesbar im Dunkelmodus</b> (UI 3.0, Paket U1): rund 400 einzeln "
+                "festgelegte Farben in Hinweisen, Tabellen und Fenstern nutzen jetzt die gemeinsamen Farben des "
+                "Programms (Rot für Fehler, Gelb für Warnungen, Grau für Nebentext, Blau für Akzente). Fast gleiche "
+                "Farbtöne sind zusammengelegt; im Dunkelmodus erscheinen dadurch viele Hinweistexte, die bisher zu "
+                "dunkel oder zu hell standen, in der passenden Dunkelfarbe. Im hellen Modus sieht alles aus wie "
+                "vorher. Berechnungen sind unverändert.",
+                "Einheitliche Farben, besser lesbar im Dunkelmodus"],
     ["0.9.740", "<b>Genauigkeitsklassen</b> (Algorithmus 3.0, Q0): Prüfdialog und Prüfprotokoll des STEP-Imports "
                 "zeigen je Teil, wie genau Profil, Wandstärke, Länge, Schneidweg und Enden gerechnet sind: A analytisch "
                 "exakt, B numerisch mit Toleranz (mit Grund, z. B. Ellipse an einer steilen Gehrung), C aus den "

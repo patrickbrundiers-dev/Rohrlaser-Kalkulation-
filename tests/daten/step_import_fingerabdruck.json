@@ -1,9 +1,10 @@
 {
  "A": {
   "dialog": "16efccc0a7d39f27",
-  "positionen": "c5530a364629dec3",
+  "positionen": "9ba1caac4fdf2b06",
+  "info": "cf7a1c1bfb026f2e",
   "profile": "2e29cceee6069d37",
-  "bericht": "a88014e5b9521df4",
+  "bericht": "600cc56e299b1b33",
   "anzahl": 15,
   "saetze": [
    "S03_Rahmen_geschweisst"
@@ -11,9 +12,10 @@
  },
  "B": {
   "dialog": "700a736df14c863d",
-  "positionen": "792edc23980c19f4",
+  "positionen": "e9a6b48b819bc599",
+  "info": "2b9a5ed848dad39f",
   "profile": "2e29cceee6069d37",
-  "bericht": "a728a9bc5ba09ad3",
+  "bericht": "efef7967d74bc6ae",
   "anzahl": 13,
   "saetze": [
    "R08_Rahmen_4xRE80x40x3_Gehrung",

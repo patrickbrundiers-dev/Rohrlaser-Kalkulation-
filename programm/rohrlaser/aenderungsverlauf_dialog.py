@@ -1,10 +1,11 @@
 """Fenster „Verlauf“ (Patrick 01.11.2026, Paket D): wer hat wann was geändert – je Angebot (Angebotsliste → Vorgang →
 Verlauf …) oder für Stammdaten und Einstellungen (Zusammenarbeit → Kollegen im gemeinsamen Ordner → Verlauf Stammdaten …).
 Ein geändertes Feld lässt sich auf den alten Wert zurücksetzen (verlauf.darf_zurueckholen sagt, wer das darf)."""
-from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+from PySide6.QtWidgets import (QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                                QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import aenderungsverlauf as verlauf
+from . import bausteine
 
 SPALTEN = ("Zeit", "Wer", "Was", "Feld", "Vorher", "Nachher")
 
@@ -125,7 +126,7 @@ class VerlaufDialog(QDialog):
         try:
             verlauf.zurueckholen(self.db, e)
         except PermissionError as fehler:
-            QMessageBox.warning(self, "Alten Wert zurückholen", str(fehler))
+            bausteine.warnen(self, "Alten Wert zurückholen", str(fehler))
             return
         self.f.meldung(f"{verlauf.feld_titel(e)} zurückgeholt: „{verlauf.wert_text(e['alt'])}“. Der nächste Abgleich "
                        "gibt es an die Kollegen weiter.", aktion=("Rückgängig", lambda: self._wieder_neu(e)))

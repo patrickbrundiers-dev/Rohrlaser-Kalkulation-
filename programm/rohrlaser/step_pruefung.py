@@ -13,6 +13,7 @@ Gespeichert je Position als JSON (positionen.step_merkmale): {merkmale, roh (Mes
 [{am, feld, alt, neu}], geprueft (am, wer)}. Ändert jemand nach dem Import ein gemessenes Feld der Position, hängt
 die Datenbank (position_aendern) eine Korrektur an; die Korrekturen bleiben mit der Position gespeichert.
 """
+from . import design
 import datetime
 import json
 
@@ -25,6 +26,11 @@ ROH = ("profilform", "abm_a", "abm_b", "wandstaerke", "flaeche", "laenge", "schn
        "ende_a_gerade", "ende_b_gerade", "innen", "innen_konturen", "gravur", "bohrungen", "sicherheit",
        "pruefstatus", "profil_id_vorschlag", "hinweise", "huelle")
 
+
+
+def _vieleck(m):
+    from .vieleckprofile import aus_messung
+    return aus_messung(m)
 
 def _sicherheit(m):
     out = {}
@@ -94,6 +100,9 @@ def merkmale(m, gewinde_vorschlag=None):
     a, b = _z(m, "abm_a"), _z(m, "abm_b")
     if a <= 0:
         neu("Querschnitt", "", NICHT, "Abmessung fehlt")
+    elif form == "Vieleckrohr" and _vieleck(m):    # Q2: Seitenzahl und Schlüsselweite statt Hüllrechteck
+        sw, n = _vieleck(m)
+        neu("Querschnitt", f"{n}-kant, Schlüsselweite {sw:g} mm (Hülle {a:g} × {b:g} mm)", _status(si.get("profil")))
     else:
         neu("Querschnitt", f"{a:g} × {b:g} mm" if b else f"{a:g} mm", _status(si.get("profil")),
             "" if si.get("profil") == "sicher" else "Abmessung aus unsicherer Profilerkennung")
@@ -151,10 +160,10 @@ def kurztext(liste):
 
 def html(liste):
     """Zeile für den Prüfdialog: offene Merkmale farbig."""
-    farbe = {PRUEFEN: "#7A5A00", NICHT: "#B42318"}
+    farbe = {PRUEFEN: design.GELB_TEXT, NICHT: design.ROT}
     offen = [x for x in liste if x["status"] != SICHER]
     if not offen:
-        return "<span style='color:#1E6B34'>Merkmale: alle sicher erkannt</span>"
+        return f"<span style='color:{design.GRUEN}'>Merkmale: alle sicher erkannt</span>"
     return "Merkmale: " + "; ".join(f"<b style='color:{farbe[x['status']]}'>{x['merkmal']} {x['status']}</b>"
                                     + (f" ({x['grund']})" if x["grund"] else "") for x in offen)
 

@@ -309,7 +309,7 @@ class Eigenschaften(QWidget):
         if stern:
             hinweis = QLabel(f"★ {bohrbild.KURZ[stern['aus']]}: {stern['grund']}")
             hinweis.setWordWrap(True)
-            hinweis.setStyleSheet("color: #1B6E2E")
+            stil.textrolle(hinweis, "ok")
             hinweis.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Minimum)     # umbrechen statt verbreitern
             hinweis.setMinimumHeight(hinweis.fontMetrics().lineSpacing() * 3)
             self._form.addRow("", hinweis)
@@ -326,6 +326,28 @@ class Eigenschaften(QWidget):
             g.activated.connect(lambda _=None: self._eig_setzen(combo, "groesse", g.currentData() or None))
             self._form.addRow("Gewindegröße", g)
             self.felder["Gewindegröße"] = g
+        self._gewinde_zeit(z, aus or ("" if art not in sw.MIT_GEWINDE else bohrbild.GEWINDE_SCHNEIDEN), wand,
+                           werkstoff)
+
+    def _gewinde_zeit(self, z, aus, wand, werkstoff):
+        """Zeit je Gewinde (Plan Gewinde mit Zeiten 16.12.2026, P4): gleiches Zeitmodell wie die Kalkulation
+        (gewinde.zeit_je_gewinde), nur Anzeige; Gewinde schneiden bzw. Flowdrill + Gewinde formen."""
+        from . import gewinde as gw
+        from .rechnen import zahl
+        if aus not in (bohrbild.GEWINDE_SCHNEIDEN, bohrbild.FLOWDRILL) or not z.get("gewinde"):
+            return
+        tab = getattr(self.d, "tabellen", None) or {}
+        verfahren = gw.FORMEN if aus == bohrbild.FLOWDRILL else gw.SCHNEIDEN
+        zeile = dict(groesse=z["gewinde"], verfahren=verfahren)
+        t = gw.zeit_je_gewinde(zeile, wand, None, werkstoff, tab.get("gewinde") or (), tab.get("einstellungen") or {})
+        lab = QLabel(f"{zahl(t, 1)} s je Gewinde ({z['gewinde']} {gw.VERFAHREN_TEXT[verfahren]}, Länge "
+                     f"{zahl(gw.laenge(zeile, wand, tab.get('einstellungen')), 1)} mm)")
+        lab.setObjectName("nebentext")
+        lab.setToolTip("Grundzeit + Länge × 2 ÷ (Steigung × Drehzahl), × Werkstofffaktor. Nur für die Zeiten "
+                       "(Arbeitsschritt Gewinde); der Preis bleibt € je Gewinde. Ändern in der Gewinde-Tabelle der "
+                       "Zusatzarbeiten.")
+        self._form.addRow("Gewindezeit", lab)
+        self.felder["Gewindezeit"] = lab
 
     # -------------------------------------------------------------- Eigenschaften je Kontur (3E-4, wie AlmaCAM)
     def _eig_setzen(self, combo, schl, wert):

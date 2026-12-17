@@ -17,8 +17,9 @@ from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBo
 
 from . import design
 from . import NAME, notbetrieb
+from . import bausteine
 
-GRUEN, GELB, ORANGE, ROT = "#067647", "#B54708", "#C4320A", design.ROT
+GRUEN, GELB, ORANGE, ROT = design.GRUEN, design.ORANGE, design.ROT, design.ROT
 STATUS_MS = 30_000
 ERSTER_SPIEGEL_MS = 60_000
 
@@ -218,10 +219,10 @@ def uebertragen_fragen(fenster):
     z = notbetrieb.zustand(daten_ordner(fenster))
     if z is None:
         return None
-    if QMessageBox.question(fenster, NAME, f"Auf diesem PC liegt ein Notbetrieb von {z.get('kuerzel')} (seit "
-                                           f"{_zeit(z.get('angelegt'))}). Die Änderungen jetzt zum Server übertragen? "
-                                           "Am Server inzwischen geänderte Angebote werden nicht überschrieben, sondern "
-                                           "als Konflikt angezeigt.") != QMessageBox.Yes:
+    if not bausteine.entscheiden(fenster, NAME, f"Auf diesem PC liegt ein Notbetrieb von {z.get('kuerzel')} (seit "
+                                 f"{_zeit(z.get('angelegt'))}). Die Änderungen jetzt zum Server übertragen? "
+                                 "Am Server inzwischen geänderte Angebote werden nicht überschrieben, sondern "
+                                 "als Konflikt angezeigt.", ja="Übertragen", nein="Abbrechen"):
         fenster.meldung("Notbetrieb noch nicht übertragen: Statusanzeige unten rechts → Änderungen übertragen …")
         return None
     return uebertragen_dialog(fenster)
@@ -235,11 +236,11 @@ def uebertragen_dialog(fenster, entscheidungen=None):
     if z is None:
         return None
     if fenster.db.server is None or fenster.db.server.nur_lesen:
-        QMessageBox.warning(fenster, NAME, "Übertragen geht nur angemeldet am Server mit Schreibrecht.")
+        bausteine.warnen(fenster, NAME, "Übertragen geht nur angemeldet am Server mit Schreibrecht.")
         return None
     if str(z.get("kuerzel", "")).upper() != fenster.db.server.kuerzel.upper():
-        QMessageBox.warning(fenster, NAME, f"Der Notbetrieb gehört {z.get('kuerzel')}: bitte als {z.get('kuerzel')} "
-                                           "am Server anmelden und dann übertragen.")
+        bausteine.warnen(fenster, NAME, f"Der Notbetrieb gehört {z.get('kuerzel')}: bitte als {z.get('kuerzel')} "
+                         "am Server anmelden und dann übertragen.")
         return None
     QApplication.setOverrideCursor(Qt.WaitCursor)
     nb_db = None
@@ -248,8 +249,8 @@ def uebertragen_dialog(fenster, entscheidungen=None):
         b = notbetrieb.uebertragen(daten, nb_db, fenster.db, entscheidungen=entscheidungen)
     except Exception as e:      # noqa: BLE001 - nichts ist verloren, der Notbetrieb bleibt
         QApplication.restoreOverrideCursor()
-        QMessageBox.warning(fenster, NAME, f"Übertragen nicht möglich: {fehler_text(e)}\n\nDer Notbetrieb bleibt "
-                                           "unverändert auf diesem PC, später erneut versuchen.")
+        bausteine.warnen(fenster, NAME, f"Übertragen nicht möglich: {fehler_text(e)}\n\nDer Notbetrieb bleibt "
+                         "unverändert auf diesem PC, später erneut versuchen.")
         return None
     finally:
         if nb_db is not None:
@@ -265,11 +266,11 @@ def uebertragen_dialog(fenster, entscheidungen=None):
     text = notbetrieb.bericht_text(b)
     if b["fertig"]:
         ziel = notbetrieb.abschliessen(daten)
-        QMessageBox.information(fenster, NAME, f"Notbetrieb übertragen: {text}.\n\nDie Notbetriebs-Daten liegen zum "
-                                               f"Nachsehen unter {ziel} (nichts gelöscht).")
+        bausteine.mitteilen(fenster, NAME, f"Notbetrieb übertragen: {text}.\n\nDie Notbetriebs-Daten liegen zum "
+                            f"Nachsehen unter {ziel} (nichts gelöscht).")
     else:
-        QMessageBox.warning(fenster, NAME, f"Noch nicht alles übertragen: {text}.\n\nDer Notbetrieb bleibt auf diesem "
-                                           "PC, bis alles entschieden ist.")
+        bausteine.warnen(fenster, NAME, f"Noch nicht alles übertragen: {text}.\n\nDer Notbetrieb bleibt auf diesem "
+                         "PC, bis alles entschieden ist.")
     status_zeigen(fenster)
     return b
 

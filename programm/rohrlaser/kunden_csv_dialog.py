@@ -5,10 +5,11 @@ from pathlib import Path
 from PySide6.QtGui import QBrush
 from PySide6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFileDialog, QHeaderView, QLabel, QVBoxLayout
 
+from . import design
 from . import kunden_csv, stil
 from .zukauf_preise import _fuellen, _tabelle
 
-FARBE = {kunden_csv.NEU: "#E2F0D9", kunden_csv.AENDERN: "#FFF2CC", kunden_csv.UEBERSPRUNGEN: "#EDEDED",
+FARBE = {kunden_csv.NEU: "#E2F0D9", kunden_csv.AENDERN: design.GELB_FLAECHE, kunden_csv.UEBERSPRUNGEN: design.NEUTRAL_FLAECHE,
          kunden_csv.FEHLER: "#F8D7DA"}
 
 
@@ -49,7 +50,7 @@ class KundenImportDialog(QDialog):
             "; ".join(self.ergebnis["fehler"]) if self.ergebnis["fehler"] else
             f"{zahl[kunden_csv.NEU]} neu · {zahl[kunden_csv.AENDERN]} ändern · {zahl[kunden_csv.GLEICH]} unverändert"
             + (f" · {zahl[kunden_csv.UEBERSPRUNGEN]} übersprungen" if zahl[kunden_csv.UEBERSPRUNGEN] else "")
-            + (f" · <b style='color:#B42318'>{zahl[kunden_csv.FEHLER]} mit Fehler (werden nicht übernommen)</b>"
+            + (f" · <b style='color:{design.ROT}'>{zahl[kunden_csv.FEHLER]} mit Fehler (werden nicht übernommen)</b>"
                if zahl[kunden_csv.FEHLER] else "")
             + ". Erst <b>Importieren</b> übernimmt die Daten, vorher legt das Programm eine Datensicherung an.")
         _fuellen(self.tabelle, [(z["nr"], z["aktion"], z.get("kundennr"), z.get("name"),

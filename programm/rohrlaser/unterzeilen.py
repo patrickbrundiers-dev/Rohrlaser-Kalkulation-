@@ -61,8 +61,11 @@ def _zusatz_zeile(e, stueck):
                  f"{_eur(teil)}/Teil"]
         if e.get("arbeit_s"):
             teile.insert(2, f"{zahl_als_text(round(float(e['arbeit_s'])))} s/Teil")
-    if teil > float(e.get("betrag") or 0) + 0.005 and art != "€/Angebot":
+    fix_teil = float(e.get("fix_teil") or 0)       # Fix je Auftrag, umgelegt (Zusatzarbeiten je Staffel)
+    if teil - fix_teil > float(e.get("betrag") or 0) + 0.005 and art != "€/Angebot":
         teile.append("inkl. Mindestbetrag")
+    if fix_teil >= 0.005:
+        teile.append(f"inkl. Fix je Auftrag {_eur(fix_teil)}/Teil")
     teile += [f"{_eur(teil * stueck)} Pos.", "Fremdleistung" if e.get("fremd") else "eigen"]
     if e.get("vk"):            # Haken „Preis = Verkauf“ (23.11.2026): Betrag ist der Verkaufspreis
         teile.append("Verkaufspreis fest")
@@ -431,14 +434,14 @@ class Unterzeilen(QObject):
 
     def _knopf_zeichnen(self, p, ja, nein, aktion):
         """✓ grün (bestätigt: gefüllt) und ✗ rot."""
-        gruen, rot = farbe("#1E7B34"), farbe(design.ROT)
+        gruen, rot = farbe(design.GRUEN), farbe(design.ROT)
         p.save()
         p.setRenderHint(QPainter.Antialiasing)
         if aktion.get("ok"):
             p.setBrush(gruen)
             p.setPen(gruen)
             p.drawRoundedRect(ja.adjusted(0, 0, -1, -1), 3, 3)
-            p.setPen(farbe("#FFFFFF"))
+            p.setPen(farbe(design.WEISS))
         else:
             p.setBrush(Qt.NoBrush)
             p.setPen(gruen)
