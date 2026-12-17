@@ -27,6 +27,12 @@ NEUERUNGEN = [
                 "Rechteckrohre; das zweite hat den Hinweis „zwei Teile übereinander, Anzahl prüfen“ "
                 "([[geometriepruefung]]). Alle übrigen STEPs aus dem Supportpaket messen gleich.",
      "Zwei gleiche Rohre an derselben Stelle: kein Verbundkern mehr, Hinweis Anzahl prüfen"],
+    ["0.9.771", "<b>Editoren: gleiche Tasten, Menüband ohne gekürzte Texte</b> (UI 3.0, Paket U6): Rohr-, Blech-Editor, "
+                "Schweißbaugruppe und Satz in 3D bedienen sich gleich: Strg+Z/Strg+Y, Strg+1 und Strg+2 blenden die "
+                "linke bzw. rechte Seite aus und ein, F passt im 3D ein. Ist das Fenster schmal, zeigen einzelne große "
+                "Knöpfe im Menüband nur ihr Symbol (Name im Tooltip) statt gekürzter Texte wie „Rüc…gig“; zu schmal "
+                "rollt das Band. Alle Editor-Kürzel stehen unter Hilfe → Tastenkürzel. Berechnungen sind unverändert.",
+                "Gleiche Tasten in allen Editoren, Menüband ohne gekürzte Texte"],
     ["0.9.770", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
                 "Aufträge nach Nummer, Kunde, Projekt und Status. <i>Hilfe → Tastenkürzel …</i> öffnet mit "
                 "<b>Strg+F1</b> eine Tabelle aller Kürzel mit Suchfeld. Ein Rechtsklick in Tabellen ohne eigenes Menü "
