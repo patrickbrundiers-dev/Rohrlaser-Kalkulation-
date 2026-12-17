@@ -21,17 +21,24 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.770", "<b>Editoren: gleiche Tasten, Menüband ohne gekürzte Texte</b> (UI 3.0, Paket U6): Rohr-, Blech-Editor, "
+    ["0.9.771", "<b>Editoren: gleiche Tasten, Menüband ohne gekürzte Texte</b> (UI 3.0, Paket U6): Rohr-, Blech-Editor, "
                 "Schweißbaugruppe und Satz in 3D bedienen sich gleich: Strg+Z/Strg+Y, Strg+1 und Strg+2 blenden die "
                 "linke bzw. rechte Seite aus und ein, F passt im 3D ein. Ist das Fenster schmal, zeigen einzelne große "
                 "Knöpfe im Menüband nur ihr Symbol (Name im Tooltip) statt gekürzter Texte wie „Rüc…gig“; zu schmal "
                 "rollt das Band. Alle Editor-Kürzel stehen unter Hilfe → Tastenkürzel. Berechnungen sind unverändert.",
                 "Gleiche Tasten in allen Editoren, Menüband ohne gekürzte Texte"],
-    ["0.9.769", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
+    ["0.9.770", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
                 "Aufträge nach Nummer, Kunde, Projekt und Status. <i>Hilfe → Tastenkürzel …</i> öffnet mit "
                 "<b>Strg+F1</b> eine Tabelle aller Kürzel mit Suchfeld. Ein Rechtsklick in Tabellen ohne eigenes Menü "
                 "bietet Kopieren und Alles markieren. Berechnungen sind unverändert.",
                 "Strg+K findet Aufträge, Kürzel mit Suche (Strg+F1)"],
+    ["0.9.769", "<b>Rechenmerker nach vollem Datenträger wieder an</b> (Supportpaket 17.12.): War die Festplatte "
+                "voll, rechnete das Programm bis zum Neustart ohne gespeicherte Zwischenergebnisse (am 17.12. über "
+                "vier Stunden). Jetzt zeigt die Statuszeile das einmal, und sobald wieder 1 GB frei ist, merkt das "
+                "Programm von selbst wieder ([[angebots_cache]]); eine Merkerdatei wird bei vollem Datenträger nicht "
+                "mehr als beschädigt gelöscht. Das <b>Programmende</b> steht mit seinen Schritten (Abgleich, "
+                "Sicherung) als eigene Messung im Tempo-Protokoll ([[zeitwaechter]]). Rechenergebnisse bleiben gleich.",
+     "Rechenmerker nach vollem Datenträger wieder an, Programmende gemessen"],
     ["0.9.768", "<b>Dialoge in drei Größen, offene Funde behoben</b> (UI 3.0, Paket U8): Dialoge mit Tabelle, "
                 "Liste oder Text öffnen mindestens mittelgroß (etwa 720 × 480), mit Reitern oder breiten Tabellen groß "
                 "(etwa 1000 × 640), höchstens neun Zehntel des Bildschirms; selbst größer gezogene Fenster bleiben so. "
