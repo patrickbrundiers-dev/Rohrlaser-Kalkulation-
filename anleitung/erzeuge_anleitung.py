@@ -7614,6 +7614,14 @@ def kapitel_optimieren(i):
             "Gegenrohr fällt weg; <i>Kein Gegenrohr</i> im Dialog entfernt es). Zu kleine Gegenrohre (Rohr ragt seitlich heraus) meldet der Dialog rot. Die alte "
             "Ausklinkung auf Rundrohr Ø rechnet genauso und ist seit 0.9.93 richtig herum gezeichnet (oben und unten "
             "am längsten).",
+            "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
+            "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
+            "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
+            "Rohrachse gegenüber dem ersten Gegenrohr, + = zum Ende hin). Das Ende wird an der Fläche geschnitten, "
+            "die das Rohr zuerst trifft (innere Hülle beider Rohre); Schweißspalt und Kontakt gelten für beide. Die "
+            "Schnittlänge ist die echte Länge dieser Kante. Im 3D stehen beide Gegenrohre als Hilfskörper, die "
+            "Position nennt beide (<i>auf Ø 60,3 und Ø 60,3, senkrecht</i>). Im Bild gibt es zusätzlich Griffe für "
+            "Winkel, Ø und Abstand des zweiten Gegenrohrs.",
             "<b>Endkontur</b> (seit 0.9.488, Rund-, Quadrat- und Rechteckrohr; offene Profile nicht): Knopf "
             "<i>Endkontur …</i> neben dem Ende, im Menüband unter <i>Gegenrohr</i> (Endkontur an Ende A/B …), in den Eigenschaften des "
             "3D-Editors oder Rechtsklick auf das Ende – in allen Editoren gleich (Rohr, Baugruppe, Satz in 3D). Arten: "
@@ -14786,7 +14794,7 @@ def kapitel_einstellungen(i):
            "auf den Standard). Favoriten stehen gesammelt auf der Seite <b>★ Favoriten</b> ganz oben unter Allgemein. "
            "Der Tooltip über dem Titel nennt Standardwert und erlaubten Bereich. Geänderte Werte stehen fett in "
            "Blau, vom Admin vorgegebene grau mit dem Hinweis <i>Vom Admin vorgegeben</i> im Tooltip; "
-           "<b>Nur geänderte Werte</b> oben rechts zeigt nur, was vom Standard abweicht (seit 0.9.755).", kurz=True)
+           "<b>Nur geänderte Werte</b> oben rechts zeigt nur, was vom Standard abweicht (seit 0.9.756).", kurz=True)
     i.genauer()
     i.liste("<b>↺ Seite auf Standard …</b> (oben auf jeder Seite) setzt alle Werte dieser Seite zurück, nach einer "
             "Rückfrage und mit einer Datensicherung vorher. Passwort, Nummern, Kürzel, Ordner und vom Admin gesperrte "
@@ -15859,7 +15867,7 @@ def kapitel_stammdaten(i):
             "die Angebote des Kunden; dort wird durch Tippen oder F2 geändert.",
             "<b>Nur Fehler und Warnungen</b> (rechts neben der Suche) zeigt nur die Zeilen, die geprüft werden "
             "müssen; rechts daneben steht, wie viele Zeilen FEHLER und WARNUNG haben.",
-            "<b>Formular rechts</b> (ab etwa 1400 Pixel Breite, seit 0.9.755): Die gewählte Zeile steht rechts als "
+            "<b>Formular rechts</b> (ab etwa 1400 Pixel Breite, seit 0.9.756): Die gewählte Zeile steht rechts als "
             "Formular mit einer Zeile je Spalte, die Einheit (mm, €/kg …) rechts neben dem Feld. Schon beim Tippen "
             "erscheint darunter rot, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt; "
             "gespeichert wird beim Verlassen des Felds, genau wie in der Zelle. Bei Maschinen gibt es dafür den "
