@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.768", "<b>Dokumentenspiegel ohne doppelten Platz</b> (Datenhaltung, Messung 17.12.): Liegt der Spiegel der "
+    ["0.9.769", "<b>Dokumentenspiegel ohne doppelten Platz</b> (Datenhaltung, Messung 17.12.): Liegt der Spiegel der "
                 "Angebotsdokumente und Anfrage-Akten unter <i>Sicherung\\Dokumente</i> auf derselben Platte wie die "
                 "Ablage, ist jede Datei darin ein Verweis statt einer zweiten Kopie. Vorhandene Kopien werden beim "
                 "nächsten Sichern nach Inhaltsvergleich zu Verweisen, ältere Stände mit genau dem Inhalt der jetzigen "
@@ -29,6 +29,14 @@ NEUERUNGEN = [
                 "einer anderen Platte schützt auch vor Plattenausfall. Der Spiegel am Server bleibt unverändert "
                 "([[datensicherung]])",
      "Dokumentenspiegel auf derselben Platte als Verweis statt Kopie"],
+    ["0.9.768", "<b>Dialoge in drei Größen, offene Funde behoben</b> (UI 3.0, Paket U8): Dialoge mit Tabelle, "
+                "Liste oder Text öffnen mindestens mittelgroß (etwa 720 × 480), mit Reitern oder breiten Tabellen groß "
+                "(etwa 1000 × 640), höchstens neun Zehntel des Bildschirms; selbst größer gezogene Fenster bleiben so. "
+                "Lange Hinweistexte überdecken das Bild darüber nicht mehr (Schweißnaht, Preisverlauf). Im Fenster "
+                "<i>Bauteil aus Text</i> stehen Übernehmen und Abbrechen unten rechts unter beiden Spalten, die linke "
+                "Spalte rollt auf niedrigen Bildschirmen. In der Packansicht der Frachtkosten zeigen die Auswahllisten "
+                "Variante und Packstück den ganzen Eintrag. Berechnungen sind unverändert.",
+                "Dialoge in drei Größen, Texte überdecken nichts mehr"],
     ["0.9.767", "<b>Lager ohne runde Form schneller</b> (Algorithmus 4.0, Paket R2b): Lager mit sicherer "
                 "Bezeichnung im Namen (6204 ZZ, UCFL204), die nicht rund sind, werden bis 150 mm nur mit den "
                 "Hüllmaßen übernommen statt voll gemessen; sie bleiben sicheres Zukaufteil, ein Hinweis zeigt es.",
