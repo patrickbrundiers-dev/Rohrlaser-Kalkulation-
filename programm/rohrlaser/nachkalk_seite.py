@@ -299,7 +299,8 @@ class NachkalkulationSeite(QWidget):
         self.status_chip.setToolTip("Stand des Schnittplans: nur mit aktuellem Schnittplan passt das Soll zum Angebot")
         self.erfasst_chip = bausteine.chip("–")
         self.erfasst_chip.setToolTip("Kostenarten mit eingetragenem Ist-Wert; leere zählen wie kalkuliert")
-        self.geaendert = QLabel()
+        from .angebot_oben import KurzZeile     # Layout-Befund 1024 px (UI 3.0, U4): kürzt mit „…“ statt Seite zu verbreitern
+        self.geaendert = KurzZeile()
         self.geaendert.setObjectName("nebentext")
         for w in (titel, self.status_chip, self.erfasst_chip, self.geaendert):
             kopf.addWidget(w)
@@ -658,6 +659,7 @@ class NachkalkulationSeite(QWidget):
                 "erloes": (v["erloes"]["soll"], 2)}
         for name, (w, st) in soll.items():
             self.felder[name].setPlaceholderText(f"leer = Soll {_z(w, st)}")
+            bausteine.platzhalter_lesbar(self.felder[name])    # bei echten 1024 px sonst abgeschnitten (UI 3.0 U4)
 
     # -------------------------------------------------------------- Speichern
     def _speichern(self):

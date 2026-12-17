@@ -1,6 +1,5 @@
 """Dialoge mit 3D-Ansicht: Prüfen der STEP-Messung vor dem Übernehmen und Ansehen der Positionen eines Angebots."""
 import html
-import re
 from pathlib import Path
 
 from PySide6.QtCore import QEvent, QItemSelectionModel, QObject, QTimer, Qt
@@ -17,47 +16,13 @@ from .ansicht3d import ARTEN, TEILFARBEN, Ansicht3DMitKnoepfen
 from .fenster import liste_fuellen
 from .stammdaten import zahl_als_text
 from .eingabe import RechenSpinGanz
+from . import step_pruef_modell as _modell
+from .step_pruef_modell import (WEG_HILFE, WEG_TEXT, ZK_FILTER, SATZ_WOERTER, SCHWEISS_WOERTER,  # noqa: F401
+                                grund, hat_huelle, satz_aus_namen, stichwort, zk_sichtbar)
+from .step_pruef_modell import bearbeitung_text as _bearbeitung_text  # noqa: F401
+from .step_pruef_modell import zahl as _f  # noqa: F401
 
 FARBE_FEHLT = next(f for a, _, f, _ in ARTEN if a == "N")     # nicht übernehmbare Teile in der 3D-Ansicht
-
-
-def grund(m):
-    """Warum ein Teil nicht übernommen werden kann, mit Hüllmaß (zum Wiederfinden in der STEP-Datei)."""
-    from . import step
-    text = m.get("fehler") or (step.blech_text(m) + ": Blech, kein Rohrlaserteil" if step.blech(m) else "") \
-        or m.get("hinweise") or "kein Rohrteil erkannt"
-    try:
-        masse = sorted((float(x) for x in (m.get("huelle") or "").split("|") if x), reverse=True)
-    except ValueError:
-        masse = []
-    if len(masse) == 3 and masse[0] > 0:
-        text += " – Hüllmaß " + " × ".join(zahl_als_text(x, 0) for x in masse) + " mm"
-    return text
-
-
-def hat_huelle(m):
-    return len([x for x in (m.get("huelle") or "").split("|") if x]) == 3
-
-
-# A-2026-007 P1c: Art ohne Messung – Weg dorthin (step.art_weg)
-WEG_TEXT = {"nachmessen": "wird nachgemessen", "Näherung": "Näherung aus dem Hüllquader"}
-WEG_HILFE = {"nachmessen": "Dafür gibt es noch keine Messung: das Teil wird aus seiner STEP-Datei neu gemessen "
-                           "(dauert einige Sekunden).",
-             "Näherung": "Als Dreh-/Frästeil nicht messbar: Maße aus dem Hüllquader (Näherung, gelb – bitte prüfen, "
-                         "nur mit Haken übernehmbar)."}
-ZK_FILTER = ("3D: alle Teile", "3D: ohne Zukaufteile", "3D: nur Zukaufteile", "3D: nur unsichere Vorschläge")
-
-
-def zk_sichtbar(m, filt):
-    """Teil m in der Baugruppen-Ansicht bei Filter filt (Nummer in ZK_FILTER) zeigen?"""
-    zukauf = bool(m.get("_normteil"))
-    if filt == 1:
-        return not zukauf
-    if filt == 2:
-        return zukauf
-    if filt == 3:
-        return not zukauf and (m.get("_zukaufteil") or {}).get("vertrauen") == "Vorschlag"
-    return True
 
 
 AMPEL_FARBE = {"gruen": stil.GRUEN, "gelb": "#EDC948", "rot": stil.ROT}
@@ -77,17 +42,10 @@ def ampel_punkt(stufe):
     return QIcon(pm)
 
 
-def _f(m, name):
-    try:
-        return float(m.get(name) or 0)
-    except ValueError:
-        return 0.0
-
-
 def _messinfo(m):
     from . import step
     if m.get("fehler"):
-        return f"<b style='color:#B42318'>FEHLER: {m['fehler']}</b>"
+        return f"<b style='color:{design.ROT}'>FEHLER: {m['fehler']}</b>"
     z = lambda name, st=1: zahl_als_text(_f(m, name), st)
     status = m.get("pruefstatus") or ""
     farbe = {"plausibel": design.GRUEN, "prüfen": design.GELB_TEXT, "nicht messbar": design.ROT}.get(status, "#000000")
@@ -114,7 +72,20 @@ def _messinfo(m):
             + (f" · unsicher: {', '.join(unsicher)} (erst nach Anhaken übernommen)" if unsicher else "")
             + "<br>" + step_pruefung.html(step_pruefung.merkmale(m, step.gewinde_vorschlag(m.get("bohrungen"),
                                                                                            step.KERNLOCH)))
-            + _analyse_zeile(m))
+            + _genauigkeit_zeile(m) + _analyse_zeile(m))
+
+
+def _genauigkeit_zeile(m):
+    """Algorithmus 3.0 Q0: Genauigkeitsklasse je Rechengröße (A exakt … E unsicher) in einer Zeile."""
+    from . import genauigkeit
+    try:
+        liste = genauigkeit.klassen(m)
+    except Exception:       # noqa: BLE001 – Zusatzzeile
+        return ""
+    if not liste:
+        return ""
+    farbe = design.GELB_TEXT if genauigkeit.gesamt(liste) == genauigkeit.E else design.TEXT_GRAU
+    return f"<br><span style='color:{farbe}'>{genauigkeit.text(liste, html_=True)}</span>"
 
 
 def _analyse_zeile(m):
@@ -128,32 +99,13 @@ def _analyse_zeile(m):
     zeile = f"<br><span style='color:{farbe}'>Erkennung: {html.escape(bauteil_analyse.kurztext(a))}</span>"
     fb = [x.get("text") for x in (m.get("_fertigbarkeit") or ()) if x.get("text")]
     if fb:      # Konstruktionsregeln der Maschine (fertigbarkeit.py): jeder Befund eine Zeile
-        zeile += "<br><span style='color:#7A5A00'><b>Fertigbarkeit prüfen:</b> " + \
+        zeile += f"<br><span style='color:{design.GELB_TEXT}'><b>Fertigbarkeit prüfen:</b> " + \
             "; ".join(html.escape(t) for t in fb[:8]) + (f" … ({len(fb)})" if len(fb) > 8 else "") + "</span>"
     pl = [x.get("text") for x in (m.get("_plausibel") or ()) if x.get("text")]
     if pl:      # Plausibilität der Messwerte (step_plausibel.py): Hinweise, die Messung bleibt gültig
-        zeile += "<br><span style='color:#7A5A00'><b>Plausibilität:</b> " + \
+        zeile += f"<br><span style='color:{design.GELB_TEXT}'><b>Plausibilität:</b> " + \
             "; ".join(html.escape(t) for t in pl[:6]) + (f" … ({len(pl)})" if len(pl) > 6 else "") + "</span>"
     return zeile
-
-
-STICHWORT_MAX = 12          # Zeichen: so viel Hinweis steht in der schmalen Spalte (M1), der Rest im Infofeld
-
-
-def stichwort(text):
-    """Kurzer Hinweis für die schmale Spalte (Vorschlag M1, Patrick 07.11.2026): vom ersten Hinweis (bis zum
-    Doppelpunkt) so viele ganze Wörter, wie in STICHWORT_MAX Zeichen passen, „+N“ für weitere Hinweise. Der ganze Text
-    steht im Infofeld unter der 3D-Ansicht und im Tooltip."""
-    teile = [t.strip() for t in str(text or "").split("; ") if t.strip()]
-    if not teile:
-        return ""
-    woerter = (teile[0].split(":")[0].strip() or teile[0]).split()
-    kurz = woerter[0][:STICHWORT_MAX]
-    for w in woerter[1:]:
-        if len(kurz) + 1 + len(w) > STICHWORT_MAX:
-            break
-        kurz += " " + w
-    return kurz.rstrip(" ,(–-") + (f" +{len(teile) - 1}" if len(teile) > 1 else "")
 
 
 class _HinweisDelegat(QStyledItemDelegate):
@@ -175,32 +127,6 @@ class _Einpassen(QObject):
         if e.type() == QEvent.Resize:
             QTimer.singleShot(0, self.f)
         return False
-
-
-_BUCHST = "a-zäöüß"
-SATZ_WOERTER = re.compile(rf"(?<![{_BUCHST}])(satz|sätze|saetze)(?![{_BUCHST}])", re.I)
-SCHWEISS_WOERTER = re.compile(r"schwei(ß|ss|s)|geschwei|(?<![a-z])(sbg|weld(ed|ment)?)(?![a-z])", re.I)
-
-
-def satz_aus_namen(datei, pfade=()):
-    """Satz oder Schweißbaugruppe am Namen erkennen (Patrick 03.11.2026): Dateiname und die Baugruppen-Ebenen der
-    STEP-Struktur (pfad ohne das Teil selbst). Ergebnis ("schweiss" | "satz" | None, gefundenes Wort). „Satz“ nur als
-    eigenes Wort (nicht Zusatz, Ansatz, Einsatz)."""
-    texte = [Path(str(datei or "")).stem]
-    for p in pfade or ():
-        teile = [t for t in str(p or "").split("/") if t]
-        texte += teile[:-1]
-    for muster, art in ((SCHWEISS_WOERTER, "schweiss"), (SATZ_WOERTER, "satz")):
-        for t in texte:
-            treffer = muster.search(t.replace("_", " "))
-            if treffer:         # ganzes Wort zeigen (geschweißt, Schweißbaugruppe …)
-                a, e = treffer.start(), treffer.end()
-                while a > 0 and t[a - 1].isalpha():
-                    a -= 1
-                while e < len(t) and t[e].isalpha():
-                    e += 1
-                return art, t[a:e]
-    return None, None
 
 
 WAND_TIPP = ("Im 3D (Auswahl: Fläche) die Außenwände des Rohrs anklicken (Strg für mehrere, z. B. alle vier Seiten "
@@ -253,15 +179,6 @@ class _Zeile:
         self.haken_hand = False     # Häkchen von Hand gesetzt (folgt dann nicht mehr „als Schweißbaugruppe“)
 
 
-
-def _bearbeitung_text(m):
-    """Tooltip-Zeile: Gewinde, Senkungen und Bearbeitung aus Formular bzw. Zeichnung mit Quelle (17.11.2026)."""
-    if not m.get("_zeichnung_text"):
-        return ""
-    from . import zeichnung_hinweise as zh
-    h = [zh.text(x) for x in zh.lesen(m["_zeichnung_text"])]
-    return (f"\nBearbeitung ({m.get('_zeichnung_quelle') or 'Zeichnung'}): " + ", ".join(h)
-            + " – Vorschlag, wird im Angebot geprüft") if h else ""
 
 class StepPruefDialog(QDialog):
     """Gemessene Rohre je STEP-Datei und Profil mit 3D-Ansicht. Oben Pfeile zum Wechseln der Datei und bei Dateien
@@ -359,17 +276,12 @@ class StepPruefDialog(QDialog):
         if bild is not None and bild.height() >= 600:      # Laptop 1366×768: Fenster nie höher als der Bildschirm
             self.resize(min(1350, bild.width() - 16), min(720, bild.height() - 40))
         self.dateien = list(dict.fromkeys(m.get("datei") for m in messwerte))
-        self.mehrteilig = step.mehrteilig(messwerte, mit_blechen)
+        # S1: Anzahl/Sätze/Schweißbaugruppe je Datei im Modell ohne Qt (saetze, anzahl, baugruppe, bg_ziel,
+        # mehrteilig sind Eigenschaften, die auf dieselben Wörterbücher zeigen)
+        self.modell = _modell.SatzModell(messwerte, self.dateien, step.mehrteilig(messwerte, mit_blechen))
         # eigene Körper, die an ein Rohr geschweißt sind: standardmäßig nicht übernehmen (nur Gravur auf dem Rohr)
         self.anbau_von = step.anbau_von(messwerte)
         self.anbau_weglassen = all(m.get("_anbau_weglassen", True) for m in messwerte)
-        # Datei -> Sätze (0 = leer = Einzelpositionen); auch Baugruppen sind leer vorbelegt, ein Satz nur auf Wunsch
-        self.saetze = {d: 0 for d in self.dateien}
-        for m in messwerte:
-            if "_saetze" in m and m.get("datei") in self.mehrteilig:
-                self.saetze[m["datei"]] = int(m["_saetze"] or 0)
-        # Datei -> Anzahl oben (Einzelpositionen: Stückzahl aller Teile; Satz: Anzahl Sätze)
-        self.anzahl = {d: self.saetze[d] or 1 for d in self.dateien}
         self.datei_nr = 0
         self.zusatz_vorgabe = list(zusatz_vorgabe or ())     # aus dem Importprofil (step_importieren belegt vor)
 
@@ -414,7 +326,6 @@ class StepPruefDialog(QDialog):
         self.satz_knopf.toggled.connect(lambda an: self.als_satz_setzen(an))
         sl.addWidget(self.satz_knopf)
         # Schweißbaugruppe: Satz als Position der Art Schweißbaugruppe mit den Unterbaugruppen der STEP-Struktur
-        self.baugruppe = {d: any(m.get("_baugruppe") for m in messwerte if m.get("datei") == d) for d in self.dateien}
         self.bg_haken = QCheckBox("als Schweißbaugruppe")
         self.bg_haken.setToolTip("Den Satz als Schweißbaugruppe anlegen: Unterbaugruppen mit Menge aus der STEP-Datei, "
                                  "Einzelteile zugeordnet. Nahtgruppen und Arbeitsgänge danach im Editor ergänzen.")
@@ -424,7 +335,6 @@ class StepPruefDialog(QDialog):
         sl.addSpacing(12)
         sl.addWidget(self.bg_haken)
         # P8: Datei als Unterbaugruppe in die Schweißbaugruppe einer anderen Datei dieses Imports einhängen
-        self.bg_ziel = {}
         self.ziel_wahl = QComboBox()
         self.ziel_wahl.setToolTip("Mehrere STEP-Dateien als eine Baugruppe: diese Datei als Unterbaugruppe in die "
                                   "Schweißbaugruppe einer anderen Datei einhängen. 'Anzahl' gilt dann als Stück je "
@@ -656,7 +566,7 @@ class StepPruefDialog(QDialog):
                               f"Enden, {bohr} schräge Bohrung{'en' if bohr != 1 else ''}" +
                               (f", {sonder} schräge Kontur{'en' if sonder != 1 else ''}" if sonder else "") +
                               (" – 3D prüfen" if bohr else ""))
-        self.d3_info.setStyleSheet("color: #7A5A00;" if bohr else "color: #595959;")
+        self.d3_info.setStyleSheet(f"color: {design.GELB_TEXT};" if bohr else "color: #595959;")
         zeile_3d.addWidget(self.d3)
         zeile_3d.addWidget(self.d3_info, 1)
         self.anbau_weg = QCheckBox("Anbauteile nicht ins Angebot übernehmen")
@@ -775,11 +685,11 @@ class StepPruefDialog(QDialog):
                                      "vorbelegen (Einstellungen → Importprofile). Abgewählte Teile kommen als "
                                      "Normteil-Begriffe dazu.")
         for w in (self.profile_haken, self.doppelt_haken, self.lernen_haken):
-            w.setStyleSheet("color: #7A5A00;")
+            stil.textrolle(w, "warn")
             vz.addWidget(w)
         ll.addWidget(self.vor_zeile)
         self.doppelt_info = QLabel()        # gleiche Artikelnummer an verschiedenen Teilen (artikel_pruefen)
-        self.doppelt_info.setStyleSheet(f"color: {stil.ROT};")
+        stil.textrolle(self.doppelt_info, "fehler")
         self.doppelt_info.setWordWrap(True)
         ll.addWidget(self.doppelt_info)
         self.artikel_pruefen()
@@ -894,7 +804,7 @@ class StepPruefDialog(QDialog):
                 f = b.font(0)
                 f.setBold(True)
                 b.setFont(0, f)
-                b.setBackground(0, QBrush(stil.farbe("#FFF2CC")))
+                b.setBackground(0, QBrush(stil.farbe(design.GELB_FLAECHE)))
                 b.setExpanded(True)
         teile = step.teile_gruppen(messwerte, mit_blechen)
         fehler = [i for i, m in enumerate(messwerte) if not any(i in l for l in teile.values())
@@ -1373,24 +1283,24 @@ class StepPruefDialog(QDialog):
         if not hasattr(self, "ampel_info"):
             return
         gruen, gelb, rot = self.ampel_zahlen()
-        teile = [f"<span style='color:#1E6B34'>● {gruen} sicher erkannt</span>"]
+        teile = [f"<span style='color:{design.GRUEN}'>● {gruen} sicher erkannt</span>"]
         if gelb:
-            teile.append(f"<b style='color:#7A5A00'>● {gelb} prüfen</b>")
+            teile.append(f"<b style='color:{design.GELB_TEXT}'>● {gelb} prüfen</b>")
         if rot:
-            teile.append(f"<b style='color:#B42318'>● {rot} nicht übernehmbar</b>")
+            teile.append(f"<b style='color:{design.ROT}'>● {rot} nicht übernehmbar</b>")
         text = "Erkennung: " + " · ".join(teile)
         from . import zukaufteile
         auf = zukaufteile.aufteilung(self.messwerte)    # N7: Bereiche der Kalkulation (Stück)
         if len(auf) > 1:
             text += "<br>Kalkulation: " + " · ".join(
-                (f"<span style='color:#7A5A00'>{n} {k}</span>" if k == zukaufteile.AUFTEILUNG[4] else f"{n} {k}")
+                (f"<span style='color:{design.GELB_TEXT}'>{n} {k}</span>" if k == zukaufteile.AUFTEILUNG[4] else f"{n} {k}")
                 for k, n in auf.items())
         from . import anfrage_befund        # A-2026-006 P5: Zusammenfassung der Anfragewerte
         zf = anfrage_befund.zusammenfassung_text(anfrage_befund.zusammenfassung(self.messwerte))
         if zf:
             text += "<br>" + zf
         if getattr(self, "_widerspruch_hinweis", ""):
-            text += f"<br><b style='color:#B42318'>{self._widerspruch_hinweis}</b>"
+            text += f"<br><b style='color:{design.ROT}'>{self._widerspruch_hinweis}</b>"
         self.ampel_info.setText(text)
         if hasattr(self, "befund_filter"):
             self.befund_filter.setVisible(bool(zf))
@@ -2114,7 +2024,21 @@ class StepPruefDialog(QDialog):
         self._spalten_sichtbar()
 
     def _modus(self, datei):
-        return "satz" if self.saetze.get(datei) else "einzeln"
+        return self.modell.modus(datei)
+
+    # S1: Zustand je Datei liegt in self.modell (step_pruef_modell.SatzModell); gleiche Namen wie bisher
+    saetze = property(lambda self: self.modell.saetze)
+    anzahl = property(lambda self: self.modell.anzahl)
+    baugruppe = property(lambda self: self.modell.baugruppe)
+    bg_ziel = property(lambda self: self.modell.bg_ziel)
+
+    @property
+    def mehrteilig(self):
+        return self.modell.mehrteilig
+
+    @mehrteilig.setter
+    def mehrteilig(self, wert):
+        self.modell.mehrteilig = wert
 
     @property
     def datei(self):
@@ -2201,9 +2125,8 @@ class StepPruefDialog(QDialog):
         self.ziel_wahl.clear()
         self.ziel_wahl.addItem("eigene Baugruppe", None)
         hat_unter = d in self.bg_ziel.values()           # nur eine Ebene: Datei mit Unterbaugruppen bleibt oben
-        for andere in self.dateien:
-            if not hat_unter and andere != d and andere in self.mehrteilig and andere not in self.bg_ziel:
-                self.ziel_wahl.addItem(f"in Baugruppe „{_sn(andere)}“", andere)
+        for andere in self.modell.ziele(d, self.dateien):
+            self.ziel_wahl.addItem(f"in Baugruppe „{_sn(andere)}“", andere)
         self.ziel_wahl.setCurrentIndex(max(0, self.ziel_wahl.findData(self.bg_ziel.get(d))))
         self.ziel_wahl.blockSignals(False)
         self.ziel_wahl.setVisible(self.ziel_wahl.count() > 1 or hat_unter)
@@ -2219,30 +2142,14 @@ class StepPruefDialog(QDialog):
                                       "(→ Als Satz und als Schweißbaugruppe). Mit dem Knopf „Als Satz“ abwählbar."
                                       if grund else "")
         for datei in self.mehrteilig:       # Kopfzeile jeder Baugruppe, auch der nicht gezeigten Dateien
-            koerper, verschieden = self.mehrteilig[datei]
-            n = self.saetze.get(datei) or 0
-            self.baugruppen[datei].setText(0, f"Baugruppe „{satzname(datei)}“ – {koerper} Teile, {verschieden} "
-                                           "verschieden – " + (f"{n} {'Satz' if n == 1 else 'Sätze'}" if n
-                                                               else "als Einzelteile")
-                                           + (" als Schweißbaugruppe" if n and self.baugruppe.get(datei) else "")
-                                           + (f" (vorgewählt: „{self.satz_grund[datei][1]}“ im Namen)"
-                                              if n and datei in self.satz_grund else ""))
+            self.baugruppen[datei].setText(0, self.modell.kopfzeile(datei, satzname(datei),
+                                                                    self.satz_grund.get(datei)))
 
     def _ziel_setzen(self, ziel, datei=None):
         """Datei als Unterbaugruppe in die Schweißbaugruppe der Datei ziel einhängen (None = eigene Baugruppe, P8).
         Die Zieldatei wird dabei selbst Schweißbaugruppe. Nur eine Ebene: Hat die Datei selbst Unterbaugruppen oder
         hängt das Ziel schon in einer anderen Baugruppe, bleibt alles, wie es ist (Ergebnis False)."""
-        datei = self.datei if datei is None else datei
-        if ziel:
-            if ziel == datei or ziel in self.bg_ziel or datei in self.bg_ziel.values():
-                return False
-            self.bg_ziel[datei] = ziel
-            self.baugruppe[ziel] = True
-            if not self.saetze.get(ziel) and ziel in self.mehrteilig:
-                self.saetze[ziel] = 1
-        else:
-            self.bg_ziel.pop(datei, None)
-        return True
+        return self.modell.ziel_setzen(self.datei if datei is None else datei, ziel)
 
     def _kopf_werte(self, datei):
         """Feld Anzahl und Knopf Als Satz der gezeigten Datei ohne Signale setzen."""
@@ -2257,10 +2164,7 @@ class StepPruefDialog(QDialog):
         """Feld Anzahl einer Datei (Vorgabe: die gezeigte). Ohne Satz bekommt jedes Teil diese Stückzahl (bleibt
         Einzelposition, wird nie von selbst ein Satz); mit Satz ist es die Anzahl Sätze."""
         datei = self.datei if datei is None else datei
-        if datei not in self.mehrteilig:
-            raise KeyError(datei)
-        n = max(1, int(n or 1))
-        self.anzahl[datei] = n
+        n = self.modell.anzahl_setzen(datei, n)
         if self.saetze.get(datei):
             return self.saetze_setzen(n, datei)
         for z in self.zeilen:
@@ -2283,11 +2187,7 @@ class StepPruefDialog(QDialog):
         """Anzahl Sätze einer Datei (Vorgabe: die gezeigte); 0 = Einzelpositionen. Wechselt die Spalte Stückzahl
         zwischen Stückzahl und Stück je Satz."""
         datei = self.datei if datei is None else datei
-        if datei not in self.mehrteilig:
-            raise KeyError(datei)
-        self.saetze[datei] = int(n or 0)
-        if n:
-            self.anzahl[datei] = int(n)
+        self.modell.saetze_setzen(datei, n)
         for z in self.zeilen:
             if z.datei == datei:
                 z.sp.blockSignals(True)
@@ -2499,7 +2399,7 @@ class StepPruefDialog(QDialog):
         elif it is not None and it.data(1, Qt.UserRole) is not None:   # nicht übernehmbar: Grund und wo es sitzt
             i = it.data(1, Qt.UserRole)
             m = self.messwerte[i]
-            vorn = f"<b style='color:#B42318'>Nicht übernehmbar: {grund(m)}</b>"
+            vorn = f"<b style='color:{design.ROT}'>Nicht übernehmbar: {grund(m)}</b>"
             if m.get("datei") in self.baugruppen and m.get("_netz"):
                 self.baugruppe_zeigen(m["datei"], [i], vorn)
             else:
@@ -3135,21 +3035,12 @@ class StepPruefDialog(QDialog):
             saetze = self.saetze.get(z.datei) if z.datei in self.mehrteilig else 0
             for i in z.liste:
                 m = self.messwerte[i]
-                m["_uebernehmen"] = z.it.checkState(0) == Qt.Checked
-                m["_d3"] = self.d3.isChecked()
-                m["_anbau_weglassen"] = self.anbau_weglassen
-                m["_werkstoff"] = z.ws.currentText() or None
-                m["_baugruppe"] = bool(saetze and self.baugruppe.get(z.datei))
-                m["_in_baugruppe"] = self.bg_ziel.get(z.datei) if m["_baugruppe"] else None
-                if saetze:
-                    m["_saetze"], m["_stueck"] = saetze, saetze
-                    m["_je_satz"] = z.werte["satz"] or len(z.liste)
-                else:
-                    m["_saetze"] = 0           # leer = Einzelpositionen (auch ohne Rückfrage)
-                    m.pop("_je_satz", None)
-                    m["_stueck"] = z.werte["einzeln"] or None
-                if z.blech:
-                    m["_blech_artikel"] = z.pr.currentData()
+                if not _modell.werte_eintragen(          # S1: Regeln in step_pruef_modell (ohne Qt)
+                        m, uebernehmen=z.it.checkState(0) == Qt.Checked, d3=self.d3.isChecked(),
+                        anbau_weglassen=self.anbau_weglassen, werkstoff=z.ws.currentText(), saetze=saetze,
+                        baugruppe=self.baugruppe.get(z.datei), ziel=self.bg_ziel.get(z.datei),
+                        je_satz=z.werte["satz"] or len(z.liste), einzeln=z.werte["einzeln"], blech=z.blech,
+                        blech_artikel=z.pr.currentData() if z.blech else None):
                     continue
                 step.profil_regel_verlassen(m, profil or z.vorschlag, self.k.profile)    # Regel zurückgestellt
                 if profil and profil != z.vorschlag:

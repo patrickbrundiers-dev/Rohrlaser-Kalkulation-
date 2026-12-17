@@ -19,7 +19,7 @@ SPALTEN = ("Auftrag", "Pos.", "Artikel", "Arbeitsgang", "Arbeitsplatz", "Mitarbe
            "Gut / Soll", "Ausschuss", "Soll [min]", "Ist [min]", "Start geplant", "Liefertermin", "Kunde")
 VERLAUF_SPALTEN = ("Zeit", "Benutzer", "Rückmeldung", "Menge", "Ausschuss", "Minuten", "Bemerkung")
 FILTER = (pr.NICHT_FERTIG,) + pr.AG_STATUS + ("Alle",)
-FARBE = {pr.LAEUFT: "#E8F0FA", pr.GESTOERT: design.ROT_FLAECHE, pr.PAUSE: "#FFF6DB", pr.FERTIG: design.GRUEN_FLAECHE}
+FARBE = {pr.LAEUFT: design.AKZENT_FLAECHE, pr.GESTOERT: design.ROT_FLAECHE, pr.PAUSE: design.GELB_FLAECHE, pr.FERTIG: design.GRUEN_FLAECHE}
 
 
 def _zahl(x):
@@ -64,7 +64,7 @@ class BalkenDelegate(QStyledItemDelegate):
         maler.setBrush(stil.farbe(design.LINIE))
         maler.drawRoundedRect(r, 3, 3)
         if wert > 0:
-            maler.setBrush(stil.farbe("#B7DFC3" if wert >= 1 else "#B9D3EA"))
+            maler.setBrush(stil.farbe("#B7DFC3" if wert >= 1 else design.EINGABE_RAHMEN))
             maler.drawRoundedRect(QRectF(r.x(), r.y(), max(4.0, r.width() * min(1.0, wert)), r.height()), 3, 3)
         maler.setPen(stil.farbe(design.TEXT))
         maler.drawText(r, Qt.AlignCenter, f"{wert * 100:.0f} %")

@@ -5,6 +5,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QPainter, QPainterPath, QPen
 from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFileDialog, QLabel, QVBoxLayout, QWidget
 
+from . import design
 from . import einblendung, rp_profile, stil
 
 
@@ -37,7 +38,7 @@ class QuerschnittBild(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         b, h = max(self.e["breite"], 1), max(self.e["hoehe"], 1)
         rand = 16
         m = min((self.width() - 2 * rand) / b, (self.height() - 2 * rand) / h)
@@ -56,7 +57,7 @@ class QuerschnittBild(QWidget):
                 pfad.moveTo(punkt(*pts[0]))
                 for q in pts[1:]:
                     pfad.lineTo(punkt(*q))
-        p.setPen(QPen(stil.farbe("#1F4E79"), 1.6))
+        p.setPen(QPen(stil.farbe(design.AKZENT), 1.6))
         p.drawPath(pfad)
         p.setPen(QPen(stil.farbe("#999999"), 1, Qt.DashLine))
         p.drawRect(QRectF(punkt(0, h), punkt(b, 0)))

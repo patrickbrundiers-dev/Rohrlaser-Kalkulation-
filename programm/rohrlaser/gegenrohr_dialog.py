@@ -11,6 +11,7 @@ versatz, lage, drehung, abstand).
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                                QPushButton, QVBoxLayout)
 
+from . import design
 from . import durchdringung as dd, rechnen, schneidweg as sw, skizze as sk
 from .eingabe import RechenSpin
 
@@ -167,7 +168,7 @@ class GegenrohrDialog(QDialog):
                                   f"{rechnen.zahl(e['tiefe'], 1)} mm tief (längste bis kürzeste Stelle)")
             self.ok.setEnabled(True)
         except ValueError as f:
-            self.ergebnis.setText(f"<span style='color:#B42318'>{f}</span>")
+            self.ergebnis.setText(f"<span style='color:{design.ROT}'>{f}</span>")
             self.ok.setEnabled(False)
 
     def _entfernen(self):

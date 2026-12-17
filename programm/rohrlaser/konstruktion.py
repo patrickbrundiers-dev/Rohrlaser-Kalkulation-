@@ -676,6 +676,109 @@ def fugen(k, profile, ergebnis, hinweise=False):
     return out
 
 
+def naehte(k, profile, ergebnis):
+    """Schweißnaht je Verbindung (Algorithmus 4.0 R6, nur Anzeige): Länge der Außenkante des Endes, das am Knoten
+    anliegt, wie der Schneidweg-Rechner die Endschnittlänge rechnet (schneidweg.ende auf dem gerundeten Außenmantel;
+    gegen OpenCascade geprüft in test_schnitt_occt und test_konstruktion_naht). Gehrung: eine Naht (Schnitt eines
+    der beiden Rohre), Stoß: je anschließendes Rohr eine Naht. Ergebnis: [dict(knoten, art, elemente, laenge)];
+    eine Naht, deren Länge sich nicht rechnen lässt, hat laenge None."""
+    from . import schneidweg as sw
+    if not ergebnis.get("elemente"):
+        return []
+    els = {e["id"]: e for e in k.get("elemente") or ()}
+    daten = ergebnis["elemente"]
+
+    def laenge(eid, kn):
+        e = els.get(eid)
+        if e is None or eid not in daten:
+            return None
+        seite = "a" if e["von"] == kn else "b" if e["bis"] == kn else None
+        if seite is None:
+            return None
+        ende = (daten[eid].get("eingaben") or {}).get(seite) or {}
+        prof = profile[e.get("profil_id") or k.get("profil_id")]
+        try:
+            return round(sw.ende(prof, ende.get("winkel"), ende.get("achse") or sw.ACHSEN[0], ende.get("sattel"),
+                                 None, ende.get("gegen"))[0], 2)
+        except (ValueError, TypeError, ZeroDivisionError):
+            return None
+    out = []
+    for v in k.get("verbindungen") or ():
+        kn = v.get("knoten")
+        if v.get("art") == "gehrung":
+            e1, e2 = v["elemente"]
+            out.append(dict(knoten=kn, art="Gehrung", elemente=(e1, e2), laenge=laenge(e1, kn)))
+            continue
+        for eid in v.get("anschluss") or ():
+            out.append(dict(knoten=kn, art="Stoß", elemente=(eid, v.get("durchlauf")), laenge=laenge(eid, kn),
+                            spalt=_spalt(k, kn, eid, v.get("durchlauf"), els, daten, profile)))
+    return out
+
+
+SPALT_ZEIGEN = 0.1      # mm: größerer Spalt an der Außenkante wird in der Nahtzeile genannt
+
+
+def _spalt(k, kn, eid, durch, els, daten, profile):
+    """Größter Abstand der Außenkante des anliegenden Endes zur Außenfläche des durchlaufenden Rohrs [mm] (R6). fugen
+    prüft nur den kleinsten Abstand (dicht = berührt); bei gleich breiten Kastenrohren liegt die gerade Stirn über dem
+    Kantenradius des durchlaufenden Rohrs und lässt dort einen Spalt, den die Naht füllen muss. Punkte weiter als
+    das Profilmaß weg (Ende ragt seitlich über das durchlaufende Rohr hinaus) zählen nicht."""
+    if durch not in daten or eid not in daten:
+        return None
+    pa = profile[els[eid].get("profil_id") or k.get("profil_id")]
+    pd = profile[els[durch].get("profil_id") or k.get("profil_id")]
+    qa, qd = sk.Querschnitt(pa), sk.Querschnitt(pd)
+    o, z, x = (daten[eid]["lage"][i:i + 3] for i in (0, 3, 6))
+    y = kg.kreuz(z, x)
+    od, zd, xd = (daten[durch]["lage"][i:i + 3] for i in (0, 3, 6))
+    yd = kg.kreuz(zd, xd)
+    lg = float(daten[eid]["laenge"])
+    am_a = els[eid]["von"] == kn
+    fenster = 3 * max(qa.B, qa.H, qd.B, qd.H)
+    gross = max(qa.B, qa.H)
+    best = None
+    for q in _netz_punkte(daten[eid], pa):
+        r = kg.sub(q, o)
+        t = kg.skalar(r, z)
+        if (t > fenster) if am_a else (t < lg - fenster):
+            continue
+        if _abstand_aussen(qa, kg.skalar(r, x), kg.skalar(r, y)) < -TOL_FUGE:
+            continue                                        # Innenkante
+        rd = kg.sub(q, od)
+        a = _abstand_aussen(qd, kg.skalar(rd, xd), kg.skalar(rd, yd))
+        if a < gross:
+            best = a if best is None else max(best, a)
+    return None if best is None else round(max(best, 0.0), 2)
+
+
+def naehte_befunde(liste):
+    """Anzeigezeilen (Stufe grün) je Knoten und gesamt für die Befundliste des Editors."""
+    if not liste:
+        return []
+    je, offen = {}, []
+    for n in liste:
+        if n["laenge"] is None:
+            offen.append(n)
+        else:
+            je.setdefault(n["knoten"], []).append(n)
+    def teil(n):
+        sp = n.get("spalt")
+        return f"{n['art']} {n['elemente'][0]}/{n['elemente'][1]} {_mm(n['laenge'])} mm" + (
+            f" (Spalt an der Kante bis {_mm(sp)} mm)" if sp is not None and sp > SPALT_ZEIGEN else "")
+    out = [kp.befund(kp.GRUEN, f"Naht an {kn}: " + ", ".join(teil(n) for n in ns), knoten=kn)
+           for kn, ns in je.items()]
+    out += [kp.befund(kp.GELB, f"Naht an {n['knoten']}: Länge {n['elemente'][0]}/{n['elemente'][1]} nicht "
+                               "rechenbar.", knoten=n["knoten"], element=n["elemente"][0]) for n in offen]
+    summe = sum(n["laenge"] for ns in je.values() for n in ns)
+    out.append(kp.befund(kp.GRUEN, f"Schweißnähte gesamt: {sum(len(ns) for ns in je.values())} Nähte, "
+                                   f"{_mm(summe)} mm (Außenkante, nur Anzeige)"))
+    return out
+
+
+def _mm(w):
+    return f"{w:,.1f}".replace(",", " ").replace(".", ",").replace(" ", ".")
+
+
 def _anschluesse_frei(kn, p0, anschluss, pts, achse, daten, profil_von):
     """Hinweis (gelb), wo mehrere Rohre, die an einem Knoten auf dasselbe durchlaufende Rohr stoßen, einander
     durchdringen (z. B. zwei steile Beine eines A-Bocks unter einem Querrohr oder zwei Rundrohr-Riegel an einem

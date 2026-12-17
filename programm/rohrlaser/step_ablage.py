@@ -2,6 +2,7 @@
 
 Der Dateidialog „STEP importieren …“ startet im Standardordner aus den Einstellungen (step_ordner), sonst im
 zuletzt benutzten STEP-Ordner (step_letzter_ordner, vom Programm gemerkt), sonst im Benutzerordner."""
+from . import design
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
@@ -49,7 +50,7 @@ class AblageFeld(QLabel):
         self.hervorheben(False)
 
     def hervorheben(self, an):
-        rand, grund, schrift = ("#1F5FAD", "#DCE9F8", "#1F5FAD") if an else ("#8FA6C1", "#F4F7FB", "#3D5573")
+        rand, grund, schrift = ("#1F5FAD", design.AUSWAHL, "#1F5FAD") if an else ("#8FA6C1", design.FLAECHE, design.AKZENT)
         groesse = "15px" if self.gross else "11px"
         polster = "24px" if self.gross else "0px 8px"
         self.setStyleSheet(f"QLabel {{ border: 2px dashed {rand}; border-radius: 6px; background: {grund}; "

@@ -19,10 +19,11 @@ from pathlib import Path
 from PySide6.QtCore import QDate, QObject, Qt, Signal
 from PySide6.QtWidgets import (QApplication, QCheckBox, QDateEdit, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                               QMessageBox, QProgressDialog, QPushButton, QTableWidget,
+                               QProgressDialog, QPushButton, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import protokoll, update, update_diagnose, update_quellen, update_verteilen
+from . import bausteine
 
 HERKUNFT = ("<b>Woher kommt die Update-Datei?</b> Die Update-Datei (<i>.rlupdate</i>) bekommen Sie außerhalb dieses "
             "Programms: vom Administrator bzw. Hersteller, z. B. auf einem freigegebenen PC heruntergeladen und per "
@@ -298,7 +299,7 @@ class UpdateCenter(QDialog):
         try:
             update_quellen.speichern(self.db, ordner=self.e_ordner.text(), beim_start=self.e_start.isChecked())
         except (ValueError, update.UpdateFehler) as e:
-            QMessageBox.warning(self, "Update-Einstellungen", str(e))
+            bausteine.warnen(self, "Update-Einstellungen", str(e))
             return False
         protokoll.info(f"Update-Einstellungen geändert: Update-Ordner {self.e_ordner.text() or '(Vorgabe)'}, beim "
                        f"Start {'ja' if self.e_start.isChecked() else 'nein'}")
@@ -453,7 +454,7 @@ class UpdateCenter(QDialog):
         except (update.UpdateFehler, OSError) as e:
             fortschritt.close()
             protokoll.info(f"Update bereitstellen fehlgeschlagen: {e}")
-            QMessageBox.warning(self, "Update bereitstellen", str(e))
+            bausteine.warnen(self, "Update bereitstellen", str(e))
             return None
         fortschritt.close()
         protokoll.info(f"Update bereitgestellt: {update.stand_text(liste)} aus {quelle.text()} in {ziel}")
@@ -476,7 +477,7 @@ class UpdateCenter(QDialog):
         try:
             erg = update_verteilen.datei_erstellen(update_verteilen.kalkulation_ordner(ziel), pfad)
         except (update.UpdateFehler, OSError) as e:
-            QMessageBox.warning(self, "Update-Datei erstellen", str(e))
+            bausteine.warnen(self, "Update-Datei erstellen", str(e))
             return None
         self.f.meldung(f"Update-Datei gespeichert: {erg}")
         return erg
@@ -497,7 +498,7 @@ class UpdateCenter(QDialog):
                 pflicht_ab=self.v_ab.date().toString("yyyy-MM-dd") if self.v_pflicht.isChecked() else "",
                 hinweis=self.v_hinweis.text(), wartung=self.v_wartung.text(), von=von)
         except (OSError, ValueError) as e:
-            QMessageBox.warning(self, "Freigabe", f"Freigabe lässt sich nicht speichern: {e}")
+            bausteine.warnen(self, "Freigabe", f"Freigabe lässt sich nicht speichern: {e}")
             return None
         protokoll.info(f"Update-Freigabe gespeichert: {d}")
         self.f.meldung("Freigabe für alle Arbeitsplätze gespeichert.")
