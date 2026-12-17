@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.747", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
+    ["0.9.748", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "
                 "Fenster Zusatzarbeiten der Position neu: <b>Preis nach Menge</b> (Preisstaffel über alle Positionen, "
@@ -29,6 +29,11 @@ NEUERUNGEN = [
                 "Stufe; das Einzelangebot übernimmt alles. Ohne Eingabe bleiben alle Preise gleich "
                 "([[zusatz_staffel]]).",
                 "Zusatzarbeiten je Staffelstufe: Preis, Preis nach Menge, Fix je Auftrag"],
+    ["0.9.747", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
+                "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
+                "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
+                "unverändert.",
+     "Spalte Genauigkeit, Hinweis bei Klasse E, Zeile im Kalkulationsblatt"],
     ["0.9.746", "<b>Deutlich weniger Paletten</b> (Frachtkosten-Optimierung, Pakete F2–F4): Lange Teile füllen die "
                 "Breite neben kurzen auf (Überstand weiter nur an der 1.200er Seite), eine Lage trägt die nächste, "
                 "sobald sie die Breite belegt (Lücken in der Länge erlaubt), und angefangene oberste Lagen mehrerer "
