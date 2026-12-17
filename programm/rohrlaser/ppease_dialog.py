@@ -369,7 +369,18 @@ class PpeaseDialog(QDialog):
             return None
         from . import anhang_vorschau
         eintraege = [dict(name=x.name, pfad=x.pfad) for x in self.dokumente]
-        w = anhang_vorschau.fenster(self, eintraege, self.dokumente.index(d), extern=self.oeffnen_fn)
+        befehl, args, f = None, None, self.parent()
+        try:            # 3D für STEP-Dateien der Ablage (Plan „STEP sofort beim Klick anzeigen“ V2; vorher gar kein 3D)
+            from . import anfrage_vorab, step, step_export
+            befehl = step.messprogramm(step_export.programmordner_von(self))
+            args = anfrage_vorab.vorschau_argumente(self.db) if befehl else None
+        except Exception:       # noqa: BLE001 – ohne Messung: Vorschau ohne 3D wie bisher
+            from . import protokoll
+            protokoll.warnung("Dokumentenablage: STEP-Vorschau nicht möglich")
+        viewer = (lambda p: f.step_viewer(p, stelle="Dokumentenablage › STEP-Viewer")) \
+            if hasattr(f, "step_viewer") else None
+        w = anhang_vorschau.fenster(self, eintraege, self.dokumente.index(d), extern=self.oeffnen_fn,
+                                    mess_befehl=befehl, mess_args=args, viewer=viewer, stelle="Dokumentenablage")
         w.show()
         return w
 
@@ -396,19 +407,19 @@ class PpeaseDialog(QDialog):
         if p is None or not p.ok:
             self.ordner_info.setText((p.text if p else "") + ("  Bitte „Speicherpfad ändern …“." if p and p.art
                                                                in ("leer", "fehlt", "kein_ordner") else ""))
-            self.ordner_info.setStyleSheet(f"color: {stil.ROT};")
+            stil.textrolle(self.ordner_info, "fehler")
         elif fehler:
             self.ordner_info.setText("Erst eine gültige Angebotsnummer eingeben.")
-            self.ordner_info.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+            stil.textrolle(self.ordner_info, "neben")
         else:
             self.ordner, self.vorhanden = pa.ordner_status(self.v, nr, self.kunde.text(), self.bezeichnung.text())
             if self.vorhanden:
                 self.ordner_info.setText(f"Vorhandener Ordner wird verwendet: {self.ordner}")
-                self.ordner_info.setStyleSheet(f"color: {stil.GRUEN};")
+                stil.textrolle(self.ordner_info, "ok")
             else:
                 self.ordner_info.setText(erp_t(f"Kein Ordner „{nr}“ im Hauptordner gefunden. Bitte den Angebotsordner "
                                          "zuerst in PPEASE anlegen; das Programm legt keine Angebotsordner an."))
-                self.ordner_info.setStyleSheet(f"color: {stil.ROT};")
+                stil.textrolle(self.ordner_info, "fehler")
         self.status = pa.vergleichen(self.v, self.ordner if self.vorhanden else None, self.dokumente)
         for e, d in self._zeilen():
             st, h = self.status.get(id(d), (pa.NEU, ""))
