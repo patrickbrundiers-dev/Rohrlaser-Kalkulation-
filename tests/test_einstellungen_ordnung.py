@@ -34,7 +34,7 @@ auf_seiten = {n for s in ordnung.SEITEN for a in s.abschnitte for n in a.namen}
 fracht = {e.name for e in EINSTELLUNGEN if e.gruppe == ordnung.EIGENER_REITER}
 assert auf_seiten <= set(EINSTELLUNG), auf_seiten - set(EINSTELLUNG)
 assert set(EINSTELLUNG) - auf_seiten == fracht | ordnung.INTERN, set(EINSTELLUNG) - auf_seiten - fracht
-assert len(ordnung.SEITEN) == 32 and len({s.schluessel for s in ordnung.SEITEN}) == 32     # + ERP-Preisimport, + STEP-Messung, + Verschachtelung, + Arbeitsplatz am Server
+assert len(ordnung.SEITEN) == 33 and len({s.schluessel for s in ordnung.SEITEN}) == 33     # + ERP-Preisimport, + STEP-Messung, + Verschachtelung, + Arbeitsplatz am Server, + Gewinde (Zeiten)
 assert max(sum(len(a.namen) for a in s.abschnitte) for s in ordnung.SEITEN if s.schluessel != "e_funktionen") <= 26     # + Sicherungen behalten (Mein Arbeitsplatz, 09.12.2026)
 assert sum(len(a.namen) for a in ordnung.SEITEN[0].abschnitte) <= 40      # Funktionen: nur Schalter (je eine Zeile), + ERP-Preisimport, + zentrale Zukaufartikel, + Schnellimport, + 4 Bereiche (A-2026-004), + Alternativpositionen (C-2026-007)
 doppelt = [n for n in auf_seiten if len(ordnung.seiten_von(n)) > 1]

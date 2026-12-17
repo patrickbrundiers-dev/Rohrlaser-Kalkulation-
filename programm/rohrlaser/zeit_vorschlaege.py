@@ -11,8 +11,11 @@ Was eine Freigabe ändert (Faktor Ist ÷ Soll):
   ohne Zeitaufwand bei s/Stück die Zeit je Stück, bei €/Stück der Festpreis × Faktor (eigene Arbeit, die Kalkulation
   setzt sie als Betrag ÷ Stundensatz an). Fremdleistungen und Gewinde/Senken/Flowdrill/Bohren nicht.
 - Verpackung: zusätzlich Bündeln/Umreifen je Stück × Faktor.
+- Bohren/Gewinde (Plan Gewinde mit Zeiten 16.12.2026, F8a): die Grundzeiten Gewinde schneiden und formen
+  (Einstellungen → Gewinde (Zeiten)) × Faktor. Das ändert nur die Gewindezeit, nie einen Preis: Gewinde, Senken,
+  Flowdrill und Bohren rechnen weiter € je Stück (Grundregel).
 - Nur Vorschlag: Rohrlaser (Schneiddaten kalibrieren, Laserzeit-Bausteine), Schweißen (Kennwerte Schweißen aus den
-  Baugruppen), Bohren und Gewinde (nur € je Stück, Grundregel), Material und Qualität.
+  Baugruppen), Material und Qualität.
 """
 from . import kennwerte
 
@@ -27,12 +30,13 @@ STICHWORTE = {
     "strahlen": ("strahl",),
 }
 NUR_VORSCHLAG = {"laser": "über Schneiddaten kalibrieren", "schweiß": "über die Kennwerte Schweißen",
-                 "bohren": "Bohren und Gewinde rechnen nur € je Stück", "material": "keine Zeit in der Kalkulation",
+                 "material": "keine Zeit in der Kalkulation",
                  "qualität": "Prüfkosten aus den Qualitätsstufen"}
 NAMEN = {"entgraten": "Entgraten", "montage": "Montage", "verpack": "Verpackung", "laser": "Rohrlaser",
          "schweiß": "Schweißen", "bohren": "Bohren/Gewinde", "material": "Materialbereitstellung",
          "qualität": "Qualitätsprüfung"}
 GESPERRT = ("gewinde", "senk", "flowdrill", "bohr")      # nur € je Stück (Grundregel)
+GEWINDE_GRUND = ("gewinde_grund_schneiden", "gewinde_grund_formen")   # Bohren/Gewinde: nur die Zeit (F8a)
 
 
 def name(art):
@@ -63,6 +67,15 @@ def betroffen(db, art):
     """[(Tabelle, Zeile, Feld)] der Werte, die eine Freigabe für diesen Arbeitsgang ändert."""
     if art in NUR_VORSCHLAG:
         return []
+    if art == "bohren":
+        from . import gewinde as gw
+        out = []
+        for n in GEWINDE_GRUND:
+            w = db.einstellung(n)
+            w = w if isinstance(w, (int, float)) and not isinstance(w, bool) else gw.VORGABEN[n]
+            if w > 0:
+                out.append((kennwerte.EINSTELLUNGEN, dict(id=n, name=n, wert=w), "wert"))
+        return out
     worte = STICHWORTE.get(art, (art,))
     out = []
     for z in db.zeilen("zusatzarbeiten"):
@@ -87,6 +100,9 @@ def betroffen_text(db, art):
     b = betroffen(db, art)
     if not b:
         return "keine passende eigene Zusatzarbeit"
+    if art == "bohren":
+        return ("Gewinde Grundzeit schneiden und formen (Einstellungen → Gewinde (Zeiten)); nur die Zeit, der Preis "
+                "je Gewinde bleibt")
     was = {"zeit_bund": "Bündeln je Stück", "zeit": "Zeitaufwand", "preis": "Preis bzw. Zeit je Stück"}
     return ", ".join(f"{z.get('name')} ({was[f]})" for _, z, f in b)
 
@@ -101,7 +117,10 @@ def anwenden(db, schluessel, faktor):
     aend = []
     for tabelle, z, feld in b:
         neu = round(z[feld] * faktor, 2)
-        db.aendern(tabelle, z["id"], feld, neu)
+        if tabelle == kennwerte.EINSTELLUNGEN:
+            db.einstellung_setzen(z["id"], neu)
+        else:
+            db.aendern(tabelle, z["id"], feld, neu)
         aend.append([tabelle, z["id"], feld, z[feld], neu])
     return aend
 

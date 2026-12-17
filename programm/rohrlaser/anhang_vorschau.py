@@ -9,7 +9,9 @@ Ein eigenes Fenster (F1 a), das offen bleiben kann; ◀ ▶ bzw. Bild auf/ab spr
   Word      .docx: Absätze, Überschriften und Tabellen (gelesen aus dem Dokument selbst, ohne Word)
   Excel     .xlsx/.xlsm: jedes Blatt als Tabelle (Werte, wie Excel sie zuletzt gespeichert hat; ohne Excel)
   DXF       Zeichnung mit Linien, Bögen, Kreisen und Texten (dxf_import)
-  STEP/IGES 3D-Ansicht; die Messung (STEP-Import) rechnet im Hintergrund, bis dahin steht „3D wird berechnet …“
+  STEP/IGES 3D-Ansicht sofort aus der schnellen Vorschau (sofort3d, grob dann fein, nur Bild); gemessen wird nicht
+            (Plan „STEP sofort beim Klick anzeigen“ E1, 17.12.2026); Maße im STEP-Viewer (Knopf). Nur ohne Vorschau
+            rechnet wie früher die Messung im Hintergrund („3D wird berechnet …“)
   Text      TXT, CSV, LOG, XML, JSON
 Alles andere (z. B. alte .doc/.xls, ZIP) zeigt „Keine Vorschau“ und den Knopf „Extern öffnen“ (F2 a); den Knopf gibt
 es bei jeder Datei (F3 a). Gelesen wird nur, nichts ausgeführt: Makros in Office-Dateien laufen nie.
@@ -362,10 +364,14 @@ class Zeichenflaeche(QtWidgets.QWidget):
 class AnhangVorschau(QtWidgets.QDialog):
     """Vorschau-Fenster. eintraege: [dict(name, pfad, hinweis="")]; extern(pfad): Datei mit ihrem Programm
     öffnen; mess_befehl: Befehl der STEP-Messung (step.messprogramm) oder None; mess_args: Messargumente
-    (anfrage_vorab.vorschau_argumente)."""
+    (anfrage_vorab.vorschau_argumente); viewer(pfad): STEP im STEP-Viewer öffnen (messen) oder None; stelle: Klickstelle
+    für den Messpunkt „STEP-Bild“ (tempo.log)."""
 
-    def __init__(self, parent, eintraege, index=0, extern=None, mess_befehl=None, mess_args=None):
+    def __init__(self, parent, eintraege, index=0, extern=None, mess_befehl=None, mess_args=None, viewer=None,
+                 stelle="Anhang-Vorschau"):
         super().__init__(parent)
+        self.viewer, self.stelle, self._sofort, self._klick = viewer, stelle, None, time.perf_counter()
+        self._erst = True             # erstes Zeigen: Klickzeit = Öffnen des Fensters (Messpunkt STEP-Bild)
         self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
         self.setAttribute(Qt.WA_DeleteOnClose, False)
         self.eintraege, self.extern, self.mess_befehl = list(eintraege), extern, mess_befehl
@@ -390,13 +396,18 @@ class AnhangVorschau(QtWidgets.QDialog):
             k.setFixedWidth(32)
             k.setToolTip(tipp)
             k.clicked.connect(lambda _=False, f=f: self.zoomen(f))
+        self.k_viewer = QtWidgets.QPushButton("Im STEP-Viewer messen")
+        self.k_viewer.setToolTip("STEP im STEP-Viewer öffnen: dort wird gemessen (Profil, Konturen, Schneidweg). "
+                                 "Die Vorschau hier ist nur Darstellung.")
+        self.k_viewer.clicked.connect(self.im_viewer)
+        self.k_viewer.setVisible(False)
         self.k_extern = QtWidgets.QPushButton("Extern öffnen")
         self.k_extern.setToolTip("Datei mit dem Programm öffnen, das Windows dafür vorsieht")
         self.k_extern.clicked.connect(self.extern_oeffnen)
         for w in (self.zurueck, self.vor):
             oben.addWidget(w)
         oben.addWidget(self.titel, 1)
-        for w in (self.k_klein, self.k_gross, self.k_extern):
+        for w in (self.k_klein, self.k_gross, self.k_viewer, self.k_extern):
             oben.addWidget(w)
         lay.addLayout(oben)
         self.hinweis = QtWidgets.QLabel()
@@ -428,6 +439,9 @@ class AnhangVorschau(QtWidgets.QDialog):
             return
         self.i = max(0, min(i, len(self.eintraege) - 1))
         self.zoom = 1.0
+        if not self._erst:
+            self._klick = time.perf_counter()
+        self._erst = False
         self._aufbauen()
 
     def zoomen(self, f):
@@ -462,7 +476,9 @@ class AnhangVorschau(QtWidgets.QDialog):
         self.k_gross.setEnabled(self.k_klein.isEnabled())
         self.hinweis.setText(e.get("hinweis") or "")
         self.hinweis.setVisible(bool(e.get("hinweis")))
+        self.k_viewer.setVisible(a == "step" and self.viewer is not None)
         self._warten.stop()
+        self._sofort_beenden()
         try:
             w = getattr(self, "_w_" + a)(pfad)
         except Exception as x:          # noqa: BLE001 – kaputte Datei: Hinweis statt Absturz
@@ -616,30 +632,88 @@ class AnhangVorschau(QtWidgets.QDialog):
         return w
 
     def _w_step(self, pfad):
-        from concurrent.futures import ThreadPoolExecutor
-        w = self._meldung("3D wird berechnet …")
+        """STEP/IGES: sofort die schnelle Vorschau (sofort3d.bild_holen, Plan „STEP sofort beim Klick anzeigen“ V2);
+        nur wenn es keine Vorschau gibt, wie früher die Messung im Hintergrund."""
+        w = self._meldung("3D wird geladen …")
         # V3 3D-Visualisierung: Fortschritt statt stillem Warten (Laufbalken, verstrichene Zeit); das Fenster bleibt
-        # bedienbar, die Messung läuft in einem eigenen Prozess
+        # bedienbar, Vorschau und Messung laufen in einem eigenen Prozess
         balken = QtWidgets.QProgressBar()
         balken.setRange(0, 0)
         balken.setMaximumWidth(320)
         balken.setTextVisible(False)
         w.layout().insertWidget(2, balken, 0, Qt.AlignCenter)
         w.balken, self._start = balken, time.monotonic()
-        self._pool = self._pool or ThreadPoolExecutor(max_workers=1)
-        self._lauf = (self._pool.submit(step_messen, self.mess_befehl, pfad, STEP_ZEITLIMIT_S, self.mess_args), self.i)
+        if self.mess_befehl:
+            from . import anfrage_vorab, sofort3d
+            self._sofort = sofort3d.bild_holen(self.mess_befehl, pfad, anfrage_vorab.cache_aus(self.mess_args), self,
+                                               stelle=self.stelle, start=self._klick)
+            self._sofort_i, self._sofort_pfad = self.i, pfad
+            self._sofort.bild.connect(self._sofort_bild)
+            self._sofort.fehler.connect(self._sofort_fehler)
+        else:
+            self._messung_starten(pfad)
         self._warten.start()
         return w
 
+    def _messung_starten(self, pfad):
+        """Rückfall ohne Vorschau: die Messung rechnet das Netz (wie vor dem 17.12.2026)."""
+        from concurrent.futures import ThreadPoolExecutor
+        feld = getattr(self.flaeche.currentWidget(), "text_feld", None)
+        if feld is not None:
+            feld.setText("3D wird berechnet …")
+            self.flaeche.currentWidget().meldung = "3D wird berechnet …"
+        self._pool = self._pool or ThreadPoolExecutor(max_workers=1)
+        self._lauf = (self._pool.submit(step_messen, self.mess_befehl, pfad, STEP_ZEITLIMIT_S, self.mess_args), self.i)
+        self._warten.start()
+
+    def _sofort_bild(self, stufe, netz, kopf):
+        if self._sofort is None or self.sender() is not self._sofort or self._sofort_i != self.i:
+            return
+        from .ansicht3d import Ansicht3D
+        a = self.flaeche.currentWidget()
+        if isinstance(a, Ansicht3D) and a.nur_bild():
+            a.setzen(netz, self.eintrag["name"], kamera_behalten=True)
+        else:
+            a = Ansicht3D()
+            a.setzen(netz, self.eintrag["name"])
+            self._setzen(a)
+        n = kopf.get("koerper") or 0
+        a.koerper_text = (f"Vorschau {'fein' if stufe == 'fein' else 'grob'}" + (f", {n} Körper" if n > 1 else "")
+                          + " – nur Darstellung; Maße im STEP-Viewer")
+        self._warten.stop()
+        self._sofort.gezeigt(stufe)
+
+    def _sofort_fehler(self, text):
+        if self._sofort is None or self.sender() is not self._sofort or self._sofort_i != self.i:
+            return
+        self._sofort.beenden()
+        self._sofort = None
+        self._messung_starten(self._sofort_pfad)
+
+    def _sofort_beenden(self):
+        if self._sofort is not None:
+            self._sofort.beenden()
+            self._sofort = None
+
+    def im_viewer(self):
+        """Knopf „Im STEP-Viewer messen“: die STEP im STEP-Viewer des Programms öffnen."""
+        if self.viewer and self.eintrag:
+            return self.viewer(str(self.eintrag["pfad"]))
+        return None
+
     def _step_pruefen(self):
-        if self._lauf is not None and not self._lauf[0].done():
+        if self._lauf is None:
+            feld = getattr(self.flaeche.currentWidget(), "text_feld", None)
+            if feld is not None and self._sofort is not None:
+                s = int(time.monotonic() - getattr(self, "_start", time.monotonic()))
+                feld.setText(f"3D wird geladen … {s} s")
+            return
+        if not self._lauf[0].done():
             feld = getattr(self.flaeche.currentWidget(), "text_feld", None)
             if feld is not None:
                 s = int(time.monotonic() - getattr(self, "_start", time.monotonic()))
                 feld.setText(f"3D wird berechnet … {s} s\n(STEP wird gemessen: Flächen, Konturen, Netz; höchstens "
                              f"{STEP_ZEITLIMIT_S // 60} min. Das Fenster bleibt bedienbar.)")
-            return
-        if self._lauf is None:
             return
         f, i = self._lauf
         self._lauf = None
@@ -659,11 +733,21 @@ class AnhangVorschau(QtWidgets.QDialog):
         a.koerper_text = text
         self._setzen(a)
 
-    def step_warten(self, s=STEP_ZEITLIMIT_S):
-        """Tests: bis die 3D-Vorschau fertig ist."""
-        if self._lauf is not None:
-            self._lauf[0].result(timeout=s)
-            self._step_pruefen()
+    def step_warten(self, s=STEP_ZEITLIMIT_S, fein=False):
+        """Tests: bis das 3D da ist (Vorschau; fein=True: auch das feine Netz) bzw. die Messung fertig ist."""
+        from PySide6.QtWidgets import QApplication
+        ende = time.monotonic() + s
+        while time.monotonic() < ende:
+            QApplication.processEvents()
+            if self._lauf is not None:
+                self._lauf[0].result(timeout=max(ende - time.monotonic(), 1))
+                self._step_pruefen()
+                return
+            a = self.flaeche.currentWidget()
+            if self._sofort is None or (getattr(a, "nur_bild", None) and a.nur_bild()
+                                        and (not fein or self._sofort.fertig_oder_fehler())):
+                return
+            time.sleep(0.02)
 
     def _w_keine(self, pfad):
         e = pfad.suffix.lower()
@@ -677,6 +761,7 @@ class AnhangVorschau(QtWidgets.QDialog):
 
     def closeEvent(self, e):
         self._warten.stop()
+        self._sofort_beenden()
         super().closeEvent(e)
 
 def _spaltenname(k):
@@ -688,6 +773,7 @@ def _spaltenname(k):
     return s
 
 
-def fenster(parent, eintraege, index=0, extern=None, mess_befehl=None, mess_args=None):
+def fenster(parent, eintraege, index=0, extern=None, mess_befehl=None, mess_args=None, viewer=None,
+            stelle="Anhang-Vorschau"):
     """Vorschau-Fenster anlegen (nicht modal, bleibt offen). Ergebnis: das Fenster."""
-    return AnhangVorschau(parent, eintraege, index, extern, mess_befehl, mess_args)
+    return AnhangVorschau(parent, eintraege, index, extern, mess_befehl, mess_args, viewer, stelle)

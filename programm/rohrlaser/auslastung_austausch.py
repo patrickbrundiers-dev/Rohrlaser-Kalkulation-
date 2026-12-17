@@ -212,9 +212,21 @@ def inhalt(db, a, aktuell=None):
                and g["arbeitsgang"] not in ZUSATZ_AUSSER]
         n_gew = sum(_n(g["menge"]) for g in gew if g["arbeitsgang"].startswith("Gewinde "))
         gew_s = _n(z.get("gewindezeit"))
+        # Gewindezeit je Größe aus der Gewindeliste (Plan Gewinde mit Zeiten 16.12.2026, P5): M10 braucht länger
+        # als M6; ohne Liste wie bisher nach der Anzahl verteilt
+        je_groesse = {}
+        if gew_s:
+            from . import gewinde as gw
+            for zl in gw.zeilen_mit_zeit(p, k, dict(tab, einstellungen=e)):
+                if not zl["nach_schweissen"]:
+                    je_groesse[zl["groesse"]] = je_groesse.get(zl["groesse"], 0.0) + zl["teil_s"]
+        summe_gr = sum(je_groesse.values())
         for g in gew:
             ist_gewinde = g["arbeitsgang"].startswith("Gewinde ")
-            if ist_gewinde:
+            if ist_gewinde and summe_gr > 0:
+                anteil = je_groesse.get(g["arbeitsgang"][len("Gewinde "):].strip(), 0.0)
+                sek = gew_s * anteil / summe_gr
+            elif ist_gewinde:
                 sek = gew_s * _n(g["menge"]) / n_gew if n_gew else 0.0
             else:
                 sek = _n(g["zeit"])

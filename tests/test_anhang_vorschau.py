@@ -15,6 +15,7 @@ import datetime
 import os
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 
@@ -143,12 +144,29 @@ ok("A2 PDF (2 Seiten, Zoom), Bild, Text, Word, Excel, Mail mit Anhang in der Vor
 befehl = step.messprogramm(HIER.parent / "programm")
 if befehl:
     ref = HIER / "step_referenz" / "REF02_QR40x40x2_L1000.step"
-    v3 = av.fenster(None, [dict(name=ref.name, pfad=ref)], 0, None, befehl)
-    assert "3D wird berechnet" in v3.flaeche.currentWidget().meldung
-    v3.step_warten()
+    geoeffnet_viewer = []
+    v3 = av.fenster(None, [dict(name=ref.name, pfad=ref)], 0, None, befehl, viewer=geoeffnet_viewer.append,
+                    stelle="Test")
+    assert "3D wird geladen" in v3.flaeche.currentWidget().meldung
+    assert not v3.k_viewer.isHidden()
+    v3.step_warten(fein=True)
     a3 = v3.flaeche.currentWidget()
-    assert type(a3).__name__ == "Ansicht3D" and a3.netz and a3.netz["p"], a3
-    ok("A3 STEP: 3D-Vorschau aus der Messung im Hintergrund")
+    assert type(a3).__name__ == "Ansicht3D" and a3.netz and a3.netz["p"] and a3.nur_bild(), a3
+    assert v3._lauf is None, "Anhang-Vorschau darf nicht messen (E1)"
+    v3.im_viewer()
+    assert geoeffnet_viewer == [str(ref)]
+    ok("A3 STEP: sofortige Vorschau (nur Bild, keine Messung), Knopf „Im STEP-Viewer messen“")
+    # Rückfall: ohne Vorschau (Prozess liefert nichts) misst die Anhang-Vorschau wie früher
+    v3b = av.fenster(None, [dict(name=ref.name, pfad=ref)], 0, None, [sys.executable, "-c", "pass"])
+    v3b._sofort.lauf.proz.waitForFinished(10000)
+    deadline = time.monotonic() + 10
+    while v3b._lauf is None and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.02)
+    assert v3b._lauf is not None and "3D wird berechnet" in v3b.flaeche.currentWidget().meldung
+    v3b.step_warten()
+    v3b.close()
+    ok("A3c ohne Vorschau: Rückfall auf die Messung im Hintergrund")
 else:
     print("--     A3 übersprungen: keine STEP-Messung in dieser Umgebung")
 netz = av.netz_vereint([dict(p=[0, 0, 0, 1, 0, 0, 0, 1, 0], t={"AW": [0, 1, 2]}),
