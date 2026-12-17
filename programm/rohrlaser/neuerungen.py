@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.791", "<b>Auftrag: stornierte Lieferung lässt sich neu erfassen</b>: Wurde die einzige Lieferung eines "
+                "Auftrags storniert, blieb er auf „Ausgeliefert“ stehen, und „Liefern …“ ging nicht mehr. Jetzt steht "
+                "er danach wieder auf „Fertiggestellt“ (mit Grund in der Historie) und die richtige Lieferung lässt "
+                "sich erfassen ([[auftraege]]). Gefunden durch neue Klickweg-Tests für Qualität, Auslieferung, Versand "
+                "und Rahmenaufträge.",
+                "Nach Storno der Lieferung wieder „Fertiggestellt“ und neu lieferbar"],
     ["0.9.790", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
                 "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
                 "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "
