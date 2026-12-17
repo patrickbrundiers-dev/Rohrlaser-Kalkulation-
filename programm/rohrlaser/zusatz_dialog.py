@@ -113,8 +113,32 @@ def zusammenfuehren(p, vorher, ergebnis):
     neu_namen = {e["name"] for e in neu if _gleich(e) not in unveraendert}
     liste = [e for e in rechnen.zusatz_liste(p) if _gleich(e) not in weg and e["name"] not in neu_namen]
     vorhanden = {_gleich(e) for e in liste}
-    liste += [e for e in neu if _gleich(e) not in vorhanden]
+    liste += [e for e in neu if _gleich(e) not in vorhanden and _gleich(e) not in unveraendert]
     return gewinde, (json.dumps(liste, ensure_ascii=False) if liste else None)
+
+
+def stand_merken(p):
+    """Gewinde und Zusatzarbeiten (JSON) einer Position beim Öffnen des Fensters (für nachgezogen)."""
+    return (p.get("gewinde") or None), (p.get("zusatz") or None)
+
+
+def nachgezogen(p, beim_oeffnen, ergebnis):
+    """Werte (Gewinde, Zusatz-JSON) einer Position nach OK im Fenster (Plan Zusatzarbeiten zusammenführen, Z0).
+
+    Hat sich die Position seit dem Öffnen nicht geändert, gilt das Ergebnis des Fensters unverändert (wie bisher).
+    Hat „Bohrungen prüfen …“ aus dem offenen Fenster sie inzwischen gespeichert (Senken, Flowdrill, Bohren, Gewinde),
+    zählt nur, was im Fenster geändert wurde: gelöschte und geänderte Einträge fallen weg, neue kommen dazu, die
+    inzwischen gespeicherten bleiben (wie bei mehreren Positionen, zusammenfuehren). Das Gewinde gilt aus dem Fenster
+    nur, wenn es dort geändert wurde. Vorher schrieb OK den alten Stand zurück und die bestätigte Zusatzarbeit war
+    weg (Befund B3)."""
+    if beim_oeffnen is None or stand_merken(p) == beim_oeffnen:
+        return ergebnis
+    g_alt, z_alt = beim_oeffnen
+    g_neu, _ = ergebnis
+    gewinde, zusatz = zusammenfuehren(p, (g_alt or "", rechnen.zusatz_liste(dict(zusatz=z_alt))), ergebnis)
+    if (g_neu or None) == (g_alt or None):
+        gewinde = p.get("gewinde") or None
+    return gewinde, zusatz
 
 
 def automatisch_text(p, k, tabellen, kopf=None):

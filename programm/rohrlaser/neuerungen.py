@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.762", "<b>Zusatzarbeiten: nichts geht mehr verloren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z0): wer im offenen Fenster Zusatzarbeiten <i>Bohrungen prüfen …</i> "
+                "öffnete und dort z. B. eine Senkung bestätigte, verlor beim OK des Zusatz-Fensters die eben "
+                "gespeicherte Zusatzarbeit Senken (bzw. Flowdrill, Bohren, den neuen Gewinde-Text) wieder. Jetzt "
+                "zählt beim OK nur, was im Fenster selbst geändert wurde ([[zusatzarbeiten_angebot]]). "
+                "<b>Eine Zählung</b> (Z1): gelber Knopf und einfacher Modus zählen offene Vorschläge und Bohrungen aus "
+                "STEP gleich; „Vorgeschlagene Arbeiten übernehmen“ im einfachen Modus übernimmt wie im Pro-Modus alles. "
+                "Senkung aus STEP und der daraus erkannte Vorschlag Einnietmuttern sind eine Entscheidung (bestätigen = "
+                "Senken, „⇄ stattdessen Einnietmuttern“, ablehnen); beides zugleich wird nicht mehr gerechnet.",
+                "Zusatzarbeiten: nichts geht beim OK verloren, eine Zählung, Senkung oder Einnietmutter"],
     ["0.9.761", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
                 "hat eine eigene Zeile mit Größe, Anzahl und Verfahren (schneiden oder nach Flowdrill formen). Daraus "
                 "rechnet das Programm die Gewindezeit: Grundzeit + Gewindelänge ÷ Steigung ÷ Drehzahl × "

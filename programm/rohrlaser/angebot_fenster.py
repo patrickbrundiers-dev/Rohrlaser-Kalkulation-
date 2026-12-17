@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget, QWidgetAction)
 
 from . import design
+from . import zusatz_offen
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
 from .angebot_ausgabe import AusgabeMixin
@@ -7849,6 +7850,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return False
         # Mehrere Positionen (Plan Angebotsablauf V0): nur das Gemeinsame zeigen und ändern, eigene Werte bleiben
         vorher = zusatz_dialog.gemeinsam([self.positionen[r] for r in zeilen]) if len(zeilen) > 1 else None
+        # Stand beim Öffnen je Position (Plan Zusatzarbeiten zusammenführen, Z0): ändert „Bohrungen prüfen …“ aus dem
+        # offenen Fenster die Position, darf das OK des Fensters das nicht mit seinem alten Stand überschreiben
+        beim_oeffnen = {self.positionen[r]["id"]: zusatz_dialog.stand_merken(self.positionen[r]) for r in zeilen}
         if werte is None:
             weitere = {}
             if len(zeilen) == 1 and not kein_laserteil(self.positionen[zeilen[0]]):
@@ -7872,10 +7876,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 return False
             werte = d.ergebnis
             if d.gewinde_tabelle is not None and len(zeilen) == 1:     # Gewindeliste mit Verfahren/Zeit (16.12.2026)
-                self.db.position_aendern(self.positionen[zeilen[0]]["id"], "gewinde_liste", d.gewinde_liste)
-        for r in zeilen:
-            p = self.positionen[r]
-            gewinde, zusatz = werte if vorher is None else zusatz_dialog.zusammenfuehren(p, vorher, werte)
+                pid = next(iter(beim_oeffnen), None) or self.positionen[zeilen[0]]["id"]
+                p0 = next((x for x in self.positionen if x["id"] == pid), self.positionen[zeilen[0]])
+                g_alt = (beim_oeffnen.get(pid) or (None, None))[0]
+                # Z0: hat „Bohrungen prüfen …“ das Gewinde inzwischen gespeichert und blieb es im Fenster unverändert,
+                # gilt der gespeicherte Stand (wie beim Gewinde-Text, zusatz_dialog.nachgezogen)
+                if zusatz_dialog.stand_merken(p0) == beim_oeffnen.get(pid) or (werte[0] or None) != (g_alt or None):
+                    self.db.position_aendern(pid, "gewinde_liste", d.gewinde_liste)
+        ids = list(beim_oeffnen)        # IDs in Reihenfolge der Zeilen beim Öffnen
+        for i, r in enumerate(zeilen):
+            p = next((x for x in self.positionen if x["id"] == ids[i]), None) if i < len(ids) else None
+            p = p or self.positionen[r]     # Liste kann inzwischen neu geladen sein: Position über die ID
+            if vorher is None:
+                gewinde, zusatz = zusatz_dialog.nachgezogen(p, beim_oeffnen.get(p["id"]), werte)
+            else:
+                gewinde, zusatz = zusatz_dialog.zusammenfuehren(p, vorher, werte)
             self.db.position_aendern(p["id"], "gewinde", gewinde)
             self.db.position_aendern(p["id"], "zusatz", zusatz)
         self.f.meldung(f"Zusatzarbeiten für {self._satz_info(satz, zeilen)['art']} {satz} ({len(zeilen)} Positionen) "
@@ -7935,6 +7950,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if art == "auto":
             return self.arbeitsgang_annehmen(p["id"], name) if ja else self.arbeitsgang_ablehnen(p["id"], name)
         if art == "bohr":
+            paar = self.offen_paare().get(r) if ja else None
+            if paar and any(i == name for _g, i in paar[1]):     # Senkung bestätigt: Einnietmuttern nicht dazu (F6a)
+                pid = p["id"]
+                self.vorschlaege_ablehnen([r], namen={paar[0]})
+                r = next((i for i, q in enumerate(self.positionen) if q["id"] == pid), r)
             liste = self._bohrbild(r)
             if not isinstance(name, int) or name >= len(liste):
                 return False
@@ -7984,6 +8004,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from . import bohrbild
         if self.fremd() or self.db.nur_lesen:
             return 0
+        if ja and gruppe and gruppe[0] == zusatz_offen.SENKUNG:
+            self._paar_niet_ablehnen(gruppe)      # Senkung gilt, nicht zusätzlich Einnietmuttern (F6a)
         je_zeile = {}
         for r, i in self.bohr_vorschlaege().get(gruppe, ()):
             je_zeile.setdefault(r, []).append(i)
@@ -8000,18 +8022,64 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
 
     def _vorschlag_knopf_setzen(self):
         """Gelber Knopf: Anzahl offener Vorschläge (Zusatzarbeiten und Bohrungen aus STEP)."""
-        n = sum(len(v) for v in getattr(self.pos_modell, "vorschlaege", ())) + \
-            sum(len(v) for v in self.bohr_vorschlaege().values())
-        self.vorschlag_knopf.setText("1 Vorschlag" if n == 1 else f"{n or ''} Vorschläge".strip())
+        n = self.offen_anzahl()
+        self.vorschlag_knopf.setText(zusatz_offen.text(n))
         self.vorschlag_knopf.setVisible(bool(n) and not self.fremd())
 
+    def offen_paare(self):
+        """Senkung aus STEP und Einnietmuttern-Vorschlag derselben Position als eine Entscheidung (zusatz_offen.paare,
+        Plan Zusatzarbeiten zusammenführen F6a): {Zeile: (Name, [(Gruppe, Index)])}."""
+        return zusatz_offen.paare(self.positionen, getattr(self.pos_modell, "vorschlaege", ()), self.bohr_vorschlaege())
+
+    def offen_anzahl(self):
+        """Offene Entscheidungen (Vorschläge + Bohrungen aus STEP, Paare einmal): gelber Knopf und einfacher Modus."""
+        return zusatz_offen.anzahl(getattr(self.pos_modell, "vorschlaege", ()), self.bohr_vorschlaege(),
+                                   self.offen_paare())
+
     def vorschlaege_je_name(self):
-        """Offene Vorschläge nach Zusatzarbeit: {Name: [Zeilen]} in der Reihenfolge des ersten Auftretens."""
+        """Offene Vorschläge nach Zusatzarbeit: {Name: [Zeilen]} in der Reihenfolge des ersten Auftretens; der
+        Einnietmuttern-Vorschlag einer Position mit offener Senkung steht bei der Senkung (offen_paare)."""
         out = {}
+        paare = self.offen_paare()
         for r, vs in enumerate(getattr(self.pos_modell, "vorschlaege", ())):
             for v in vs:
+                if r in paare and paare[r][0] == v["name"]:
+                    continue
                 out.setdefault(v["name"], []).append(r)
         return out
+
+    def niet_statt_senkung(self, zeilen=None):
+        """Positionen mit offener Senkung und Einnietmuttern-Vorschlag: stattdessen Einnietmuttern (Vorschlag
+        übernehmen, Senkungen als nur gelasert ablehnen; dieselben Wege wie ✓ und ✗). Ergebnis: Anzahl Positionen."""
+        from . import bohrbild
+        if self.fremd() or self.db.nur_lesen:
+            return 0
+        paare = {r: v for r, v in self.offen_paare().items() if zeilen is None or r in zeilen}
+        ids = {self.positionen[r]["id"]: v for r, v in paare.items()}
+        for pid, (name, ix) in ids.items():
+            r = next((i for i, p in enumerate(self.positionen) if p["id"] == pid), None)
+            if r is None:
+                continue
+            self.vorschlaege_uebernehmen([r], namen={name})
+            r = next((i for i, p in enumerate(self.positionen) if p["id"] == pid), None)
+            liste = self._bohrbild(r) if r is not None else []
+            for _g, i in ix:
+                if i < len(liste):
+                    liste[i] = dict(liste[i], status=bohrbild.ABGELEHNT)
+            if liste:
+                self.bohrungen_alle_pruefen([r], werte={r: liste})
+        return len(ids)
+
+    def _paar_niet_ablehnen(self, gruppe=None):
+        """Vor „Senkung bestätigen“ (für alle bzw. alle Vorschläge): den Einnietmuttern-Vorschlag derselben
+        Positionen ablehnen, damit nicht beides gerechnet wird (F6a)."""
+        paare = self.offen_paare()
+        je_name = {}
+        for r, (name, ix) in paare.items():
+            if gruppe is None or any(g == gruppe for g, _ in ix):
+                je_name.setdefault(name, []).append(r)
+        for name, zeilen in je_name.items():
+            self.vorschlaege_ablehnen(zeilen, namen={name})
 
     def vorschlag_menue_aktionen(self):
         """Einträge des gelben Knopfs: [(Text, Funktion)]; je Zusatzarbeit „✓ für alle übernehmen“ und „✗ für alle
@@ -8032,7 +8100,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             fuer = "für alle " if len(ix) > 1 else ""
             out.append((f"{gruppe[0]}{' ' + gruppe[1] if gruppe[1] else ''} (STEP) · {len(teile)} "
                         f"{'Teil' if len(teile) == 1 else 'Teile'} (Pos. {nummern})", None))
+            paar = sorted({r for r, (_n, ix_) in self.offen_paare().items() if any(g == gruppe for g, _ in ix_)})
             out.append((f"    ✓ {fuer}bestätigen", lambda g=gruppe: self.bohr_alle(g, True)))
+            if paar:            # F6a: Senkung oder Einnietmuttern, eine Entscheidung
+                name = self.offen_paare()[paar[0]][0]
+                out.append((f"    ⇄ stattdessen {name}" + (f" ({len(paar)} Teile)" if len(paar) > 1 else ""),
+                            lambda z=paar: self.niet_statt_senkung(z)))
             out.append((f"    ✗ {fuer}ablehnen", lambda g=gruppe: self.bohr_alle(g, False)))
         if out:
             out.append(None)
@@ -8044,6 +8117,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
     def alle_vorschlaege(self, ja):
         """Alle offenen Vorschläge übernehmen bzw. ablehnen: Zusatzarbeiten und Bohrungen aus STEP. Ergebnis: Anzahl."""
         n = 0
+        if ja:
+            self._paar_niet_ablehnen()        # Senkung gilt, nicht zusätzlich Einnietmuttern (F6a)
         for g in list(self.bohr_vorschlaege()):
             n += self.bohr_alle(g, ja)
         return n + (self.vorschlaege_uebernehmen() if ja else self.vorschlaege_ablehnen())
