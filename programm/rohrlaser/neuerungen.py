@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.754", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
+    ["0.9.755", "<b>Vieleckrohr als eigene Profilform</b> (Algorithmus 3.0, Paket Q2, E-4): Sechs-, Achtkant- und "
                 "andere regelmäßige Vieleckrohre haben in den Stammdaten die Form <i>Vieleckrohr</i> mit "
                 "Schlüsselweite (A), Seitenzahl (B) und Wand, Profil-ID <i>PG6 40x2</i>. Gewicht, Umfang, "
                 "Trennschnitt und Hüllkreis rechnen exakt. Der STEP-Import erkennt sie (Innenkontur passend, "
@@ -29,6 +29,12 @@ NEUERUNGEN = [
                 "sie Sonderprofil ohne Profil und damit ohne Preis. Messwerte, Konturen und Schneidweg bleiben "
                 "unverändert wie die STEP ([[vieleckprofile]]).",
                 "Vieleckrohr (Sechskant, Achtkant) als Profilform mit Preis"],
+    ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+                "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
+                "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
+                "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
+                "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
+                "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
     ["0.9.753", "<b>STEP-Prüfdialog: Regeln vom Fenster getrennt</b> (STEP-Import-Dialog modernisieren, Paket S1): "
                 "Die Regeln des Prüfdialogs (Satz oder Einzelteile, Anzahl je Satz, Unterbaugruppe, Satz am Dateinamen, "
                 "was beim Übernehmen in die Positionen geschrieben wird) stehen jetzt in einem eigenen Programmteil "

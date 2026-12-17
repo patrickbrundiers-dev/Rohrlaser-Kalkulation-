@@ -3824,7 +3824,7 @@ def kapitel_angebot(i):
            "nur als Hüllrechteck: Schneidweg und Konturen gelten wie gemessen, die 3D-Ansicht im Editor zeigt den "
            "Körper der STEP mit allen Konturen (Hinweis im Importbericht).", kurz=True)
     i.abschnitt("Vieleckrohr (Sechskant, Achtkant …)", marke="vieleckprofile")
-    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.754): A = <b>Schlüsselweite</b> (Abstand zweier "
+    i.text("Eigene Profilform in den Stammdaten Profile (ab 0.9.755): A = <b>Schlüsselweite</b> (Abstand zweier "
            "gegenüberliegender Seiten), B = <b>Seitenzahl</b> (3 bis 12), Wandstärke. Profil-ID <i>PG6 40x2</i> = "
            "Sechskant, Schlüsselweite 40, Wand 2. Das Programm rechnet exakt: Umfang und Trennschnitt n × SW × "
            "tan(180°/n), Querschnitt (Gewicht) mit der Innenkontur um die Wand parallel, Hüllkreis = Eckmaß "
@@ -13607,10 +13607,11 @@ def kapitel_auftraege(i):
             "<i>In Produktion</i>, alle Arbeitsgänge der Werkstatt fertig → <i>Qualitätskontrolle</i>, einzelne "
             "Positionen geprüft → <i>Teilweise fertiggestellt</i>, alle → <i>Fertiggestellt</i>, alles geliefert → "
             "<i>Ausgeliefert</i>.",
-            "<b>Position ergänzen …</b> (Fenster <i>Position im Auftrag ergänzen</i>) legt eine Position nur im "
+            "<b>Position ergänzen …</b> (seit 0.9.754 unter <i>Weitere Aktionen</i>, Fenster <i>Position im Auftrag "
+            "ergänzen</i>) legt eine Position nur im "
             "Auftrag an (Artikel, Bezeichnung, Menge, Preis je "
             "Stück, Bemerkung), z. B. für ein Zukaufteil oder Muster; die Kalkulation des Angebots bleibt. <b>Angebot "
-            "lösen …</b> nimmt ein irrtümlich zugeordnetes Angebot mit seinen Positionen wieder heraus, nur vor der "
+            "lösen …</b> (ebenfalls unter <i>Weitere Aktionen</i>) nimmt ein irrtümlich zugeordnetes Angebot mit seinen Positionen wieder heraus, nur vor der "
             "Produktion und nur mit Grund; danach lässt es sich in einen anderen Auftrag übernehmen. <i>Zuständig</i> "
             "im Fenster <i>Bearbeiten</i> bietet die Kollegen aus dem gemeinsamen Ordner zur Auswahl.",
             "<b>Arbeitsvorbereitung</b> (Reiter <i>Arbeitsvorbereitung</i>): oben die <b>Prüfliste mit Ampel</b>. "
@@ -13906,7 +13907,9 @@ def kapitel_versand(i):
             "auf ein Wochenende oder einen Feiertag, steht das dahinter.",
             "Mehrere Aufträge markieren: <b>Palettenscheine drucken</b> (ein PDF für alle), <b>Verladeliste</b> "
             "(Übersicht für die Verladung), <b>✓ Verladebereit</b>, <b>✓ Versendet</b>, <b>Lieferdatum …</b> und "
-            "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück).",
+            "<b>Archivieren</b> (im Filter <i>Archiviert</i> holt derselbe Knopf sie zurück). Ab zwei markierten "
+            "Aufträgen steht unter der Liste eine Leiste „3 Aufträge ausgewählt“ mit <b>Verladebereit</b>, "
+            "<b>Versendet</b> und <b>Palettenscheine drucken</b> sowie <i>Auswahl aufheben</i> (seit 0.9.754).",
             "Aufträge, deren Lieferdatum (ohne Lieferdatum: Angebotsdatum) mehr als <b>90 Tage</b> zurückliegt und für "
             "die nie ein Palettenschein bearbeitet oder gedruckt wurde, stehen automatisch unter <i>Archiviert</i>. "
             "Zurückholen geht wie oben; ein zurückgeholter Auftrag bleibt dann in der Liste. Der Reiter rechnet die "
@@ -17541,9 +17544,10 @@ def kapitel_zukauf(i):
         (3, "Suche nach Artikelnummer, Bezeichnung, Lieferantenartikelnummer oder EAN"),
         (4, "Filter Kategorie, Lieferant und Status (aktive, <i>EK fehlt</i>, archivierte, alle), Sortieren nach Kategorie, "
             "Lieferant, Artikelnummer, Bezeichnung oder EK je Einheit"),
-        (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>Duplizieren</b>, <b>Archivieren</b> bzw. <b>Wieder "
-            "aktivieren</b>, <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot übernehmen …</b> ([[zukauf_angebot]]); dieselben Befehle mit der rechten "
-            "Maustaste. Rechts <b>CSV exportieren</b> und <b>CSV importieren …</b> ([[zukauf_csv]])"),
+        (5, "<b>Bearbeiten</b> (auch Doppelklick), <b>EK eintragen …</b> ([[blechartikel]]) und <b>In Angebot "
+            "übernehmen …</b> ([[zukauf_angebot]]); seit 0.9.754 unter <b>Weitere Aktionen</b>: <b>Duplizieren</b>, "
+            "<b>Archivieren</b> bzw. <b>Wieder aktivieren</b>, <b>CSV exportieren</b>, <b>CSV importieren …</b> "
+            "([[zukauf_csv]]) und <b>Normteilkatalog …</b>; dieselben Befehle mit der rechten Maustaste"),
         (6, "Details des markierten Artikels: alle Lieferanten mit Staffelpreisen und die Rechnung je Einheit")])
     i.text("Rot = <b>kein Preis</b> oder <b>kein Aufschlag</b>, gelb = Preis abgelaufen. Doppelklick öffnet den "
            "Artikel.", kurz=True)
