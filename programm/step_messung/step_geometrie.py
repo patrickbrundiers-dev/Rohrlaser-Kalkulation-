@@ -7450,6 +7450,24 @@ def _in_kammer(t, kern):
     return True
 
 
+def _boxen_deckungsgleich(b1, b2, anteil=0.9):
+    """True, wenn der kleinere von zwei Hüllquadern zu mindestens `anteil` je Richtung im größeren liegt (dasselbe
+    Rohr zweimal an einer Stelle). Rahmenecken, Stöße oder Kreuzungen (Rohre quer zueinander) zählen nicht."""
+    def ausdehnung(b):
+        return [b.CornerMax().Coord(n) - b.CornerMin().Coord(n) for n in (1, 2, 3)]
+
+    def inhalt(b):
+        a = ausdehnung(b)
+        return a[0] * a[1] * a[2]
+    klein, gross = (b1, b2) if inhalt(b1) <= inhalt(b2) else (b2, b1)
+    for n, d in zip((1, 2, 3), ausdehnung(klein)):
+        ueber = min(klein.CornerMax().Coord(n), gross.CornerMax().Coord(n)) - \
+            max(klein.CornerMin().Coord(n), gross.CornerMin().Coord(n))
+        if ueber < anteil * d - 0.01:
+            return False
+    return True
+
+
 def _verbund_pruefen(teile, koerper):
     """Verbundprofil (Patrick 22.10.2026, F6 a: nur melden): ein Körper, der ganz in der Kammer eines Hohlprofils
     liegt (Kern aus Kunststoff, Dämmung o. ä.), wird nicht als eigenes Teil übernommen (Profilform 'Verbundkern'),
@@ -7473,6 +7491,15 @@ def _verbund_pruefen(teile, koerper):
             bj = boxen[j]
             if abs((u.volumen or 0) - (t.volumen or 0)) <= 1e-6 * max(t.volumen or 0, 1.0):
                 continue    # gleiches Volumen: deckungsgleiche Kopie (doppelt eingefügt), kein Kern (step_qualitaet)
+            if u.kammern and abs((u.abm_a or 0) - (t.abm_a or 0)) <= 0.1 and \
+                    abs((u.abm_b or u.abm_a or 0) - (t.abm_b or t.abm_a or 0)) <= 0.1:
+                # selbst Hohlprofil mit gleichem Querschnitt: zweites Rohr an derselben Stelle (z. B. Variante links/
+                # rechts übereinander, Konturen verschieden), passt nie in die Kammer (Supportpaket 17.12.2026,
+                # 2501590-10-40Z: RE 40x15x2 als „Verbundkern“, Patrick: Rechteckrohr)
+                if j > i and _boxen_deckungsgleich(bi, bj):
+                    u.hinweise.append(f"Liegt an derselben Stelle wie Körper {t.koerper} (gleiches Profil, andere "
+                                      "Konturen): zwei Teile übereinander, Anzahl prüfen")
+                continue
             if i == j or u.verbund or bj.IsOut(bi) or not all(
                     bi.CornerMin().Coord(n) - 0.01 <= bj.CornerMin().Coord(n) and
                     bj.CornerMax().Coord(n) <= bi.CornerMax().Coord(n) + 0.01 for n in (1, 2, 3)):

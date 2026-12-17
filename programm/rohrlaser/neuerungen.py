@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.770", "<b>Zwei gleiche Rohre an derselben Stelle</b> (Supportpaket 17.12., STEP 2501590-10-40Z): Lagen "
+                "zwei Rechteckrohre mit gleichem Querschnitt, aber verschiedenen Konturen übereinander (z. B. Variante "
+                "links/rechts), wurde das zweite als <i>Verbundkern</i> gemeldet und nicht kalkuliert. Jetzt sind beide "
+                "Rechteckrohre; das zweite hat den Hinweis „zwei Teile übereinander, Anzahl prüfen“ "
+                "([[geometriepruefung]]). Alle übrigen STEPs aus dem Supportpaket messen gleich.",
+     "Zwei gleiche Rohre an derselben Stelle: kein Verbundkern mehr, Hinweis Anzahl prüfen"],
     ["0.9.769", "<b>Rechenmerker nach vollem Datenträger wieder an</b> (Supportpaket 17.12.): War die Festplatte "
                 "voll, rechnete das Programm bis zum Neustart ohne gespeicherte Zwischenergebnisse (am 17.12. über "
                 "vier Stunden). Jetzt zeigt die Statuszeile das einmal, und sobald wieder 1 GB frei ist, merkt das "
