@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.756", "<b>Dialoge in drei Größen, offene Funde behoben</b> (UI 3.0, Paket U8): Dialoge mit Tabelle, "
+    ["0.9.757", "<b>Dialoge in drei Größen, offene Funde behoben</b> (UI 3.0, Paket U8): Dialoge mit Tabelle, "
                 "Liste oder Text öffnen mindestens mittelgroß (etwa 720 × 480), mit Reitern oder breiten Tabellen groß "
                 "(etwa 1000 × 640), höchstens neun Zehntel des Bildschirms; selbst größer gezogene Fenster bleiben so. "
                 "Lange Hinweistexte überdecken das Bild darüber nicht mehr (Schweißnaht, Preisverlauf). Im Fenster "
@@ -29,7 +29,7 @@ NEUERUNGEN = [
                 "Spalte rollt auf niedrigen Bildschirmen. In der Packansicht der Frachtkosten zeigen die Auswahllisten "
                 "Variante und Packstück den ganzen Eintrag. Berechnungen sind unverändert.",
                 "Dialoge in drei Größen, Texte überdecken nichts mehr"],
-    ["0.9.755", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
+    ["0.9.756", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
                 "Stammdaten (Werkstoffe, Profile, Preise …) steht ab etwa 1400 Pixel Breite rechts neben der Tabelle "
                 "die gewählte Zeile als Formular: eine Zeile je Spalte, die Einheit neben dem Feld, und schon beim "
                 "Tippen ein roter Hinweis, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt. "
@@ -37,6 +37,11 @@ NEUERUNGEN = [
                 "der Tooltip nennt Standard und Admin-Vorgabe, und <i>Nur geänderte Werte</i> zeigt nur, was vom "
                 "Standard abweicht. Berechnungen sind unverändert.",
                 "Stammdaten-Formular rechts, geänderte Einstellungen markiert"],
+    ["0.9.755", "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): im Dialog "
+                "Gegenrohr lässt sich ein zweites Gegenrohr eintragen; das Ende wird an der inneren Hülle beider "
+                "Rohre geschnitten und mit der echten Länge dieser Kante gerechnet (Prüfteil Eckknoten 137,9 mm wie "
+                "die STEP), beide Gegenrohre erscheinen im 3D, Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr: Ende an zwei Rohren (Y-/K-Knoten)"],
     ["0.9.754", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
                 "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
                 "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
