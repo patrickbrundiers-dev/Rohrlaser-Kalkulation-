@@ -6284,6 +6284,14 @@ def kapitel_step(i):
            "Facetten, Konturen nicht ausgewertet). Die Klasse des Teils ist die schlechteste seiner Rechengrößen; "
            "bei E ist die Zeile gelb. Die Klassen werden mit der Position gespeichert. Sie ändern keinen Messwert "
            "und keinen Preis.")
+    i.text("<b>Genauigkeit im Angebot</b> (ab 0.9.747): Die Positionsliste hat die Spalte <i>Genauigkeit</i> gleich "
+           "hinter <i>Sicherheit</i>. Sie zeigt die Klasse des Teils (A, B, C oder E, E rot) und erscheint, sobald eine "
+           "Position aus dem STEP-Import eine Klasse hat; der Tooltip nennt alle Rechengrößen mit Grund. Ausblenden "
+           "lässt sie sich wie jede optionale Spalte über <i>Weitere Spalten</i> oder Rechtsklick auf den Spaltenkopf "
+           "(gilt je Arbeitsplatz); in den Ansichten <i>Prüfen</i> und <i>Preis</i> ist sie dabei. Hat eine Position "
+           "Klasse E, nennt der Angebots-Check vor dem Angebots-PDF einen <i>Hinweis</i> mit den Positionen "
+           "(sperrt nichts, „Hinspringen“ wählt die erste). Das interne Technische Kalkulationsblatt zeigt je Position "
+           "die Zeile <i>Genauigkeit</i>. Preise ändern sich dadurch nicht.")
     i.text("<b>Geometrieart der Datei</b> (ab 0.9.594): Oben je Datei steht, was in der STEP steckt: <i>B-Rep</i> "
            "(exakte Flächen und Kurven, der Normalfall), <i>Flächenmodell</i>, <i>facettiert</i> (nur ebene "
            "Facetten), <i>Netz</i> (nur Dreiecke, AP242) oder <i>gemischt</i>, dazu externe Verweise. Facettierte "

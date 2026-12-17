@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.747", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
+    ["0.9.748", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
                 "hat eine eigene Zeile mit Größe, Anzahl und Verfahren (schneiden oder nach Flowdrill formen). Daraus "
                 "rechnet das Programm die Gewindezeit: Grundzeit + Gewindelänge ÷ Steigung ÷ Drehzahl × "
                 "Werkstofffaktor. Sie zählt für Zeiten, Auslastung und Arbeitsvorbereitung; der Preis bleibt € je "
@@ -34,6 +34,11 @@ NEUERUNGEN = [
                 "(Zeiten), Drehzahlen in den Stammdaten Gewinde. Ältere festgeschriebene Angebote rechnen "
                 "unverändert ([[gewinde_zeit]]).",
                 "Gewindezeit je Gewinde berechnet (Preis bleibt € je Stück)"],
+    ["0.9.747", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
+                "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
+                "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
+                "unverändert.",
+     "Spalte Genauigkeit, Hinweis bei Klasse E, Zeile im Kalkulationsblatt"],
     ["0.9.746", "<b>Deutlich weniger Paletten</b> (Frachtkosten-Optimierung, Pakete F2–F4): Lange Teile füllen die "
                 "Breite neben kurzen auf (Überstand weiter nur an der 1.200er Seite), eine Lage trägt die nächste, "
                 "sobald sie die Breite belegt (Lücken in der Länge erlaubt), und angefangene oberste Lagen mehrerer "

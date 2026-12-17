@@ -167,6 +167,12 @@ def punkte(kopf, positionen, status, stand, summen, staffeln_veraltet=0, gueltig
         out.append(Punkt(HINWEIS, f"{_n_pos(len(z))}: STEP-Merkmale zu prüfen (z. B. "
                                   f"{', '.join(dict.fromkeys(x['merkmal'] for x in step_pruefung.offen(positionen[z[0]])))})",
                          f"pos:{z[0]}", _pos_liste(z, positionen)))
+    from . import genauigkeit      # Plan 4.0 R4/F-3: Genauigkeitsklasse E (unsicher) nur als Hinweis, sperrt nichts
+    z = [i for i in aktiv if genauigkeit.unsicher(positionen[i])]
+    if z:
+        out.append(Punkt(HINWEIS, f"{_n_pos(len(z))} mit Genauigkeit E (unsicher), z. B. "
+                                  f"{genauigkeit.position_text(positionen[z[0]])}: Maße und Schneidweg prüfen",
+                         f"pos:{z[0]}", _pos_liste(z, positionen)))
     from . import drehfraes_preis      # Dreh-/Frästeile mit Richtpreis als EK (03.11.2026): Fremdangebot einholen
     z = [i for i in aktiv if drehfraes_preis.ek_ist_richtpreis(positionen[i])]
     if z:
