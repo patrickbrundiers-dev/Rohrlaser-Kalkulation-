@@ -18,7 +18,7 @@ sys.path.insert(0, str(HIER.parent / "werkzeuge"))
 import varianten_matrix as vm  # noqa: E402
 
 fehler = 0
-BEKANNT = {}      # Fall -> erwartete Regel (bekannte Lücke); seit 0.9.745 keine (offene Profile ausgeschnitten)
+BEKANNT = {}      # Fall -> erwartete Regel (bekannte Lücke); seit 0.9.749 keine (offene Profile ausgeschnitten)
 
 
 def pruefe(bed, text):
