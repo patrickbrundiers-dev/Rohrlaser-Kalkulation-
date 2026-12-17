@@ -3832,7 +3832,11 @@ class Hauptfenster(QMainWindow):
         erg = melder.pruefen() if melder is not None else None
         if erg:
             self.meldung(erg[0], fehler=erg[1])
-        return erg
+        from . import dauermerker       # Rechenmerker nach vollem Datenträger wieder an (Supportpaket 17.12.2026)
+        merker = dauermerker.nach_voll_pruefen()
+        if merker:
+            self.meldung(merker[0], fehler=merker[1])
+        return erg or merker
 
     def _start_messen(self):
         """Programmstart bis Fenster bereit (erste Ereignisrunde nach dem Zeigen) als Messung ins tempo.log."""
@@ -5561,43 +5565,21 @@ class Hauptfenster(QMainWindow):
 
     def closeEvent(self, ereignis):
         """Beim Beenden die eigenen Angebote in den gemeinsamen Ordner legen und eine Sicherung (eine je Tag, wird
-        überschrieben), auch in den zweiten Sicherungsordner."""
-        if not self.stumm and not self.db.nur_lesen and teilen.aktiv(self.db):
-            from . import teilen_fenster
-            if teilen_fenster.abgleichen(self, lesen=False, leise=True, beenden=True) is None and QMessageBox.warning(
-                    self, "Abgleichen", "Die eigenen Angebote ließen sich nicht in den gemeinsamen Ordner legen "
-                    "(siehe Statuszeile). Die Kollegen sehen den Stand nach dem nächsten Abgleich.\n\n"
-                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
-                ereignis.ignore()
-                return
-            self._cache_beim_beenden()
-            try:
-                teilen.lebenszeichen_schreiben(self.db, ende=True)      # Kollegen sehen gleich: nicht mehr da
-            except OSError:
-                pass
-        if getattr(self.db, "server", None) is not None:     # Serverbetrieb: abmelden, Reservierungen frei
-            from . import server_dialog
-            try:
-                server_dialog.mehrplatz_beenden(self)
-            except Exception:       # noqa: BLE001 – darf das Beenden nie abbrechen
-                from . import protokoll
-                protokoll.warnung("Zusammenarbeit am Server beim Beenden nicht sauber abgemeldet")
-        if not self.stumm:
-            from . import fenster_merken, werkzeugleiste_qt
-            fenster_merken.sitzung_merken(self)     # offene Angebote für den nächsten Start (B4)
-            werkzeugleiste_qt.zustand_merken(self)  # Lage von Werkzeugleiste und Info-Panel je Benutzer
-            try:
-                _, fehler = self.db.sicherungen(zusatz="beenden")
-            except Exception as e:      # noqa: BLE001 – ein Fehler in der Sicherung darf das Beenden nie abbrechen
-                fehler = f"{type(e).__name__}: {e}"         # (sonst laufen Hintergrund-Threads weiter, Absturz 20.11.)
-                from . import protokoll
-                protokoll.warnung(f"Sicherung beim Beenden: {fehler}")
-            if fehler and QMessageBox.warning(
-                    self, "Datensicherung", f"Die Sicherung beim Beenden ist nicht vollständig:\n\n{fehler}\n\n"
-                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
-                ereignis.ignore()
-                return
+        überschrieben), auch in den zweiten Sicherungsordner. Die Schritte stehen als Abschnitte „Beenden: …“ im
+        Zeitwächter und als Zeile „Messung Programmende“ im tempo.log (Supportpaket 17.12.2026: jedes Programmende
+        stand dort als „Hänger“ mit irreführendem Ort und letztem Klick, ohne Dauer)."""
+        import time
+        from . import tempo
+        t0 = time.perf_counter()
+        schritte = []
+        with tempo.abschnitt("Programm beenden"):
+            weiter = self._beenden_schritte(schritte)
+        if not weiter:
+            ereignis.ignore()
+            return
         if getattr(self, "tempo", None) is not None:
+            tempo.messung("Programmende", time.perf_counter() - t0,
+                          "Abschnitte: " + tempo._abschnitte_text(schritte) if schritte else "")
             self.tempo.stoppen()
         from . import anfragen_anzeige          # kleine Anzeige über der Taskleiste mit dem Programm schließen
         anfragen_anzeige.schliessen(self)
@@ -5606,6 +5588,65 @@ class Hauptfenster(QMainWindow):
         if self._anmeldung is not None and self._anmeldung.angemeldet():
             self._anmeldung.ps.abmelden()          # Sitzung endet mit dem Programm (zg_sitzungen, Protokoll)
         super().closeEvent(ereignis)
+
+    def _beenden_schritte(self, schritte):
+        """Schritte von closeEvent vor dem Schließen; schritte bekommt (Name, Dauer) je Schritt. Ergebnis: False, wenn
+        das Beenden abgebrochen wird (Rückfrage mit Nein)."""
+        import contextlib
+        import time
+        from . import tempo
+
+        @contextlib.contextmanager
+        def schritt(name):
+            t = time.perf_counter()
+            with tempo.abschnitt(f"Beenden: {name}", 0.05):
+                try:
+                    yield
+                finally:
+                    d = time.perf_counter() - t
+                    if d >= 0.05:
+                        schritte.append((f"Beenden: {name}", d))
+
+        if not self.stumm and not self.db.nur_lesen and teilen.aktiv(self.db):
+            from . import teilen_fenster
+            with schritt("Abgleich gemeinsamer Ordner"):
+                abgeglichen = teilen_fenster.abgleichen(self, lesen=False, leise=True, beenden=True)
+            if abgeglichen is None and QMessageBox.warning(
+                    self, "Abgleichen", "Die eigenen Angebote ließen sich nicht in den gemeinsamen Ordner legen "
+                    "(siehe Statuszeile). Die Kollegen sehen den Stand nach dem nächsten Abgleich.\n\n"
+                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
+                return False
+            with schritt("Angebots-Cache ablegen"):
+                self._cache_beim_beenden()
+                try:
+                    teilen.lebenszeichen_schreiben(self.db, ende=True)      # Kollegen sehen gleich: nicht mehr da
+                except OSError:
+                    pass
+        if getattr(self.db, "server", None) is not None:     # Serverbetrieb: abmelden, Reservierungen frei
+            from . import server_dialog
+            with schritt("am Server abmelden"):
+                try:
+                    server_dialog.mehrplatz_beenden(self)
+                except Exception:       # noqa: BLE001 – darf das Beenden nie abbrechen
+                    from . import protokoll
+                    protokoll.warnung("Zusammenarbeit am Server beim Beenden nicht sauber abgemeldet")
+        if not self.stumm:
+            from . import fenster_merken, werkzeugleiste_qt
+            with schritt("Fenster merken"):
+                fenster_merken.sitzung_merken(self)     # offene Angebote für den nächsten Start (B4)
+                werkzeugleiste_qt.zustand_merken(self)  # Lage von Werkzeugleiste und Info-Panel je Benutzer
+            with schritt("Sicherung"):
+                try:
+                    _, fehler = self.db.sicherungen(zusatz="beenden")
+                except Exception as e:      # noqa: BLE001 – ein Fehler in der Sicherung darf das Beenden nie abbrechen
+                    fehler = f"{type(e).__name__}: {e}"     # (sonst laufen Hintergrund-Threads weiter, Absturz 20.11.)
+                    from . import protokoll
+                    protokoll.warnung(f"Sicherung beim Beenden: {fehler}")
+            if fehler and QMessageBox.warning(
+                    self, "Datensicherung", f"Die Sicherung beim Beenden ist nicht vollständig:\n\n{fehler}\n\n"
+                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
+                return False
+        return True
 
     def datenort_text(self):
         """' (portabel)' bzw. ' (installiert)' hinter dem Pfad der Datendatei."""

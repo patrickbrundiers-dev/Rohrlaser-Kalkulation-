@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as t:
 # ---------------------------------------------------------------- D1 Datenträger voll
 assert dauermerker._ist_voll(sqlite3.OperationalError("database or disk is full"))
 assert not dauermerker._ist_voll(sqlite3.OperationalError("database is locked"))
-alt = (dauermerker._aus, dauermerker._voll)
+alt = (dauermerker._aus, dauermerker._voll, dauermerker._voll_aus)
 try:
     dauermerker._voll_melden(Path("A154.db"))
     assert dauermerker.voll() and dauermerker._aus
@@ -67,7 +67,7 @@ try:
     assert befunde and befunde[0][0] == diagnose.ROT and "Datenträger voll" in befunde[0][1], befunde
     assert not any("Merker über den Neustart" in b[1] for b in befunde), befunde
 finally:
-    dauermerker._aus, dauermerker._voll = alt
+    dauermerker._aus, dauermerker._voll, dauermerker._voll_aus = alt
 ok("voller Datenträger: Merker für den Lauf aus, Diagnose ROT „Datenträger voll“ statt nur GELB")
 
 

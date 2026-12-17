@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.768", "<b>Rechenmerker nach vollem Datenträger wieder an</b> (Supportpaket 17.12.): War die Festplatte "
+                "voll, rechnete das Programm bis zum Neustart ohne gespeicherte Zwischenergebnisse (am 17.12. über "
+                "vier Stunden). Jetzt zeigt die Statuszeile das einmal, und sobald wieder 1 GB frei ist, merkt das "
+                "Programm von selbst wieder ([[angebots_cache]]); eine Merkerdatei wird bei vollem Datenträger nicht "
+                "mehr als beschädigt gelöscht. Das <b>Programmende</b> steht mit seinen Schritten (Abgleich, "
+                "Sicherung) als eigene Messung im Tempo-Protokoll ([[zeitwaechter]]). Rechenergebnisse bleiben gleich.",
+     "Rechenmerker nach vollem Datenträger wieder an, Programmende gemessen"],
     ["0.9.767", "<b>Lager ohne runde Form schneller</b> (Algorithmus 4.0, Paket R2b): Lager mit sicherer "
                 "Bezeichnung im Namen (6204 ZZ, UCFL204), die nicht rund sind, werden bis 150 mm nur mit den "
                 "Hüllmaßen übernommen statt voll gemessen; sie bleiben sicheres Zukaufteil, ein Hinweis zeigt es.",
