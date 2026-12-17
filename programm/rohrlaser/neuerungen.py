@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.763", "<b>Gegenrohr am Flachoval</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 S2): ein Flachoval-Ende "
+                "lässt sich auf ein Gegenrohr setzen, mit echter Schnittkurve und Länge (Prüfteil 162,93 mm wie die "
+                "STEP), Griffe im Bild ([[editor_griffe]]).",
+                "Gegenrohr auch am Flachoval"],
     ["0.9.762", "<b>Zusatzarbeiten: nichts geht mehr verloren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z0): wer im offenen Fenster Zusatzarbeiten <i>Bohrungen prüfen …</i> "
                 "öffnete und dort z. B. eine Senkung bestätigte, verlor beim OK des Zusatz-Fensters die eben "
