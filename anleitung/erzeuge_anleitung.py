@@ -6313,7 +6313,7 @@ def kapitel_step(i):
             "<b>prüfen</b> (gelb: wahrscheinlich oder unsicher erkannt, Annahme wie das Gewinde aus dem Kernloch) "
             "oder <b>nicht erkannt</b> (rot: fehlt, oder kein Standardprofil – ein Sonderprofil wird nie still als "
             "Standardprofil gerechnet) und dem Grund. Ein regelmäßiges <b>Vieleckrohr</b> (Sechs-, Achtkant …) ist "
-            "ab 0.9.754 eine eigene Profilform mit Profil-ID wie <i>PG6 40x2</i> (siehe "
+            "ab 0.9.755 eine eigene Profilform mit Profil-ID wie <i>PG6 40x2</i> (siehe "
             "<i>Vieleckrohr</i>); passt die Innenkontur nicht (z. B. Sechskant mit runder Bohrung), bleibt es "
             "Sonderprofil mit dem Hinweis <i>Vieleckrohr erkannt: 6-kant, Schlüsselweite …</i>.",
             "Reiter <b>Korrekturen</b>: jede Änderung eines gemessenen Felds nach dem Import (Profil, Länge, "
