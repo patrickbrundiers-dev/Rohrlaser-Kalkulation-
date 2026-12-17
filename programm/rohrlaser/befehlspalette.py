@@ -66,6 +66,7 @@ def eintraege(f):
     for z in f.db.zeilen("kunden"):
         aus.append(Eintrag("Kunde", str(z.get("name") or ""), str(z.get("kundennr") or ""),
                            lambda z=z: f.kunde_zeigen(z.get("kundennr"), z.get("name"))))
+    aus += _auftraege(f)          # UI 3.0 U9: Strg+K findet auch Aufträge (Nummer, Kunde, Projekt)
     seiten = {s.t.name: s for s in f.seiten}
     for tabelle, feld, art in (("profile", "profil_id", "Profil"), ("werkstoffe", "werkstoff_id", "Werkstoff")):
         seite = seiten.get(tabelle)
@@ -90,6 +91,26 @@ def eintraege(f):
             continue
         aus.append(Eintrag("Einstellung", e.titel, f"Einstellungen → {einstellungen_ordnung.SEITE[seiten[0]].titel}",
                            lambda e=e: _einstellung(f, e.titel, e.name)))
+    return aus
+
+
+def _auftraege(f):
+    """Aufträge als Ziele (nur mit eingeschalteter Seite Aufträge); Untertitel Kunde · Projekt · Status · Termin."""
+    if not getattr(f, "auftraege_an", lambda: False)():
+        return []
+    from . import auftraege as au
+    try:
+        zeilen = au.alle_zeilen(f.db)[:MAX_ANGEBOTE]
+    except Exception:       # noqa: BLE001 – die Palette darf an den Aufträgen nicht scheitern
+        from . import protokoll
+        protokoll.warnung("Befehlspalette: Aufträge nicht gelesen")
+        return []
+    aus = []
+    for z in zeilen:
+        unter = " · ".join(str(x) for x in (z.get("kunde"), z.get("projekt"), z.get("status"),
+                                             z.get("liefertermin") and f"Termin {z.get('liefertermin')}") if x)
+        aus.append(Eintrag("Auftrag", str(z.get("nummer") or ""), unter,
+                           lambda uid=z.get("uid"): f.auftrag_zeigen(uid)))
     return aus
 
 

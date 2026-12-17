@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QGridLay
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QScrollArea, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import stil
 from . import design
 from . import admin_schutz
 from . import bausteine
@@ -96,7 +97,7 @@ class AdminSchutzSeite(QScrollArea):
                       "Admin-Vorgaben über den gemeinsamen Ordner an alle Plätze, abweichende Werte werden dort "
                       "wiederhergestellt. Ohne Admin-Passwort (Seite Firma) ist nichts gesperrt.")
         text.setWordWrap(True)
-        text.setStyleSheet(f"color: {design.TEXT_GRAU};")
+        stil.textrolle(text, "neben")
         lay.addWidget(text)
         self.stand = QLabel()
         self.stand.setWordWrap(True)
@@ -212,7 +213,7 @@ class PlaetzeSeite(QScrollArea):
                       "Schutz und Rechte ändert nur der Hauptadmin (Passwort der Admin-Lizenz). <b>Admin gesperrt</b>: "
                       "kann sich nicht mehr freischalten. Lizenzen selbst sperrt weiter das Lizenz-Werkzeug.")
         text.setWordWrap(True)
-        text.setStyleSheet(f"color: {design.TEXT_GRAU};")
+        stil.textrolle(text, "neben")
         lay.addWidget(text)
         inst = QHBoxLayout()                # Paket E: Installation mit Kennzeichen Produktiv/Test
         inst.addWidget(QLabel("<b>Diese Installation</b>:"))

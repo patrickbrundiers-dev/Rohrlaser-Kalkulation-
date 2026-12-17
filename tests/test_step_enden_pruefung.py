@@ -7,7 +7,8 @@ Messung gegen die Flächen am Ende aus der Topologie, ebene Form gegen die Lage 
 offen bzw. hat doppelte Segmente. Dann steht ein Hinweis beim Teil und der Prüfstatus ist „prüfen“.
 
 E1 Prüf-STEPs: jedes Ende hat Prüfwerte, kein Fehlalarm, gerade Enden Tiefe 0, ebene Enden in ihrer Ebene,
-   Gehrung 45° über 60 mm Tiefe 60 mm, komplexe Enden „wahrscheinlich“.
+   Gehrung 45° über 60 mm Tiefe 60 mm, komplexe Enden „sicher“, wenn die Strahlprüfung gegen die echte
+   Schnittfläche sie bestätigt (seit H3, AA-11), sonst „wahrscheinlich“.
    Dazu die Sonderkonturen (Schlitz, Stufe, Sattel, V-Kerbe, Zapfen, Abzweig, Fischmaul, Halbkreis): kein Fehlalarm.
 E2 Widersprüche werden gemeldet: Klasse der Flächen anders als die Form, Kanten neben der Ebene, offene Kontur,
    doppelte Segmente, Form nicht erkannt.
@@ -45,6 +46,7 @@ g.einstellen({"abwicklungskern": "an", "ende_a": "geometrie"})
 dateien = sorted(list((HIER / "step").glob("*.step")) + list((HIER / "step_referenz_konturen").glob("R0*.step"))
                  + list((HIER / "step_konturen").glob("*.step")) + list((HIER / "step_sonderkonturen").glob("S*.step")))
 n = 0
+komplex = []        # je komplexem Ende: True (gegen die Schnittfläche bestätigt) oder Dateiname
 for p in dateien:
     for t in g.analysiere_datei(p):
         for e in (t.konturen_liste or [])[:2]:
@@ -58,12 +60,18 @@ for p in dateien:
             elif e["form"] in ("Gehrung", "Schrägschnitt zweiachsig"):
                 assert pr["klasse"] == "eben schräg" and pr["einfach"] and pr["abweichung_ebene"] <= 0.05, (p.name, pr)
             elif e["form"] == "komplex":
-                assert pr["klasse"] == "komplex" and not pr["einfach"] and pr["vertrauen"] == "wahrscheinlich", pr
+                # seit H3 (AA-11): gegen die echte Schnittfläche bestätigt = sicher, sonst wahrscheinlich
+                fl = pr.get("schnittflaeche") or {}
+                assert pr["klasse"] == "komplex" and not pr["einfach"] and pr["vertrauen"] == (
+                    "sicher" if fl.get("ok") else "wahrscheinlich"), (p.name, pr)
+                komplex.append(bool(fl.get("ok")) or p.name)
         if p.stem == "T04_RE60x40x3_Gehrung":
             pr = t.konturen_liste[0]["pruefung"]
             assert abs(pr["tiefe"] - 60.0) < 0.05, pr      # Gehrung 45° über die 60er Seite
         assert t.sicherheit.get("enden") in ("sicher", "wahrscheinlich"), (p.name, t.sicherheit)
 ok(f"E1 {n} Enden aus {len(dateien)} Prüf-STEPs mit Prüfwerten, kein Fehlalarm")
+assert komplex and all(x is True for x in komplex), [x for x in komplex if x is not True]
+ok(f"E1 alle {len(komplex)} komplexen Enden gegen die echte Schnittfläche bestätigt (sicher, H3)")
 
 quadrat = zug((-20, -20, 0), (20, -20, 0), (20, 20, 0), (-20, 20, 0))
 gut = g.ende_pruefen({"form": "gerade"}, quadrat, 0)

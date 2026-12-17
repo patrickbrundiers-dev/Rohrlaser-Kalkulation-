@@ -5,7 +5,7 @@ B2 auswahlleiste: unsichtbar bei 0/1, sichtbar ab 2, Text Einzahl/Mehrzahl, Samm
 B3 einblenden: nutzt die vorhandene Einblendung (einblendung.melden), Aktion ruft Rückruf und schließt, Fehler rot
 B4 entscheiden: gefährlich -> Nein vorgewählt, Escape = Nein; sonst Ja vorgewählt; Rückgabe True nur für Ja
 B5 formularzeile: pruefen() zeigt Fehler und setzt ungueltig, gültige Eingabe räumt beides wieder ab
-B6 EditorRahmen: linke Seite klappt unter schmal_ab ein, von Hand gesetzt bleibt sie
+B6 kein zweiter Editorrahmen in bausteine (U6: Rahmen der Editoren ist teile_editor.EditorRahmen/gruppen_rahmen)
 B7 AuswahlDelegat: Editor ist Auswahlliste mit den Werten, Übernahme schreibt ins Modell
 
 Aufruf: python tests/test_bausteine_u2.py
@@ -20,7 +20,7 @@ sys.path.insert(0, str(WURZEL / "programm"))
 
 from PySide6.QtCore import QEventLoop, Qt, QTimer  # noqa: E402
 from PySide6.QtGui import QStandardItem, QStandardItemModel  # noqa: E402
-from PySide6.QtWidgets import (QApplication, QLabel, QLineEdit, QMessageBox, QStyleOptionViewItem,  # noqa: E402
+from PySide6.QtWidgets import (QApplication, QLineEdit, QMessageBox, QStyleOptionViewItem,  # noqa: E402
                                QVBoxLayout, QWidget)
 
 from rohrlaser import bausteine, design, einblendung, stil  # noqa: E402
@@ -124,24 +124,9 @@ assert not zeile.fehler.isVisible() and feld.property("ungueltig") is False
 fenster.close()
 print("OK     B5 formularzeile prüft und meldet")
 
-# B6
-rahmen = bausteine.EditorRahmen(schmal_ab=1000)
-rahmen.links.addWidget(QLabel("Ebenen"))
-rahmen.rechts.addWidget(QLabel("Eigenschaften"))
-rahmen.mitte_setzen(QLabel("Ansicht"))
-rahmen.resize(1200, 700)
-rahmen.show()
-warten(20)
-assert rahmen.links_rahmen.isVisible()
-rahmen.resize(900, 700)
-warten(20)
-assert not rahmen.links_rahmen.isVisible() and rahmen.rechts_rahmen.isVisible()
-rahmen.seite_zeigen("links", True)
-rahmen.resize(800, 700)
-warten(20)
-assert rahmen.links_rahmen.isVisible(), "von Hand gezeigt bleibt gezeigt"
-rahmen.close()
-print("OK     B6 EditorRahmen klappt links unter schmal_ab ein")
+# B6 (seit U6): kein zweiter Editorrahmen – der Rahmen der Editoren ist teile_editor.EditorRahmen bzw. gruppen_rahmen
+assert not hasattr(bausteine, "EditorRahmen")
+print("OK     B6 nur ein Editorrahmen (teile_editor/gruppen_rahmen)")
 
 # B7
 modell = QStandardItemModel(1, 1)

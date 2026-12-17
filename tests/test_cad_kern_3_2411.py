@@ -40,9 +40,9 @@ from step_benchmark import unterschiede  # noqa: E402
 GENAU = 1e-12       # BinTools schreibt Richtungen (gp_Dir) und liest sie normiert: Abweichung in der letzten Stelle
 
 # Bei Änderung am Lesen: LESER_STAND in step_lesecache.py hochzählen und beide Werte hier neu eintragen
-LESER_STAND = 10
-LESE_PRUEFSUMME = "daabb03c31690df8"
-LESE_FUNKTIONEN = ("lies_step_info", "lies_iges_info", "_iges_ebenen", "_iges_einheit", "_solid_analytisch", "_analytisch",
+LESER_STAND = 11
+LESE_PRUEFSUMME = "a62f15db9c39d025"
+LESE_FUNKTIONEN = ("lies_step_info", "_lies_step", "lies_iges_info", "_iges_ebenen", "_iges_einheit", "_solid_analytisch", "_analytisch",
                    "_draht_analytisch", "_caf_uebertragen", "_name", "_struktur", "_naehen", "_ohne_natuerliche_grenze", "_einheit",
                    "_grosse_datei_einstellen", "_konsole_mitschneiden", "_instanzen", "_teilform", "_gedrehte", "_fehlende_koerper",
                    "datei_lesen", "leseprofil", "schnell_einstellen", "schnell_tabelle", "form_gueltig", "_heilmeldungen")
@@ -61,6 +61,8 @@ def pruefsumme():
     for n in LESE_FUNKTIONEN:
         h.update(inspect.getsource(getattr(g, n)).encode("utf-8"))
     h.update(repr((g.GROSS_AB_MB, g.SCHNELL_OHNE)).encode("utf-8"))
+    import step_normersatz          # Algorithmus 3.0: Ersatzzylinder gehören zum Lesen
+    h.update(inspect.getsource(step_normersatz).encode("utf-8"))
     return h.hexdigest()[:16]
 
 
