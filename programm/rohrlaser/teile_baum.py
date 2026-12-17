@@ -82,7 +82,7 @@ class TeileBaum(QWidget):
         self.k_3d.setToolTip("3D-Modell der gewählten Position zeigen (STEP-Import oder Eingaben des Teile-Editors)")
         self.k_3d.toggled.connect(self._vorschau_zeigen)
         self.titel = QLabel()
-        self.titel.setStyleSheet(f"color: {stil.TEXT_GRAU};")
+        stil.textrolle(self.titel, "neben")
         kopf.addWidget(self.k_3d)
         kopf.addWidget(self.titel, 1)
         vl.addLayout(kopf)

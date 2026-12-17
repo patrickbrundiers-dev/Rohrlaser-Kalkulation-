@@ -6,6 +6,7 @@ Nur Konstanten, keine Logik. Eine Farbe wird hier einmal festgelegt und gilt in 
 AKZENT = "#1F4E78"          # Dunkelblau: Titel, Linien unter Tabellenköpfen, Hauptknöpfe
 AKZENT_DUNKEL = "#183E60"
 TEXT = "#1F2937"
+WEISS = "#FFFFFF"           # Schrift auf Akzentflächen, weiße Flächen (UI 3.0 U1: statt fester Werte im Code)
 TEXT_GRAU = "#5F6B7A"       # Nebentext, Bezeichnungen über Werten, Hinweise
 LINIE = "#E3E7EC"           # feine Linien zwischen Tabellenzeilen
 RAHMEN = "#D5DBE3"
@@ -31,6 +32,9 @@ NAVIGATION_TEXT = "#C8D2DE"         # Symbole und Text auf der dunklen Leiste
 NAVIGATION_GRUPPE = "#8593A4"       # Gruppentitel (Arbeiten, Auftrag, Pflege)
 HAUPTKNOPF_DUNKEL = "#2F6CA8"       # Hauptknöpfe im Dunkelmodus
 ABSTAND_KLEIN, ABSTAND, ABSTAND_GROSS = 6, 10, 16       # px zwischen Feldern, Karten, Abschnitten
+# UI 3.0 (Paket U1, 16.12.2026): Abstandsstufen für neue Layouts; neue Oberflächen nehmen nur diese Werte
+ABSTAENDE = (4, 8, 12, 16, 24)
+FOKUS = "#2F6CA8"                   # sichtbarer Fokusrahmen (Tastaturbedienung)
 ZEILENHOEHE = 26                                        # px je Tabellenzeile (bausteine.moderne_tabelle)
 
 # Designsystem „Klar“ (UI/UX Next Level, Freigabe Patrick 26.11.2026, Variante A): eine Stelle für Flächen, Ecken,

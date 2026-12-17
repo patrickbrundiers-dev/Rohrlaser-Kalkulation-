@@ -18,7 +18,7 @@ sys.path.insert(0, str(HIER.parent / "werkzeuge"))
 import varianten_matrix as vm  # noqa: E402
 
 fehler = 0
-BEKANNT = {}      # Fall -> erwartete Regel (bekannte Lücke); seit 0.9.742 keine (offene Profile ausgeschnitten)
+BEKANNT = {}      # Fall -> erwartete Regel (bekannte Lücke); seit 0.9.745 keine (offene Profile ausgeschnitten)
 
 
 def pruefe(bed, text):
@@ -84,6 +84,28 @@ pruefe(not vm.pruefen(fall)["befunde"], f"Ausgangsfall hat Befunde: {vm.pruefen(
 pruefe("I2" in verfaelscht(innen_schieben), "schräge Lochwand nicht erkannt")
 pruefe("I4" in verfaelscht(loch_schieben), "verschobenes Loch nicht erkannt")
 pruefe("I1" in verfaelscht(dreieck_weg), "offenes Netz nicht erkannt")
+
+
+def dreieck_weg_achse(achse):
+    """Erstes Dreieck der Außenhaut (Z: Stirnfläche Ende A) entfernen, dessen Normale längs achse (0 X, 1 Y, 2 Z) zeigt: die Lücke ist dann
+    quer zu den beiden anderen Achsen (Codex-Befund 16.12.2026: eine feste Verschiebung sah das nicht immer)."""
+    def weg(n):
+        art = "EA" if achse == 2 else "A"         # Normale längs der Achse hat nur die Stirnfläche
+        p, t = n["p"], n["t"][art]
+        for i in range(0, len(t), 3):
+            a, b, c = ([p[3 * t[i + k] + j] for j in range(3)] for k in range(3))
+            u, v = [b[j] - a[j] for j in range(3)], [c[j] - a[j] for j in range(3)]
+            nn = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
+            lg = sum(x * x for x in nn) ** 0.5
+            if lg > 1e-9 and abs(nn[achse]) / lg > 0.99:
+                n["t"][art] = t[:i] + t[i + 3:]
+                return
+        raise AssertionError(f"kein Dreieck mit Normale längs Achse {achse}")
+    return weg
+
+
+for achse in (0, 1, 2):
+    pruefe("I1" in verfaelscht(dreieck_weg_achse(achse)), f"offenes Netz (Lücke quer zu Achse {achse}) nicht erkannt")
 
 # Bericht
 text = vm.bericht([dict(id="x", befunde=["I2 Lochwand schräg"]), dict(id="y", befunde=[])], 1.0)

@@ -38,7 +38,7 @@ from rohrlaser import rohr3d, schneidweg as sw, skizze as sk  # noqa: E402
 
 LAENGE = 300.0
 GRENZE_DICHT = 0.01            # mm² Lücke
-VERSCHIEBUNG = (100.0, -70.0, 40.0)
+VERSCHIEBUNG = 100.0     # mm: Ursprung je Achse so weit verschoben (Lückenfläche als Vektor)
 GRENZE_LAGE = 0.02
 GRENZE_WANDFLAECHE = 0.01
 GRENZE_SCHNITT = 0.003
@@ -162,9 +162,12 @@ def querschnitt(prof):
 
 
 def luecke(n):
-    """Fläche der Lücke im Netz [mm²] (0 = geschlossen): Volumen-Unterschied bei verschobenem Ursprung durch die
-    Länge der Verschiebung."""
-    return abs(volumen(n) - volumen(n, VERSCHIEBUNG)) / math.dist((0, 0, 0), VERSCHIEBUNG)
+    """Fläche der Lücke im Netz [mm²] (0 = geschlossen): Der Volumen-Unterschied bei um s verschobenem Ursprung ist
+    s · A (A = gerichtete Fläche des offenen Rands); je Achse einmal verschoben ergibt A ganz, |A| gilt (eine
+    Verschiebung allein sah eine Lücke quer zu ihr nicht, Codex-Befund 16.12.2026)."""
+    v0 = volumen(n)
+    return math.sqrt(sum(((volumen(n, tuple(VERSCHIEBUNG if k == i else 0.0 for k in range(3))) - v0)
+                          / VERSCHIEBUNG) ** 2 for i in range(3)))
 
 
 def _netz(prof, zeilen, a=None, d3=False):

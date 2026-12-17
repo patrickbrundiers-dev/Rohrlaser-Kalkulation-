@@ -4,10 +4,11 @@ umgelegt wird (Rechnung in satz_kosten.py). In allen Editoren gleich: Satz bearb
 Ohne passende Zukaufteile zeigt die Zeile, warum es kein Feld gibt."""
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
+from . import design
 from . import satz_kosten
 from .eingabe import RechenSpin
 
-GRAU = "#667085"
+GRAU = design.TEXT_GRAU
 OHNE_TEXT = ("keine Bleche, kein Vollmaterial und keine Dreh-/Frästeile als Zukaufteile in diesem {wer} "
              "(Blechteile mit Kategorie Blechteile)")
 

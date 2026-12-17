@@ -29,7 +29,7 @@ from .eingabe import RechenSpinGanz
 
 RASTER = 10.0
 MAX_VERLAUF = 200
-FARBE = {kp.ROT: "#C62828", kp.GELB: "#B26A00", kp.GRUEN: "#2E7D32"}
+FARBE = {kp.ROT: design.ROT, kp.GELB: design.ORANGE, kp.GRUEN: design.GRUEN}
 TEXT = {kp.ROT: "Rot: nicht übernehmbar", kp.GELB: "Gelb: übernehmbar, bitte Hinweise prüfen",
         kp.GRUEN: "Grün: gerechnet ohne Befund"}
 VORLAGEN = ("Rechteckrahmen 1200 × 800 (Gehrung)", "Trapezrahmen 1200/800 × 900 (Gehrung)",

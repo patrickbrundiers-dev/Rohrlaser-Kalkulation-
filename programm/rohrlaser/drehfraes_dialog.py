@@ -7,9 +7,10 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import drehfraes, drehfraes_preis as dp
 
-AMPEL_FARBE = {dp.GRUEN: "#2e7d32", dp.GELB: "#ef8f00", dp.ROT: "#c62828"}
+AMPEL_FARBE = {dp.GRUEN: design.GRUEN, dp.GELB: "#ef8f00", dp.ROT: design.ROT}
 SPALTEN = ("Arbeitsgang", "Verfahren", "Minuten je Stück", "Kosten €", "Rechnung")
 
 
@@ -55,7 +56,7 @@ class DrehfraesSkizze(QWidget):
         p.fillRect(self.rect(), pal.base())
         roh = self.erg.get("rohling") or {}
         ampel = self.erg.get("ampel") or dp.GRUEN
-        farbe = QColor(AMPEL_FARBE.get(ampel, "#2e7d32"))
+        farbe = QColor(AMPEL_FARBE.get(ampel, design.GRUEN))
         p.setPen(Qt.NoPen)
         p.setBrush(farbe)
         p.drawEllipse(QRectF(8, 8, 12, 12))
@@ -341,7 +342,7 @@ class DrehfraesDialog(QDialog):
                   f"Zusätze {_eur(erg['zusatz'])}, Aufschlag des Lieferanten {_eur(erg['aufschlag'])}",
                   f"<b>Richtpreis {_eur(erg['richtpreis'])} je Stück</b> – {dp.HINWEIS}"]
         if erg.get("eigene"):
-            zeilen.append(f"<span style='color:#1F4E78'>{len(erg['eigene'])} eigene(r) Wert(e) statt Richtwert "
+            zeilen.append(f"<span style='color:{design.AKZENT}'>{len(erg['eigene'])} eigene(r) Wert(e) statt Richtwert "
                           "(gelb)</span>")
         if erg["hinweise"]:
             zeilen.append("<i>" + "; ".join(erg["hinweise"]) + "</i>")

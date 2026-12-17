@@ -4,6 +4,7 @@ werkstoff_id, saetze, name)."""
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel,
                                QLineEdit, QVBoxLayout, QWidget)
 
+from . import design
 from . import rahmen
 from .eingabe import RechenSpin, RechenSpinGanz
 
@@ -99,7 +100,7 @@ class RahmenDialog(QDialog):
         erg, fehler = self.berechnen()
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(erg is not None)
         if fehler:
-            self.vorschau.setText(f"<span style='color:#C62828'>{fehler}</span>")
+            self.vorschau.setText(f"<span style='color:{design.ROT}'>{fehler}</span>")
             self.ansicht.setzen(None, "", "")
             return
         self.vorschau.setText("<b>Rohre je Satz:</b><br>" + "<br>".join(rahmen.text(erg)) + (

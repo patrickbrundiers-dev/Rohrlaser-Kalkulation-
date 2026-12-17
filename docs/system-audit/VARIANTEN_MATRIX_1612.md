@@ -9,7 +9,7 @@ Gemessen auf dem Stand mit der Korrektur „Bohrungen am Kastenrohr ohne Radius 
 Außenradius bis zur Wandstärke, dazu die Folgen in I3, I4, I5 und I6. Weitere Abweichungen gab es nicht.
 
 Offene Profile (U, C, L, T, I/H) zeigten eine Kontur im 3D nur als Linie, die Fläche war nicht ausgeschnitten
-(138 von 156 Fällen, O1). Seit 0.9.742 ist das Loch durch die Wand ausgeschnitten; liegt es über einer anderen Wand
+(138 von 156 Fällen, O1). Seit 0.9.745 ist das Loch durch die Wand ausgeschnitten; liegt es über einer anderen Wand
 (Flansch über dem Steg, 18 Fälle), bleibt es eine Linie. Der STEP-Export schnitt dort schon vorher richtig.
 
 ## Ergebnis

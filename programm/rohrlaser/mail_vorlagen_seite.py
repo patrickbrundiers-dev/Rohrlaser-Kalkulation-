@@ -5,11 +5,12 @@ Grußformel, Signatur und „Materialliste als PDF anhängen“, darunter die Vo
 Kopieren, Speichern, Löschen. „Standard“ ohne eigenen Datensatz kommt aus den Einstellungen der Materialanfrage;
 gespeichert wird er als eigene Vorlage „Standard“, Löschen kehrt zur Einstellung zurück."""
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
-                               QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout,
+                               QListWidgetItem, QPlainTextEdit, QPushButton, QSplitter, QVBoxLayout,
                                QWidget)
 from PySide6.QtCore import Qt
 
 from . import materialanfragen as mv
+from . import bausteine
 
 PLATZHALTER = ("{anrede} {ansprechpartner} {lieferant} {projekt} {angebot} {kunde} {kennung} {materialdaten} "
                "{liefertermin} {gueltigkeit} {info} {datum} {gruss} {absender}")
@@ -222,8 +223,8 @@ class MailVorlagenSeite(QWidget):
         z = self._zeile(self.aktuell) if self.aktuell else None
         if z is None:
             return False
-        if fragen and QMessageBox.question(self, "Vorlage löschen", f"Vorlage „{z['name']}“ löschen?") \
-                != QMessageBox.Yes:
+        if fragen and not bausteine.entscheiden(self, "Vorlage löschen", f"Vorlage „{z['name']}“ löschen?",
+                                                ja="Löschen", nein="Behalten", gefaehrlich=True):
             return False
         self.db.loeschen("mail_vorlagen", [z["id"]])
         self.aktuell = None

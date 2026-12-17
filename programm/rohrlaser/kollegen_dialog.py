@@ -11,10 +11,11 @@ import socket
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout,
-                               QHeaderView, QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem,
+                               QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem,
                                QVBoxLayout)
 
 from . import VERSION, admin_schutz, aenderungsverlauf_dialog, stil, teilen
+from . import bausteine
 
 SPALTEN = ("Kürzel", "Name", "Status", "Rechner", "Version", "Letzter Abgleich", "Angebote", "Gerade geöffnet",
            "Offene Vorgänge an ihn", "PC-Uhr")
@@ -284,8 +285,8 @@ class AusgeschiedenDialog(QDialog):
         return {a["id"]: c.currentData() for a, c in zip(self.angebote, self.combos)}
 
     def _ok(self):
-        if QMessageBox.question(self, "Ausgeschieden", f"{self.k2} wirklich austragen? Der Ordner von {self.k2} kommt "
-                                "ins Archiv.") == QMessageBox.Yes:
+        if bausteine.entscheiden(self, "Ausgeschieden", f"{self.k2} wirklich austragen? Der Ordner von {self.k2} kommt "
+                                 "ins Archiv.", ja="Austragen", nein="Behalten", gefaehrlich=True):
             self.bestaetigt = True
             self.accept()
 
