@@ -1,0 +1,68 @@
+# Lückenregister (offene Punkte des ganzen Programms)
+
+Ein Ort für alles, was im Programm noch fehlt, halb fertig ist oder auf Patrick wartet. Grundlage ist der Lückenplan vom
+17.12.2026 (Stand `main` 0.9.758, freigegeben von Patrick am 17.12.2026: „Alle Empfehlungen“). Ältere Listen
+([OPEN_ISSUES.md](OPEN_ISSUES.md), Befundregister in `docs/entwicklung/KI_BERICHTE/ANALYSEN/`) bleiben als Verlauf.
+
+**Pflege:** Wer eine Lücke schließt oder findet, trägt das hier im selben PR ein (Spalte Stand, Datum, PR). Erledigte
+Zeilen bleiben stehen, bis das nächste Sammel-Update online ist, dann wandern sie nach unten in „Erledigt“.
+
+Prio: P1 zuerst (gefährdet Ergebnis oder Betrieb) · P2 bald (spürbar im Alltag) · P3 später (Komfort, Ausbau).
+
+## Offen
+
+| Nr. | Prio | Bereich | Lücke | Paket | Stand |
+| --- | --- | --- | --- | --- | --- |
+| L01 | P1 | Tests | Wöchentlicher Lauf `Pruefung/abdeckung` rot seit 14.12.2026 (Issue #911) | 1 | behoben im PR zu Paket 1, siehe unten; grün erst nach dem nächsten Wochenlauf |
+| L02 | P2 | Tests | 50 Programmdateien (rund 12.800 Zeilen) ohne Test mit Namensbezug, Schwerpunkt die Seiten der Auftragskette (AV, Produktion, QS, Versand, Auswertung; die Logik dahinter prüft `test_auftraege.py`), Rahmenaufträge, Anfragen-Karte, Import-Assistent | 2 | offen |
+| L03 | P3 | Tests | Preisgegenprobe Staffel = Angebot ohne Blech-/Zukaufaufschlag | 1 | behoben im PR zu Paket 1 |
+| L04 | P2 | Daten | Gelöschtes Angebot ohne Rückweg (nur ganze Datensicherung); Anfragen haben einen Papierkorb | 3 | offen, nach UI 3.0 U8 |
+| L05 | P3 | Rechte | Serverbetrieb: Login „Bearbeiten“ kann am Programm vorbei fremde Angebote ändern und einzeln löschen (Rest C8-17); Recht „Einkaufspreise anzeigen“ nur im Programm | 6 | offen: zuerst Löschprotokoll am Server, Umbau nur als Konzept |
+| L06 | P2 | Anfragen | Vertriebskarte (P1) und „Heute zu erledigen“ (P2) aus dem Plan 02.12.2026 nicht gebaut | 4 | offen, nach UI 3.0 |
+| L07 | P3 | Auslastung | Zwei Auslastungen (Programm eigene `auslastung*.py`, NexTube Auslastung `rl_auslastung`); Paket 5 aus A-2026-005 | 5 | offen: erst Designvorschlag der 5 Ansichten |
+| L08 | P3 | Material | Ausbauplan Materialdatenbank Pakete B–D | 7 | offen: gegen heute prüfen |
+| L09 | P3 | Abwicklung | P3.2 Verschneidungen in der Abwicklung, P2.1 gleiche Teile als Instanzen, P7 Referenzteile (Plan 20.11.2026) | 7 | offen: gegen heute prüfen |
+| L10 | P3 | Fertigung | N3 Fristen Schweißer/Prüfmittel (EN 1090) mit AV-Prüfliste, N5 Normteil-Lager und Materialbündelung | 7 | offen: bauen oder streichen |
+| L11 | P2 | Steuerung | Kein aktuelles Register offener Punkte im Repo | 1 | erledigt mit dieser Datei |
+
+## L01 im Einzelnen (Paket 1)
+
+Lauf [49372863355](https://github.com/patrickbrundiers-dev/Rohrlaser-Kalkulation-/actions/runs/49372863355) vom
+14.12.2026: 809 Tests, 2 rot, 10 nur im Parallellauf rot.
+
+| Befund | Ursache | Maßnahme |
+| --- | --- | --- |
+| `test_performance_1011` rot (Angebots-PDF 7,2 s, Grenze 6 s) | Zeitgrenze ohne `zeitgrenzen.unter`: unter coverage zwei- bis dreimal langsamer. Ohne coverage auf `main` 3,1 s (Zelle ändern + Check 0,87 s, Grenze 1,5 s): kein Rückschritt | Grenze über `unter`, wie es SYS-011 vorsieht |
+| 25 weitere Zeitgrenzen in 23 Testdateien ohne `unter` (u. a. `test_nesting_unabhaengig`, `test_staffel_2_0_rechnen`, `test_packkern_tempo`) | wie oben | alle über `unter`; neuer Wächter `tests/test_zeitgrenzen_regel.py` findet künftige nackte Grenzen |
+| `test_update_sperre` Absturz -11 beim Beenden | PySide6 6.12 räumt Qt-Objekte am Prozessende in falscher Reihenfolge ab (Speicherbereinigung) | sicheres Ende `tests/qt_beenden.py`, das vorher die coverage-Daten speichert; ebenso in den 12 Tests, die schon mit `os._exit` endeten (deren Abdeckung fehlte bisher im Bericht) |
+| `test_layout_rundgang` (Schrittanzeige 585 statt 607 px) | feste Wartezeit 1,5 s auf das automatische Optimieren; unter Last kam der Stufenwechsel danach | wartet auf das Ergebnis (bis 60 s) |
+| `test_werkzeugleiste`, `test_bedienung_0611` | automatisches Optimieren lief unter Last vor der Prüfung „noch nicht optimiert“ | automatisches Optimieren im Test aus, der Test steuert es selbst |
+| `test_auftrag_mehrplatz` | echter kleiner Programmfehler: `auftraege.zusammenfassung` meldete „schon im Auftrag …“ ohne den Auftrag, das Fenster zeigte nur eine Meldung statt in den Auftrag zu springen; nur sichtbar, wenn zwei Plätze gleichzeitig übernehmen | behoben (0.9.768), Prüfung in `test_auftraege.py` |
+| `test_rl_auslastung`, `test_lesemodus`, `test_kontur_erkennung` | lokal unter coverage mit 4 parallelen Tests nicht nachgestellt | im nächsten Wochenlauf beobachten |
+| Abdeckungsbericht fehlte | der Schritt brach beim ersten roten Test ab | Bericht wird jetzt immer geschrieben; Ergebnis der Tests entscheidet weiter über rot/grün; der nächste grüne Wochenlauf schließt das Issue |
+
+## Braucht Patrick
+
+| Was | Wofür | offen seit |
+| --- | --- | --- |
+| Heilungslauf mit Kunden-STEPs (`werkzeuge/pruefsammlung.py heilung`) | Heilungsgrenze E-2, Katalog F05 | 12.12.2026 |
+| Echte STEPs: Radius und Knick gemischt; Rundrohr eingeschnitten und gebogen | Katalog E03/E04 | 15.12.2026 |
+| Speichermessung am PC (`speicheranalyse --auto --csv`) | M7 Mail-Anhänge | 15.12.2026 |
+| Windows-Abnahme A1–A6, W1–W7, L1–L5 ([Checkliste](WINDOWS_ABNAHME_CHECKLISTE.md)) | Notbetrieb, Server, Update unter Windows | 05.12.2026 |
+| Echttests Outlook am PC (Abruf, Virenprüfung, Materialanfragen, Normteil-Preisanfrage, englisches Angebot) | Outlook läuft im Test nur nachgebildet | 13.11.2026 |
+| 10–20 typische STEPs + 5 bestätigte Angebote | Kalkulation gegen echte Preise (QA-002) | 13.11.2026 |
+| Fracht-Daten C-2026-004 P3/P4 | Fracht gegen echte Rechnungen | 05.12.2026 |
+| OCI-Zugänge oder Preislisten thyssenkrupp, ArcelorMittal, Klöckner | Lieferantenpreise (#560) | 18.11.2026 |
+| Freischaltung Test-Mitarbeiter für Lasttest mit echten Plätzen | Mehrplatz unter echter Last | 30.11.2026 |
+| ERP-Export mit echtem Wareneingangsdatum | Lieferzeit je Material | 23.11.2026 |
+| Repo privat stellen, Runner-Klicks | ruht (Patrick 06.12.2026) | ruht |
+
+## Laufende Aufträge (nur Verweis, keine Lücke)
+
+UI 3.0 (U6, U8–U10), STEP-Import-Dialog S2–S10, Zusatzarbeiten in einem Fenster Z2–Z6, Zusatzarbeiten je Staffel,
+Gewinde mit Zeiten, Rohrgeometrie Phase 3 (inkl. H2–H4), Algorithmus 4.0, Performance P2–P8, STEP sofort beim Klick
+V0–V7, Editor jede Kontur 2D/3D bearbeitbar.
+
+## Erledigt
+
+(noch nichts online)

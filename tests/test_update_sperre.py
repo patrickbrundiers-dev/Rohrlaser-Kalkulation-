@@ -239,3 +239,6 @@ ok("Neustart wartet, bis die alte Version die Datensperre freigibt")
 update._ersetzen = echt_ersetzen
 shutil.rmtree(tmp, ignore_errors=True)
 print("OK: Online-Update zuverlässig (Sperren, Warten, Wiederholen, Zurückstellen, Neustart)")
+# Qt-Abbau am Prozessende stürzte im wöchentlichen Lauf 14.12.2026 ab (Rückgabe -11, Speicherbereinigung, PySide6 6.12)
+from qt_beenden import beenden  # noqa: E402
+beenden()

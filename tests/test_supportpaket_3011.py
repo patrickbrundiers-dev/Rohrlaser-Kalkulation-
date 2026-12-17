@@ -22,6 +22,7 @@ sys.path[:0] = [str(HIER.parent / "programm"), str(HIER.parent / "programm" / "s
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtWidgets import QApplication, QHeaderView, QLabel, QTableWidget, QTableWidgetItem  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 APP = QApplication.instance() or QApplication([])
 
@@ -51,7 +52,7 @@ def tabellen():
     fuellen(t, 500, "Firma Metalltechnik ")       # vorher rund 50 s
     APP.processEvents()
     dauer = time.perf_counter() - t0
-    assert dauer < 3.0, dauer
+    assert unter(dauer, 3.0), dauer
     k = t.horizontalHeader()
     assert [k.sectionResizeMode(c) for c in range(6)] == [QHeaderView.ResizeToContents] * 5 + [QHeaderView.Stretch]
     assert t.currentRow() == 7 and t.item(499, 0).text() == "Firma Metalltechnik 499·0"

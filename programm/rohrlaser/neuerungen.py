@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.768", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
+                "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
+                "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "
+                "wöchentliche Prüflauf wieder verlässlich: Zeitgrenzen gelten unter der Abdeckungsmessung nicht mehr, "
+                "und der Abdeckungsbericht entsteht auch bei roten Tests.",
+                "Gleichzeitige Auftragsübernahme springt in den vorhandenen Auftrag"],
     ["0.9.766", "<b>Gewindestangen schneller einlesen</b> (Algorithmus 3.0, Normteile vor der Heilung): Heißt ein "
                 "Bauteil Gewindestange (auch <i>threaded rod</i>, <i>Esparrago</i>, <i>varilla roscada</i>, "
                 "<i>tige filetée</i>) und ist das Gewinde als Freiformfläche gezeichnet, setzt der STEP-Import einen "
