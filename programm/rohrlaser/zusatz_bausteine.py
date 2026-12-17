@@ -8,6 +8,8 @@ sehen damit genau gleich aus wie vorher (Bildvergleich in tests/test_zusatz_baus
 - Suchliste: Suchfeld und Liste mit Häkchen nach Gruppen (ZusatzDialog links, ZusatzWahl im Baugruppen-Editor)
 - Bohrungstafel: Tabelle „Bohrungen prüfen“ mit Textspalten und Bedienelementen je Zeile (eine und mehrere Positionen)
 - Pruefliste: Tabelle der Arbeitsgänge mit Statusfarbe (Fenster „Arbeitsgänge je Position“)
+
+Die Bedienungsanleitung bleibt dafür unverändert: sichtbar ändert sich nichts.
 """
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont
