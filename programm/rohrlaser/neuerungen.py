@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.747", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
+                "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
+                "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
+                "(T-, X-, Y-Stoß, Sattel, Gehrung).",
+     "Fugen prüfen zeigt Nahtlänge und Spalt je Knoten"],
     ["0.9.744", "<b>Bohrungen am Rohr ohne Radius gerade</b>: Am Quadrat- und Rechteckrohr ohne Außenradius (z. B. "
                 "Aluminium scharfkantig) liefen Bohrungen und Konturen neben der Wandmitte im 3D schräg durch die "
                 "Wand, weil der Rand innen zur Mitte hin versetzt war (40 × 2, Bohrung 8 mm neben der Mitte: innen "
