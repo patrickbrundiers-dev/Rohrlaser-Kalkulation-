@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.776", "<b>Schneidweg-Bilanz auch für offene Profile</b> (Plan „Jede Rohrgeometrie“ Phase 2, H2): Beim "
+                "Messen von U-, C-, L-, T-, I/H-Profilen, Flachstahl und RP-Profilen prüft das Programm jetzt wie bei "
+                "Rohren, dass jede geschnittene Kante zu genau einer Kontur gehört. Stimmt alles, steht unter Erkennung "
+                "„schneidweg geprüft“, sonst kommt ein Hinweis. Messwerte und Preise bleiben gleich ([[step]]).",
+                "Schneidweg-Bilanz jetzt auch für offene Profile."],
     ["0.9.775", "<b>Spitze einer Kerbe am Rohrende wie in der STEP</b> (Konturen-Matrix): Der Grund einer V-Kerbe oder "
                 "Zahnlücke am Ende lag im Editor und im 3D bis 0,1 mm zu kurz, weil das Programm den Umriss des Endes "
                 "in einem Raster von 0,05 mm abtastet. Jetzt gilt dort die Ecke aus der STEP. Schnittlänge und Preise "

@@ -3344,6 +3344,12 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             enden[m["art"]][1] += schnitt
             enden[m["art"]][2] += kanten
         t.konturen += einstiche
+    # Schneidweg-Bilanz wie bei geschlossenen Rohren (Plan Phase 2, H2): jede Schnittkante gehört zu genau einer Kontur
+    try:
+        t.bilanz = _schneidweg_bilanz(kanten_info, art, liste, enden)
+    except Exception as e_:     # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Hinweis
+        t.bilanz = dict(ok=None, fehler=f"{type(e_).__name__}: {e_}")
+    _bilanz_melden(t)
     kopf = []
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
