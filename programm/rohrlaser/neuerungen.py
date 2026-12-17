@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.752", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
+    ["0.9.753", "<b>Stammdaten mit Formular, Einstellungen mit Markierung</b> (UI 3.0, Paket U7): In den "
                 "Stammdaten (Werkstoffe, Profile, Preise …) steht ab etwa 1400 Pixel Breite rechts neben der Tabelle "
                 "die gewählte Zeile als Formular: eine Zeile je Spalte, die Einheit neben dem Feld, und schon beim "
                 "Tippen ein roter Hinweis, wenn der Wert keine Zahl ist oder außerhalb des erlaubten Bereichs liegt. "
@@ -29,12 +29,17 @@ NEUERUNGEN = [
                 "der Tooltip nennt Standard und Admin-Vorgabe, und <i>Nur geänderte Werte</i> zeigt nur, was vom "
                 "Standard abweicht. Berechnungen sind unverändert.",
                 "Stammdaten-Formular rechts, geänderte Einstellungen markiert"],
-    ["0.9.751", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
+    ["0.9.752", "<b>Ruhigere Vorgangslisten</b> (UI 3.0, Paket U5): In den Aufträgen und bei den Zukaufartikeln stehen "
                 "nur noch die täglichen Knöpfe in der Leiste; seltene Schritte (Position ergänzen, Angebot lösen, "
                 "Duplizieren, Archivieren, CSV, Normteilkatalog) liegen unter <i>Weitere Aktionen</i>, mit denselben "
                 "Rechten und Sperren. Im Versand erscheint ab zwei markierten Aufträgen eine Leiste mit den "
                 "Sammelaktionen Verladebereit, Versendet und Palettenscheine drucken. Berechnungen sind unverändert.",
                 "Vorgangslisten: weniger Knöpfe, Sammelaktionen im Versand"],
+    ["0.9.751", "<b>Griffe an Gegenrohr, Ausklinkung und Schrägschnitt zweiachsig</b> (Plan „Jede Kontur "
+                "bearbeitbar“, Stufe 2 S2): im 3D und in der Abwicklung lassen sich Winkel zum Gegenrohr, "
+                "Gegenrohr-Ø, Versatz und Drehung bzw. die Winkel über Höhe und Breite direkt an der Schnittlinie "
+                "ziehen; die Kante folgt dem Mauszeiger, ein Zug ist ein Schritt für Rückgängig ([[editor_griffe]]).",
+                "Enden: Gegenrohr und zweiachsiger Schrägschnitt im Bild bearbeiten"],
     ["0.9.750", "<b>Konturen an offenen Profilen im 3D ausgeschnitten</b>: An U-, C-, L-, T-Profil und I-/H-Träger "
                 "war eine Bohrung oder Kontur im 3D (Editor, Viewer) nur als Linie auf der Fläche gezeichnet, die "
                 "Wand blieb zu. Jetzt ist das Loch durch die Wand ausgeschnitten, mit Lochwand, wie beim Rohr. Liegt "

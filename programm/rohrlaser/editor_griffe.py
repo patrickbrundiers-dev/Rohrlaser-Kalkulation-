@@ -385,7 +385,7 @@ class Werkzeug:
         vorne = []
         for seite in ("a", "b"):
             ee = e.get(seite) or {}
-            if ec.art(ee) != "kontur":
+            if ec.art(ee) not in ("kontur", "gegen", "zwei"):     # S2: auch Gegenrohr und zweiachsig
                 continue
             try:
                 liste = ec.griffe(qs, ee)
