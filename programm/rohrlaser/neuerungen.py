@@ -27,6 +27,10 @@ NEUERUNGEN = [
                 "wöchentliche Prüflauf wieder verlässlich: Zeitgrenzen gelten unter der Abdeckungsmessung nicht mehr, "
                 "und der Abdeckungsbericht entsteht auch bei roten Tests.",
                 "Gleichzeitige Auftragsübernahme springt in den vorhandenen Auftrag"],
+    ["0.9.767", "<b>Lager ohne runde Form schneller</b> (Algorithmus 4.0, Paket R2b): Lager mit sicherer "
+                "Bezeichnung im Namen (6204 ZZ, UCFL204), die nicht rund sind, werden bis 150 mm nur mit den "
+                "Hüllmaßen übernommen statt voll gemessen; sie bleiben sicheres Zukaufteil, ein Hinweis zeigt es.",
+     "Lager ohne runde Form nur per Hüllmaß"],
     ["0.9.766", "<b>Gewindestangen schneller einlesen</b> (Algorithmus 3.0, Normteile vor der Heilung): Heißt ein "
                 "Bauteil Gewindestange (auch <i>threaded rod</i>, <i>Esparrago</i>, <i>varilla roscada</i>, "
                 "<i>tige filetée</i>) und ist das Gewinde als Freiformfläche gezeichnet, setzt der STEP-Import einen "
