@@ -4894,7 +4894,7 @@ def kapitel_step(i):
             "<b>Viele Teile auf einmal (seit 0.9.401):</b> Die 3D-Gegenprobe vor dem Prüfdialog überspringt Punkte, "
             "die sicher nah genug an der STEP liegen, und rechnet ab 12 Rohren auf mehreren Prozessoren (dieselben "
             "Hilfsprozesse wie beim Optimieren). Ergebnis und Hinweise sind genau dieselben; der Dialog erscheint bei "
-            "rund 100 Teilen deutlich früher. Seit 0.9.755 sucht die Gegenprobe die nächste Kante nur dort, wo sie "
+            "rund 100 Teilen deutlich früher. Seit 0.9.756 sucht die Gegenprobe die nächste Kante nur dort, wo sie "
             "näher liegen kann (etwa doppelt so schnell, gleiches Ergebnis); offene Profile (L, U, C, Flachstahl) "
             "zählen beim Verteilen vierfach, drei davon laufen also schon auf mehreren Prozessoren.",
             "Nach der Messung zeigt der Dialog <b>STEP-Import prüfen</b> die Rohre einer STEP-Datei, gegliedert "
@@ -7616,6 +7616,14 @@ def kapitel_optimieren(i):
             "Gegenrohr fällt weg; <i>Kein Gegenrohr</i> im Dialog entfernt es). Zu kleine Gegenrohre (Rohr ragt seitlich heraus) meldet der Dialog rot. Die alte "
             "Ausklinkung auf Rundrohr Ø rechnet genauso und ist seit 0.9.93 richtig herum gezeichnet (oben und unten "
             "am längsten).",
+            "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
+            "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
+            "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
+            "Rohrachse gegenüber dem ersten Gegenrohr, + = zum Ende hin). Das Ende wird an der Fläche geschnitten, "
+            "die das Rohr zuerst trifft (innere Hülle beider Rohre); Schweißspalt und Kontakt gelten für beide. Die "
+            "Schnittlänge ist die echte Länge dieser Kante. Im 3D stehen beide Gegenrohre als Hilfskörper, die "
+            "Position nennt beide (<i>auf Ø 60,3 und Ø 60,3, senkrecht</i>). Im Bild gibt es zusätzlich Griffe für "
+            "Winkel, Ø und Abstand des zweiten Gegenrohrs.",
             "<b>Endkontur</b> (seit 0.9.488, Rund-, Quadrat- und Rechteckrohr; offene Profile nicht): Knopf "
             "<i>Endkontur …</i> neben dem Ende, im Menüband unter <i>Gegenrohr</i> (Endkontur an Ende A/B …), in den Eigenschaften des "
             "3D-Editors oder Rechtsklick auf das Ende – in allen Editoren gleich (Rohr, Baugruppe, Satz in 3D). Arten: "
