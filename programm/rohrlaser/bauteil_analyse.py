@@ -37,7 +37,7 @@ ROHRLASER = (RUNDROHR, VIERKANT, RECHTECK, OVAL, SONDER, OFFEN)        # Kategor
 _FORM_KATEGORIE = {
     "Rundrohr": RUNDROHR, "Quadratrohr": VIERKANT, "Rechteckrohr": RECHTECK,
     "Flachoval": OVAL, "Halbflachoval": OVAL, "Elliptisch": OVAL,
-    "Sonderprofil": SONDER, "RP-Profil": SONDER, "Mehrkammer": SONDER,
+    "Sonderprofil": SONDER, "RP-Profil": SONDER, "Mehrkammer": SONDER, "Vieleckrohr": SONDER,
     "U-Profil": OFFEN, "C-Profil": OFFEN, "L-Profil": OFFEN, "T-Profil": OFFEN, "I-/H-Träger": OFFEN,
     "Flachstahl": OFFEN, "offenes Sonderprofil": OFFEN, "U-Stahl": OFFEN,
     "Blech": BLECH, "Blech gekantet": BLECH, "Frästeil": FRAES, "Drehteil": DREH,
