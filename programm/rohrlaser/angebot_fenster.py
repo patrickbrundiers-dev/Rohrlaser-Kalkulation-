@@ -1466,7 +1466,7 @@ SICHTBAR = ["pos", "satz", "je_satz", "art", "artikel", "zusatz", "bezeichnung",
 # Optionale Spalten: erscheinen, sobald eine Position einen Wert hat, oder über 'Weitere Spalten'
 OPTIONALE_SPALTEN = ("art", "oberflaeche", "stange", "maschine", "satz", "je_satz", "material_herkunft", "gewinde", "zusatz",
                      "zukauf", "ek_blech", "naht_vorgabe", "anbauteile", "gewicht_teil", "je_umfang", "muster",
-                     "geometrie", "wenden", "schneidtechnik", "qualitaet", "offene_frage", "sicherheit")
+                     "geometrie", "wenden", "schneidtechnik", "qualitaet", "offene_frage", "sicherheit", "genauigkeit")
 EIGENE = ("zusatz", "zukauf", "naht", "bohrbild", "anbau")        # Spalten mit eigenem Dialog (Doppelklick)
 # Profilwechsel einer STEP-Position in der Tabelle: diese Felder rechnet der Schneidweg-Rechner neu (profil_gewechselt)
 PROFILWECHSEL_FELDER = ("schneidweg", "einstiche", "a_schnitt", "b_schnitt", "a_gerade", "b_gerade", "innen",
@@ -1558,10 +1558,10 @@ SPALTEN_ANSICHTEN = {
     "Erfassen": _IMMER | {"profil_id", "werkstoff_id", "oberflaeche", "laenge", "stange", "maschine", "material_herkunft",
                           "muster",
                           "zusatz"},
-    "Prüfen": _IMMER | {"arbeitsgaenge", "sicherheit", "profil_id", "laenge", "zusatz", "schneidweg", "einstiche", "bohrungen", "gewinde",
+    "Prüfen": _IMMER | {"arbeitsgaenge", "sicherheit", "genauigkeit", "profil_id", "laenge", "zusatz", "schneidweg", "einstiche", "bohrungen", "gewinde",
                         "gewinde_vorschlag", "naht_vorgabe", "anbauteile", "a_gerade", "a_schnitt", "b_gerade",
                         "b_schnitt", "innen", "gravur", "abweichung", "geometrie", "wenden"},
-    "Preis": _IMMER | {"arbeitsgaenge", "sicherheit", "laenge", "zeit_manuell", "prog_zeit", "preis_m", "ek_blech", "zukauf", "gewicht_teil",
+    "Preis": _IMMER | {"arbeitsgaenge", "sicherheit", "genauigkeit", "laenge", "zeit_manuell", "prog_zeit", "preis_m", "ek_blech", "zukauf", "gewicht_teil",
                        "material_herkunft", "zusatz", "qualitaet"},
 }
 SPALTEN_ANSICHT_HILFE = {
@@ -1642,6 +1642,10 @@ class PositionenModell(QAbstractTableModel):
         # A3 (Plan Phase 3 und 4, CALC-028): Sicherheit je Position gleich hinter dem Status; leer = alles sicher
         st = next(i for i, (a, _) in enumerate(self.spalten) if a == "status")
         self.spalten.insert(st + 1, ("sicherheit", None))
+        # Plan 4.0 R4 (F-4): Genauigkeitsklasse aus dem STEP-Import gleich hinter der Sicherheit; optional (erscheint mit
+        # Werten), ausblendbar je Arbeitsplatz über Weitere Spalten / Rechtsklick auf den Kopf
+        self.spalten.insert(st + 2, ("genauigkeit", None))
+        self._genau = {}        # Zeile -> (step_merkmale-Objekt, Klasse): JSON nur einmal je Stand lesen (Malen)
         self.sicherheit = []
         self._ag = {}
         self.blech_ek = []
@@ -1741,6 +1745,8 @@ class PositionenModell(QAbstractTableModel):
             return "Arbeitsgänge"
         if art == "sicherheit":
             return "Sicherheit"
+        if art == "genauigkeit":
+            return "Genauigkeit"
         return x.titel if art in ("feld",) + EIGENE else {"status": "Status", "ek_blech": "EK Blech [€/St]",
                                                           "abweichung": "Abweichung Schneidweg zu STEP [mm]"}.get(art) or x[0]
 
@@ -1797,6 +1803,17 @@ class PositionenModell(QAbstractTableModel):
         art, x = self.spalten[c]
         return x.name if art in ("feld",) + EIGENE else ("berechnet:" + x[1] if art == "berechnet" else art)
 
+    def _genauigkeit(self, r):
+        """Genauigkeitsklasse der Zeile r (Plan 4.0 R4), gemerkt solange step_merkmale dasselbe Objekt ist."""
+        sm = self.daten[r].get("step_merkmale")
+        alt = self._genau.get(r)
+        if alt is not None and alt[0] is sm:
+            return alt[1]
+        from . import genauigkeit
+        k = genauigkeit.position_klasse(self.daten[r])
+        self._genau[r] = (sm, k)
+        return k
+
     def roh(self, r, c):
         art, x = self.spalten[c]
         if art in ("feld", "bohrbild"):
@@ -1814,6 +1831,8 @@ class PositionenModell(QAbstractTableModel):
             return " ".join(e["kuerzel"] for e in self.arbeitsgaenge(r))
         if art == "sicherheit":
             return (self.sicherheit[r]["text"] or None) if r < len(self.sicherheit) else None
+        if art == "genauigkeit":
+            return self._genauigkeit(r) or None
         if art == "naht":
             return naht.text(self.daten[r], self.k.profile.get(self.daten[r].get("profil_id")))
         if art == "anbau":
@@ -1923,6 +1942,22 @@ class PositionenModell(QAbstractTableModel):
                 from . import herkunft
                 return QBrush(stil.farbe(stil.ROT if x["stufe"] == herkunft.UNSICHER else "#B7791F"
                                          if x["stufe"] == herkunft.PRUEFEN else stil.GRUEN))
+            if rolle == Qt.ItemDataRole.BackgroundRole:
+                return QBrush(FARBE_BERECHNET)
+            return None
+        if art == "genauigkeit":
+            from . import genauigkeit
+            if rolle == Qt.ItemDataRole.DisplayRole:
+                return w or ""
+            if rolle == Qt.ItemDataRole.ToolTipRole:
+                t = genauigkeit.position_text(self.daten[index.row()])
+                return (f"Genauigkeit {t}\nA analytisch exakt · B numerisch mit Toleranz · C aus STEP-Kanten · "
+                        "E unsicher (Grund in Klammern). Nur Information, der Preis ändert sich nicht."
+                        if t else "Keine Genauigkeitsklasse (nicht aus dem STEP-Import oder vor 0.9.740 eingelesen).")
+            if rolle == Qt.ItemDataRole.ForegroundRole and w == genauigkeit.E:
+                return QBrush(stil.farbe(stil.ROT))
+            if rolle == Qt.ItemDataRole.TextAlignmentRole:
+                return int(Qt.AlignmentFlag.AlignCenter)
             if rolle == Qt.ItemDataRole.BackgroundRole:
                 return QBrush(FARBE_BERECHNET)
             return None
