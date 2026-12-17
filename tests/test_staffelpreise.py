@@ -315,7 +315,7 @@ assert [d.reiter.tabText(i) for i in range(d.reiter.count())] == ["Angebotsdaten
 assert d.reiter.tabText(d.reiter.currentIndex()) == "Positionen"         # Fenster öffnet bei den Mengen
 assert d.reiter_titel() == ["Angebotsdaten", "Positionen", "Kalkulation › Kalkulation", "Kalkulation › Zeiten & Arbeitskosten",
                             "Schnittplan › Stangen", "Einstellungen › Einstellungen", "Einstellungen › Materialpreise",
-                            "Einstellungen › Wirksame Werte", "Übersicht"], d.reiter_titel()
+                            "Einstellungen › Zusatzarbeiten", "Einstellungen › Wirksame Werte", "Übersicht"], d.reiter_titel()
 assert "Stufe 4" in d.kopf.text() and "Netto gesamt" in d.summenzeile.text()
 assert d.uebersicht.rowCount() == len(d.ergebnis.zeilen) >= 1
 assert d.uebersicht.werte(0)["Gegenprobe"].startswith("="), d.uebersicht.werte(0)
