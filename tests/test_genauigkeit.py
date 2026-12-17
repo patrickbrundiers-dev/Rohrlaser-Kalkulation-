@@ -46,7 +46,8 @@ sw = next(x for x in e08 if x["groesse"] == "schneidweg")
 pruefe(sw["klasse"] == g.B and "Ellipse" in sw["grund"], f"G1 Gehrung 80° am Rundrohr: Schneidweg B wegen Ellipse "
        f"({sw['grund']})")
 v6 = g.klassen(zeile("step_algorithmus/V6_Vieleckrohr6_SW40x2_L1000.step"))
-pruefe(klasse(v6, "profil") == g.E and g.gesamt(v6) == g.E, "G1 Vieleckrohr (heute Sonderprofil): Profil E, gesamt E")
+pruefe(klasse(v6, "profil") == g.B and g.gesamt(v6) == g.B,
+       f"G1 Vieleckrohr (eigene Profilform seit Q2): Profil B numerisch, gesamt B ({g.text(v6)})")
 k1 = g.klassen(zeile("step_algorithmus/K1_Kegelrohr_D60-40x2_L500.step"))
 pruefe(g.gesamt(k1) == g.E, f"G1 Kegelrohr ohne Maße: gesamt E ({g.text(k1)})")
 
