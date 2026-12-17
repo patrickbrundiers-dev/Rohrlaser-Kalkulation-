@@ -9,6 +9,7 @@ Beim Start erscheint die Liste einmal je Arbeitsplatz, solange noch etwas offen 
 Angeboten bekommen sie nicht ungefragt. Hilfe → Erste Schritte … öffnet sie jederzeit. Gemerkt wird in der Einstellung
 'erste_schritte' (nur dieser Platz, wird nicht geteilt).
 """
+from . import design
 from dataclasses import dataclass
 from typing import Callable
 
@@ -130,7 +131,7 @@ class ErsteSchritte(QDialog):
             h.toggled.connect(lambda an, n=p.name: self._abhaken(n, an))
             text = QLabel(p.text)
             text.setWordWrap(True)
-            text.setStyleSheet("color: #5F6B7A; margin-left: 22px;")
+            text.setStyleSheet(f"color: {design.TEXT_GRAU}; margin-left: 22px;")
             k = QPushButton(p.knopf)
             k.clicked.connect(lambda _=False, p=p: self.oeffnen(p))
             g.addWidget(h, 2 * i, 0)
@@ -139,7 +140,7 @@ class ErsteSchritte(QDialog):
             self.haken[p.name], self.knoepfe[p.name] = h, k
         g.setColumnStretch(0, 1)
         lay.addLayout(g)
-        lay.addWidget(QLabel("<span style='color:#5F6B7A'>Die Liste steht jederzeit unter Hilfe → Erste Schritte …"
+        lay.addWidget(QLabel(f"<span style='color:{design.TEXT_GRAU}'>Die Liste steht jederzeit unter Hilfe → Erste Schritte …"
                              "</span>"))
         knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
         knoepfe.button(QDialogButtonBox.Close).setText("Schließen")

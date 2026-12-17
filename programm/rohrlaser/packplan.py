@@ -318,6 +318,14 @@ def rechnen(plan, positionen, werte, lht_zeilen, einst=None):
                 netto=sum(e["netto"] for e in je.values()), brutto=sum(e["brutto"] for e in je.values()), basis=b)
 
 
+def untergrenze(positionen, werte, lht_zeilen, std_id, einst=None):
+    """Mindestens nötige Ladungsträger std_id für die Ware (C-2026-012 F4, paletten.untergrenze) oder None."""
+    z = _lht_zeile(lht_zeilen, std_id) if std_id else None
+    if not z:
+        return None
+    return paletten.untergrenze(paletten.packstuecke(positionen, werte), z, paletten.vorgaben(einst))
+
+
 def pruefen(plan, soll_, lht_zeilen=None):
     """Harte Regeln 1–3 (nie speicherbar, wenn verletzt): [Text]."""
     fehler = []

@@ -68,7 +68,7 @@ QFrame#e_zusammen {{ background: {design.KARTE}; border: 1px solid {design.KARTE
     border-radius: {design.ECKE_KARTE}px; }}
 QFrame#e_zusammen QLabel {{ border: none; }}
 QFrame#e_trenn {{ background: {design.KARTE_RAHMEN}; border: none; max-height: 1px; min-height: 1px; }}
-QFrame#e_hilfe {{ background: {design.AKZENT_FLAECHE}; border: none; border-bottom: 1px solid #C9DAEE; }}
+QFrame#e_hilfe {{ background: {design.AKZENT_FLAECHE}; border: none; border-bottom: 1px solid {design.EINGABE_RAHMEN}; }}
 QFrame#e_hilfe QLabel {{ background: transparent; }}
 QLabel#e_vorschau {{ background: {design.KARTE}; border: 1px solid {design.EINGABE_RAHMEN}; }}
 QTableWidget#e_tabelle {{ background: {design.KARTE}; border: none; gridline-color: {design.LINIE}; }}

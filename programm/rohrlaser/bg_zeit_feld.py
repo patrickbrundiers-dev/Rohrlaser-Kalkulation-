@@ -162,7 +162,7 @@ class ZeitFeld(QFrame):
         bg_.setVerticalSpacing(2)
         for c, t in enumerate(("Bereich", "automatisch", "von Hand")):
             k = QLabel(t)
-            k.setStyleSheet(f"color: {stil.umsetzen(stil.TEXT_GRAU)};")
+            stil.textrolle(k, "neben")
             bg_.addWidget(k, 0, c)
         self.b_ruest, self.b_auto, self.b_feld = {}, {}, {}
         for r, b in enumerate(bv.BEREICHE, 1):
@@ -258,13 +258,13 @@ class ZeitFeld(QFrame):
         lay.addWidget(self.hand_w)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet(f"color: {stil.umsetzen(stil.TEXT_GRAU)};")
+        stil.textrolle(self.hinweis, "neben")
         lay.addWidget(self.hinweis)
         # Erfahrung (Paket 4): letzte Ist-Zeit derselben oder einer ähnlichen Baugruppe aus der Nachkalkulation
         self.erfahrung = QLabel()
         self.erfahrung.setObjectName("zeit_erfahrung")
         self.erfahrung.setWordWrap(True)
-        self.erfahrung.setStyleSheet(f"color: {stil.umsetzen(stil.TEXT_GRAU)};")
+        stil.textrolle(self.erfahrung, "neben")
         self.erfahrung.setVisible(False)
         lay.addWidget(self.erfahrung)
         self.frei = QCheckBox("Für Zeitvorschläge freigeben")

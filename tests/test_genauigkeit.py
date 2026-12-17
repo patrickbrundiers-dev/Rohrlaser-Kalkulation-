@@ -90,5 +90,23 @@ pruefe(m == vorher, "G5 klassen() ändert die Messzeile nicht")
 t = g.text(g.klassen(netz))
 pruefe("netzbegrenzt" in t and t.startswith("Genauigkeit E"), f"G5 Text nennt Grund: {t[:70]} …")
 
+# G6 Plan 4.0 R4: Positionsliste, Angebots-Check (nur Hinweis), internes Kalkulationsblatt
+from rohrlaser import angebot_check, angebotsakte  # noqa: E402
+pruefe(g.position_klasse(pos) == g.C and g.position_klasse({}) == "", "G6 Klasse je Position (C, ohne STEP leer)")
+pruefe(g.position_text(pos).startswith("C aus STEP-Kanten"), f"G6 Text ohne Wort Genauigkeit: {g.position_text(pos)[:40]}")
+unsicher = dict(step_merkmale=json.dumps(dict(genauigkeit=g.speicherform(dict(zeile(
+    "step/T01_RR42-4x2_L1250.step"), pruefung=json.dumps(dict(einschraenkungen=[dict(code="netzbegrenzt")])))))))
+pruefe(g.unsicher(unsicher) and not g.unsicher(pos), "G6 Klasse E erkannt, C nicht")
+basis_pos = dict(pos=10, artikel="A", stueck=1, laenge=1000, profil_id="RR 42,4x2", werkstoff_id="S235")
+pk = angebot_check.punkte({}, [dict(basis_pos, **unsicher), dict(basis_pos, pos=20, **pos)], ["OK", "OK"], "aktuell",
+                          {})
+treffer = [x for x in pk if "Genauigkeit E" in x.text]
+pruefe(len(treffer) == 1 and treffer[0].art == angebot_check.HINWEIS and treffer[0].ziel == "pos:0"
+       and "Pos. 10" in treffer[0].details, "G6 Check: eine Position mit E als HINWEIS, springt zur Zeile")
+pk = angebot_check.punkte({}, [dict(basis_pos, **pos)], ["OK"], "aktuell", {})
+pruefe(not [x for x in pk if "Genauigkeit" in x.text], "G6 Check: ohne E kein Hinweis")
+pruefe(angebotsakte._genauigkeit(dict(basis_pos, **pos)).startswith("C ") and angebotsakte._genauigkeit({}) == "",
+       "G6 Kalkulationsblatt: Zeile Genauigkeit (ohne STEP leer)")
+
 print(f"\n{fehler} Fehler")
 sys.exit(1 if fehler else 0)

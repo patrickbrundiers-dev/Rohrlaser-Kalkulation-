@@ -185,7 +185,7 @@ class ZeitenSeite(QWidget):
         self.hinweis.setText(
             "Stundensätze und Zeitvorgaben sind in diesem Angebot gespeichert; spätere Änderungen in den "
             "Einstellungen ändern es nicht. Gelbe Felder gelten nur für dieses Angebot." if gespeichert else
-            "<span style='color:#7A5A00'><b>Stundensätze nicht im Angebot gespeichert</b> (älteres Angebot): es gelten "
+            f"<span style='color:{design.GELB_TEXT}'><b>Stundensätze nicht im Angebot gespeichert</b> (älteres Angebot): es gelten "
             "die aktuellen Einstellungen. „Stundensätze aus Einstellungen“ speichert sie im Angebot.</span>")
         k = rechnen.zeit_summen(zeiten, summen.get("teile"))
         wert = {n: w for (_, w, _), (_, n, _) in zip(rechnen.kostenarten(summen, self.s.einst), rechnen.KOSTENARTEN)}
@@ -232,7 +232,7 @@ class ZeitenSeite(QWidget):
                 continue
             html += (f"<tr><td>{'<b>' + t + '</b>' if fett else t}</td><td width='12'></td>"
                      f"<td align='right'>{'<b>' + w + '</b>' if fett else w}</td></tr>")
-        self.summen.setText(html + "</table><span style='color:#5F6B7A'>Zeiten aus Schneiddaten, Maschinen und "
+        self.summen.setText(html + f"</table><span style='color:{design.TEXT_GRAU}'>Zeiten aus Schneiddaten, Maschinen und "
                             "Arbeitsschritten; ohne bestätigte Betriebsdaten sind es Vorgabewerte, keine gemessenen "
                             "Zeiten.</span>")
 

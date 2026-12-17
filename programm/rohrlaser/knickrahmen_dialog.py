@@ -3,6 +3,7 @@ Knickzugabe und K-Faktor eingeben; die Vorschau zeigt gestreckte Länge und Lage
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel,
                                QLineEdit, QPushButton, QVBoxLayout)
 
+from . import design
 from . import knickrahmen as kn, rechnen, skizze as sk
 from .eingabe import RechenSpin
 
@@ -182,7 +183,7 @@ class KnickrahmenDialog(QDialog):
         try:
             r = kn.rahmen(self.block(), self.profil)
         except ValueError as f:
-            self.vorschau.setText(f"<span style='color:#B42318'>{f}</span>")
+            self.vorschau.setText(f"<span style='color:{design.ROT}'>{f}</span>")
             self.ok_knopf.setEnabled(False)
             return
         self.vorschau.setText(_vorschau(r))
@@ -263,7 +264,7 @@ class KnickverbindungDialog(QDialog):
             r = kn.rahmen(dict(self.kette, freistich=w["freistich"], z=w["z"], k=w["kf"], schraeg=w["schraeg"],
                                **(w.get("schliessung") or {})), self.profil)
         except ValueError as f:
-            self.vorschau.setText(f"<span style='color:#B42318'>{f}</span>")
+            self.vorschau.setText(f"<span style='color:{design.ROT}'>{f}</span>")
             self.ok_knopf.setEnabled(False)
             return
         reihe = " → ".join(f"{self.messwerte[t['i']].get('artikel')} ({rechnen.zahl(t['laenge'], 1)} mm"

@@ -16,6 +16,7 @@ from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QStackedWidget, QTabBar, QToolButton,
                                QVBoxLayout, QWidget)
 
+from . import design
 from . import stil, symbole
 
 GROSS, KLEIN = 26, 16
@@ -173,14 +174,14 @@ class Seite(QWidget):
 class Menueband(QWidget):
     """Reiter + Seiten. eingeklappt_geaendert(bool) zum Merken je Benutzer."""
     eingeklappt_geaendert = Signal(bool)
-    STIL = """
-    QWidget#menueband { background: #FFFFFF; border-bottom: 1px solid #D5DBE3; }
-    QToolButton#bandknopf_gross { padding: 2px 4px; min-width: 52px; }
-    QToolButton#bandknopf { padding: 1px 4px; text-align: left; }
-    QToolButton#bandknopf_gross:hover, QToolButton#bandknopf:hover { background: #EEF4FB; border-radius: 4px; }
-    QToolButton#bandknopf_gross:checked, QToolButton#bandknopf:checked { background: #DDEBF7; border-radius: 4px; }
-    QLabel#bandtitel { color: #5F6B7A; font-size: 8pt; }
-    QFrame#bandtrenner { color: #E3E7EC; }
+    STIL = f"""
+    QWidget#menueband {{ background: {design.WEISS}; border-bottom: 1px solid {design.RAHMEN}; }}
+    QToolButton#bandknopf_gross {{ padding: 2px 4px; min-width: 52px; }}
+    QToolButton#bandknopf {{ padding: 1px 4px; text-align: left; }}
+    QToolButton#bandknopf_gross:hover, QToolButton#bandknopf:hover {{ background: {design.ARBEITSFLAECHE}; border-radius: 4px; }}
+    QToolButton#bandknopf_gross:checked, QToolButton#bandknopf:checked {{ background: {design.BLAU_FLAECHE}; border-radius: 4px; }}
+    QLabel#bandtitel {{ color: {design.TEXT_GRAU}; font-size: 8pt; }}
+    QFrame#bandtrenner {{ color: {design.LINIE}; }}
     """
 
     def __init__(self, parent=None):
