@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.765", "<b>Zeitwächter misst genauer</b> (Performance-Plan, Paket 2): Das Protokoll tempo.log nennt jetzt "
+                "auch die Speicherbereinigung des Programms, die bei großem Arbeitsspeicher alles kurz anhält, und "
+                "zerlegt „Teile übernehmen“ nach dem STEP-Import und „Lieferlängen und Auswertung“ beim Optimieren in "
+                "ihre Teilschritte. Damit lässt sich mit dem nächsten Support-Paket sehen, was bei großen Angeboten "
+                "die Sekunden kostet. Berechnungen sind unverändert.",
+                "tempo.log: Speicherbereinigung und Teilschritte von Übernehmen und Lieferlängen"],
     ["0.9.764", "<b>STEP-Prüfdialog öffnet schneller</b> (Performance-Plan, Paket 4): Die 3D-Gegenprobe vor dem "
                 "Prüfdialog sucht die nächste Kante der STEP nur noch dort, wo sie überhaupt näher liegen kann. Das "
                 "Ergebnis ist genau dasselbe, die Gegenprobe braucht aber etwa die Hälfte der Zeit; offene Profile "

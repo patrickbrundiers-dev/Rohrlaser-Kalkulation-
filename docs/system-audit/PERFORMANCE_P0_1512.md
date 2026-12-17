@@ -74,3 +74,23 @@ Zelle (Zellwürfel zu Hüllquader), Abbruch sobald keine Strecke näher sein kan
 Kandidatenliste wie vorher: alle 82 Ergebnisse, Hinweise und Prüfstatus bitgleich, 11,3 s -> 5,7 s. Offene Profile
 zählen beim Verteilen auf Hilfsprozesse 4-fach (vorher erst ab 12 Teilen). Listenaufbau des Dialogs (25,9 s bei 294
 Teilen) übernimmt der Thread „STEP-Import-Dialog modernisieren“ (S3, Model/View).
+
+## P2 (0.9.765): Messpunkte für nicht nachstellbare Blockaden
+
+Supportpakete 16.12. ausgewertet: „STEP: Teile übernehmen“ 7,9 s (11 Positionen) bzw. 17 s (294 Teile), „Angebot:
+Positionen gruppieren“ 12 s, „Lieferlängen und Auswertung QR 80x80x2“ 7,7 s bei 30 Teilen, alle bei 1,3–2,4 GB
+Arbeitsspeicher. Im Testsystem: step.uebernehmen mit denselben 82 Kunden-Teilen 0,2 s, Gruppieren 0,2 s, Lieferlängen
+der ganzen Probe 1,3 s. Das doppelte Optimieren beim Neuladen mit Staffeln (diagnose 14:49) kostet zusammen unter
+1 s (3 × 0,05 s je Neuladen) und ist kein lohnendes Ziel. Rechenprobe 2026-00241 auf main 0.9.764: Optimieren 7,4 s,
+Fingerabdruck 84e6ff773f85d07c unverändert.
+
+Verdacht: Pythons Speicherbereinigung (gc, 2. Generation) hält bei großem Speicher alle Fäden an, auch den Hilfsfaden
+des Wächters; das passt zu Blockaden ohne erkennbare Ursache. Im Testsystem (99.000 Objekte) 10 volle Bereinigungen je
+Rechenprobe, zusammen 0,5 s. Darum jetzt gemessen statt geändert:
+- tempo: gc.callbacks zählt jede Bereinigung; Eintrag „Speicherbereinigung: N× X s (längste Y s)“, auch in
+  „Messung Hintergrund …“.
+- Teilschritte in „STEP: Teile übernehmen“ (Positionen bilden, Profile anlegen, Zukaufartikel anlegen) und in
+  „Lieferlängen und Auswertung“ (Lieferlängen vergleichen, wenige Belegungen, Vergleich von Hand/ohne Drehung/Wenden).
+
+Nächster Schritt: Supportpaket nach dem nächsten Sammel-Update; bestätigt sich die Bereinigung, gc.freeze() nach dem
+Laden großer, dauerhafter Daten bzw. höhere Schwelle (ändert keine Rechnung), sonst der benannte Teilschritt.
