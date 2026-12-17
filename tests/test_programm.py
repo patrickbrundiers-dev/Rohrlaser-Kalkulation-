@@ -47,7 +47,7 @@ assert db.einstellung("mwst") == 0.19
 assert db.einstellung("profilformen").splitlines() == ["Rundrohr", "Quadratrohr", "Rechteckrohr", "U-Profil", "C-Profil",
                                                        "L-Profil", "Flachstahl", "I-/H-Träger", "T-Profil",
                                                        "RP-Profil", "Flachoval", "Halbflachoval", "Elliptisch",
-                                                       "Sonderprofil"]
+                                                       "Vieleckrohr", "Sonderprofil"]
 
 # 2) Eingabe: deutsche Zahlen, Bereiche, ganze Zahlen, Datum
 f = PROFILE.feld("a")
