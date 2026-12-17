@@ -18,6 +18,9 @@ Blech-Editor, STEP robuster“, Freigabe 1a 2a 3b 4a):
   Prüfstatus plausibel
 - G2 Prägung im Rundrohr: Gravur mit Tiefe 0,2 und Umriss um 0°
 - V1 zwei gekreuzte Quadratrohre gleicher Hülle (Rahmengestell 23.10.2026): beide Quadratrohr, kein Verbundkern
+- V2 zwei Rechteckrohre 40 × 15 × 2 gleicher Länge an derselben Stelle mit verschiedenen Bohrungen (Supportpaket
+  17.12.2026, 2501590-10-40Z): beide Rechteckrohr, kein Verbundkern, Hinweis „zwei Teile übereinander“, prüfen
+- V3 Rahmenecke aus zwei gleichen Rechteckrohren (Stoß, Hüllen überlappen nur an der Ecke): kein solcher Hinweis
 - J1 STEP-JSON 1.12: Abwicklung, Umriss, Wände im Ergebnis
 - E1 Blech-Editor aus der Messung (blech.aus_step): Winkel/Z als Kantteil mit Schenkeln und Bohrungen an ihrer
   Stelle, U mit Ausklinkungen mit Polygon-Außenkontur, Schale als Zuschnitt mit 4 Kantungen und Biegelinien; der
@@ -110,6 +113,13 @@ for wk in (40, -40):
     tr.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 1, 0)), math.radians(wk))
     streben.append(BRepBuilderAPI_Transform(s_, tr, True).Shape())
 et.schreibe(et.baugruppe(*streben), "V1_Kreuz", tmp)
+re40 = et.kastenrohr(40, 15, 2, 1058, 3)
+et.schreibe(et.baugruppe(et.bohrung_quer(et.bohrung_quer(re40, 8, 200, (0, 1, 0)), 8, 800, (0, 1, 0)),
+                         et.bohrung_quer(re40, 10, 500, (0, 1, 0))), "V2_zwei_Rohre_gleiche_Stelle", tmp)
+tr = gp_Trsf()
+tr.SetRotation(gp_Ax1(gp_Pnt(0, 0, 0), gp_Dir(0, 1, 0)), math.radians(90))     # zweites Rohr quer (entlang X)
+quer = et.verschiebe(BRepBuilderAPI_Transform(et.kastenrohr(40, 15, 2, 600, 3), tr, True).Shape(), -20, 0, 1078)
+et.schreibe(et.baugruppe(re40, quer), "V3_Rahmenecke", tmp)
 
 
 def messen(name):
@@ -208,6 +218,17 @@ teile = messen("V1_Kreuz")
 assert [x.profilform for x in teile] == ["Quadratrohr", "Quadratrohr"] and not any(x.verbund for x in teile), \
     [(x.profilform, x.verbund) for x in teile]
 ok("V1 gekreuzte Streben gleicher Hülle: beide Quadratrohr, kein Verbundkern")
+a, b = messen("V2_zwei_Rohre_gleiche_Stelle")
+assert [x.profilform for x in (a, b)] == ["Rechteckrohr", "Rechteckrohr"] and not (a.verbund or b.verbund), \
+    [(x.profilform, x.verbund) for x in (a, b)]
+assert nah(a.abm_a, 40) and nah(a.abm_b, 15) and nah(b.laenge, 1058), (a.abm_a, a.abm_b, b.laenge)
+assert any("zwei Teile übereinander" in h for h in b.hinweise) and b.pruefstatus == "prüfen", (b.hinweise,
+                                                                                            b.pruefstatus)
+assert not any("übereinander" in h for h in a.hinweise), a.hinweise
+ok("V2 zwei gleiche Rechteckrohre an derselben Stelle: beide Rechteckrohr, kein Verbundkern, Hinweis Anzahl prüfen")
+teile = messen("V3_Rahmenecke")
+assert not any("übereinander" in h for x in teile for h in x.hinweise), [x.hinweise for x in teile]
+ok("V3 Rahmenecke aus gleichen Rohren: kein Hinweis „übereinander“")
 j = step_ergebnis.koerper(messen("K1_Winkel")[0])
 assert step_ergebnis.SCHEMA_VERSION >= "1.12" and j["blech"]["abwicklung"]["schenkel"][0]["laenge"] == 100
 j = step_ergebnis.koerper(messen("S1_Ecke")[0])
