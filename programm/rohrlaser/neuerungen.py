@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.756", "<b>STEP-Viewer: ein Fenster für alle Klicks, Vorschau warm</b> (Plan „STEP sofort beim Klick "
+                "anzeigen“, Paket V6): Ein offener STEP-Viewer zeigt jede weitere Datei im selben Fenster; ein zweites "
+                "Fenster gibt es mit <i>In neuem Fenster öffnen …</i>. Nach dem ersten Klick bleibt der Vorschau-Prozess "
+                "10 Minuten offen, das nächste Vorschaubild kommt ohne Startzeit (im Test 0,04 s statt 1,0 s bis zum "
+                "Netz); abschaltbar in den Einstellungen ([[step_viewer]]).",
+     "Ein STEP-Viewer-Fenster, nächstes Vorschaubild ohne Startzeit"],
     ["0.9.755", "<b>Erstes 3D-Bild schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V5): Das Vorschaubild "
                 "bringt die Flächen der STEP mit; Kanten liegen damit wie im gemessenen Bild an den Flächengrenzen, und "
                 "die Kantensuche fürs erste Bild entfällt zum Teil (Baugruppe mit 12.000 Dreiecken 0,44 s statt 0,65 s)."

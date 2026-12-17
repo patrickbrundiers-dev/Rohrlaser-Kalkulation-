@@ -1828,6 +1828,9 @@ EINSTELLUNGEN = (
     # Sofortige 3D-Vorschau (Patrick 01.12.2026, sofort3d.py): grobes Modell schon während der Messung, nur Darstellung
     Einstellung("step_3d_vorschau", "STEP-Import: 3D-Vorschau sofort zeigen, während gemessen wird, und Vorschaubilder "
                 "neuer STEP-Dateien vorab rechnen (nur Darstellung, Werte kommen aus der Messung)", "STEP-Import", "auswahl", "ja", auswahl="janein"),
+    Einstellung("step_vorschau_dienst", "STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten "
+                "(nächstes 3D-Bild ohne Startzeit, rund 300 MB Arbeitsspeicher)", "STEP-Import", "auswahl", "ja",
+                auswahl="janein"),
     # Schnellimport (Patrick 24.11.2026 „Schneidweg & Zusatzarbeiten ohne editierbare 3D-Geometrie“, schnellimport.py)
     Einstellung("step_importmodus", "STEP-Import: Importmodus als Vorgabe (vollständig oder Schnellkalkulation)",
                 "STEP-Import", "auswahl", "vollständig", auswahl="importmodus"),
