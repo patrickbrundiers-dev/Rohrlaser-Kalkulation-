@@ -7,7 +7,7 @@ und startet den STEP-Import wie in der Positionsliste.
 import re
 from pathlib import Path
 
-from PySide6.QtWidgets import QFileDialog, QMessageBox
+from PySide6.QtWidgets import QFileDialog
 
 from . import step, step_ablage
 from .klartext import fehler_text
@@ -131,9 +131,7 @@ def neues_angebot(fenster, dateien=None, kundennr=None, kopf=None, formulare=Non
         fundstellen = fundstellen or w.get("fundstellen")
     gefunden = [str(d) for d in step.step_dateien(dateien) if not _alte_version(d)]
     if not gefunden:
-        if not fenster.stumm:
-            QMessageBox.information(fenster, "Neues Angebot aus STEP", "Keine STEP- oder IGES-Dateien (*.step, *.stp, *.igs, *.iges) gefunden.")
-        fenster.meldung("Keine STEP-Dateien gefunden.", fehler=True)
+        fenster.meldung("Keine STEP- oder IGES-Dateien (*.step, *.stp, *.igs, *.iges) gefunden.", fehler=True)
         return None
     step_ablage.ordner_merken(db, gefunden)
     waehlen = kundennr is None and not fenster.stumm     # Plan Bedienung B1: Kunde oben im Prüfdialog

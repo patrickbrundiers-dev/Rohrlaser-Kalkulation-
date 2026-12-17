@@ -9,6 +9,7 @@ fragen(k) -> MEINE (Eingabe trotzdem speichern) oder NEU_LADEN (gespeicherten We
 In Tests ohne Fenster: ANTWORT setzen.
 """
 from PySide6.QtWidgets import QApplication, QMessageBox
+from . import bausteine
 
 MEINE, NEU_LADEN = "meine", "neu_laden"
 ANTWORT = None          # Tests: MEINE oder NEU_LADEN statt der Rückfrage
@@ -25,8 +26,8 @@ def fragen(k, titel="", parent=None):
     parent = parent or QApplication.activeWindow()
     feld = titel or k.feld
     if k.geloescht:
-        QMessageBox.information(parent, "Zeile gelöscht", "Diese Zeile wurde inzwischen gelöscht (Abgleich oder "
-                                "anderes Fenster). Ihre Eingabe ist nicht gespeichert; die Ansicht wird neu geladen.")
+        bausteine.mitteilen(parent, "Zeile gelöscht", "Diese Zeile wurde inzwischen gelöscht (Abgleich oder "
+                            "anderes Fenster). Ihre Eingabe ist nicht gespeichert; die Ansicht wird neu geladen.")
         return NEU_LADEN
     box = QMessageBox(QMessageBox.Icon.Warning, "Inzwischen geändert",
                       f"„{feld}“ wurde inzwischen woanders geändert (Abgleich mit einem Kollegen oder ein anderes "

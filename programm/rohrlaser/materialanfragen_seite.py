@@ -11,14 +11,16 @@ import html
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QHBoxLayout, QHeaderView, QLabel,
-                               QLineEdit, QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+                               QLineEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QTextBrowser, QVBoxLayout, QWidget)
 
+from . import design
 from . import materialanfragen as mv
 from .klartext import fehler_text
+from . import bausteine
 
 SPALTEN = ("Kennung", "Erstellt", "Angebot", "Kunde", "Lieferant", "Material", "Status", "Versendet", "Wer")
-FARBE = {mv.ENTWURF: "#8A94A6", mv.VERSENDET: "#2F6FB3", mv.ERHALTEN: "#A66A00", mv.ABGESCHLOSSEN: "#2F7D4F"}
+FARBE = {mv.ENTWURF: "#8A94A6", mv.VERSENDET: "#2F6FB3", mv.ERHALTEN: design.ORANGE, mv.ABGESCHLOSSEN: design.GRUEN}
 ALLE = "Alle"
 
 
@@ -207,7 +209,7 @@ class MaterialanfragenSeite(QWidget):
             teile.append(f"<p><b>Liefertermin:</b> {h(e.get('liefertermin') or '–')} · <b>Gültig bis:</b> "
                          f"{h(e.get('gueltig') or '–')}</p>")
         if e.get("intern"):
-            teile.append(f"<p style='color:#7A5A00'><b>Interne Bemerkung:</b> {h(e['intern'])}</p>")
+            teile.append(f"<p style='color:{design.GELB_TEXT}'><b>Interne Bemerkung:</b> {h(e['intern'])}</p>")
         teile.append("<p><b>Material:</b><br>" + "<br>".join(h(z) for z in e.get("zeilen") or ()) + "</p>")
         if e.get("anhaenge"):
             teile.append("<p><b>Anhänge:</b> " + ", ".join(h(a) for a in e["anhaenge"]) + "</p>")
@@ -248,7 +250,7 @@ class MaterialanfragenSeite(QWidget):
     def _frage(self, titel, text):
         if self.rueckfrage is not None:
             return bool(self.rueckfrage(titel, text))
-        return QMessageBox.question(self, titel, text) == QMessageBox.Yes
+        return bausteine.entscheiden(self, titel, text, ja="Ja", nein="Nein")
 
     def erneut_senden(self):
         """Erinnerung an den Lieferanten in Outlook öffnen (mit Bezug auf die erste Anfrage, gleiche Kennung)."""

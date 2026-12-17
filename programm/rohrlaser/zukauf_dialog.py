@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget,
                                QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
+from . import design
 from . import funktionen, stil, zukauf
 from .stammdaten import zahl_als_text, zahl_aus_text
 from .zukauf_schnell import SchnellDialog
@@ -691,7 +692,7 @@ class ZukaufDialog(QDialog):
                 f"VK netto {preis_text(vk_sum)} € · MwSt. {zahl_als_text(float(self.mwst) * 100, 0)} % "
                 f"{preis_text(mw)} € · VK brutto {preis_text(vk_sum + mw)} €"
                 + (f" · Aufschlag {preis_text(vk_sum - ek_sum)} €" if ek_sum else "")
-                + " <span style='color:#5F6B7A'>(EK und Aufschlag nur intern, nie im Kundenangebot)</span>"
+                + f" <span style='color:{design.TEXT_GRAU}'>(EK und Aufschlag nur intern, nie im Kundenangebot)</span>"
                 if self.eintraege else "")
             self.info.setText(
                 f"Summe Zukaufartikel: {preis_text(gesamt)} € je Teil, "

@@ -34,7 +34,7 @@ class BestellungDialog(QDialog):
         abw = [z for z in abgleich if z["status"] != bestellung.OK]
         t = QLabel(f"Bestellung von <b>{angebot.get('kunde') or ''}</b> zu Angebot <b>{angebot.get('nummer')}</b>"
                    + (f" ({datei_name})" if datei_name else "") + ". "
-                   + (f"<span style='color:#A66A00'><b>{len(abw)} Abweichung(en)</b> – bitte prüfen.</span>" if abw
+                   + (f"<span style='color:{design.ORANGE}'><b>{len(abw)} Abweichung(en)</b> – bitte prüfen.</span>" if abw
                       else "Mengen und Preise passen zum Angebot."))
         t.setWordWrap(True)
         lay.addWidget(t)
@@ -58,7 +58,7 @@ class BestellungDialog(QDialog):
         tab.setHorizontalHeaderLabels(SPALTEN)
         tab.verticalHeader().setVisible(False)
         tab.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        farbe = {bestellung.ABWEICHUNG: stil.farbe("#FFF4D6"), bestellung.FEHLT: stil.farbe(design.ROT_FLAECHE)}
+        farbe = {bestellung.ABWEICHUNG: stil.farbe(design.GELB_FLAECHE), bestellung.FEHLT: stil.farbe(design.ROT_FLAECHE)}
         for r, z in enumerate(abgleich):
             werte = (z["pos"], z["artikel"], z["stueck"], z["bestellt"] if z["bestellt"] is not None else "–",
                      _euro(z["preis"]), _euro(z["preis_bestellt"]), z["hinweis"] or "passt")

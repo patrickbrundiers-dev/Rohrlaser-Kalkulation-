@@ -650,8 +650,18 @@ def _kalkblatt(kopf, positionen, zeilen, k, ang):
             einsparung=_n(z.get("einsparung")), faktor=_n(z.get("faktor_laserzeit")) or 1.0,
             kosten=kosten, herstell=herstell, selbst=selbst, preis=preis, vk_angebot=vk.get(pos_text(p.get("pos"))),
             marge=_n(z.get("gewinn_teil")) / preis if preis else None, hinweis=z.get("hinweis") or "",
+            genauigkeit=_genauigkeit(p),
             variante=_variante(p) if bg else None))
     return out
+
+
+def _genauigkeit(p):
+    """Plan 4.0 R4: Genauigkeitsklassen der Position als eine Zeile ('' ohne STEP-Klassen); nie ein Abbruch."""
+    try:
+        from . import genauigkeit
+        return genauigkeit.position_text(p)
+    except Exception:       # noqa: BLE001 – Akte nie wegen der Genauigkeitsangabe abbrechen
+        return ""
 
 
 def _variante(p):

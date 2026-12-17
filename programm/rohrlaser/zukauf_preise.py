@@ -8,11 +8,12 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QLabel, QLineEdit, QPushButton, QSplitter, QTableWidget,
                                QTableWidgetItem, QVBoxLayout, QWidget)
 
+from . import design
 from . import hilfe, stil, tastatur, zukauf_csv
 from .stammdaten import zahl_als_text
 from .zukauf_dialog import datum_text
 
-FARBE = {zukauf_csv.NEU: "#E2F0D9", zukauf_csv.AENDERN: "#FFF2CC", zukauf_csv.FEHLER: "#F8D7DA"}
+FARBE = {zukauf_csv.NEU: "#E2F0D9", zukauf_csv.AENDERN: design.GELB_FLAECHE, zukauf_csv.FEHLER: "#F8D7DA"}
 
 
 def _tabelle(spalten, breiten=()):
@@ -240,7 +241,7 @@ class CsvImportDialog(QDialog):
         self.zusammenfassung = QLabel(
             "; ".join(ergebnis["fehler"]) if ergebnis["fehler"] else
             f"{zahl[zukauf_csv.NEU]} neu · {zahl[zukauf_csv.AENDERN]} ändern · {zahl[zukauf_csv.GLEICH]} unverändert"
-            + (f" · <b style='color:#B42318'>{zahl[zukauf_csv.FEHLER]} mit Fehler (werden nicht übernommen)</b>"
+            + (f" · <b style='color:{design.ROT}'>{zahl[zukauf_csv.FEHLER]} mit Fehler (werden nicht übernommen)</b>"
                if zahl[zukauf_csv.FEHLER] else "")
             + ". Erst <b>Importieren</b> übernimmt die Daten; Preisänderungen kommen ins Protokoll.")
         self.zusammenfassung.setWordWrap(True)

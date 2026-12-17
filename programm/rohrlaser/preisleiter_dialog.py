@@ -43,7 +43,7 @@ class PreisleiterDialog(QDialog):
         lay.addWidget(self.tabelle, 1)
         info = QLabel(pl.umrechnung_text())
         info.setWordWrap(True)
-        info.setStyleSheet(f"color: {stil.umsetzen(stil.TEXT_GRAU)};")
+        stil.textrolle(info, "neben")
         lay.addWidget(info)
         kn = QHBoxLayout()
         self.mindest_knopf = QPushButton("Auf Mindestmarge setzen")
