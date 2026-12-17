@@ -21,6 +21,19 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.761", "<b>Gewinde mit Zeit</b> (Plan „Gewinde als eigene Zusatzarbeit mit Zeiten“): jedes Gewinde "
+                "hat eine eigene Zeile mit Größe, Anzahl und Verfahren (schneiden oder nach Flowdrill formen). Daraus "
+                "rechnet das Programm die Gewindezeit: Grundzeit + Gewindelänge ÷ Steigung ÷ Drehzahl × "
+                "Werkstofffaktor. Sie zählt für Zeiten, Auslastung und Arbeitsvorbereitung; der Preis bleibt € je "
+                "Gewinde. Im Fenster Zusatzarbeiten steht eine Gewinde-Tabelle (Verfahren, Zeit, Preis je Gewinde, "
+                "nach dem Schweißen); die Editoren zeigen die Gewindezeit, der Rechtsklick im 3D legt Gewinde an, die "
+                "Schweißbaugruppe schlägt den Arbeitsgang Gewindeschneiden vor. Auslastung und Arbeitsvorbereitung "
+                "nutzen die Zeit; die Kennwerte können die Grundzeiten aus Rückmeldungen nach Freigabe anpassen. "
+                "Bohren, Senken, Flowdrill, Einnietmuttern und Reiben bekommen ebenso eine Zeit je Stück. "
+                "Neu: Einstellungen → Gewinde "
+                "(Zeiten), Drehzahlen in den Stammdaten Gewinde. Ältere festgeschriebene Angebote rechnen "
+                "unverändert ([[gewinde_zeit]]).",
+                "Gewindezeit je Gewinde berechnet (Preis bleibt € je Stück)"],
     ["0.9.760", "<b>Zusatzarbeiten je Staffelstufe</b>: Preis, Kosten, Fixanteil und Mindestbetrag einer Zusatzarbeit "
                 "lassen sich je Stufe ändern (Fenster der Stufe → Einstellungen → Zusatzarbeiten, auch je Position), "
                 "alle Stufen auf einmal im neuen Fenster <b>Zusatzarbeiten je Stufe …</b> (Einfügen aus Excel). Im "

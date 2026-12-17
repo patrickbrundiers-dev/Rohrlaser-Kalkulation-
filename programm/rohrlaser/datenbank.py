@@ -59,7 +59,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 114    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 115    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -257,6 +257,9 @@ SCHEMA_VERSION = 114    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         #      Paket C maschinen.betriebsart/mannlos_max_h/mannlos_freigabe; Paket D Tabelle
                         #      materialvorbereitung (Schätzwerte), materialstamm.verpackung;
                         #      nur neue Spalten, leer = 1 Person bzw. 1 Bediener/0 Helfer = wie bisher
+                        # 115: Gewinde mit Zeiten (16.12.2026): positionen.gewinde_liste, gewinde.drehzahl_schneiden/
+                        #      drehzahl_formen (Richtwerte nachgetragen); Arbeitsschritt Gewinde vom unveränderten
+                        #      Vorgabestand (Maschine, nicht parallel) auf Personal + parallel (hatte nie Zeit)
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -803,6 +806,8 @@ class Datenbank:
                                  "faktor_3d=? WHERE d3 IS NULL", MASCHINE_3D)
             if 0 < version < 41:
                 self._programmierung_zeit()
+            if 0 < version < 115:
+                self._gewinde_zeiten_ergaenzen()
             if 0 < version < 114 and not self.anzahl("materialvorbereitung"):
                 # Paket D: Schätzwerte der Materialvorbereitung; wirken erst mit Verpackung im Materialstamm
                 self._einfuegen("materialvorbereitung", beispiel_materialvorbereitung())
@@ -1739,6 +1744,19 @@ class Datenbank:
             self._stammdaten_geaendert("profile")
         rp_profile.eigene_setzen(eigene)
         return neu, geaendert
+
+    def _gewinde_zeiten_ergaenzen(self):
+        """Dateien vor Schema 115 (Gewinde mit Zeiten, 16.12.2026): Richtwerte der Drehzahl in die Stammdaten Gewinde,
+        wo leer (eigene Werte bleiben); Arbeitsschritt Gewinde vom Vorgabestand Maschine/nicht parallel auf
+        Personal/parallel – er hatte bis hierher nie eine Zeit, Kosten und Preise ändern sich dadurch nicht."""
+        from .stammdaten import GEWINDE_DREHZAHL
+        for g, (sch, form) in GEWINDE_DREHZAHL.items():
+            self.con.execute("UPDATE gewinde SET drehzahl_schneiden=? WHERE UPPER(REPLACE(gewinde, ' ', ''))=? "
+                             "AND drehzahl_schneiden IS NULL", (sch, g))
+            self.con.execute("UPDATE gewinde SET drehzahl_formen=? WHERE UPPER(REPLACE(gewinde, ' ', ''))=? "
+                             "AND drehzahl_formen IS NULL", (form, g))
+        self.con.execute("UPDATE arbeitsschritte SET art='Personal', parallel='ja' WHERE schritt='Gewinde' "
+                         "AND art='Maschine' AND COALESCE(parallel, 'nein')='nein'")
 
     def _wand_max_ergaenzen(self):
         """Dateien vor Schema 22: Wandstärke max. der Normprofile (Träger, T, UPN) aus der Flanschdicke der

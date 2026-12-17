@@ -110,6 +110,9 @@ def historie(db):
     return sorted(db.zeilen(HISTORIE.name), key=lambda z: z.get("datum") or "", reverse=True)
 
 
+EINSTELLUNGEN = "einstellungen"      # Änderung einer Einstellung in der Historie: [EINSTELLUNGEN, Name, Feld, alt, neu]
+
+
 def zuruecknehmen(db, historie_id):
     """Alte Werte einer Freigabe wiederherstellen (nur Werte, die seitdem niemand geändert hat). Ergebnis: Anzahl."""
     z = next((x for x in db.zeilen(HISTORIE.name) if x["id"] == historie_id), None)
@@ -117,6 +120,11 @@ def zuruecknehmen(db, historie_id):
         return 0
     n = 0
     for tabelle, zid, feld, alt, neu in json.loads(z.get("aenderungen") or "[]"):
+        if tabelle == EINSTELLUNGEN:        # Einstellung (z. B. Gewinde-Grundzeit): zid = Name
+            if db.einstellung(zid) == neu:
+                db.einstellung_setzen(zid, alt)
+                n += 1
+            continue
         jetzt = next((x for x in db.zeilen(tabelle) if x["id"] == zid), None)
         if jetzt is not None and jetzt.get(feld) == neu:
             db.aendern(tabelle, zid, feld, alt)
