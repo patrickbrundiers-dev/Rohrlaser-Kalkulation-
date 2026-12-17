@@ -173,6 +173,7 @@ KEIN_ROHR = (None, "", "Drehteil", "Frästeil", "Rundstahl", "Vierkantstahl", "F
 # A-2026-007 P1c (E2): Normteil laut Name nur ohne Messung, wenn die Form passt; Kategorien runder Teile
 FORM_RUND = ("Schraube", "Stift", "Niet", "Scheibe", "Lager", "Gewindestange/-bolzen", "Gewindeeinsatz")
 FORM_PASST_NICHT = "Form passt nicht"      # Hinweis des Messprogramms (step_geometrie.normteil_laut_name)
+NUR_HUELLE = "nur Hüllmaß übernommen"   # Lager laut Name, nicht rund: Hüllmaß statt voller Messung (Alg. 4.0 R2b)
 KLEIN_BIS = 150.0           # Begriff im Namen gilt als Zukaufteil, wenn das Teil höchstens so groß ist (mm)
 SCHEIBE_D_MAX = 60.0        # Vorschlag Scheibe: runde Scheibe mit einem Loch in der Mitte bis Ø
 SCHEIBE_DICKE_MAX = 6.0
@@ -352,7 +353,8 @@ def einordnen(m):
     if lager:
         return dict(kategorie=LAGER, norm=ntext or "", groesse=lager, groesse_quelle="Name",
                     vertrauen=VORSCHLAG if passt_nicht else SICHER,
-                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen" + aber)
+                    grund=f"Lagerbezeichnung {lager} im Bauteilnamen" + (aber or (
+                        f", nicht rund: {NUR_HUELLE}" if NUR_HUELLE in str(m.get("hinweise") or "") else "")))
     bg = baugruppe_normteil(m.get("pfad"))
     if bg and not passt_nicht:
         # Rohr/Profil oder großes Teil in einer „Ketten“-Baugruppe (chain harrow section) nur als Vorschlag

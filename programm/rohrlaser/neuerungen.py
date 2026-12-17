@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.755", "<b>Lager ohne runde Form schneller</b> (Algorithmus 4.0, Paket R2b): Lager mit sicherer "
+                "Bezeichnung im Namen (6204 ZZ, UCFL204), die nicht rund sind, werden bis 150 mm nur mit den "
+                "Hüllmaßen übernommen statt voll gemessen; sie bleiben sicheres Zukaufteil, ein Hinweis zeigt es.",
+     "Lager ohne runde Form nur per Hüllmaß"],
     ["0.9.752", "<b>Schweißnähte je Knoten im Rahmengenerator</b> (Algorithmus 4.0, Paket R6): <i>Fugen prüfen</i> "
                 "nennt je Knoten die Nähte mit Länge der Außenkante und die Summe; ein Spalt an der Kante (z. B. "
                 "gleich breite Kastenrohre über dem Kantenradius) steht dabei. Nur Anzeige, gegen OpenCascade geprüft "
