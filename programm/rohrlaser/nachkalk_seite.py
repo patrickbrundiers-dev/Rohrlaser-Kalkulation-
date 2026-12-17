@@ -659,6 +659,7 @@ class NachkalkulationSeite(QWidget):
                 "erloes": (v["erloes"]["soll"], 2)}
         for name, (w, st) in soll.items():
             self.felder[name].setPlaceholderText(f"leer = Soll {_z(w, st)}")
+            bausteine.platzhalter_lesbar(self.felder[name])    # bei echten 1024 px sonst abgeschnitten (UI 3.0 U4)
 
     # -------------------------------------------------------------- Speichern
     def _speichern(self):

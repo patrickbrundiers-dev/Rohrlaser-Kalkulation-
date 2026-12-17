@@ -335,9 +335,24 @@ class PackplanDialog(QDialog):
         self._fracht_zeigen()
         self._wahl()
 
+    def _untergrenze(self):
+        """Mindestens nötige Ladungsträger (Betriebsstandard) für die Ware; gemerkt, die Ware ändert sich hier nie."""
+        if not hasattr(self, "_ug"):
+            pos, werte = self.ware
+            try:
+                self._ug = packplan.untergrenze(pos, werte, self.lht_zeilen, self.std_id, self.einst)
+            except Exception:           # noqa: BLE001 – nur Anzeige
+                self._ug = None
+        return self._ug
+
     def _fracht_zeigen(self):
         lht = packplan.lht_liste(self.plan, self.erg, self.lht_zeilen)
-        teile = [f"{len(self.plan['packstuecke'])} Packstücke", f"{zahl_als_text(self.erg['brutto'], 0)} kg brutto"]
+        n = len(self.plan["packstuecke"])
+        teile = [f"{n} Packstücke", f"{zahl_als_text(self.erg['brutto'], 0)} kg brutto"]
+        m = self._untergrenze()
+        if m:                   # C-2026-012 F4 (Patrick 16.12.2026): „4 Paletten, mindestens 1 nötig“
+            teile[0] = (f"{n} Packstücke, <span style='color:{GELB}'><b>mindestens {m} nötig</b></span>" if n > m
+                        else f"{n} Packstücke, mindestens {m} nötig")
         ldm = sum(x.get("ldm") or 0 for x in lht)
         if ldm:
             teile.append(f"{zahl_als_text(ldm, 2)} ldm")
