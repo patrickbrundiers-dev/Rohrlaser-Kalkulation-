@@ -6324,6 +6324,9 @@ def kapitel_step(i):
             "<b>gelb – unsicher</b>: aus Flächen genäht, Toleranz gröber als 0,01 mm, die STEP-Datei selbst ist nur grob "
             "genau, der Körper liegt deckungsgleich auf einem anderen (doppelt im CAD, Anzahl prüfen) oder die "
             "Prüfwerte des CAD weichen leicht ab (0,1 bis 0,5 %).",
+            "<b>Zwei gleiche Rohre an derselben Stelle</b> (z. B. Variante links und rechts übereinander gezeichnet, "
+            "mit verschiedenen Bohrungen): seit 0.9.773 werden beide als Rohr gemessen, nicht mehr eines als "
+            "Verbundkern. Das zweite trägt den Hinweis „zwei Teile übereinander, Anzahl prüfen“ und steht auf prüfen.",
             "<b>blau – reparierbar</b>: der Körper hat Fehler (z. B. falsch orientierte Flächen, Selbstüberschneidung), "
             "eine Reparatur an einer Kopie war erfolgreich.",
             "<b>rot – fehlerhaft</b>: offen, nicht reparierbar oder Volumen/Oberfläche weichen um mehr als 0,5 % von den "

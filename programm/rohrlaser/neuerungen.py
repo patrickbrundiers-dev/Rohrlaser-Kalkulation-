@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.773", "<b>Zwei gleiche Rohre an derselben Stelle</b> (Supportpaket 17.12., STEP 2501590-10-40Z): Lagen "
+                "zwei Rechteckrohre mit gleichem Querschnitt, aber verschiedenen Konturen übereinander (z. B. Variante "
+                "links/rechts), wurde das zweite als <i>Verbundkern</i> gemeldet und nicht kalkuliert. Jetzt sind beide "
+                "Rechteckrohre; das zweite hat den Hinweis „zwei Teile übereinander, Anzahl prüfen“ "
+                "([[geometriepruefung]]). Alle übrigen STEPs aus dem Supportpaket messen gleich.",
+     "Zwei gleiche Rohre an derselben Stelle: kein Verbundkern mehr, Hinweis Anzahl prüfen"],
     ["0.9.772", "<b>Aufgeräumte Farbangaben</b> (UI 3.0, Paket U10): weitere Hinweistexte (Admin-Schutz, Fracht, "
                 "PPEASE, Normteilkatalog, Maschinen-Editor, Ausschnitt mit Tiefe) nutzen die gemeinsamen Textfarben "
                 "und folgen damit dem Dunkelmodus. Ein zurückgesetzter Hinweis verliert seine Farbe jetzt vollständig. "
