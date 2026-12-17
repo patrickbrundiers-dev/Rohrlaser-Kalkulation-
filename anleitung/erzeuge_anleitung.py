@@ -7614,7 +7614,7 @@ def kapitel_optimieren(i):
             "Gegenrohr fällt weg; <i>Kein Gegenrohr</i> im Dialog entfernt es). Zu kleine Gegenrohre (Rohr ragt seitlich heraus) meldet der Dialog rot. Die alte "
             "Ausklinkung auf Rundrohr Ø rechnet genauso und ist seit 0.9.93 richtig herum gezeichnet (oben und unten "
             "am längsten).",
-            "<b>Gegenrohr am Flachoval</b> (seit 0.9.757): auch ein Flachoval-Rohr lässt sich auf ein Gegenrohr "
+            "<b>Gegenrohr am Flachoval</b> (seit 0.9.761): auch ein Flachoval-Rohr lässt sich auf ein Gegenrohr "
             "setzen (Knopf <i>Gegenrohr …</i>); gerechnet wird wie beim Rechteckrohr mit Eckradius H/2, also mit "
             "der echten Schnittkurve am Oval (Prüfteil Flachoval 60×30 an Rundrohr Ø 88,9: 162,93 mm wie die STEP). "
             "Ein Durchbruch im Flachoval und die automatische Gegenrohr-Erkennung beim STEP-Import bleiben bei Rund-, "
