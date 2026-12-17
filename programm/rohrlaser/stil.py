@@ -112,6 +112,8 @@ QLabel#nebentext { color: #5F6B7A; }
 *[textrolle="ok"] { color: #1E6B34; }
 *[textrolle="akzent"] { color: #1F4E78; }
 *[textfett="true"] { font-weight: bold; }
+*[zustand="geaendert"] { font-weight: bold; color: #1F4E78; }
+*[zustand="gesperrt"] { color: #9AA3AF; }
 QFrame#auswahlleiste { background: #EAF1F8; border: 1px solid #C5CCD6; border-radius: 8px; }
 QLabel#auswahltext { font-weight: bold; color: #1F2937; }
 QLabel#feldtitel { color: #5F6B7A; }

@@ -83,6 +83,18 @@ SEITEN = (
                                           "programmierung_kontur programmierung_ende programmierung_wiederholteil "
                                           "programmierung_gleich pruefzeit_anbau faktor_laserzeit"),
            _a("Je Angebot", "angebotsaufschlag mindestpreis handling_beistellung mwst zusatz_stundensatz"))),
+    # Plan Gewinde mit Zeiten (16.12.2026): Zeit je Gewinde für Zeiten, Auslastung und Arbeitsvorbereitung
+    Seite("e_gewinde", "Gewinde (Zeiten)",
+          "Zeit je Gewinde = (Grundzeit + Gewindelänge × 2 ÷ (Steigung × Drehzahl)) × Werkstofffaktor; Drehzahl je "
+          "Größe in den Stammdaten Gewinde. Die Zeit zählt nur für Zeiten, Auslastung und Arbeitsvorbereitung, im "
+          "Preis bleibt der Preis je Gewinde. Bohren, Senken, Flowdrill, Einnietmuttern und Reiben: Zeit je Stück = "
+          "Grundzeit + Wand ÷ Vorschub, ebenfalls nur für die Zeiten. " + ALLE_PLAETZE,
+          (_a("Gewindezeit", "gewinde_zeiten gewinde_verfahren gewinde_grund_schneiden gewinde_grund_formen "
+                             "gewinde_kragen gewinde_ruest_min"),
+           _a("Werkstoff", "gewinde_faktor_edelstahl gewinde_faktor_alu"),
+           _a("Bohren, Senken, Flowdrill (Zeit je Stück)",
+              "zeit_bohren_grund zeit_bohren_vorschub zeit_senken_grund zeit_flowdrill_grund zeit_flowdrill_vorschub "
+              "zeit_einniet_grund zeit_reiben_grund zeit_reiben_vorschub"))),
     Seite("e_gewinn_gestaffelt", "Gewinn gestaffelt",
           "Gewinn in bis zu 5 Stufen nach dem Auftragswert statt des festen Gewinns; Grenze 1 leer = aus. "
           + ALLE_PLAETZE,

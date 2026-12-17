@@ -6,7 +6,11 @@ Die Arbeit wird im Editor gemerkt (Teile-Editor: dialog.zusatz_neu, Baugruppe un
 Positions-ID) und erst mit OK in die Spalte Zusatzarbeiten der Position geschrieben (anwenden); Abbrechen verwirft
 sie. Der Preisstand kommt beim Schreiben aus den Stammdaten (rechnen.zusatz_stand). Vorgabe für die Menge bei
 €/Stück: Anzahl der Konturen der Zeile (Bohrbild × 8 = 8), sonst automatisch (leer). Herkunft „3D“ mit dem Merkmal im
-Text, damit nachvollziehbar bleibt, woher die Arbeit kommt."""
+Text, damit nachvollziehbar bleibt, woher die Arbeit kommt.
+
+Gewinde (Plan Gewinde mit Zeiten 16.12.2026, P4, in allen Editoren gleich): oben in der Auswahl stehen die Gewinde der
+Stammdaten je Verfahren („Gewinde M8 schneiden“). Sie sind keine Zusatzarbeit: der Eintrag trägt gewinde/verfahren und
+geht mit OK in „Gewinde geprüft“ und die Gewindeliste der Position (gewinde_anwenden), nicht in die Zusatzarbeiten."""
 import json
 
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QSpinBox,
@@ -28,9 +32,37 @@ def menge_vorgabe(merkmal_id, eingaben):
     return 1
 
 
+GEWINDE = "Gewinde"
+
+
+def gewinde_auswahl(gewinde_tab):
+    """Einträge der Auswahl für Gewinde: je Größe der Stammdaten schneiden und formen."""
+    from . import gewinde as gw
+    return [dict(name=f"{GEWINDE} {g['gewinde']} {v}", art="€/Stück", gewinde=g["gewinde"], verfahren=v)
+            for g in gewinde_tab or () if g.get("gewinde") for v in gw.VERFAHREN]
+
+
+def gewinde_anwenden(p, eintraege, gewinde_tab, einst=None):
+    """Gewinde-Einträge aus dem 3D an die Gewindeliste der Position p anhängen. Ergebnis: (Text „Gewinde geprüft“,
+    Gewindeliste JSON) oder None ohne Gewinde-Eintrag."""
+    from . import gewinde as gw
+    neu = [e for e in eintraege or () if e.get("gewinde")]
+    if not neu:
+        return None
+    liste = gw.liste(p, gewinde_tab, einst)
+    for e in neu:
+        liste.append(dict(groesse=e["gewinde"], anzahl=int(e.get("menge") or 1),
+                          verfahren=e.get("verfahren") or gw.SCHNEIDEN, laenge=None, zeit=None, preis=None,
+                          quelle=QUELLE, nach_schweissen=False))
+    return gw.text(liste), gw.schreiben(liste)
+
+
 def eintrag(z, menge, merkmal_text):
     """Eintrag für die Spalte Zusatzarbeiten (ohne Preisstand, der kommt mit anwenden): menge nur bei Stück-Arten,
     sonst automatisch (None)."""
+    if z.get("gewinde"):
+        return dict(name=GEWINDE, gewinde=z["gewinde"], verfahren=z.get("verfahren"), menge=menge,
+                    text=(f"aus 3D: {merkmal_text}" if merkmal_text else "aus 3D"), quelle=QUELLE)
     stueck = z.get("art") in ("€/Stück", "s/Stück")
     return dict(name=z.get("name"), menge=(menge if stueck else None), preis=None,
                 text=(f"aus 3D: {merkmal_text}" if merkmal_text else "aus 3D"), quelle=QUELLE)
@@ -44,6 +76,8 @@ def anwenden(zusatz_json, eintraege, katalog, saetze=None):
     kat = {z.get("name"): z for z in katalog or ()}
     fehlt = []
     for e in eintraege or ():
+        if e.get("gewinde"):        # Gewinde gehen in die Gewindeliste (gewinde_anwenden)
+            continue
         z = kat.get(e.get("name"))
         if z is None:
             fehlt.append(e.get("name"))
@@ -61,10 +95,11 @@ def anwenden(zusatz_json, eintraege, katalog, saetze=None):
 class ZusatzDialog(QDialog):
     """Zusatzarbeit wählen: Arbeit aus den Stammdaten, Menge (bei €/Stück), Merkmal als Herkunft."""
 
-    def __init__(self, parent, katalog, merkmal_text, menge=1):
+    def __init__(self, parent, katalog, merkmal_text, menge=1, gewinde_tab=()):
         super().__init__(parent)
         self.setWindowTitle("Zusatzarbeit anlegen")
-        self.katalog = [z for z in katalog or () if z.get("name") and z.get("art") != "€/Angebot"]
+        self.katalog = gewinde_auswahl(gewinde_tab) + [z for z in katalog or ()
+                                                       if z.get("name") and z.get("art") != "€/Angebot"]
         lay = QVBoxLayout(self)
         lay.addWidget(QLabel(f"Am Merkmal: <b>{merkmal_text or 'ganzes Teil'}</b>"))
         form = QFormLayout()
@@ -105,10 +140,10 @@ class ZusatzDialog(QDialog):
         return eintrag(z, self.menge.value(), self.hinweis.text().strip()) if z else None
 
 
-def fragen(parent, katalog, merkmal_text, menge=1, wahl=None):
+def fragen(parent, katalog, merkmal_text, menge=1, wahl=None, gewinde_tab=()):
     """Dialog zeigen und den Eintrag liefern (None = abgebrochen). wahl = dict(name, menge) bedient ihn ohne exec
-    (Tests)."""
-    d = ZusatzDialog(parent, katalog, merkmal_text, menge)
+    (Tests); gewinde_tab = Stammdaten Gewinde (Gewinde oben in der Auswahl, Name „Gewinde M8 schneiden“)."""
+    d = ZusatzDialog(parent, katalog, merkmal_text, menge, gewinde_tab)
     if wahl is not None:
         i = next((i for i, z in enumerate(d.katalog) if z["name"] == wahl.get("name")), -1)
         if i < 0:
