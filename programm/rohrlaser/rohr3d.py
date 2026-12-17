@@ -753,6 +753,50 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
             else None
         loch_innen.append(qi or (innen_parallel(q) if z in parallel else innen_eben(q) if eben_kasten else q))
 
+    # Offenes Profil (U, C, L, T, I/H): ein Umriss für beide Seiten der Wand. Bisher war eine Kontur dort nur als
+    # Linie gezeichnet, die Fläche blieb zu (Varianten-Matrix J1, 16.12.2026). Jetzt geht der Rand senkrecht zur Wand
+    # (Normale in der Lochmitte) auf die Gegenseite desselben Umrisses; beide Löcher werden aus der Fläche geschnitten.
+    # Der STEP-Export (Werkzeugkörper, bau) und die Linien bleiben wie bisher.
+    offen = not innen and len(umriss) == 1 and not qs.r and qs.wand > 0 and T > 0
+    loch_offen = loecher(e, qs, aussen, cum, L) if offen else []
+
+    def gegenseite(q):
+        """Lochrand auf der Gegenseite der Wand eines offenen Profils als [(t, x)] auf dem Umriss oder None."""
+        tm = sum(p[0] for p in q) / len(q)
+        k = max(0, min(len(aussen) - 1, bisect.bisect_right(cum, tm % T) - 1))
+        (u0, v0), (u1, v1) = aussen[k], aussen[(k + 1) % len(aussen)]
+        lg = math.hypot(u1 - u0, v1 - v0)
+        if lg < 1e-9:
+            return None
+        nu, nv = (v1 - v0) / lg, -(u1 - u0) / lg          # nach außen (Umriss ccw)
+        out, t_alt = [], None
+        for t, x in q:
+            _, u, v = ort(t, x, aussen)
+            sv = sf.strahl_bis(aussen, (u - 1e-6 * nu, v - 1e-6 * nv), (-nu, -nv))
+            if sv is None or sv > 3 * qs.wand:
+                return None
+            sv += 1e-6
+            ti = _t_von(aussen, cum, u - sv * nu, v - sv * nv)
+            if t_alt is not None:
+                ti += T * round((t_alt - ti) / T)
+            out.append((ti, x))
+            t_alt = ti
+        return out
+    # ohne Gegenseite (Strahl trifft erst nach mehr als 3 × Wand, z. B. Flansch über dem Steg): wie bisher nur Linie
+    loch_offen = [(qz, g) for qz in loch_offen if (g := gegenseite(qz[0]))]
+    loch_gegen, gegen_kopien = [g for _, g in loch_offen], []
+    for g in loch_gegen:
+        kop = []
+        _naht_kopien(kop, g, 0, T)
+        gegen_kopien += [k for k, _ in kop]
+    loch_offen = [qz for qz, _ in loch_offen]
+    if loch_offen:
+        loch = [q for q, _ in loch_offen] + loch_gegen + gegen_kopien
+        loch_wand = list(zip(loch_offen, loch_gegen))
+    else:
+        loch_wand = list(zip(loch_zeile, loch_innen))
+    innen_wand = innen or aussen
+
     def mantel_loch(poly, art, nach_aussen, loch=loch):
         """Wand mit Löchern: jede Spalte in Trapeze ohne die Löcher. Die Kanten zwischen zwei Spalten bekommen die
         Eckpunkte beider Nachbarn (sonst T-Stöße: feine Risse, die als Längslinien über das ganze Rohr laufen)."""
@@ -808,13 +852,13 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
                     dreieck(art, m, p3(*q), p3(*r), soll)
         return set(range(n))
 
-    gelocht = mantel_loch(aussen, "A", True) if loch else set()
+    gelocht = mantel_loch(aussen, "A", True, loch) if loch else set()
     mantel(aussen, "A", True, gelocht)
     if innen:
         gelocht_i = mantel_loch(innen, "I", False, loch_innen) if loch else set()
         mantel(innen, "I", False, gelocht_i)
     # Lochwände: je Kante des Lochs ein Viereck von außen nach innen, Vorderseite zur Lochmitte
-    for (q, zeile), qi in zip(loch_zeile, loch_innen):
+    for (q, zeile), qi in loch_wand:
         dreh = 1 if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(q, q[1:] + q[:1])) > 0 else -1
         for (a, b), (ai, bi) in zip(zip(q, q[1:] + q[:1]), zip(qi, qi[1:] + qi[:1])):
             tm, xm = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
@@ -831,7 +875,7 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
             tu, tv = (u1 - u0) / lg, (v1 - v0) / lg
             soll = (-(nt * tu), nt * tv, nx)
             pa, pb = _xyz(*ort(a[0], a[1], aussen)), _xyz(*ort(b[0], b[1], aussen))
-            qa, qb = _xyz(*ort(ai[0], ai[1], innen)), _xyz(*ort(bi[0], bi[1], innen))
+            qa, qb = _xyz(*ort(ai[0], ai[1], innen_wand)), _xyz(*ort(bi[0], bi[1], innen_wand))
             dreieck("K", pa, pb, qb, soll, f"kontur:{zeile}")
             dreieck("K", pa, qb, qa, soll, f"kontur:{zeile}")
     # Stirnflächen (Schnittflächen der Enden): Ring zwischen außen und innen bzw. volles Profil

@@ -1466,7 +1466,7 @@ SICHTBAR = ["pos", "satz", "je_satz", "art", "artikel", "zusatz", "bezeichnung",
 # Optionale Spalten: erscheinen, sobald eine Position einen Wert hat, oder über 'Weitere Spalten'
 OPTIONALE_SPALTEN = ("art", "oberflaeche", "stange", "maschine", "satz", "je_satz", "material_herkunft", "gewinde", "zusatz",
                      "zukauf", "ek_blech", "naht_vorgabe", "anbauteile", "gewicht_teil", "je_umfang", "muster",
-                     "geometrie", "wenden", "schneidtechnik", "qualitaet", "offene_frage", "sicherheit")
+                     "geometrie", "wenden", "schneidtechnik", "qualitaet", "offene_frage", "sicherheit", "genauigkeit")
 EIGENE = ("zusatz", "zukauf", "naht", "bohrbild", "anbau")        # Spalten mit eigenem Dialog (Doppelklick)
 # Profilwechsel einer STEP-Position in der Tabelle: diese Felder rechnet der Schneidweg-Rechner neu (profil_gewechselt)
 PROFILWECHSEL_FELDER = ("schneidweg", "einstiche", "a_schnitt", "b_schnitt", "a_gerade", "b_gerade", "innen",
@@ -1558,10 +1558,10 @@ SPALTEN_ANSICHTEN = {
     "Erfassen": _IMMER | {"profil_id", "werkstoff_id", "oberflaeche", "laenge", "stange", "maschine", "material_herkunft",
                           "muster",
                           "zusatz"},
-    "Prüfen": _IMMER | {"arbeitsgaenge", "sicherheit", "profil_id", "laenge", "zusatz", "schneidweg", "einstiche", "bohrungen", "gewinde",
+    "Prüfen": _IMMER | {"arbeitsgaenge", "sicherheit", "genauigkeit", "profil_id", "laenge", "zusatz", "schneidweg", "einstiche", "bohrungen", "gewinde",
                         "gewinde_vorschlag", "naht_vorgabe", "anbauteile", "a_gerade", "a_schnitt", "b_gerade",
                         "b_schnitt", "innen", "gravur", "abweichung", "geometrie", "wenden"},
-    "Preis": _IMMER | {"arbeitsgaenge", "sicherheit", "laenge", "zeit_manuell", "prog_zeit", "preis_m", "ek_blech", "zukauf", "gewicht_teil",
+    "Preis": _IMMER | {"arbeitsgaenge", "sicherheit", "genauigkeit", "laenge", "zeit_manuell", "prog_zeit", "preis_m", "ek_blech", "zukauf", "gewicht_teil",
                        "material_herkunft", "zusatz", "qualitaet"},
 }
 SPALTEN_ANSICHT_HILFE = {
@@ -1642,6 +1642,10 @@ class PositionenModell(QAbstractTableModel):
         # A3 (Plan Phase 3 und 4, CALC-028): Sicherheit je Position gleich hinter dem Status; leer = alles sicher
         st = next(i for i, (a, _) in enumerate(self.spalten) if a == "status")
         self.spalten.insert(st + 1, ("sicherheit", None))
+        # Plan 4.0 R4 (F-4): Genauigkeitsklasse aus dem STEP-Import gleich hinter der Sicherheit; optional (erscheint mit
+        # Werten), ausblendbar je Arbeitsplatz über Weitere Spalten / Rechtsklick auf den Kopf
+        self.spalten.insert(st + 2, ("genauigkeit", None))
+        self._genau = {}        # Zeile -> (step_merkmale-Objekt, Klasse): JSON nur einmal je Stand lesen (Malen)
         self.sicherheit = []
         self._ag = {}
         self.blech_ek = []
@@ -1741,6 +1745,8 @@ class PositionenModell(QAbstractTableModel):
             return "Arbeitsgänge"
         if art == "sicherheit":
             return "Sicherheit"
+        if art == "genauigkeit":
+            return "Genauigkeit"
         return x.titel if art in ("feld",) + EIGENE else {"status": "Status", "ek_blech": "EK Blech [€/St]",
                                                           "abweichung": "Abweichung Schneidweg zu STEP [mm]"}.get(art) or x[0]
 
@@ -1797,6 +1803,17 @@ class PositionenModell(QAbstractTableModel):
         art, x = self.spalten[c]
         return x.name if art in ("feld",) + EIGENE else ("berechnet:" + x[1] if art == "berechnet" else art)
 
+    def _genauigkeit(self, r):
+        """Genauigkeitsklasse der Zeile r (Plan 4.0 R4), gemerkt solange step_merkmale dasselbe Objekt ist."""
+        sm = self.daten[r].get("step_merkmale")
+        alt = self._genau.get(r)
+        if alt is not None and alt[0] is sm:
+            return alt[1]
+        from . import genauigkeit
+        k = genauigkeit.position_klasse(self.daten[r])
+        self._genau[r] = (sm, k)
+        return k
+
     def roh(self, r, c):
         art, x = self.spalten[c]
         if art in ("feld", "bohrbild"):
@@ -1814,6 +1831,8 @@ class PositionenModell(QAbstractTableModel):
             return " ".join(e["kuerzel"] for e in self.arbeitsgaenge(r))
         if art == "sicherheit":
             return (self.sicherheit[r]["text"] or None) if r < len(self.sicherheit) else None
+        if art == "genauigkeit":
+            return self._genauigkeit(r) or None
         if art == "naht":
             return naht.text(self.daten[r], self.k.profile.get(self.daten[r].get("profil_id")))
         if art == "anbau":
@@ -1923,6 +1942,22 @@ class PositionenModell(QAbstractTableModel):
                 from . import herkunft
                 return QBrush(stil.farbe(stil.ROT if x["stufe"] == herkunft.UNSICHER else "#B7791F"
                                          if x["stufe"] == herkunft.PRUEFEN else stil.GRUEN))
+            if rolle == Qt.ItemDataRole.BackgroundRole:
+                return QBrush(FARBE_BERECHNET)
+            return None
+        if art == "genauigkeit":
+            from . import genauigkeit
+            if rolle == Qt.ItemDataRole.DisplayRole:
+                return w or ""
+            if rolle == Qt.ItemDataRole.ToolTipRole:
+                t = genauigkeit.position_text(self.daten[index.row()])
+                return (f"Genauigkeit {t}\nA analytisch exakt · B numerisch mit Toleranz · C aus STEP-Kanten · "
+                        "E unsicher (Grund in Klammern). Nur Information, der Preis ändert sich nicht."
+                        if t else "Keine Genauigkeitsklasse (nicht aus dem STEP-Import oder vor 0.9.740 eingelesen).")
+            if rolle == Qt.ItemDataRole.ForegroundRole and w == genauigkeit.E:
+                return QBrush(stil.farbe(stil.ROT))
+            if rolle == Qt.ItemDataRole.TextAlignmentRole:
+                return int(Qt.AlignmentFlag.AlignCenter)
             if rolle == Qt.ItemDataRole.BackgroundRole:
                 return QBrush(FARBE_BERECHNET)
             return None
@@ -3025,6 +3060,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # nur bei eingeklappter Übersicht: sonst steht der Angebots-Check dort (Plan B4 04.11.2026)
         self.check_aktion = menue.addAction("Angebots-Check …", lambda: self.check_zeigen())
         menue.aboutToShow.connect(lambda: self.check_aktion.setVisible(not self.uebersicht_knopf.isChecked()))
+        # UI 3.0, U4: alle Ausgaben in einem Fenster mit Vorschau (angebot_ausgabebereich.py); Menü bleibt
+        self.ausgabe_bereich_aktion = menue.addAction("Alle Ausgaben im Überblick …", lambda: self.ausgabe_bereich())
         fa = self.funktion_aktionen = []          # (Aktion, Funktion): ausgeblendet, wenn die Funktion aus ist
         # Angebot per E-Mail (Vorschlag V1, 31.10.2026): PDF + Outlook, als Antwort auf die Anfrage-Mail
         fa.append((menue.addAction("Angebot per E-Mail …", lambda: self.angebot_mail()), "funktion_angebot_mail"))
@@ -3424,11 +3461,12 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Schnellzeile (Plan Bedienung B6): „QR 40x3 S235 1250 20“ + Eingabe legt die Position an
         self.schnell = SchnellFeld()
         # kurz genug auch für breitere Schriften (CI 07.11.2026: 50 px abgeschnitten); die Reihenfolge steht im Tooltip
-        self.schnell.setPlaceholderText("Schnellzeile: z. B. QR 40x3 S235 1250 20 – Eingabe legt die Position an")
+        self.schnell.setPlaceholderText("Schnellzeile: z. B. QR 40x3 S235 1250 20")    # Rest im Tooltip (1024 px)
         self.schnell.setToolTip("Profil, Werkstoff, Länge [mm] und Stückzahl in einer Zeile, z. B. QR 40x3 S235 1250 20 "
                                 "(Profil, Werkstoff, Länge, Stück). Eindeutig mit L=1250, "
                                 "1250mm, 20 Stk, x20; Artikelnummer mit #. Mehrere Zeilen (z. B. aus einer E-Mail "
-                                "oder Excel) mit Strg+V einfügen: je Zeile eine Position.")
+                                "oder Excel) mit Strg+V einfügen: je Zeile eine Position. Die Eingabetaste legt die "
+                                "Position an.")
         self.schnell_vorschau = QLabel()
         self.schnell_vorschau.setObjectName("nebentext")
         self.schnell.textChanged.connect(self._schnell_vorschau)
@@ -3443,6 +3481,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.pos_mitte.setSpacing(6)
         self.pos_mitte.addWidget(self.pos_ansicht, 1)
         pl.addLayout(self.pos_mitte, 1)
+        # Summenzeile fest unter der Liste (UI 3.0, U4): Positionen, Teile, Gewicht, Verkaufspreis wie im Kopfband
+        from .angebot_oben import KurzZeile
+        self.pos_summe = KurzZeile()
+        self.pos_summe.setObjectName("nebentext")      # schlicht und flach: die Liste behält ihre Zeilen (1366 × 728)
+        pl.addWidget(self.pos_summe)
         # Detailbereich der gewählten Position (U4): Arbeitsgänge, Material, Preis je Teil
         from .positions_detail import PositionsDetail
         self.pos_detail = PositionsDetail()
@@ -3850,7 +3893,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self._auto_timer.start(self.AUTO_PAUSE_MS)      # jede weitere Änderung schiebt den Lauf hinaus
             self.uebersicht_bereich.wird_berechnet()        # V7: kein vorläufiger Preis ohne Material
             if getattr(self, "kopfband", None) is not None:
-                self.kopfband.vk.setText("wird berechnet …")
+                self.kopfband.vk_setzen("wird berechnet …")
         else:
             self._auto_timer.stop()
 
@@ -4640,9 +4683,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if sub.actions():
                 self.ausgaben_gruppen[titel] = sub
                 gruppen.append(sub)
-        rest = [a for a in menue.actions() if a is not self.check_aktion and not a.isSeparator()]
+        oben = (self.check_aktion, getattr(self, "ausgabe_bereich_aktion", None))
+        rest = [a for a in menue.actions() if a not in oben and not a.isSeparator()]
         for a in menue.actions():
-            if a is not self.check_aktion:
+            if a not in oben:
                 menue.removeAction(a)
         for sub in gruppen:                 # Reihenfolge: Angebots-Check, Gruppen, Trennstrich, Ordner/Austausch
             menue.addMenu(sub)
@@ -4655,6 +4699,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             for sub in self.ausgaben_gruppen.values():
                 sub.menuAction().setVisible(any(a.isVisible() for a in sub.actions()))
         menue.aboutToShow.connect(leere_ausblenden)
+
+    def ausgabe_bereich(self, zeigen=True):
+        """Fenster „Ausgaben“ (UI 3.0, U4): Gruppen, Vorschau, Ausführen. zeigen=False: nur bauen (Tests)."""
+        from .angebot_ausgabebereich import AusgabeBereich
+        d = AusgabeBereich(self)
+        if zeigen:
+            d.exec()
+        return d
 
     def ausgaben_aktionen(self):
         """Alle Einträge unter „Ausgaben“, auch die in den Gruppen (für Befehlssuche und Tests)."""
@@ -6237,8 +6289,11 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return
         p = m.daten[r]
         mp = m.meterpreise[r] if r < len(m.meterpreise) else None
-        d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, self._kalk_zeile(p),
-                 mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None)
+        z = self._kalk_zeile(p)
+        from . import herkunft
+        d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, z,
+                 mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None,
+                 rechenweg=lambda: herkunft.bausteine(z, p, self.kopf, self.k, self.tabellen))
         d.show()
 
     def _detail_zusatz(self):
@@ -11210,10 +11265,22 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if self.uebersicht_bereich.preis.get("verkauf") is not None and \
                 self.uebersicht_bereich.preis["verkauf"].text() == "wird berechnet …":
             vk = "wird berechnet …"
+        self._summenzeile_setzen(vk)
         return band.setzen(self.kopf, vk, stand or self.stand_optimierung(), getattr(self, "_wirtschaft", None),
                            deckung, gueltig_bis(self.kopf, ausgabe.gueltigkeit_tage(
                                dict(self.einst, gueltigkeit=self.db.einstellung("gueltigkeit")), self.positionen,
                                self.k)), vorgang(self.kopf), fehler=self.fehler_positionen())
+
+    def _summenzeile_setzen(self, vk=None):
+        """Summenzeile unter der Positionsliste (UI 3.0, U4); gleicher Verkaufspreis wie im Kopfband."""
+        zeile = getattr(self, "pos_summe", None)
+        if zeile is None:
+            return
+        from html import escape
+        from .angebot_kopfband import summenzeile
+        werte = getattr(getattr(self, "pos_modell", None), "werte", None) or ()
+        zeile.setText(escape(summenzeile(self.positionen, position_aktiv, werte, vk)))
+        zeile.setVisible(bool(self.positionen))
 
     def mit_cent_rundung(self, zeilen, summen):
         """Summen mit der Rundung der Angebotszeilen auf Cent (ausgabe.angebot rundung_cent): Verkaufspreis im Kopf,
