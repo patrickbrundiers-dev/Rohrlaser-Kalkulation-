@@ -11,13 +11,14 @@ from pathlib import Path
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
                                QFileDialog, QFormLayout, QFrame, QGridLayout, QHBoxLayout,
-                               QHeaderView, QInputDialog, QLabel, QMessageBox, QPushButton, QTableWidget,
+                               QHeaderView, QInputDialog, QLabel, QPushButton, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import material_import as mi
 from . import material_stamm as ms
 from . import materialplattform as mp
 from .stammdaten import zahl_als_text
+from . import bausteine
 
 BEREICHE = ("Dashboard", "Materialübersicht", "Werkstoffe", "Abmessungen", "Materialkombinationen", "Einkaufspreise",
             "Lieferanten", "ERP-Import", "Preisverlauf", "Importhistorie", "Einstellungen")
@@ -849,9 +850,10 @@ class HistorieSeite(QWidget):
         if import_id is None or not self.seite.darf("preise", "materialstamm", "profile"):
             return None
         if frage and not getattr(self.seite.f, "stumm", False):
-            if QMessageBox.question(self, "Import rückgängig", f"Importlauf {import_id} vollständig zurücknehmen? "
-                                    "Neu angelegte Materialien, Profile und Preise werden gelöscht, geänderte Preise "
-                                    "bekommen den alten Wert.") != QMessageBox.Yes:
+            if not bausteine.entscheiden(self, "Import rückgängig", f"Importlauf {import_id} vollständig zurücknehmen? "
+                                         "Neu angelegte Materialien, Profile und Preise werden gelöscht, geänderte Preise "
+                                         "bekommen den alten Wert.",
+                                         ja="Zurücknehmen", nein="Behalten", gefaehrlich=True):
                 return None
         n, meldungen = mi.rueckgaengig(self.seite.db, import_id)
         f = self.seite.window()

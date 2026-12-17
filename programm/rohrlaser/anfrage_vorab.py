@@ -14,6 +14,7 @@ Anfrage-Ampel (4a): Eingang = älteste Mail bzw. Datei der Anfrage; Frist in Arb
 je Kunde Kundenvorgaben → „Anfrage beantworten in“), Feiertage des Bundeslands zählen nicht. Grün bis zum letzten
 Tag vor der Frist, gelb am letzten Tag, rot danach. Die Liste sortiert nach Dringlichkeit (rot vor gelb vor grün,
 dann nach Fälligkeit). Ohne Qt."""
+from . import design
 import datetime
 import shutil
 import subprocess
@@ -23,7 +24,7 @@ from pathlib import Path
 
 GRUEN, GELB, ROT = "grün", "gelb", "rot"
 RANG = {ROT: 0, GELB: 1, GRUEN: 2, None: 3}
-FARBE = {GRUEN: "#2F7D4F", GELB: "#A66A00", ROT: "#B42318"}
+FARBE = {GRUEN: design.GRUEN, GELB: design.ORANGE, ROT: design.ROT}
 ZEITLIMIT_S = 900           # Vormessung einer Anfrage höchstens so lange
 MESSUNG = "_messung"        # Unterordner der Akte: Einträge des STEP-Zwischenspeichers für alle Plätze
 

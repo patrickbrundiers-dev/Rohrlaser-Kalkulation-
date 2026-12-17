@@ -8,6 +8,7 @@ AUTO_BREIT_AB Pixel Fensterbreite breit, darunter schmal.
 Nach außen verhält sich die Leiste wie die QTabBar, die sie in hauptreiter.HauptReiter ersetzt: addTab, count,
 tabText, setTabText, setTabVisible, isTabVisible, currentIndex, setCurrentIndex, tabRect, Signal currentChanged.
 """
+from . import design
 from PySide6.QtCore import QEvent, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QMenuBar, QSizePolicy, QToolButton,
@@ -44,7 +45,7 @@ TIPP = {"Start": "Übersicht: Kennzahlen, zuletzt bearbeitete Angebote, Datensic
         "Zukaufartikel": "Zukaufartikel, Kategorien und Lieferanten",
         "Frachtkosten": "Frachtkosten nach PLZ rechnen",
         "Einstellungen": "Stammdaten, Vorgaben und Einstellungen"}
-TEXT_FARBE = "#C8D2DE"          # Symbole auf der dunklen Leiste; gewählt weiß
+TEXT_FARBE = design.EINGABE_RAHMEN          # Symbole auf der dunklen Leiste; gewählt weiß
 
 
 def _symbol(name):

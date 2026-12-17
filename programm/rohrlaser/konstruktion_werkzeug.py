@@ -13,11 +13,12 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QPen
 from PySide6.QtWidgets import QApplication, QMenu
 
+from . import design
 from . import stil
 
 KNOTEN_PX, FANG_PX, ACHSE_PX = 6, 9, 6      # Knotenradius, Fangabstand, Weg bis die Zugachse feststeht
 ACHSEN = ("X", "Y", "Z")
-FARBE_ACHSE = {"X": "#C62828", "Y": "#2E7D32", "Z": "#1565C0"}
+FARBE_ACHSE = {"X": design.ROT, "Y": design.GRUEN, "Z": "#1565C0"}
 
 
 def _abstand_strecke(p, a, b):
@@ -101,7 +102,7 @@ class Werkzeug:
                 continue
             an = ("e", e["id"]) in gewaehlt
             zieht = self._zug and self._zug["knoten"] in (e["von"], e["bis"])
-            farbe = stil.farbe_fest("#E65100" if zieht else "#1565C0") if zieht or an else stil.farbe("#1F2937")
+            farbe = stil.farbe_fest("#E65100" if zieht else "#1565C0") if zieht or an else stil.farbe(design.TEXT)
             stift = QPen(farbe, 3 if an or zieht else 1.2)     # Rohr ungewählt: Schriftfarbe (hell im Dunkelmodus)
             if ("e", e["id"]) == self._ueber:
                 stift.setWidthF(2.5)
@@ -112,12 +113,12 @@ class Werkzeug:
         p.setFont(f)
         for kid, q in self._bild.items():
             an = ("k", kid) in gewaehlt or (self._zug and self._zug["knoten"] == kid)
-            p.setPen(QPen(stil.farbe("#1F2937"), 1.2))
-            p.setBrush(QBrush(stil.farbe_fest("#FB8C00" if an else "#FFFFFF")))
+            p.setPen(QPen(stil.farbe(design.TEXT), 1.2))
+            p.setBrush(QBrush(stil.farbe_fest("#FB8C00" if an else design.WEISS)))
             r = KNOTEN_PX + (2 if ("k", kid) == self._ueber else 0)
             p.drawEllipse(QPointF(*q), r, r)
             if self.ed.namen_zeigen:
-                p.setPen(stil.farbe("#1F2937"))
+                p.setPen(stil.farbe(design.TEXT))
                 p.drawText(QPointF(q[0] + r + 2, q[1] - r), kid)
         z = self._zug
         if z and z.get("achse") is not None:
@@ -130,8 +131,8 @@ class Werkzeug:
                 self.live = f"{ACHSEN[z['achse']]} = {z['wert']:g} mm"
                 rect = QRectF(q[0] + 14, q[1] + 10, 220, 20)
                 p.fillRect(QRectF(rect.x() - 3, rect.y(), p.fontMetrics().horizontalAdvance(self.live) + 8, 20),
-                           stil.farbe("#FFFFFF", 220))
-                p.setPen(stil.farbe_fest("#1F2937"))
+                           stil.farbe(design.WEISS, 220))
+                p.setPen(stil.farbe_fest(design.TEXT))
                 p.drawText(rect, Qt.AlignLeft | Qt.AlignVCenter, self.live)
 
     # ------------------------------------------------------------------ Maus

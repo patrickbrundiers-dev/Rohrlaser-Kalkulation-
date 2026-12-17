@@ -36,7 +36,7 @@ class FertigungSeite(QWidget):
         self.status = QComboBox()
         self.status.setSizeAdjustPolicy(QComboBox.AdjustToContents)    # „Freigegeben“ ganz sichtbar (11.11.2026)
         self.bemerkung = QLineEdit()
-        self.bemerkung.setPlaceholderText("Bemerkung (Pflicht bei Zurücksetzen/Freigabe)")
+        self.bemerkung.setPlaceholderText("Bemerkung")     # Pflicht-Hinweis im Tooltip (1024 px, UI 3.0 U4)
         self.bemerkung.setToolTip("Bemerkung zum Status; Pflicht beim Zurücksetzen und bei einer neuen Freigabe")
         self.setzen_knopf = QPushButton("Status setzen")
         self.setzen_knopf.clicked.connect(lambda: self.setzen())
@@ -71,7 +71,7 @@ class FertigungSeite(QWidget):
         auslastung.setToolTip("Maschinenzeit der Aufträge je Woche gegen den Schichtkalender: Wochenbalken, Plantafel")
         auslastung.clicked.connect(lambda: self.auslastung_zeigen())
         zeile = QHBoxLayout()
-        for w in (QLabel("Neuer Status:"), self.status, self.bemerkung, self.setzen_knopf, oeffnen, self.export_knopf):
+        for w in (QLabel("Neuer Status:"), self.status, self.bemerkung, self.setzen_knopf, oeffnen):
             zeile.addWidget(w)
         zeile.setStretch(2, 1)
         # Plan PROfirst I1/I2: eigene Zeile, damit die Seite bei 1024 px nicht abschneidet; seit 0.9.309 auch Etiketten,
@@ -83,7 +83,7 @@ class FertigungSeite(QWidget):
         zeile2 = QHBoxLayout()
         # Alle Empfehlungen (28.11.2026): Etiketten, Scannen und Auslastung sichtbar, der Rest unter „Weitere Aktionen“
         from . import dialog_rahmen
-        for w in (self.etiketten_knopf, self.scan_knopf, auslastung):
+        for w in (self.etiketten_knopf, self.scan_knopf, auslastung, self.export_knopf):   # Export: 1024 px (U4)
             zeile2.addWidget(w)
         zeile2.addWidget(dialog_rahmen.weitere_knopf(
             [self.stangen_knopf, self.rest_knopf, suche, self.los_knopf, self.bedarf_knopf], self))
@@ -231,7 +231,7 @@ class FertigungSeite(QWidget):
         for r, z in enumerate(self.zeilen):
             if z["geaendert"]:
                 for c in range(len(SPALTEN)):
-                    self.liste.item(r, c).setBackground(QBrush(stil.farbe("#FFF6DB")))
+                    self.liste.item(r, c).setBackground(QBrush(stil.farbe(design.GELB_FLAECHE)))
         self._zeiten()
         self._chargen()
         self._auswahl()
@@ -305,7 +305,7 @@ class FertigungSeite(QWidget):
             fertigung.setzen(self.db, z["id"], status or self.status.currentText(),
                              self.bemerkung.text() if bemerkung is None else bemerkung)
         except fertigung.FertigungFehler as ex:
-            self.meldung.setText(f"<span style='color:#B42318'>{fehler_text(ex)}</span>")
+            self.meldung.setText(f"<span style='color:{design.ROT}'>{fehler_text(ex)}</span>")
             return False
         self.meldung.setText(f"{z['nummer']}: Status „{status or self.status.currentText()}“ gesetzt.")
         self.bemerkung.clear()

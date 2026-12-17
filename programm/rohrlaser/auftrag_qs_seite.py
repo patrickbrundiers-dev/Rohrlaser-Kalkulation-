@@ -50,6 +50,10 @@ def _tabelle(spalten, dehnen=1):
     kopf = t.horizontalHeader()
     kopf.setSectionResizeMode(QHeaderView.ResizeToContents)
     kopf.setSectionResizeMode(dehnen, QHeaderView.Stretch)
+    # die dehnbare Spalte schrumpft bei 1024 px sonst bis auf 8 px, ihr Kopf („Artikel“) wäre abgeschnitten
+    # (Layout-Rundgang, UI 3.0 U4); dann lieber waagrecht blättern
+    fm = kopf.fontMetrics()
+    kopf.setMinimumSectionSize(max(kopf.minimumSectionSize(), fm.horizontalAdvance(spalten[dehnen]) + 2 * fm.height()))
     return t
 
 
@@ -317,7 +321,7 @@ class QsReiter(_Basis):
             self.knopf[n].setEnabled(a["status"] in qs.QS_ERLAUBT)
         teile = []
         for punkt, erfuellt, text in qs.bedingungen(a):
-            farbe = "#1E8E3E" if erfuellt else "#B7791F"
+            farbe = design.GRUEN if erfuellt else "#B7791F"
             teile.append(f"<span style='color:{farbe}'>{'✔' if erfuellt else '○'}</span> <b>{punkt}</b>: {text}")
         if a["status"] in (au.FERTIG, au.AUSGELIEFERT, au.ABGESCHLOSSEN):
             teile.append(f"<b>{a['status']}</b>")
@@ -326,13 +330,13 @@ class QsReiter(_Basis):
         for r, p in enumerate(a["positionen"]):
             st = qs.qs_stand(p)
             offen = qs.produktion_offen(p)
-            farbe = {qs.QS_FERTIG: "#1E8E3E", qs.QS_SONDER: "#1E8E3E", qs.QS_NACHARBEIT: design.ROT,
+            farbe = {qs.QS_FERTIG: design.GRUEN, qs.QS_SONDER: design.GRUEN, qs.QS_NACHARBEIT: design.ROT,
                      qs.QS_TEIL: "#B7791F"}.get(st["status"])
             _zelle(self.tabelle, r, 0, p["nr"], daten=p["uid"])
             _zelle(self.tabelle, r, 1, " ".join(x for x in (p.get("artikel") or "", p.get("bezeichnung") or "") if x))
             _zelle(self.tabelle, r, 2, _zahl(st["menge"]), rechts=True)
             _zelle(self.tabelle, r, 3, "fertig" if not offen else "offen: " + ", ".join(offen),
-                   farbe="#1E8E3E" if not offen else None)
+                   farbe=design.GRUEN if not offen else None)
             for c, f in ((4, "geprueft"), (5, "gut"), (6, "ausschuss"), (7, "nacharbeit")):
                 _zelle(self.tabelle, r, c, _zahl(st[f]) if st[f] else "", rechts=True)
             _zelle(self.tabelle, r, 8, st["status"], farbe=farbe)
@@ -506,7 +510,7 @@ class LieferReiter(_Basis):
         frei = sum(z["lieferbar"] for z in st)
         self.stand_text.setText(f"<b>{a['status']}</b> · geliefert {_zahl(gel)} von {_zahl(menge)} Stück"
                                 + (f" · jetzt lieferbar (i.O. geprüft) {_zahl(frei)}" if frei else "")
-                                + (" · <span style='color:#1E8E3E'>alles geliefert</span>" if qs.alles_geliefert(a)
+                                + (f" · <span style='color:{design.GRUEN}'>alles geliefert</span>" if qs.alles_geliefert(a)
                                    else ""))
         self.tabelle.setRowCount(len(st))
         for r, z in enumerate(st):
@@ -514,7 +518,7 @@ class LieferReiter(_Basis):
             _zelle(self.tabelle, r, 1, " ".join(x for x in (z["artikel"], z["bezeichnung"]) if x))
             for c, f in ((2, "menge"), (3, "freigegeben"), (4, "geliefert"), (5, "offen"), (6, "lieferbar")):
                 _zelle(self.tabelle, r, c, _zahl(z[f]), rechts=True,
-                       farbe="#1E8E3E" if f == "offen" and z["offen"] <= 0 else None)
+                       farbe=design.GRUEN if f == "offen" and z["offen"] <= 0 else None)
         nr = {p["uid"]: p["nr"] for p in a["positionen"]}
         alle = list(a["kopf"].get("_lieferungen") or ())
         weg = {x.get("storno") for x in alle if x.get("storno")}

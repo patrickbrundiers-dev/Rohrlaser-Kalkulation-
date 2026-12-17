@@ -9,6 +9,7 @@ from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QMenu,
                                QVBoxLayout)
 
+from . import design
 from . import normprofile
 from .stammdaten import MIT_B, PROFILFORMEN, TRAEGER, flaeche_berechnet, huellkreis, zahl_als_text
 from .eingabe import RechenSpin
@@ -254,5 +255,5 @@ class ProfilNeuDialog(QDialog):
         if hk:
             teile.append(f"Hüllkreis Ø {zahl_als_text(hk, 1)} mm")
         f = self.fehler()
-        self.info.setText(" · ".join(teile) + (f"<br><span style='color:#B42318'>{f}</span>" if f else ""))
+        self.info.setText(" · ".join(teile) + (f"<br><span style='color:{design.ROT}'>{f}</span>" if f else ""))
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(not f)

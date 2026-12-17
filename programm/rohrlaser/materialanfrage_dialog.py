@@ -13,13 +13,14 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox,
+                               QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
                                QPlainTextEdit, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import materialanfrage as ma
 from . import materialanfragen as mv
 from .klartext import fehler_text
 from .eingabe import RechenSpinGanz
+from . import bausteine
 
 
 class AnfrageDialog(QDialog):
@@ -651,7 +652,7 @@ class AnfrageDialog(QDialog):
         text = mv.doppelt_text(e) + "\n\nTrotzdem eine neue Anfrage öffnen?"
         if self.rueckfrage is not None:
             return bool(self.rueckfrage("Schon angefragt", text))
-        return QMessageBox.question(self, "Schon angefragt", text) == QMessageBox.Yes
+        return bausteine.entscheiden(self, "Schon angefragt", text, ja="Neue Anfrage", nein="Abbrechen")
 
     def _pdf(self, name, betreff_, text_):
         """Materialliste als PDF für diesen Lieferanten (neben der E-Mail-Datei), None ohne PDF."""
