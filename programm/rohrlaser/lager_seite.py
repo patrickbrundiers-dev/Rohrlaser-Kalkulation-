@@ -107,7 +107,8 @@ class LagerSeite(QWidget):
         super().__init__()
         self.f, self.db = fenster, fenster.db
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen nach Kennung, Profil, Werkstoff, Charge, Lagerort …")
+        self.suche.setPlaceholderText("Suchen …")   # kurz, passt bei 1024 px (UI 3.0, U4); Felder im Tooltip
+        self.suche.setToolTip("Suchen nach Kennung, Profil, Werkstoff, Charge oder Lagerort")
         self.suche.setClearButtonEnabled(True)
         self.suche.textChanged.connect(self.neu_laden)
         oben = QHBoxLayout()
