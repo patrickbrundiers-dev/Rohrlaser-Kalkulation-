@@ -21,11 +21,22 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.748", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
+    ["0.9.749", "<b>Restwand prüfen</b> (Algorithmus 4.0, Paket R5): Die Prüfung <i>Kontur zu nah am Rand</i> nutzt am "
                 "Rohr jetzt die Steg-Grenze der Maschine (unter 0,7 × Wand Warnung, bis 1,0 × Wand nur Hinweis) und "
                 "prüft zusätzlich den Abstand zur freien Kante offener Profile (Schenkelspitzen von U-, C- und "
                 "L-Profilen, Kanten des Flachstahls). Nur Hinweise, Preise unverändert.",
      "Restwand zur Profilkante, Randabstand mit Maschinengrenze"],
+    ["0.9.748", "<b>Angebot übersichtlicher</b> (UI 3.0, Paket U4): Das Kopfband oben hat jetzt drei Spalten: links "
+                "Nummer, Vorgang und Kunde, in der Mitte die Termine (Angebotsdatum, gültig bis, Lieferzeit, "
+                "Bearbeiter, Ihre Anfrage; ein verschicktes Angebot wird gelb kurz vor und rot nach dem Ablauf), rechts "
+                "Verkaufspreis und Marge. Unter der Positionsliste steht fest eine Summenzeile (Positionen, Teile, "
+                "Gewicht, Verkaufspreis). Im Detailbereich klappt <i>Rechenweg</i> auf, wie sich der Preis je Teil aus "
+                "den Kosten, Zuschlägen und Gewinn zusammensetzt. <i>Ausgaben → Alle Ausgaben im Überblick …</i> zeigt "
+                "alle Ausgaben in einem Fenster mit Vorschau, was entsteht. Bei 1024 Pixel Breite zwingt das Angebot "
+                "das Fenster nicht mehr breiter als den Bildschirm; dafür sind einige Felder in Fertigung, Lager, "
+                "Qualität und Nachkalkulation schmaler beschriftet (ganzer Text im Tooltip). Berechnungen sind "
+                "unverändert.",
+                "Angebot: Termine im Kopf, Summenzeile, Rechenweg, Ausgaben im Überblick"],
     ["0.9.747", "<b>Genauigkeit im Angebot</b> (Algorithmus 4.0, Paket R4): neue Spalte <i>Genauigkeit</i> in der "
                 "Positionsliste (Klasse A/B/C/E aus dem STEP-Import, E rot, ausblendbar), Hinweis im Angebots-Check, "
                 "wenn eine Position Klasse E hat, und eine Zeile im internen Technischen Kalkulationsblatt. Preise "
