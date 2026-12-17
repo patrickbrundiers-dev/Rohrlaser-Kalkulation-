@@ -895,6 +895,10 @@ def kapitel_start(i):
             "<b>Die Datenbank bleibt maßgeblich:</b> im Cache steht nur, was sich jederzeit aus ihr neu rechnen lässt. "
             "Ist eine Datei beschädigt, gesperrt oder der Ordner weg, rechnet das Programm ohne sie und schreibt eine "
             "Warnung ins Protokoll. Jeder PC hat seinen eigenen Cache, es gibt keine Schreibkonflikte im Netz.",
+            "<b>Datenträger voll:</b> lässt sich nichts mehr speichern, rechnet das Programm ohne Cache weiter (richtig, "
+            "aber langsamer) und zeigt das einmal in der Statuszeile. Seit 0.9.769 prüft es alle 5 Minuten, ob wieder "
+            "mindestens 1 GB frei ist, und schaltet den Cache dann von selbst wieder an (vorher erst nach einem "
+            "Neustart). Eine Datei wird bei vollem Datenträger nie als beschädigt gelöscht.",
             "<b>Teilen mit den Kollegen:</b> sind Kürzel und gemeinsamer Ordner eingetragen ([[gemeinsamer_ordner]]), legt jeder PC "
             "beim Schließen eines Angebots eine Kopie seiner Ergebnisse in den Unterordner <i>Rechenmerker</i> des "
             "gemeinsamen Ordners. Öffnet ein Kollege dasselbe Angebot, übernimmt sein PC daraus die passenden "
@@ -938,6 +942,10 @@ def kapitel_start(i):
            "Angebote neu laden</i>), die Systemprüfung beim Start und das Öffnen des Fensters Zusatzarbeiten als "
            "Abschnitte im tempo.log. Hängt das Programm dort, zeigt die Zeile <i>läuft: …</i>, welcher Schritt "
            "gerade dauert.")
+    i.text("Seit 0.9.769 steht auch das <b>Programmende</b> im tempo.log: eine Zeile <i>Messung Programmende … | "
+           "Abschnitte: Beenden: Abgleich gemeinsamer Ordner …; Beenden: Sicherung …</i>. Dauert das Beenden länger "
+           "als 10 Sekunden, nennt die Hänger-Zeile den Schritt (<i>läuft: Programm beenden › Beenden: Sicherung</i>) "
+           "statt nur den letzten Klick davor.")
     i.text("Seit 0.9.724 misst der Wächter auch, was im <b>Hintergrund</b> rechnet (Optimieren großer Angebote, "
            "Staffelpreise): ab einer Sekunde steht eine Zeile <i>Messung Hintergrund Optimieren … | Abschnitte: …</i> "
            "mit den einzelnen Schritten (Gruppen, Schnittpläne je Profil, Lieferlängen, Kontrolle) im tempo.log. "
@@ -4112,9 +4120,9 @@ def kapitel_angebot(i):
             "erzeugt das Angebots-PDF.")
     i.text("In Textfeldern (Kopf, Suchfelder, eine Zelle in Bearbeitung) wirken Strg+Z, Strg+C, Strg+V und Entf wie "
            "gewohnt nur im Text. Alle Kürzel stehen im Anhang ([[tastenkuerzel]]) und im Programm unter "
-           "<i>Hilfe → Tastenkürzel …</i> (<b>Strg+F1</b>): seit 0.9.769 als Tabelle mit Suchfeld, z. B. „Strg+D“, "
+           "<i>Hilfe → Tastenkürzel …</i> (<b>Strg+F1</b>): seit 0.9.770 als Tabelle mit Suchfeld, z. B. „Strg+D“, "
            "„Position“ oder „3D“.")
-    i.text("Ein <b>Rechtsklick</b> in eine Tabelle ohne eigenes Menü zeigt seit 0.9.769 <i>Kopieren</i> (Strg+C) und "
+    i.text("Ein <b>Rechtsklick</b> in eine Tabelle ohne eigenes Menü zeigt seit 0.9.770 <i>Kopieren</i> (Strg+C) und "
            "<i>Alles markieren</i> (Strg+A); Tabellen mit eigenem Menü (z. B. Positionen, Angebote) behalten ihr "
            "Menü.")
     i.abschnitt("Meldungen ohne OK-Klick", marke="meldungen")
@@ -8541,13 +8549,13 @@ def kapitel_optimieren(i):
            "Struktur bzw. Merkmale, in der Mitte die Ansicht mit den Eingaben darunter, rechts das Ergebnis und unten "
            "die Kennzahlen mit den Prüfmeldungen; übernommen wird unten rechts. Alle öffnen maximiert "
            "([[schweissbaugruppe]], [[satz_3d]]).", kurz=True)
-    i.text("<b>Gleiche Tasten in allen Editoren</b> (seit 0.9.770): <b>Strg+Z</b> / <b>Strg+Y</b> Rückgängig und "
+    i.text("<b>Gleiche Tasten in allen Editoren</b> (seit 0.9.771): <b>Strg+Z</b> / <b>Strg+Y</b> Rückgängig und "
            "Wiederholen, <b>Strg+1</b> blendet die linke Seite (Merkmale bzw. Struktur) aus und ein, <b>Strg+2</b> die "
            "rechte (Eigenschaften bzw. Ergebnis), <b>F</b> passt im 3D das ganze Modell ein, <b>1–6</b> und <b>0</b> "
            "wählen die Ansicht. Im Rohr- und Blech-Editor kommen <b>Entf</b> (Kontur löschen), <b>Strg+D</b> "
            "(duplizieren) und die Werkzeugtasten dazu. Alle stehen auch unter <i>Hilfe → Tastenkürzel …</i> "
            "(Strg+F1). In Schweißbaugruppe und Satz in 3D gibt es Wiederholen, sobald 3D-Daten da sind.", kurz=True)
-    i.text("<b>Menüband passt sich der Breite an</b> (seit 0.9.770): Ist das Fenster für alle Knöpfe mit Text zu "
+    i.text("<b>Menüband passt sich der Breite an</b> (seit 0.9.771): Ist das Fenster für alle Knöpfe mit Text zu "
            "schmal, zeigen zuerst Rückgängig und Wiederholen, dann die Knöpfe mit dem längsten Text nur ihr Symbol; "
            "der Name steht im Tooltip. Gekürzte Texte wie „Rüc…gig“ gibt es nicht mehr. Reicht auch das nicht, lässt "
            "sich das Band waagerecht rollen.", kurz=True)
