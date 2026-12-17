@@ -4724,6 +4724,11 @@ def abschnitte_profirst_angebot(i):
             "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
             "der Mitte im 40 × 2: innen und außen 8 mm). Vorher lag der Rand innen zur Mitte hin versetzt und die "
             "Bohrung sah schräg aus; Rechnung und Schnittlänge waren davon nicht betroffen.",
+            "<b>Konturen an offenen Profilen</b> (seit 0.9.742): An U-, C-, L-, T-Profil und I-/H-Träger ist eine "
+            "Bohrung oder Kontur im 3D durch die Wand ausgeschnitten, mit Lochwand, senkrecht zur Wand. Liegt sie "
+            "über einer anderen Wand (z. B. Flansch des T-Profils genau über dem Steg), bleibt sie eine Linie auf "
+            "der Fläche. Im STEP-Export geht eine Bohrung im Flansch eines Trägers durch den ganzen Flansch, auch wenn "
+            "er dicker ist als der Steg. Rechnung und Schnittlänge hängen nicht davon ab.",
             "<b>Gegenprobe Konturlänge</b>: Weicht die Länge einer Kontur in der Rechnung um mehr als 1 % von ihrem "
             "Umfang in der Abwicklung ab, steht unter der Abwicklung ein brauner Hinweis mit beiden Werten. Das ist "
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
@@ -8227,7 +8232,7 @@ def kapitel_optimieren(i):
             "als die Stange, zu kurz zum Spannen, sehr nahe Rohre), Grün = ohne Befund. Ein Klick auf einen Befund "
             "wählt das Rohr bzw. den Knoten. <i>Fugen prüfen</i> prüft die Stöße im 3D-Netz (Spalt oder "
             "Durchdringung, auch zwei Rohre, die am selben Knoten anstoßen und sich gegenseitig durchdringen). Ab "
-            "0.9.750 nennt es darunter je Knoten die Schweißnähte mit ihrer Länge (Außenkante des anliegenden Endes, "
+            "0.9.751 nennt es darunter je Knoten die Schweißnähte mit ihrer Länge (Außenkante des anliegenden Endes, "
             "wie der Schneidweg-Rechner das Ende rechnet) und die Summe aller Nähte. Bleibt an der Außenkante ein "
             "Spalt über 0,1 mm, steht er dabei, z. B. „Spalt an der Kante bis 2,5 mm“: bei gleich breiten "
             "Kastenrohren liegt die gerade Stirn über dem Kantenradius des durchlaufenden Rohrs, die Naht muss das "
@@ -16874,7 +16879,7 @@ def kapitel_stammdaten(i):
             "Schlitze und Ausklinkungen sind zum Ende offen und zählen nicht. Bei Gehrung, Sattel, Gegenrohr und "
             "Endkontur zählt der Abstand zur echten Schnittlinie an der Stelle der Kontur (ab 0.9.709), nicht zur "
             "Spitze des Endes: eine Bohrung neben einer 45°-Gehrung liegt auf der kurzen Seite viel näher am "
-            "Schnitt. Ab 0.9.750 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
+            "Schnitt. Ab 0.9.751 (Restwand) gilt am Rohr dieselbe Maschinengrenze wie beim Steg: unter "
             "<i>schmalster Steg</i> der Maschine (Vorgabe 0,7 × Wand) die Stufe der Regel, darüber bis 1,0 × Wand nur "
             "ein Hinweis „knapp“. Neu geprüft wird auch der Abstand zur freien Längskante offener Profile: bei U-, C- "
             "und L-Profilen die Schenkelspitzen, beim Flachstahl die Kanten der breiten Seiten. Die Ecke zwischen "
