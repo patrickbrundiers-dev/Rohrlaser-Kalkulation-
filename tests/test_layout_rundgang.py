@@ -147,6 +147,9 @@ def rundgang(thema, breite, hoehe):
     f.alles_neu_laden()
     f.angebot_oeffnen(a)
     QTest.qWait(1500)               # automatisch optimieren
+    # L5 (UI 3.0, U4): das offene Angebot zwingt das Fenster nicht breiter als den Bildschirm (vorher bei 1024 px
+    # 1.105 px durch das Kopfband: rechts lag Inhalt außerhalb, und alle Seiten wurden breiter geprüft als gedacht)
+    assert f.width() <= breite, (breite, f.width(), f.minimumSizeHint().width())
     seite = f.reiter.currentWidget()
     # L1: alle Reiter des Angebots ohne Blätterpfeile, Schrittanzeige gekürzt statt verdrängt
     r = seite.reiter

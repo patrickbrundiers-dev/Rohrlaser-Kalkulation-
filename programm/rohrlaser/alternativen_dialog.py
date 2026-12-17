@@ -6,18 +6,19 @@ dieses Modul rechnet nichts selbst.
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
-                               QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QSpinBox, QTableWidget,
+                               QLabel, QLineEdit, QMenu, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout)
 
 from . import design
 from . import alternativen as alt
 from . import ausgabe, funktionen, stil
+from . import bausteine
 
 OHNE = "(ohne Oberfläche)"
 # Farbe des Technik-Zustands (P7): grün = gerechnet, gelb = prüfen, rot = nicht berechenbar
 # (themeabhängig über stil.farbe_fest: im Dunkelmodus hell genug, Copilot-Befund #856)
-TECHNIK_FARBE = {"neu_aufgebaut": stil.farbe_fest("#2E7D32"), "unveraendert": stil.farbe_fest(design.ORANGE),
-                 "nicht_berechenbar": stil.farbe_fest("#C62828"), "neu_noetig": stil.farbe_fest(design.ORANGE)}
+TECHNIK_FARBE = {"neu_aufgebaut": stil.farbe_fest(design.GRUEN), "unveraendert": stil.farbe_fest(design.ORANGE),
+                 "nicht_berechenbar": stil.farbe_fest(design.ROT), "neu_noetig": stil.farbe_fest(design.ORANGE)}
 GLEICH = "(wie Hauptposition)"
 
 
@@ -349,7 +350,7 @@ class AlternativenFenster(QDialog):
             if hasattr(self.s, "f"):
                 self.s.f.meldung(f"Alternativen: {ex}", fehler=True)
             return
-        QMessageBox.warning(self, "Alternativen", str(ex))
+        bausteine.warnen(self, "Alternativen", str(ex))
 
     def _fertig(self, text):
         self.geaendert = True
@@ -460,8 +461,8 @@ class AlternativenFenster(QDialog):
         a = self.gewaehlt()
         if a is None:
             return False
-        if fragen and QMessageBox.question(self, "Alternative löschen", f"Alternative {alt.nummer(a)} löschen?") \
-                != QMessageBox.StandardButton.Yes:
+        if fragen and not bausteine.entscheiden(self, "Alternative löschen", f"Alternative {alt.nummer(a)} löschen?",
+                                                ja="Löschen", nein="Behalten", gefaehrlich=True):
             return False
         alt.loeschen(self.s.db, self.s.id, a["id"])
         self._fertig(f"Alternative {alt.nummer(a)} gelöscht.")
@@ -491,7 +492,8 @@ class AlternativenFenster(QDialog):
                 "als „ersetzt“ in der Gruppe (nicht im Angebot)." +
                 ("\n\nDas Angebot ist schon verschickt: Es entsteht eine neue Fassung, die verschickte bleibt "
                  "unverändert." if verschickt else ""))
-        if fragen and QMessageBox.question(self, "Alternative übernehmen", text) != QMessageBox.StandardButton.Yes:
+        if fragen and not bausteine.entscheiden(self, "Alternative übernehmen", text,
+                                                ja="Übernehmen", nein="Abbrechen"):
             return None
         try:
             ziel, neu = alt.uebernehmen(self.s.db, self.s.id, a["id"], self._wer())

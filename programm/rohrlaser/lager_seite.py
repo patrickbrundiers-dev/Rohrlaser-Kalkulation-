@@ -5,6 +5,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHeaderView, QInputDialog, QLabel, QLineEdit, QPushButton, QSpinBox, QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
+from . import design
 from . import lager, leerhinweis, rechnen
 from .stammdaten import zahl_als_text, zahl_aus_text
 
@@ -106,7 +107,8 @@ class LagerSeite(QWidget):
         super().__init__()
         self.f, self.db = fenster, fenster.db
         self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen nach Kennung, Profil, Werkstoff, Charge, Lagerort …")
+        self.suche.setPlaceholderText("Suchen …")   # kurz, passt bei 1024 px (UI 3.0, U4); Felder im Tooltip
+        self.suche.setToolTip("Suchen nach Kennung, Profil, Werkstoff, Charge oder Lagerort")
         self.suche.setClearButtonEnabled(True)
         self.suche.textChanged.connect(self.neu_laden)
         oben = QHBoxLayout()
@@ -341,7 +343,7 @@ class LagerplanDialog(QDialog):
         st = a["status"] if a else "nicht geplant"
         veraltet = lager.veraltet(self.db, self.s.id, self.s.ergebnis)
         self.status.setText(f"<b>Lagerauftrag: {st}</b>"
-                            + (" – <b style='color:#B42318'>das Angebot ist seit der Reservierung anders optimiert: "
+                            + (f" – <b style='color:{design.ROT}'>das Angebot ist seit der Reservierung anders optimiert: "
                                "bitte neu planen und reservieren.</b>" if veraltet else "")
                             + "<br>Die Teile liegen genau wie im Schnittplan; ein Posten wird nur genommen, wenn er "
                             "mindestens so lang ist wie der Bedarf der Stange (Endbeschnitt + Teile + Schnitte + "

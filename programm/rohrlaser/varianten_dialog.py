@@ -11,7 +11,7 @@ from .rechnen import zahl
 
 SPALTEN = ("Gruppe / Variante", "Kosten [€]", "Verschnitt [%]", "Lieferstangen (Neukauf)", "Beladungen",
            "Wechselzeit [min]", "Punkte", "Status der Optimierung", "Hinweis")
-EMPFOHLEN, GEPLANT, GRUPPE = design.GRUEN_FLAECHE, "#EEF4FB", "#F2F2F2"
+EMPFOHLEN, GEPLANT, GRUPPE = design.GRUEN_FLAECHE, design.ARBEITSFLAECHE, design.NEUTRAL_FLAECHE
 
 
 class VariantenDialog(QDialog):

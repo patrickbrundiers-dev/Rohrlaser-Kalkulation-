@@ -869,3 +869,287 @@ class ListeMitDetail(QWidget):
             ganz = self.width() if soll == Qt.Horizontal else self.height()
             a, b = self.anteil
             self.teiler.setSizes([ganz * a // (a + b), ganz * b // (a + b)])
+
+
+# ---------------------------------------------------------------- UI 3.0, Paket U2 (Freigabe Patrick 16.12.2026)
+# Bausteine 2.0: Aktionsleiste, Auswahlleiste, einblenden (über einblendung.py), Entscheidungsfrage, Formularzeile,
+# Editorrahmen,
+# Auswahl-Delegat. Wie oben: Aussehen nur über Objektnamen aus stil.py, Werte aus design.py.
+
+def aktionsleiste(haupt=None, weitere=(), links=(), mitte=None):
+    """Knopfleiste einer Seite oder eines Bereichs nach der Regel „eine Hauptaktion“: links normale Knöpfe (links),
+    optional ein dehnbares Element in der Mitte (z. B. Suche), rechts „Weitere Aktionen ▾“ (weitere = Einträge wie
+    aktionsmenue) und ganz rechts der Hauptknopf (haupt = Text oder QPushButton). Bricht bei zu wenig Breite um
+    (UmbruchLeiste). Ergebnis: UmbruchLeiste mit .haupt (QPushButton oder None) und .weitere (aktionsmenue oder None)."""
+    from .leiste import UmbruchLeiste
+    leiste = UmbruchLeiste()
+    leiste.setObjectName("aktionsleiste")
+    for w in links:
+        leiste.links_layout.addWidget(w)
+    if mitte is not None:
+        leiste.mitte_setzen(mitte)
+    leiste.weitere = aktionsmenue(list(weitere)) if weitere else None
+    if leiste.weitere is not None:
+        leiste.rechts_layout.addWidget(leiste.weitere)
+        leiste.weitere.aktualisieren()
+    if isinstance(haupt, str):
+        haupt = knopf(haupt, haupt=True)
+    elif haupt is not None and not haupt.objectName():
+        haupt.setObjectName("primaer")
+    leiste.haupt = haupt
+    if haupt is not None:
+        leiste.rechts_layout.addWidget(haupt)
+    return leiste
+
+
+def auswahlleiste(aktionen=(), einzahl="Eintrag", mehrzahl="Einträge", aufheben=None):
+    """Leiste für Sammelaktionen bei Mehrfachauswahl: „3 Einträge ausgewählt · [Aktion] [Aktion] · Auswahl aufheben“.
+    Nur sichtbar ab zwei gewählten Zeilen. aktionen = [(Text, klick)], aufheben = Funktion für „Auswahl aufheben“.
+    Ergebnis: QFrame (Objektname auswahlleiste) mit .text, .knoepfe {Text: QPushButton} und setzen(anzahl)."""
+    rahmen = QFrame()
+    rahmen.setObjectName("auswahlleiste")
+    zeile = QHBoxLayout(rahmen)
+    zeile.setContentsMargins(design.ABSTAND, design.ABSTAND_KLEIN, design.ABSTAND, design.ABSTAND_KLEIN)
+    zeile.setSpacing(design.ABSTAND)
+    rahmen.text = QLabel()
+    rahmen.text.setObjectName("auswahltext")
+    zeile.addWidget(rahmen.text)
+    rahmen.knoepfe = {}
+    for t, klick in aktionen:
+        k = knopf(t, klick=klick)
+        rahmen.knoepfe[t] = k
+        zeile.addWidget(k)
+    zeile.addStretch(1)
+    if aufheben is not None:
+        weg = QPushButton("Auswahl aufheben")
+        weg.setObjectName("verweisknopf")
+        weg.setFlat(True)
+        weg.clicked.connect(lambda: aufheben())
+        zeile.addWidget(weg)
+
+    def setzen(anzahl):
+        rahmen.text.setText(f"{anzahl} {einzahl if anzahl == 1 else mehrzahl} ausgewählt")
+        rahmen.setVisible(anzahl >= 2)
+    rahmen.setzen = setzen
+    rahmen.setVisible(False)
+    return rahmen
+
+
+def einblenden(w, text, stufe="ok", aktion=None, bericht=None):
+    """Kurze, nicht blockierende Meldung (Erfolg, Info) über die vorhandene Einblendung mit Meldungsverlauf
+    (einblendung.melden): im Hauptfenster unten rechts, in Dialogen im Dialog. aktion = (Text, klick), z. B.
+    ("Rückgängig", rueck); stufe "fehler" färbt rot. Warnungen gehören ins Hinweisband, Entscheidungen in entscheiden().
+    Ergebnis: False ohne Fenster, sonst True."""
+    from . import einblendung
+    if w is None or w.window() is None:
+        return False
+    einblendung.melden(w, text, fehler=_stufe(stufe) == "fehler", aktion=aktion, bericht=bericht)
+    return True
+
+
+def _ersetzt(name):
+    """True, wenn QMessageBox.<name> durch eine Python-Funktion ersetzt ist (Tests, Selbsttest „nicht fragen“):
+    dann rufen die Meldungsbausteine genau diese Funktion, damit bestehende Stellvertreter weiter greifen."""
+    import types
+    from PySide6.QtWidgets import QMessageBox
+    return isinstance(getattr(QMessageBox, name), types.FunctionType)
+
+
+def _verlauf_merken(w, text, fehler):
+    """Meldung zusätzlich im Meldungsverlauf des Hauptfensters merken (Statusleiste „Meldungen“)."""
+    from .einblendung import Verlauf
+    p = w.window() if isinstance(w, QWidget) else None
+    # nur der Meldungsverlauf (einblendung.Verlauf); ein Angebot hat unter .verlauf seinen Rückgängig-Verlauf
+    while p is not None and not isinstance(getattr(p, "verlauf", None), Verlauf):
+        p = p.parentWidget()
+    if p is not None:
+        p.verlauf.merken(str(text), fehler)
+
+
+def _meldungsfenster(art, eltern, titel, text):
+    from PySide6.QtWidgets import QMessageBox
+    name = {QMessageBox.Information: "information", QMessageBox.Warning: "warning",
+            QMessageBox.Critical: "critical"}[art]
+    _verlauf_merken(eltern, text, art != QMessageBox.Information)
+    if _ersetzt(name):
+        return getattr(QMessageBox, name)(eltern, titel, text)
+    box = QMessageBox(art, titel, str(text), QMessageBox.Ok, eltern)
+    box.setTextInteractionFlags(Qt.TextSelectableByMouse)   # Text markieren und kopieren (Support)
+    return box.exec()
+
+
+def mitteilen(eltern, titel, text):
+    """Hinweis, der gelesen werden muss (lange Erklärung, Neustart nötig, Ergebnisbericht): Meldungsfenster mit OK,
+    Text markierbar, zusätzlich im Meldungsverlauf. Kurze Erfolgs- und Infomeldungen gehören in einblenden()."""
+    from PySide6.QtWidgets import QMessageBox
+    return _meldungsfenster(QMessageBox.Information, eltern, titel, text)
+
+
+def warnen(eltern, titel, text, fehler=False):
+    """Warnung oder Fehler, die bis zur Bestätigung sichtbar bleiben (Entscheidung E3): Meldungsfenster mit OK,
+    Text markierbar (Fehlertext kopieren), zusätzlich im Meldungsverlauf. fehler=True = schwerer Fehler (rot)."""
+    from PySide6.QtWidgets import QMessageBox
+    return _meldungsfenster(QMessageBox.Critical if fehler else QMessageBox.Warning, eltern, titel, text)
+
+
+def entscheiden(eltern, titel, text, ja="OK", nein="Abbrechen", gefaehrlich=False, standard_nein=None):
+    """Rückfrage mit klaren Verben statt Ja/Nein, z. B. entscheiden(self, "Position löschen?", "…", ja="Löschen",
+    nein="Behalten", gefaehrlich=True). Bei gefährlichen Schritten ist „nein“ vorgewählt (Enter löscht nichts).
+    Ergebnis: True = ja-Knopf gewählt."""
+    from PySide6.QtWidgets import QMessageBox
+    vor_nein = gefaehrlich if standard_nein is None else standard_nein
+    if _ersetzt("question"):
+        return QMessageBox.question(eltern, titel, text, QMessageBox.Yes | QMessageBox.No,
+                                    QMessageBox.No if vor_nein else QMessageBox.Yes) == QMessageBox.Yes
+    box = QMessageBox(QMessageBox.Warning if gefaehrlich else QMessageBox.Question, titel, text, parent=eltern)
+    k_ja = box.addButton(ja, QMessageBox.AcceptRole)
+    k_nein = box.addButton(nein, QMessageBox.RejectRole)
+    if gefaehrlich:
+        k_ja.setObjectName("gefaehrlich")
+    box.setDefaultButton(k_nein if vor_nein else k_ja)
+    box.setEscapeButton(k_nein)
+    box.exec()
+    return box.clickedButton() is k_ja
+
+
+def formularzeile(titel, feld, einheit="", hilfe="", pruefen=None):
+    """Eingabezeile: Bezeichnung über dem Feld, Einheit rechts daneben, Hilfe und Prüfmeldung darunter. pruefen(text)
+    gibt "" (in Ordnung) oder einen Fehlertext zurück; geprüft wird beim Verlassen des Felds und mit .pruefen().
+    Ergebnis: QWidget (Objektname formularzeile) mit .feld, .einheit, .hilfe, .fehler (QLabel) und pruefen() -> bool."""
+    w = QWidget()
+    w.setObjectName("formularzeile")
+    v = QVBoxLayout(w)
+    v.setContentsMargins(0, 0, 0, 0)
+    v.setSpacing(2)
+    w.titel = QLabel(titel)
+    w.titel.setObjectName("feldtitel")
+    w.titel.setBuddy(feld)
+    v.addWidget(w.titel)
+    zeile = QHBoxLayout()
+    zeile.setSpacing(design.ABSTAND_KLEIN)
+    zeile.addWidget(feld, 1)
+    w.feld = feld
+    w.einheit = QLabel(einheit)
+    w.einheit.setObjectName("nebentext")
+    if not einheit:     # nur ausblenden (setVisible(True) ohne Eltern öffnete kurz ein eigenes Fenster)
+        w.einheit.hide()
+    zeile.addWidget(w.einheit)
+    v.addLayout(zeile)
+    w.hilfe = QLabel(hilfe)
+    w.hilfe.setObjectName("hilfetext")
+    w.hilfe.setWordWrap(True)
+    if not hilfe:
+        w.hilfe.hide()
+    v.addWidget(w.hilfe)
+    w.fehler = QLabel()
+    w.fehler.setObjectName("fehlertext")
+    w.fehler.setWordWrap(True)
+    w.fehler.hide()
+    v.addWidget(w.fehler)
+
+    def text_von(f):
+        for name in ("text", "currentText", "toPlainText"):
+            if hasattr(f, name):
+                return getattr(f, name)()
+        return ""
+
+    def pruefen_():
+        meldung = pruefen(text_von(feld)) if pruefen is not None else ""
+        w.fehler.setText(meldung or "")
+        w.fehler.setVisible(bool(meldung))
+        feld.setProperty("ungueltig", bool(meldung))
+        feld.style().unpolish(feld)
+        feld.style().polish(feld)
+        return not meldung
+    w.pruefen = pruefen_
+    if pruefen is not None and hasattr(feld, "editingFinished"):
+        feld.editingFinished.connect(pruefen_)
+    return w
+
+
+class EditorRahmen(QWidget):
+    """Gemeinsamer Rahmen der Editoren (Rohr, Blech, Baugruppe, Satz in 3D, Konstruktion, Schneidweg): Werkzeugleiste
+    oben, Ebenen/Schritte links, Ansicht in der Mitte, Eigenschaften rechts, Statuszeile unten. Die Seitenteile sind
+    über Teiler verschiebbar und ein-/ausklappbar; unter schmal_ab Pixeln Breite klappt die linke Seite ein.
+    - werkzeug (QHBoxLayout als FlussLayout-Zeile), links/rechts (QVBoxLayout), mitte_setzen(widget), status (QLabel)
+    - seite_zeigen("links"|"rechts", bool)"""
+
+    def __init__(self, schmal_ab=1200, parent=None):
+        from PySide6.QtWidgets import QSplitter
+        super().__init__(parent)
+        self.setObjectName("editorrahmen")
+        self.schmal_ab = schmal_ab
+        v = QVBoxLayout(self)
+        v.setContentsMargins(0, 0, 0, 0)
+        v.setSpacing(design.ABSTAND_KLEIN)
+        self.werkzeugleiste = QFrame()
+        self.werkzeugleiste.setObjectName("editor_werkzeugleiste")
+        self.werkzeug = FlussLayout(self.werkzeugleiste)
+        v.addWidget(self.werkzeugleiste)
+        self.teiler = QSplitter(Qt.Horizontal)
+        self.teiler.setObjectName("editor_teiler")
+        self.links_rahmen, self.links = self._seite("editor_links")
+        self.mitte_rahmen = QWidget()
+        self.mitte_layout = QVBoxLayout(self.mitte_rahmen)
+        self.mitte_layout.setContentsMargins(0, 0, 0, 0)
+        self.rechts_rahmen, self.rechts = self._seite("editor_rechts")
+        for w in (self.links_rahmen, self.mitte_rahmen, self.rechts_rahmen):
+            self.teiler.addWidget(w)
+        self.teiler.setStretchFactor(0, 1)
+        self.teiler.setStretchFactor(1, 4)
+        self.teiler.setStretchFactor(2, 1)
+        self.teiler.setCollapsible(1, False)
+        v.addWidget(self.teiler, 1)
+        self.status = QLabel()
+        self.status.setObjectName("editor_status")
+        v.addWidget(self.status)
+        self._links_von_hand = None
+
+    def _seite(self, name):
+        rahmen = QFrame()
+        rahmen.setObjectName(name)
+        lay = QVBoxLayout(rahmen)
+        lay.setContentsMargins(design.ABSTAND_KLEIN, 0, design.ABSTAND_KLEIN, 0)
+        lay.setSpacing(design.ABSTAND_KLEIN)
+        return rahmen, lay
+
+    def mitte_setzen(self, w):
+        self.mitte_layout.addWidget(w)
+        return w
+
+    def seite_zeigen(self, seite, an):
+        r = self.links_rahmen if seite == "links" else self.rechts_rahmen
+        r.setVisible(bool(an))
+        if seite == "links":
+            self._links_von_hand = bool(an)
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        if self._links_von_hand is None and self.links.count():
+            self.links_rahmen.setVisible(self.width() >= self.schmal_ab)
+
+
+class AuswahlDelegat:
+    """Fabrik für einen Tabellen-Delegaten, der Text zeigt und erst beim Bearbeiten eine Auswahlliste öffnet (statt
+    einer dauerhaft eingebetteten QComboBox je Zeile: schneller, ruhiger, gleich hoch wie die übrigen Zeilen).
+    AuswahlDelegat.neu(eltern, werte) -> QStyledItemDelegate; werte = Liste Texte oder Funktion (index) -> Liste."""
+
+    @staticmethod
+    def neu(eltern, werte):
+        from PySide6.QtWidgets import QComboBox, QStyledItemDelegate
+
+        class _Delegat(QStyledItemDelegate):
+            def createEditor(self, parent, option, index):
+                c = QComboBox(parent)
+                c.addItems(list(werte(index) if callable(werte) else werte))
+                return c
+
+            def setEditorData(self, editor, index):
+                t = index.data(Qt.EditRole) or index.data(Qt.DisplayRole) or ""
+                i = editor.findText(str(t))
+                editor.setCurrentIndex(max(0, i))
+
+            def setModelData(self, editor, model, index):
+                model.setData(index, editor.currentText(), Qt.EditRole)
+
+        return _Delegat(eltern)

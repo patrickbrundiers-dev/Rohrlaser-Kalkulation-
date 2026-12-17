@@ -3,10 +3,11 @@ Suche, Kategorien, Favoriten, 3D-Vorschau, Kopieren und Löschen. Im Angebot set
 die gewählte Vorlage als neue Position ein. Logik in positionsvorlagen.py."""
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QHeaderView, QInputDialog, QLabel,
-                               QLineEdit, QMessageBox, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
+                               QLineEdit, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
 from . import positionsvorlagen as PV
+from . import bausteine
 
 ALLE = "Alle Kategorien"
 SPALTEN = ("★", "Name", "Kategorie", "Inhalt", "Angelegt")
@@ -200,7 +201,7 @@ class BibliothekDialog(QDialog):
             i = PV.kopieren(self.db, v["id"], name)
         except ValueError as e:
             if not self.stumm:
-                QMessageBox.warning(self, "Bauteil kopieren", str(e))
+                bausteine.warnen(self, "Bauteil kopieren", str(e))
             return None
         self.laden(i)
         return i
@@ -209,9 +210,9 @@ class BibliothekDialog(QDialog):
         v = self.aktuell()
         if v is None:
             return False
-        if frage and (self.stumm or QMessageBox.question(self, "Bauteil löschen", f"„{v['name']}“ aus der Bibliothek "
-                                                         "löschen? Angebote mit diesem Teil bleiben unverändert.")
-                      != QMessageBox.Yes):
+        if frage and (self.stumm or not bausteine.entscheiden(self, "Bauteil löschen", f"„{v['name']}“ aus der Bibliothek "
+                                                              "löschen? Angebote mit diesem Teil bleiben unverändert.",
+                                                              ja="Löschen", nein="Behalten", gefaehrlich=True)):
             return False
         self.db.loeschen(PV.TABELLE, [v["id"]])
         self.kategorien_laden()

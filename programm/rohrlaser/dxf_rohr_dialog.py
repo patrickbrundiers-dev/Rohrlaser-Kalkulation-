@@ -81,7 +81,7 @@ class Vorschau(QWidget):
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.fillRect(self.rect(), stil.farbe("#FFFFFF"))
+        p.fillRect(self.rect(), stil.farbe(design.WEISS))
         # Ausschnitt: die gefundenen Ansichten (Linien außerhalb, z. B. vom Schriftfeld, sind nicht wichtig)
         xs = [a["bb"][i] for a in self.ansichten for i in (0, 2)] or [c for z in self.linien for c in (z[0], z[2])]
         ys = [a["bb"][i] for a in self.ansichten for i in (1, 3)] or [c for z in self.linien for c in (z[1], z[3])]
@@ -104,7 +104,7 @@ class Vorschau(QWidget):
         p.setFont(QFont(self.font().family(), 9, QFont.Bold))
         for a in self.ansichten:
             blau = a["nr"] == self.markiert
-            farbe = stil.farbe("#1D4ED8" if blau else "#B26A00" if a["rolle"] == "nicht verwendet" else "#2E7D32")
+            farbe = stil.farbe("#1D4ED8" if blau else design.ORANGE if a["rolle"] == "nicht verwendet" else design.GRUEN)
             p.setPen(QPen(farbe, 2.0 if blau else 1.2, Qt.DashLine))
             p.setBrush(Qt.NoBrush)
             b = a["bb"]
@@ -218,7 +218,7 @@ class DxfZuordnungDialog(QDialog):
         if e["ok"]:
             self.bericht.setText("<br>".join(dxf_rohr.bericht(e)))
         else:
-            self.bericht.setText("<span style='color:#B42318'>Kein Rohr erkannt: " + " ".join(e["warnungen"]) +
+            self.bericht.setText(f"<span style='color:{design.ROT}'>Kein Rohr erkannt: " + " ".join(e["warnungen"]) +
                                  "</span>")
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(bool(e["ok"]))
         self.vorschau.setzen(e)

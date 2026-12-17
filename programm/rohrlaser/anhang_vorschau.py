@@ -14,6 +14,7 @@ Ein eigenes Fenster (F1 a), das offen bleiben kann; ◀ ▶ bzw. Bild auf/ab spr
 Alles andere (z. B. alte .doc/.xls, ZIP) zeigt „Keine Vorschau“ und den Knopf „Extern öffnen“ (F2 a); den Knopf gibt
 es bei jeder Datei (F3 a). Gelesen wird nur, nichts ausgeführt: Makros in Office-Dateien laufen nie.
 Die Lese-Teile brauchen kein Fenster und sind einzeln prüfbar: art, docx_html, xlsx_blaetter, dxf_elemente, text_lesen, netz_vereint."""
+from . import design
 import html
 import json
 import re
@@ -317,7 +318,7 @@ class Zeichenflaeche(QtWidgets.QWidget):
 
         def pt(p):
             return QtCore.QPointF(ox + p[0] * s, oy - p[1] * s)
-        g.setPen(QtGui.QPen(QtGui.QColor("#1F2937"), 1.0))  # fest: Papier
+        g.setPen(QtGui.QPen(QtGui.QColor(design.TEXT), 1.0))  # fest: Papier
         for p, q, b in self.d["strecken"]:
             zug = [p] + sw.bogen_punkte(p, q, b) if b else [p, q]
             g.drawPolyline(QtGui.QPolygonF([pt(a) for a in zug]))
@@ -400,7 +401,7 @@ class AnhangVorschau(QtWidgets.QDialog):
         lay.addLayout(oben)
         self.hinweis = QtWidgets.QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet("color: #8A5A00;")
+        self.hinweis.setStyleSheet(f"color: {design.GELB_TEXT};")
         lay.addWidget(self.hinweis)
         self.flaeche = QtWidgets.QStackedLayout()
         halter = QtWidgets.QWidget()
@@ -488,7 +489,7 @@ class AnhangVorschau(QtWidgets.QDialog):
         r = QtWidgets.QScrollArea()
         r.setWidget(inneres)
         r.setWidgetResizable(True)
-        r.setStyleSheet("QScrollArea { background: #E3E7EC; }")
+        r.setStyleSheet(f"QScrollArea {{ background: {design.LINIE}; }}")
         return r
 
     def _bilder(self, bilder):
@@ -498,7 +499,7 @@ class AnhangVorschau(QtWidgets.QDialog):
         for k, bild in enumerate(bilder, start=1):
             lab = QtWidgets.QLabel()
             lab.setPixmap(QtGui.QPixmap.fromImage(bild))
-            lab.setStyleSheet("border: 1px solid #C5CCD6; background: white;")
+            lab.setStyleSheet(f"border: 1px solid {design.EINGABE_RAHMEN}; background: white;")
             lab.setToolTip(f"Seite {k} von {len(bilder)}")
             spalte.addWidget(lab, 0, Qt.AlignHCenter)
         w = self._rollen(flaeche)

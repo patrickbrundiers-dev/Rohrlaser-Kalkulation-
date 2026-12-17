@@ -1,6 +1,7 @@
 """PDF-Vorschau vor dem Speichern (PDF-Design 12.11.2026, F4): Seiten des fertigen PDFs ansehen, dann Speichern,
 Drucken oder Abbrechen. Die Seiten zeichnet pypdfium2 (schon im Programm für das Lesen von Anfrage-PDFs), es kommt
 keine neue Abhängigkeit dazu."""
+from . import design
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout,
@@ -44,13 +45,13 @@ class PdfVorschau(QDialog):
         for i, bild in enumerate(self.bilder, start=1):
             lab = QLabel()
             lab.setPixmap(QPixmap.fromImage(bild))
-            lab.setStyleSheet("border: 1px solid #C5CCD6; background: white;")
+            lab.setStyleSheet(f"border: 1px solid {design.EINGABE_RAHMEN}; background: white;")
             lab.setToolTip(f"Seite {i} von {len(self.bilder)}")
             spalte.addWidget(lab, 0, Qt.AlignHCenter)
         rollen = QScrollArea()
         rollen.setWidget(flaeche)
         rollen.setWidgetResizable(True)
-        rollen.setStyleSheet("QScrollArea { background: #E3E7EC; }")
+        rollen.setStyleSheet(f"QScrollArea {{ background: {design.LINIE}; }}")
         lay.addWidget(rollen, 1)
         leiste = QHBoxLayout()
         self.seiten = QLabel(f"{len(self.bilder)} Seite{'n' if len(self.bilder) != 1 else ''}")
