@@ -112,13 +112,13 @@ QLabel#nebentext { color: #5F6B7A; }
 *[textrolle="ok"] { color: #1E6B34; }
 *[textrolle="akzent"] { color: #1F4E78; }
 *[textfett="true"] { font-weight: bold; }
+*[zustand="geaendert"] { font-weight: bold; color: #1F4E78; }
+*[zustand="gesperrt"] { color: #9AA3AF; }
 QFrame#auswahlleiste { background: #EAF1F8; border: 1px solid #C5CCD6; border-radius: 8px; }
 QLabel#auswahltext { font-weight: bold; color: #1F2937; }
 QLabel#feldtitel { color: #5F6B7A; }
 *[ungueltig="true"] { border: 1px solid #B42318; }
 QPushButton#gefaehrlich { color: #B42318; }
-QFrame#editor_werkzeugleiste { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
-QLabel#editor_status { color: #5F6B7A; padding: 2px 4px; }
 QMessageBox QLabel#qt_msgbox_label { min-width: 340px; }
 QMessageBox QPushButton { min-width: 88px; }
 QFrame#dialogkopf { background: #FFFFFF; border: none; border-bottom: 1px solid #E3E7EC; }
@@ -462,7 +462,14 @@ def textrolle(w, rolle=None, fett=None):
     (Hell/Dunkel) ohne eigene Umsetzung und lässt ein späteres setStyleSheet des Elements unberührt."""
     if rolle is not None and rolle not in TEXTROLLEN:
         raise ValueError(rolle)
+    sichtbar = w.isVisible()
+    if sichtbar:                    # vor dem Ändern lösen: unpolish setzte sonst die alte Palette zurück
+        w.style().unpolish(w)
     w.setProperty("textrolle", rolle)
+    if rolle is None:
+        # zurück auf Standard (UI 3.0 U10: textrolle(w, None) ersetzt setStyleSheet("")): leere Palette = erben
+        from PySide6.QtGui import QPalette
+        w.setPalette(QPalette())
     if rolle is not None:
         # Rückfall für Fenster ohne das Programm-Stylesheet (ohne Elternfenster): dieselbe Farbe in der Palette
         from PySide6.QtGui import QPalette
@@ -474,8 +481,7 @@ def textrolle(w, rolle=None, fett=None):
         f = w.font()
         f.setBold(bool(fett))
         w.setFont(f)
-    if w.isVisible():               # schon gezeichnet: neu polieren, damit die Regel greift
-        w.style().unpolish(w)
+    if sichtbar:                    # schon gezeichnet: neu polieren, damit die Regel greift
         w.style().polish(w)
     return w
 

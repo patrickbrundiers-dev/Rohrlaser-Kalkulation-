@@ -187,10 +187,10 @@ def aufbauen(seite):
     s.filter_zeit.setToolTip("Zeitraum für Erledigt")
     s.filter_zeit.currentIndexChanged.connect(lambda _i: (s._zaehler_setzen(), s.liste_fuellen()))
 
-    for box, n in ((s.filter_bearbeiter, 8), (s.filter_prio, 7), (s.sortierung, 7), (s.filter_daten, 8),
+    for box, n in ((s.filter_bearbeiter, 10), (s.filter_prio, 7), (s.sortierung, 7), (s.filter_daten, 8),
                    (s.filter_zeit, 8), (s.ansicht_box, 10)):
         box.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        box.setMinimumContentsLength(n)
+        box.setMinimumContentsLength(n)    # Bearbeiter 10: „Alle Bearbeiter“ ganz lesbar bei 1024 px (UI 3.0 U4)
     s.filter_kunde.setMinimumContentsLength(8)
     filter_ = QWidget()
     v = QVBoxLayout(filter_)

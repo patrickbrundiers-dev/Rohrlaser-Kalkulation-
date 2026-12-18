@@ -1295,6 +1295,9 @@ def gegen_text(g):
         text += f", Spalt {zahl(_z(g['spalt']), 1)}"
     if g.get("kontakt") == "innen":
         text += ", Kontakt innen"
+    if isinstance(g.get("zweites"), dict) and _z(g["zweites"].get("d")) > 0:   # Y-/K-Knoten (Stufe 2 S2, B07)
+        z = g["zweites"]
+        text += f" und {gegen_text(z)}" + (f", Abstand {zahl(_z(z['abstand']), 1)}" if _z(z.get("abstand")) else "")
     return text
 
 

@@ -37,7 +37,7 @@ ROHRLASER = (RUNDROHR, VIERKANT, RECHTECK, OVAL, SONDER, OFFEN)        # Kategor
 _FORM_KATEGORIE = {
     "Rundrohr": RUNDROHR, "Quadratrohr": VIERKANT, "Rechteckrohr": RECHTECK,
     "Flachoval": OVAL, "Halbflachoval": OVAL, "Elliptisch": OVAL,
-    "Sonderprofil": SONDER, "RP-Profil": SONDER, "Mehrkammer": SONDER,
+    "Sonderprofil": SONDER, "RP-Profil": SONDER, "Mehrkammer": SONDER, "Vieleckrohr": SONDER,
     "U-Profil": OFFEN, "C-Profil": OFFEN, "L-Profil": OFFEN, "T-Profil": OFFEN, "I-/H-Träger": OFFEN,
     "Flachstahl": OFFEN, "offenes Sonderprofil": OFFEN, "U-Stahl": OFFEN,
     "Blech": BLECH, "Blech gekantet": BLECH, "Frästeil": FRAES, "Drehteil": DREH,
@@ -185,6 +185,8 @@ def _kontur_merkmal_ohne_lage(d, sicher):
         ux, uy = abs(_f(d.get("um_x"))), abs(_f(d.get("um_y")))
         if form == "komplex":
             e.update(merkmal=M_STIRN, abmessung=f"Hüllmaß {_r(d.get('huellmass'))} mm")
+            if d.get("endart"):     # z. B. „Knoten“: Ende an zwei Rohren (Y-/K-Knoten), nur Text (Phase 2 H3)
+                e.update(endart=d["endart"], abmessung=f"{d['endart']}, {e['abmessung']}")
         elif form == "Gehrung" or abs(geh) > 0.05:
             # Gehrung = um eine Querachse geneigt; um beide Querachsen geneigt = Schrägschnitt (Doppelgehrung)
             schraeg = ux > 0.05 and uy > 0.05
@@ -193,7 +195,9 @@ def _kontur_merkmal_ohne_lage(d, sicher):
         else:
             e.update(merkmal=M_GERADE, abmessung="")
         e["ende"] = art[-1]
-        return dict(e, konfidenz=konf if form != "komplex" else min(konf, 85))
+        # komplexes Ende: gegen die echte Schnittfläche bestätigt (Prüfung „sicher“, AA-11) wie jedes andere Ende
+        bestaetigt = (d.get("pruefung") or {}).get("vertrauen") == "sicher"
+        return dict(e, konfidenz=konf if form != "komplex" or bestaetigt else min(konf, 85))
     if art == "Bohrung":
         dm = _f(d.get("durchmesser")) or _f(d.get("huellmass"))
         e.update(merkmal=M_BOHRUNG, d=round(dm, 2), abmessung=f"Ø {dm:g} mm")

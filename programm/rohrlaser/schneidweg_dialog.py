@@ -298,7 +298,7 @@ class SchneidwegDialog(QDialog):
             enden.addWidget(d3, r, 7)
             self.gegen[seite] = e[seite].get("gegen") if isinstance(e[seite].get("gegen"), dict) else None
             gk = QPushButton()
-            gk.setEnabled(form in dd.GESCHLOSSEN)
+            gk.setEnabled(form in dd.ENDE_FORMEN)
             gk.clicked.connect(lambda _=False, s_=seite: self.gegenrohr(s_))
             for f_ in (w, sa):          # Gehrung bzw. Ausklinkung von Hand: Gegenrohr dieses Endes fällt weg
                 f_.valueChanged.connect(lambda v, s_=seite: v and self.gegen.get(s_) and self.gegenrohr(s_, None))
@@ -746,8 +746,8 @@ class SchneidwegDialog(QDialog):
             if form != "Rundrohr":
                 self.sattel[s_].setValue(0)
             self.richtung[s_].setEnabled(form in sw.MIT_RICHTUNG)
-            self.gegen_knopf[s_].setEnabled(form in dd.GESCHLOSSEN)
-            if form not in dd.GESCHLOSSEN and self.gegen.get(s_):
+            self.gegen_knopf[s_].setEnabled(form in dd.ENDE_FORMEN)
+            if form not in dd.ENDE_FORMEN and self.gegen.get(s_):
                 self.gegen[s_] = None
                 self._gegen_text(s_)
             self.kontur_knopf[s_].setEnabled(not sk._offen(self.qs))
@@ -1823,10 +1823,21 @@ class SchneidwegDialog(QDialog):
     def _ende_geaendert(self, s, neu):
         """P3 (Plan „Jede Kontur bearbeitbar“): Ende s in Abwicklung bzw. 3D gezogen. {"winkel": w} stellt die Gehrung
         (w < 0: auf die Gegenseite gekippt, wie die Schnittebene im 3D; r_wert/r_start = längste Seite beim Druck),
-        {"kontur": k} setzt die Endkontur (auch „In Freiform-Ende umwandeln“)."""
+        {"kontur": k} setzt die Endkontur (auch „In Freiform-Ende umwandeln“). Stufe 2 S2: {"winkel_h", "winkel_b"}
+        Schrägschnitt zweiachsig, {"gegen": g} Gegenrohr, {"sattel": Ø} Ausklinkung auf Rundrohr."""
         if s not in ("a", "b"):
             return
-        if "kontur" in neu:
+        if "winkel_h" in neu:
+            for f, w in ((self.winkel[s], neu["winkel_h"]), (self.winkel_b[s], neu["winkel_b"])):
+                f.blockSignals(True)
+                f.setValue(sw._z(w))
+                f.blockSignals(False)
+            self.rechnen()
+        elif neu.get("gegen"):
+            self.gegenrohr(s, neu["gegen"])
+        elif "sattel" in neu:
+            self.sattel[s].setValue(sw._z(neu["sattel"]))
+        elif "kontur" in neu:
             self.endkontur(s, neu["kontur"])
         elif "winkel" in neu:
             from .editor_griffe import gehrung_setzen, richtung_jetzt
