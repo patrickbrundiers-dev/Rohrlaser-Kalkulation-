@@ -200,7 +200,9 @@ bg = [dict(zip(step_messen.SPALTEN, z)) for z in step_messen.zeilen(HIER / "step
 d5 = StepPruefDialog(None, bg, k, "S235-10219", 1)
 datei = next(iter(d5.mehrteilig))
 kopfz = d5.baugruppen[datei]
-assert d5.bauart(datei) == "einzeln" and kopfz.text(0).endswith("als Einzelteile  ▾"), kopfz.text(0)
+from rohrlaser.step_pruef_zellen import ROLLE_KOPF  # noqa: E402
+assert d5.bauart(datei) == "einzeln" and kopfz.text(0).endswith("als Einzelteile"), kopfz.text(0)
+assert kopfz.data(0, ROLLE_KOPF), "▾ hinter dem Gruppenkopf"
 assert [a.text() for a in d5.bauart_menue(datei).actions()] == [t for _, t in d5.BAUARTEN]
 d5.bauart_setzen(datei, "satz")
 assert d5.saetze.get(datei) and not d5.baugruppe.get(datei) and d5.satz_knopf.isChecked()
@@ -209,6 +211,6 @@ d5.bauart_setzen(datei, "schweiss")
 assert d5.bauart(datei) == "schweiss" and "als Schweißbaugruppe" in kopfz.text(0) and d5.bg_haken.isChecked()
 assert next(a for a in d5.bauart_menue(datei).actions() if a.isChecked()).text() == "Als Satz und Schweißbaugruppe"
 d5.bauart_setzen(datei, "einzeln")
-assert d5.bauart(datei) == "einzeln" and not d5.bg_haken.isChecked() and kopfz.text(0).endswith("als Einzelteile  ▾")
+assert d5.bauart(datei) == "einzeln" and not d5.bg_haken.isChecked() and kopfz.text(0).endswith("als Einzelteile")
 d5.close()
 ok("S3: Gruppenkopf der Baugruppe wählt Einzelteile (Vorgabe), Satz oder Schweißbaugruppe")

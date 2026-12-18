@@ -16,7 +16,7 @@ from .ansicht3d import ARTEN, TEILFARBEN, Ansicht3DMitKnoepfen
 from .fenster import liste_fuellen
 from .stammdaten import zahl_als_text
 from .eingabe import RechenSpinGanz
-from .step_pruef_zellen import ZellAuswahl, ZellBaum, ZellZahl
+from .step_pruef_zellen import ROLLE_KOPF, ZellAuswahl, ZellBaum, ZellZahl
 from . import step_pruef_modell as _modell
 from .step_pruef_modell import (WEG_HILFE, WEG_TEXT, ZK_FILTER, SATZ_WOERTER, SCHWEISS_WOERTER,  # noqa: F401
                                 grund, hat_huelle, satz_aus_namen, stichwort, zk_sichtbar)
@@ -2253,7 +2253,8 @@ class StepPruefDialog(QDialog):
                                       if grund else "")
         for datei in self.mehrteilig:       # Kopfzeile jeder Baugruppe, auch der nicht gezeigten Dateien
             self.baugruppen[datei].setText(0, self.modell.kopfzeile(datei, satzname(datei),
-                                                                    self.satz_grund.get(datei)) + "  ▾")
+                                                                    self.satz_grund.get(datei)))
+            self.baugruppen[datei].setData(0, ROLLE_KOPF, True)      # Delegat zeichnet ▾ hinter den Text
             self.baugruppen[datei].setToolTip(0, "Klick: als Einzelteile, als Satz oder als Schweißbaugruppe "
                                                  "anlegen (Vorgabe Einzelteile; ein Satz entsteht nur auf Wunsch)")
 

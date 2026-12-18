@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QApplication, QComboBox, QStyle, QStyledItemDelega
 from . import stil
 
 ROLLE_ZELLE = Qt.UserRole + 40      # Zellobjekt (ZellAuswahl/ZellZahl) einer Zelle
+ROLLE_KOPF = Qt.UserRole + 41       # True: Gruppenkopf mit Auswahl per Klick (▾ hinter dem Text)
 PFEIL = "▾"                         # zeigt beim Darüberfahren: Zelle ist änderbar (E2)
 _HINTERGRUND = re.compile(r"background(?:-color)?\s*:\s*([^;]+)")
 
@@ -394,10 +395,16 @@ class ZellDelegat(QStyledItemDelegate):
         cb.activated.disconnect()
         self.closeEditor.emit(cb, QStyledItemDelegate.NoHint)
 
+    def _kopf_malen(self, painter, option, index):
+        super().paint(painter, option, index)
+        _kopf_pfeil(self, painter, option, index)
+
     def updateEditorGeometry(self, editor, option, index):
         editor.setGeometry(option.rect)
 
     def paint(self, painter, option, index):
+        if index.data(ROLLE_KOPF):
+            return self._kopf_malen(painter, option, index)
         z = index.data(ROLLE_ZELLE)
         if z is None or not (option.state & QStyle.State_MouseOver) or not z.isEnabled():
             return super().paint(painter, option, index)
@@ -407,6 +414,21 @@ class ZellDelegat(QStyledItemDelegate):
         r = option.rect.adjusted(0, 0, -6, 0)
         painter.drawText(r, int(Qt.AlignRight | Qt.AlignVCenter), PFEIL if isinstance(z, ZellAuswahl) else "✎")
         painter.restore()
+
+
+def _kopf_pfeil(delegat, painter, option, index):
+    from PySide6.QtWidgets import QStyleOptionViewItem
+    opt = QStyleOptionViewItem(option)
+    delegat.initStyleOption(opt, index)
+    w = opt.widget
+    stil_ = w.style() if w is not None else QApplication.style()
+    r = stil_.subElementRect(QStyle.SE_ItemViewItemText, opt, w)
+    x = r.left() + opt.fontMetrics.horizontalAdvance(opt.text) + 10
+    painter.save()
+    painter.setFont(opt.font)
+    painter.setPen(opt.palette.color(opt.palette.ColorRole.Text))
+    painter.drawText(r.adjusted(x - r.left(), 0, 0, 0), int(Qt.AlignLeft | Qt.AlignVCenter), PFEIL)
+    painter.restore()
 
 
 def _sicher(f, *a):
