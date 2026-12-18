@@ -542,7 +542,8 @@ def _masse(p, profil, w, r):
         out.append(Befund(WAND_FEHLT, r[WAND_FEHLT][1], f"Profil {pr.get('profil_id') or form or '?'} ohne Wandstärke"))
     if MASS_UNPLAUSIBEL in r:
         g, stufe = r[MASS_UNPLAUSIBEL]
-        masse = [m for m in (_z(pr.get("a")), _z(pr.get("b"))) if m > 0]
+        # Vieleckrohr: B ist die Seitenzahl, kein Maß in mm (Q2) -> nur die Schlüsselweite zählt
+        masse = [m for m in (_z(pr.get("a")), 0 if form == "Vieleckrohr" else _z(pr.get("b"))) if m > 0]
         if hohl and w and masse and g and w >= g * min(masse) - 1e-9:
             out.append(Befund(MASS_UNPLAUSIBEL, stufe, f"Wand {_zahl(w)} mm bei Außenmaß {_zahl(min(masse))} mm "
                                                        f"(ab {_zahl(g)} × Außenmaß ist das Rohr fast voll)"))
@@ -809,7 +810,7 @@ def _spannbereich(p, maschine, r):
     return (Befund(SPANNBEREICH, r[SPANNBEREICH][1], grund + ": das Teil darf nicht ans Stangenende"),)
 
 
-NAHT_NICHT_SUCHBAR = ("Halbflachoval", "RP-Profil", "Sonderprofil")
+NAHT_NICHT_SUCHBAR = ("Halbflachoval", "RP-Profil", "Sonderprofil", "Vieleckrohr")
 
 
 def _naht_suche(p, profil, r):

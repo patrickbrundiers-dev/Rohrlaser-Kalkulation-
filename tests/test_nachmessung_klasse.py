@@ -73,6 +73,19 @@ s = messen(STIFT, "DIN 933 M8x20")
 assert s["bauteiltyp"] == "Drehteil" and zukaufteile.nur_als_zukauf_gemessen(s) and not s["hinweise"], s["hinweise"]
 ok("N2 Formprüfung: Platte „DIN 933“ voll gemessen (nur Vorschlag), Zylinder bleibt Normteil laut Name")
 
+# ------------------------------------------------------------------ N2b (Algorithmus 4.0 R2b, Patrick 17.12.2026)
+lg = messen(PLATTE, "UCFL204")       # Flanschlager: sicher benannt, Gehäuse nicht rund
+assert lg["bauteiltyp"] == "Frästeil" and zukaufteile.NUR_HUELLE in lg["hinweise"], (lg["bauteiltyp"], lg["hinweise"])
+assert zukaufteile.FORM_PASST_NICHT not in lg["hinweise"] and sorted(
+    (float(lg["abm_a"]), float(lg["abm_b"]), float(lg["laenge"]))) == [5.0, 50.0, 100.0], lg
+info = zukaufteile.einordnen(lg)
+assert info["kategorie"] == zukaufteile.LAGER and info["vertrauen"] == zukaufteile.SICHER, info
+assert zukaufteile.NUR_HUELLE in info["grund"], info
+assert zukaufteile.nur_als_zukauf_gemessen(lg), lg
+gross = messen(ohne(quader(200, 50, 5), zyl(4, 10, x=20, y=20, z=-1)), "UCFL204")
+assert gross["bauteiltyp"] not in ("Frästeil", "Drehteil") and zukaufteile.NUR_HUELLE not in gross["hinweise"], (gross["bauteiltyp"], gross["hinweise"])
+ok("N2b Lager laut Name ohne runde Form: bis 150 mm nur Hüllmaß (Frästeil, sicher Zukauf, Hinweis), größer voll")
+
 # ------------------------------------------------------------------ N3
 db = Datenbank(TMP / "n.db")
 k = db.kontext()

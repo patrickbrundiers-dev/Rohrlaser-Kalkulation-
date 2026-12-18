@@ -94,14 +94,16 @@ step.profile_gelernt_anwenden(mw, regeln, k.profile)
 d = StepPruefDialog(None, mw, k, "S235-10219", 1)
 d.show()
 app.processEvents()
-assert d.zeilen[0].ampel == "gelb" and d.nur_pruefen.isVisible()
-d.nur_pruefen.setChecked(True)
+chip = d.status_chips.knoepfe["pruefen"]      # S2: Statuschip „Zu prüfen“ statt Häkchen
+assert d.zeilen[0].ampel == "gelb" and chip.isVisible()
+chip.click()
+assert d.nur_pruefen.isChecked() and d.ampel_filter == "pruefen"
 assert not d.zeilen[0].it.isHidden()
 d.form_setzen(d.zeilen[0].liste[0], "Rechteckrohr")
 app.processEvents()
 z = d.zeilen[0]
 assert z.ampel == "gruen", z.ampel
-assert not d.nur_pruefen.isVisible() and not d.nur_pruefen.isChecked() and not z.it.isHidden()
+assert not chip.isVisible() and not d.nur_pruefen.isChecked() and d.ampel_filter == "alle" and not z.it.isHidden()
 d.close()
 ok("„Nur zu prüfende“: nichts mehr gelb/rot → Filter aus, alle Teile sichtbar")
 print("Alle Prüfungen Fehler-Durchgang 05.11. bestanden.")

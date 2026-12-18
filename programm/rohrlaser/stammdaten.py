@@ -7,8 +7,8 @@ import math
 import re
 from dataclasses import dataclass, field
 
-from . import dfm, feiertage, funktionen, naht, navigation3d, normprofile, ovalprofile, rp_profile, visualisierung, \
-    zeit_zusatz
+from . import dfm, feiertage, funktionen, naht, navigation3d, normprofile, ovalprofile, rp_profile, vieleckprofile, \
+    visualisierung, zeit_zusatz
 from . import geometrie as _geometrie
 from . import packkern
 from .stil import DICHTEN, THEMES
@@ -18,7 +18,8 @@ EINGABE_RICHTUNGEN = ("nach unten", "nach rechts")      # Einstellung eingabe_ri
 
 PREISBASIS = ("€/kg", "€/Stange", "€/m")
 PROFILFORMEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", "Flachstahl",
-                "I-/H-Träger", "T-Profil", rp_profile.FORM, *ovalprofile.FORMEN, "Sonderprofil")
+                "I-/H-Träger", "T-Profil", rp_profile.FORM, *ovalprofile.FORMEN, vieleckprofile.FORM, "Sonderprofil")
+# Vieleckrohr (Algorithmus 3.0 Q2, E-4): A = Schlüsselweite, B = Seitenzahl (vieleckprofile.py)
 # Offene Profile: A = Höhe (U, C: Steg; L: längerer Schenkel; Flachstahl: Breite), B = Breite (U, C: Flansch; L:
 # kürzerer Schenkel; Flachstahl leer), Wandstärke = Blechdicke. C-Profil: Querschnitt über 'Fläche manuell'
 # (Abkantung nicht in den Maßen).
@@ -27,7 +28,7 @@ PROFILFORMEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "U-Profil", "C-Profil
 # sie ein), weil die Flanschdicke nicht in den Maßen steht.
 TRAEGER = ("I-/H-Träger", "T-Profil")
 OFFENE_PROFILE = ("U-Profil", "C-Profil", "L-Profil", "Flachstahl") + TRAEGER
-MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", rp_profile.FORM) + TRAEGER
+MIT_B = ("Rechteckrohr", "U-Profil", "C-Profil", "L-Profil", rp_profile.FORM, vieleckprofile.FORM) + TRAEGER
 KATEGORIEN = ("Stahl", "Edelstahl", "Aluminium", "Buntmetall")
 # Lasereigenschaften je Werkstoff (Patrick 24.10.2026 „Werkstoffliste spezifischer auf Rohrlaser“, alle leer = wie
 # bisher): Schneidgas-Vorgabe, nur Faserlaser (reflektierende Werkstoffe), Rohrart (ohne Naht: keine Nahtvorgabe)
@@ -78,7 +79,8 @@ ZEITBEZUG = ("Teil", "Stange", "Position")
 SCHRITTE_FEST = {
     "Laser schneiden": "Schneidweg, Konturen und Einstiche mit den Schneiddaten bzw. Schneidzeit von Hand, dazu "
                        "Zusatzarbeiten in s/Stück",
-    "Gewinde": "Gewinde rechnen nur mit Preis je Stück (Stammdaten Gewinde), ohne Zeit",
+    "Gewinde": "Zeit aus der Gewindeliste je Position (Grundzeit + Länge ÷ Steigung ÷ Drehzahl × Werkstoff, "
+               "Einstellungen Gewinde); im Preis zählt nur der Preis je Stück (Stammdaten Gewinde)",
     "Rüsten Maschine": "Rüstzeit je Angebot der Maschine (Stammdaten Maschinen)",
     "Rüsten je Abmessung": "Rüstzeit je Abmessung aus dem Angebot (Vorgabe Einstellungen)",
     "Stangenwechsel": "Stangenwechsel je Stange der Maschine × Anzahl Stangen; Stangen mit einem Teil mit fester "
@@ -88,6 +90,7 @@ SCHRITTE_FEST = {
 }
 # Stundensatz der vom Programm gerechneten Schritte, wenn die Tabelle Arbeitsschritte keinen nennt (sonst Maschine)
 SCHRITT_SATZ = {"Programmierung": "Programmierung"}
+SCHRITTE_PERSONAL = ("Gewinde",)       # vom Programm gerechnet, Vorgabe Personal und parallel (16.12.2026)
 # Zukaufartikel (Rechnung in zukauf.py): Aufschlagsmethoden, Herkunft des Aufschlags am Artikel, Status
 ZUKAUF_METHODEN = ("% auf Einstand", "€ je Einheit", "€ je Bestellung", "Mengenstaffel %", "Zielmarge %")
 ZUKAUF_QUELLEN = ("Kategorie", "individuell", "Standard")
@@ -150,6 +153,8 @@ def flaeche_berechnet(p):
         return r["flaeche"] if r else None
     if form in ovalprofile.FORMEN:    # Flachoval, Halbflachoval, Elliptisch (Plan ArTube G1)
         return ovalprofile.flaeche(form, a, b, s)
+    if form == vieleckprofile.FORM:     # Schlüsselweite, Seitenzahl, Wand (Q2)
+        return vieleckprofile.flaeche(a, b, s)
     return None
 
 
@@ -187,6 +192,8 @@ def huellkreis(p):
         return max(a, b)
     if form == ovalprofile.HALBFLACHOVAL and b is not None:
         return math.hypot(a, b)                 # wie das Hüllrechteck (sichere Seite)
+    if form == vieleckprofile.FORM:
+        return vieleckprofile.huellkreis(a, b)  # Eckmaß
     return None
 
 
@@ -771,13 +778,25 @@ GEWINDE = Tabelle(
     "gewinde", "Gewinde",
     (Feld("gewinde", "Gewinde", pflicht=True, breite=80),
      Feld("kernloch", "Kernloch Ø [mm]", "zahl", 0.5, 100, stellen=1, pflicht=True),
-     Feld("zeit", "Zeit je Gewinde [s] (wird nicht gerechnet)", "zahl", 0, 3600, stellen=0),
+     Feld("zeit", "Zeit je Gewinde [s] (alt, wird nicht gerechnet)", "zahl", 0, 3600, stellen=0),
      Feld("bemerkung", "Bemerkung", breite=260),
-     Feld("preis", "Preis je Gewinde [€]", "zahl", 0, 1000, stellen=2, breite=90)),
+     Feld("preis", "Preis je Gewinde [€]", "zahl", 0, 1000, stellen=2, breite=90),
+     # Plan Gewinde mit Zeiten (16.12.2026, Schema 115): Drehzahl für die Gewindezeit (gewinde.py), leer = Richtwert
+     Feld("drehzahl_schneiden", "Drehzahl schneiden [1/min]", "zahl", 1, 20000, stellen=0, breite=85),
+     Feld("drehzahl_formen", "Drehzahl formen [1/min]", "zahl", 1, 20000, stellen=0, breite=85)),
     ("gewinde",),
     "ISO-Regelgewinde, Kernloch nach DIN 336. Der STEP-Import vergleicht Bohrungsdurchmesser mit dieser "
-    "Tabelle (±0,05 mm). In der Kalkulation zählt nur der Preis je Gewinde (€ je Stück); in 'Bohrungen prüfen' "
-    "lässt er sich je Position ändern. Ohne Preis rechnet das Gewinde mit 0 € (Warnung).")
+    "Tabelle (±0,05 mm). Im Preis zählt nur der Preis je Gewinde (€ je Stück); in 'Bohrungen prüfen' und in den "
+    "Zusatzarbeiten lässt er sich je Position ändern. Ohne Preis rechnet das Gewinde mit 0 € (Warnung). Die Zeit je "
+    "Gewinde (nur für Zeiten, Auslastung und Arbeitsvorbereitung) rechnet das Programm: Grundzeit + Gewindelänge × "
+    "2 ÷ (Steigung × Drehzahl) × Werkstofffaktor; Grundzeit, Faktoren und Rüstzeit stehen in den Einstellungen "
+    "(Gewinde), leere Drehzahl = Richtwert.")
+
+# Richtwerte Drehzahl [1/min] (schneiden, formen) je Gewindegröße, wie gewinde.DREHZAHL (16.12.2026, Annahmen)
+GEWINDE_DREHZAHL = {"M3": (600, 2000), "M4": (500, 1800), "M5": (450, 1600), "M6": (400, 1500), "M8": (300, 1200),
+                    "M10": (250, 1000), "M12": (200, 800), "M14": (180, 700), "M16": (150, 600), "M20": (120, 450),
+                    "M24": (100, 350)}
+
 
 def _pruefung_zusatz(z, k):
     from .zusatz_regeln import pruefung_zusatz
@@ -1941,6 +1960,29 @@ EINSTELLUNGEN = (
                 auswahl="zusatzdarstellung"),
     # Patrick 23.11.2026: freie allgemeine Zusatzarbeiten ohne eigene Zeit bekommen Zeit = Kosten (ohne Kosten: Preis)
     # je Einheit ÷ Stundensatz; nur Anzeige/Summe Zeit, ändert keinen Preis. 0 = keine Zeit aus dem Preis
+    # Plan Gewinde mit Zeiten (Patrick 16.12.2026, gewinde.py): Zeit je Gewinde nur für Zeiten, Auslastung und
+    # Arbeitsvorbereitung (nie im Preis). Vorgaben sind Annahmen, mit gestoppten Zeiten anpassen.
+    Einstellung("gewinde_zeiten", "Gewindezeiten berechnen (nur Zeiten, nicht im Preis)", "Gewinde", "auswahl", "ja",
+                auswahl="janein"),
+    Einstellung("gewinde_verfahren", "Gewinde ohne Bohrbild (von Hand, Zeichnung): Verfahren", "Gewinde", "auswahl",
+                "schneiden", auswahl="gewindeverfahren"),
+    Einstellung("gewinde_grund_schneiden", "Grundzeit je Gewinde schneiden [s] (Ansetzen, Ausrichten)", "Gewinde",
+                "zahl", 8.0, 0, 600),
+    Einstellung("gewinde_grund_formen", "Grundzeit je Gewinde formen [s] (nach Flowdrill)", "Gewinde", "zahl", 6.0, 0,
+                600),
+    Einstellung("gewinde_kragen", "Gewindelänge formen = Wand × Kragenfaktor (Flowdrill)", "Gewinde", "zahl", 2.0, 1,
+                10),
+    Einstellung("gewinde_faktor_edelstahl", "Werkstofffaktor Edelstahl", "Gewinde", "zahl", 1.6, 0.1, 10),
+    Einstellung("gewinde_faktor_alu", "Werkstofffaktor Aluminium", "Gewinde", "zahl", 0.7, 0.1, 10),
+    Einstellung("gewinde_ruest_min", "Rüstzeit Gewinde je Position [min] (0 = aus)", "Gewinde", "zahl", 0.0, 0, 600),
+    Einstellung("zeit_bohren_grund", "Bohren: Grundzeit je Stück [s]", "Gewinde", "zahl", 6.0, 0, 600),
+    Einstellung("zeit_bohren_vorschub", "Bohren: Vorschub [mm/min]", "Gewinde", "zahl", 150.0, 1, 5000),
+    Einstellung("zeit_senken_grund", "Senken: Zeit je Stück [s]", "Gewinde", "zahl", 8.0, 0, 600),
+    Einstellung("zeit_flowdrill_grund", "Flowdrill: Grundzeit je Stück [s]", "Gewinde", "zahl", 5.0, 0, 600),
+    Einstellung("zeit_flowdrill_vorschub", "Flowdrill: Vorschub [mm/min]", "Gewinde", "zahl", 200.0, 1, 5000),
+    Einstellung("zeit_einniet_grund", "Einnietmuttern: Zeit je Stück [s]", "Gewinde", "zahl", 10.0, 0, 600),
+    Einstellung("zeit_reiben_grund", "Reiben: Grundzeit je Stück [s]", "Gewinde", "zahl", 6.0, 0, 600),
+    Einstellung("zeit_reiben_vorschub", "Reiben: Vorschub [mm/min]", "Gewinde", "zahl", 150.0, 1, 5000),
     Einstellung("zusatz_stundensatz", "Zusatzarbeiten: Stundensatz für die Zeit [€/h]", "Angebot", "zahl", 60.0, 0,
                 1000),
     # zusammengefasst: „inkl. …“ im Positionstext (wie bisher); detailliert: Aufstellung je Position mit Menge,
@@ -2660,7 +2702,7 @@ class Kontext:
                          "abnummer": ["wie Angebot", "eigener Nummernkreis"],
                          "prueftoleranz": ["ISO 2768-f", "ISO 2768-m", "ISO 2768-c", "nach Kundenvorgabe"],
                          "etikettformat": ["A4, 3 × 8 Etiketten (70 × 37 mm)", "A4, 2 × 7 Etiketten (105 × 42,3 mm)",
-                                           "Etikettendrucker 100 × 50 mm", "Etikettendrucker 62 × 29 mm"], "fliesslochlaser": list(FLIESSLOCH_LASER),
+                                           "Etikettendrucker 100 × 50 mm", "Etikettendrucker 62 × 29 mm"], "fliesslochlaser": list(FLIESSLOCH_LASER), "gewindeverfahren": ["schneiden", "formen"],
                          "bohrenlaser": list(BOHREN_LASER),
                          "flachals": list(FLACH_ALS), "benennung": list(BENENNUNGEN), "abwicklungskern": list(ABWICKLUNGSKERN), "stependen": list(STEP_ENDEN), "renderer": list(DARSTELLUNG_3D), "drehart": ["frei (alle Achsen)", "Drehteller (Hochachse bleibt)"], "drehzentrum": ["Punkt unter der Maus", "Modellmitte", "Gewähltes (Auswahl)"], **visualisierung.AUSWAHL, "mausbelegung": list(navigation3d.MAUSBELEGUNGEN), "thema": list(THEMES), "dichte": list(DICHTEN), "eingaberichtung": list(EINGABE_RICHTUNGEN), "abwicklung": list(ABWICKLUNG_K), "blechmaterial": list(MATERIAL_AUS), "pruefregel": list(dfm.REGELN), "pruefstufe": list(dfm.STUFEN), "materialherkunft": list(MATERIAL_HERKUNFT), "messart": list(zeit_zusatz.MESSARTEN), "param3d": list(zeit_zusatz.PARAM_3D), "schwenkueber": ["begrenzen (WARNUNG)", "FEHLER"], "schnittqualitaet": list(zeit_zusatz.QUALITAETEN), "musterdarstellung": list(MUSTER_DARSTELLUNG), "zusatzdarstellung": ["zusammengefasst", "detailliert", "nur Gesamtpreis"], "abrufmaterial": list(ABRUF_MATERIAL),
                          "nahtquelle": list(naht.QUELLEN), "geometrie": list(_geometrie.WERTE), "schneidtechnik": ["2,5D", "XY"], "querschnittlage": list(naht.LAGEN),
@@ -2916,7 +2958,8 @@ def beispieldaten():
             ("RR 42,4x2,0", "1.4301", "€/Stange", 62.00, 6000, d, "Beispiel-Lieferant", "Beispiel")]),
         "maschinen": [richtwerte_maschine(z) for z in zeilen(MASCHINEN, [*BEISPIEL_MASCHINEN])],
         "schneiddaten": [dict(z, quelle="Richtwert") for z in zeilen(SCHNEIDDATEN, beispiel_schneiddaten())],
-        "gewinde": zeilen(GEWINDE, [(g, k, None, "Zeit je Gewinde für Kalkulation in Schritt 4" if i == 0 else None, p)
+        "gewinde": zeilen(GEWINDE, [(g, k, None, "Zeit je Gewinde für Kalkulation in Schritt 4" if i == 0 else None, p,
+                                     *GEWINDE_DREHZAHL.get(g, (None, None)))
                                     for i, (g, k, p) in enumerate(gewinde)]),
         "zusatzarbeiten": beispiel_zusatzarbeiten(),
         "stundensaetze": beispiel_stundensaetze(),
@@ -3390,8 +3433,10 @@ def beispiel_materialvorbereitung():
 def beispiel_arbeitsschritte():
     """Vorbelegung der Arbeitsschritte: die vom Programm gerechneten mit dem Maschinenstundensatz (wie bisher),
     weitere Schritte mit Zeit 0 (rechnen erst, wenn eine Zeit eingetragen ist)."""
-    fest = [dict(schritt=n, satz=SCHRITT_SATZ.get(n, SATZ_MASCHINE), art="Personal" if n in SCHRITT_SATZ else "Maschine",
-                 parallel="ja" if n in SCHRITT_SATZ else "nein", bemerkung="Zeit: " + t)
+    # Gewinde (16.12.2026, F4a): Personal, parallel zur Maschine (Bediener schneidet, während der Laser läuft)
+    fest = [dict(schritt=n, satz=SCHRITT_SATZ.get(n, SATZ_MASCHINE),
+                 art="Personal" if n in SCHRITT_SATZ or n in SCHRITTE_PERSONAL else "Maschine",
+                 parallel="ja" if n in SCHRITT_SATZ or n in SCHRITTE_PERSONAL else "nein", bemerkung="Zeit: " + t)
             for n, t in SCHRITTE_FEST.items()]
     weitere = [("Materialbereitstellung", "Rüstpersonal", "Personal", "ja", "Angebot", "Stange",
                 "Stangen holen und auflegen, soweit nicht im Stangenwechsel enthalten"),

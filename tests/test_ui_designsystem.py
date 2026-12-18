@@ -75,6 +75,11 @@ assert fett
 w.close()
 ohne, _f, w = farbe_von("Hell", "fehler", mit_stil=False)        # Fenster ohne Elternfenster: Rückfall Palette
 assert ohne == design.ROT, ohne
+# U10: textrolle(w, None) ersetzt setStyleSheet("") und nimmt auch die Rückfall-Palette zurück (sonst bliebe Rot)
+lbl = w.findChild(QLabel)
+stil.textrolle(lbl, None)
+app.processEvents()
+assert lbl.palette().color(QPalette.WindowText).name().upper() != design.ROT and lbl.property("textrolle") is None
 w.close()
 try:
     stil.textrolle(QLabel(), "lila")
