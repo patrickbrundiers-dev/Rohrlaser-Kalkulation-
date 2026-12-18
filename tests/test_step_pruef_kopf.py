@@ -5,6 +5,7 @@
 - Aufgabenband „Offene Punkte (n)“: zählt die sichtbaren Hinweiszeilen, ohne offene Punkte ausgeblendet
 - Statuschips, Nächstes prüfen und Passt stehen über der Liste (nicht mehr in der Werteleiste unten)
 - S5: Werte setzen als Auswahlleiste (ab zwei markierten Teilen oder Knopf „Werte setzen …“)
+- S6: Fuß mit Zusammenfassung, „Übernehmen ▾“
 
 Aufruf: python tests/test_step_pruef_kopf.py
 """
@@ -18,6 +19,7 @@ sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 sys.path.insert(0, str(HIER.parent / "programm"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import step_messen  # noqa: E402
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
@@ -105,6 +107,16 @@ ws = d.alle_ws.itemText(1)
 d.alle_ws.setCurrentIndex(1)
 next(b for t, b in ((b.text(), b) for b in d.auswahl.findChildren(type(d.werte_knopf))) if t == "Für alle").click()
 assert all(zz.ws.currentText() == ws for zz in d.zeilen if getattr(zz, "ws", None) is not None), ws
+# S6: Fuß mit Zusammenfassung, „Übernehmen“ als Standardknopf, PDF/fertigstellen im Menü ▾
+d.vorpruefung_zeigen()
+n = sum(1 for m in d.messwerte if m.get("_uebernehmen"))
+assert n >= 1 and d.fuss_text.text() == f"{n} von 3 Teilen werden übernommen", d.fuss_text.text()
+next(zz for zz in d.zeilen if zz.it.checkState(0) == Qt.Checked).it.setCheckState(0, Qt.Unchecked)
+d.vorpruefung_zeigen()
+assert d.fuss_text.text() == f"{n - 1} von 3 Teilen werden übernommen", d.fuss_text.text()
+assert d.uebernehmen_knopf.isDefault() and d.uebernehmen_knopf.text() == "Übernehmen"
+assert [a.text() for a in d.mehr_knopf.menu().actions()] == ["Übernehmen und Angebot (PDF)",
+                                                            "Übernehmen und fertigstellen"]
 d._auswahl_aufheben()
 assert not d.werte_knopf.isChecked() and not d.auswahl.isVisible()
 d.close()

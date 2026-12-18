@@ -329,6 +329,7 @@
   "Menü:rohrlaser/staffel_seite.py:__init__": {"paket": "Staffeln 2.0", "stand": "bleibt"},
   "Menü:rohrlaser/stangen_ui.py:menue": {"paket": "P8", "stand": "offen"},
   "Menü:rohrlaser/startseite_karten.py:neu_laden": {"paket": "P3", "stand": "offen"},
+  "Menü:rohrlaser/step_dialog.py:__init__": {"paket": "P6", "stand": "geprüft"},
   "Menü:rohrlaser/step_dialog.py:_kontextmenue": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/step_dialog.py:_spalten_menue": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/step_viewer_fenster.py:_bauen": {"paket": "P6", "stand": "offen"},

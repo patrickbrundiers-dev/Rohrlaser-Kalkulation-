@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.783", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
+                "modernisieren, Paket S6): Unten links steht, was übernommen wird (z. B. „8 von 11 Teilen werden "
+                "übernommen · 2 Sätze“). Statt drei Übernehmen-Knöpfen gibt es einen Knopf „Übernehmen“ mit Pfeil ▾ "
+                "für „Übernehmen und Angebot (PDF)“ (weiter Strg+Eingabe) und „Übernehmen und fertigstellen“. "
+                "Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Übernehmen ▾ und Zusammenfassung im Fuß"],
     ["0.9.782", "<b>STEP-Prüfdialog: Werte setzen als Auswahlleiste</b> (STEP-Import-Dialog modernisieren, Paket "
                 "S5): Die vier Auswahlfelder und „Für markierte“/„Für alle“ stehen nicht mehr ständig unter der Liste. "
                 "Sobald zwei oder mehr Teile markiert sind, erscheint dort „2 Teile ausgewählt“ mit Werkstoff, "

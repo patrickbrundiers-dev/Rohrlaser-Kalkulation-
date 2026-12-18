@@ -83,6 +83,16 @@ sm.werte_eintragen(m, uebernehmen=True, d3=False, anbau_weglassen=True, werkstof
 assert m["_stueck"] is None
 print("OK     werte_eintragen")
 
+# 4b) Fuß (S6)
+mw = [dict(datei="A", _uebernehmen=True, _saetze=2, _baugruppe=True), dict(datei="A", _uebernehmen=True, _saetze=2),
+      dict(datei="B", _uebernehmen=False), dict(datei="C", _uebernehmen=True, _saetze=0),
+      dict(datei="C", _uebernehmen=False, _knick_von=0)]
+z = sm.fuss_zahlen(mw)
+assert z == dict(teile=3, gesamt=4, saetze=1, baugruppen=1), z
+assert sm.fuss_text(z) == "3 von 4 Teilen werden übernommen · 1 Satz, davon 1 Schweißbaugruppe"
+assert sm.fuss_text(dict(teile=1, gesamt=1, saetze=0, baugruppen=0)) == "1 von 1 Teil werden übernommen"
+print("OK     Fuß: übernommene Teile, Sätze, Schweißbaugruppen (Knickrahmen-Rohre zählen nicht)")
+
 # 5) Dialog nutzt das Modell (gleiche Wörterbücher, alte Namen)
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from rohrlaser import step_dialog  # noqa: E402

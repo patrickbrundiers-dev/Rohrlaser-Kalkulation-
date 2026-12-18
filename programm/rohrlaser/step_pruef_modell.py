@@ -213,3 +213,24 @@ def werte_eintragen(m, *, uebernehmen, d3, anbau_weglassen, werkstoff, saetze, b
         m["_blech_artikel"] = blech_artikel
         return False
     return True
+
+
+def fuss_zahlen(messwerte):
+    """Zusammenfassung für den Fuß des Prüfdialogs (S6) aus den eingetragenen Werten (werte_eintragen):
+    teile = übernommene Teile, gesamt = alle Teile (ohne Rohre, die in einem Knickrahmen aufgehen), saetze = Dateien
+    als Satz, baugruppen = davon Schweißbaugruppen."""
+    eigene = [m for m in messwerte if m.get("_knick_von") is None]
+    saetze = {m.get("datei") for m in eigene if m.get("_uebernehmen") and (m.get("_saetze") or 0) > 0}
+    bg = {m.get("datei") for m in eigene if m.get("_uebernehmen") and m.get("_baugruppe")}
+    return dict(teile=sum(1 for m in eigene if m.get("_uebernehmen")), gesamt=len(eigene),
+                saetze=len(saetze), baugruppen=len(bg & saetze))
+
+
+def fuss_text(z):
+    """„8 von 11 Teilen werden übernommen · 2 Sätze, davon 1 Schweißbaugruppe“."""
+    t = f"{z['teile']} von {z['gesamt']} Teil{'en' if z['gesamt'] != 1 else ''} werden übernommen"
+    if z["saetze"]:
+        t += f" · {z['saetze']} Satz" if z["saetze"] == 1 else f" · {z['saetze']} Sätze"
+        if z["baugruppen"]:
+            t += f", davon {z['baugruppen']} Schweißbaugruppe{'n' if z['baugruppen'] != 1 else ''}"
+    return t
