@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.788", "<b>Gewinde aus Zeichnung und Mail genauer</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G4): "
+                "„M8“ aus der Zeichnung hängt sich nur noch an die am besten passenden Bohrungen (Kernloch vor Kern-Ø "
+                "D1 vor ± 0,3 mm), nicht mehr an alle M8-Zeilen; ein Hinweis nennt, welche Bohrungen nicht passen "
+                "(z. B. Ø 6,6 = Durchgangsloch M6). Hat eine Anfrage nur ein Teil, liest das Programm Gewinde, Flowdrill "
+                "und Einnietmuttern mit Größe auch aus dem Mailtext ([[anfragen]]).",
+     "Gewinde: Zeichnungshinweis an die beste Bohrung, Mailtext gelesen"],
     ["0.9.787", "<b>Gewinde aus der STEP</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G3): Ein dargestelltes "
                 "Gewinde (Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung) wird jetzt der Bohrung auf "
                 "derselben Achse zugeordnet statt verworfen. In „Bohrungen prüfen“ steht das Gewinde dann sicher als "
