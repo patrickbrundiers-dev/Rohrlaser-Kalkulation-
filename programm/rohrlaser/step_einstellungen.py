@@ -1,8 +1,9 @@
 """Einstellungen des STEP-Imports (Reiter Einstellungen, Karte STEP-Import) für Messung und Erkennung.
 
-anwenden(db): Toleranzen des Programms setzen (step.TOL_MASS, step.TOL_GLEICH, bohrbild.TOL_KERNLOCH); beim Start und
-nach jeder Änderung. mess_argumente(db): Aufrufargumente für STEP-Import.exe (Prozesse, Zeitlimit, Zwischenspeicher,
-Grenzwerte der Erkennung). Die Vorgaben sind die bisher festen Werte, ohne Änderung bleibt das Ergebnis gleich.
+anwenden(db): Toleranzen des Programms setzen (step.TOL_MASS, step.TOL_GLEICH, bohrbild.TOL_KERNLOCH, bohrbild.TOL_D1);
+beim Start und nach jeder Änderung. mess_argumente(db): Aufrufargumente für STEP-Import.exe (Prozesse, Zeitlimit,
+Zwischenspeicher, Grenzwerte der Erkennung). Die Vorgaben sind die bisher festen Werte, ohne Änderung bleibt das Ergebnis
+gleich; nur step_tol_d1 (Gewindeerkennung G1, 18.12.2026) ist neu und enger als zuvor (0,02 statt 0,05 mm).
 """
 import shutil
 from pathlib import Path
@@ -11,7 +12,7 @@ from . import VERSION, baugruppe, bohrbild, step
 
 CACHE_ORDNER = "STEP-Cache"     # neben der Datenbank
 TOLERANZEN = {"step_tol_profil": (step, "TOL_MASS", 0.15), "step_tol_gleich": (step, "TOL_GLEICH", 0.2),
-              "step_tol_kernloch": (bohrbild, "TOL_KERNLOCH", 0.05)}
+              "step_tol_kernloch": (bohrbild, "TOL_KERNLOCH", 0.05), "step_tol_d1": (bohrbild, "TOL_D1", 0.02)}
 # außerhalb der Karte STEP-Import, aber ebenso beim Start und nach jeder Änderung gesetzt
 WEITERE = {"schweiss_spalt_max": (baugruppe, "SPALT_MAX", 2.0), "schweiss_a_min": (baugruppe, "A_MIN", 3.0)}
 EINSTELLUNGEN = set(TOLERANZEN) | {"step_prozesse", "step_zeitlimit", "step_cache", "step_cache_mb",

@@ -354,3 +354,88 @@ def zusatz_zeit(name, p, k, einst=None):
     if v > 0 and wand > 0:
         t += wand * wege * 60 / v
     return t * werkstofffaktor(kat, wtext, einst)
+
+
+# --- Widerspruchsprüfung G2 (Plan „Gewindeerkennung deutlich verbessern“, Patrick 18.12.2026 „Alle Empfehlungen“) ----
+# Angebot 2026-00260 Pos. 50: „6xM8“ stand in Gewinde geprüft, im STEP gab es aber nur Ø6,6 (Durchgangsloch M6), kein
+# Kernloch M8. Die Prüfung vergleicht die Gewinde der Position mit ihren Bohrungen und meldet Abweichungen (nur Hinweis,
+# ändert nichts). Ohne gemessene Bohrungen und ohne Bohrbild (Position ohne STEP) gibt es nichts zu vergleichen.
+
+def _gemessen(text):
+    """[(Ø, Anzahl)] aus der Spalte Bohrungen ('6xØ5; 6xØ6,6; 2x Senkung Ø6,6/12,4' -> nur die einfachen Bohrungen)."""
+    import re
+    out = []
+    for teil in str(text or "").split(";"):
+        m = re.fullmatch(r"\s*(\d+)\s*[x×]\s*Ø\s*(\d+(?:[.,]\d+)?)\s*", teil)
+        if m:
+            out.append((float(m.group(2).replace(",", ".")), int(m.group(1))))
+    return out
+
+
+def _kernloch(g, stamm):
+    for z in stamm or ():
+        if z.get("gewinde") == g and _zahl(z.get("kernloch")):
+            return float(z["kernloch"])
+    return dict(bohrbild.step_kernloch()).get(g)
+
+
+def _tabelle(stamm):
+    """[(Gewinde, Kernloch)] der Stammdaten, sonst DIN 336."""
+    return [(z["gewinde"], float(z["kernloch"])) for z in stamm or () if z.get("gewinde") and _zahl(z.get("kernloch"))] \
+        or list(bohrbild.step_kernloch())
+
+
+def _passt(d, g, stamm):
+    """Bohrung Ø d ist Kernloch (± TOL_KERNLOCH) oder Kern-Ø D1 (± TOL_D1) des Gewindes g."""
+    kern, d1 = _kernloch(g, stamm), bohrbild.KERN_D1.get(g)
+    return (kern is not None and abs(d - kern) <= bohrbild.TOL_KERNLOCH + 1e-9) or \
+        (d1 is not None and abs(d - d1) <= min(bohrbild.TOL_D1, bohrbild.TOL_KERNLOCH) + 1e-9)
+
+
+def _durchgang_text(d):
+    dg = bohrbild.durchgang_zu(d, 0.05)
+    return f" (Ø{bohrbild.dez(d)} = Durchgangsloch {dg[0][0]})" if dg else ""
+
+
+def widersprueche(p, stamm=None):
+    """Gewinde der Position (Spalte Gewinde geprüft), die nicht zu ihren Bohrungen passen: [Text] (leer = passt oder
+    nichts zu vergleichen). stamm = Stammdaten Gewinde [{gewinde, kernloch}] (leer = Kernloch nach DIN 336).
+    Gemeldet wird je Gewindegröße einmal: ein als Gewinde bestätigtes Bohrbild-Loch, dessen Ø der Laser schneidet und
+    das kein Kernloch dieser Größe ist, oder (Position ohne Bohrbild: Gewinde direkt in die Spalte geschrieben) mehr
+    Gewinde als passende Bohrungen. Gewinde, die in „Bohrungen prüfen“ von Hand ergänzt sind, gelten als gewollt
+    (z. B. Gewinde in einer angeschweißten Mutter)."""
+    from .rechnen import gewinde_anzahl
+    namen = [{"gewinde": z.get("gewinde")} for z in stamm or () if z.get("gewinde")] or \
+        [{"gewinde": g} for g in bohrbild.KERN_D1]
+    soll = {g: int(n) for g, n in gewinde_anzahl(p.get("gewinde"), namen).items() if n}
+    gemessen = _gemessen(p.get("bohrungen"))
+    bild = bohrbild.lesen(p.get("bohrbild")) if p.get("bohrbild") else []
+    if not soll or (not gemessen and not bild):
+        return []
+    out = []
+    for g, n in soll.items():
+        kern = _kernloch(g, stamm)
+        kern_text = f"Kernloch {g} ist Ø{bohrbild.dez(kern)}" if kern else f"kein Kernloch für {g} bekannt"
+        belegt, falsch = 0, []
+        for z in bild:
+            if z.get("status") != bohrbild.BESTAETIGT or bohrbild.groesse(z) != g or \
+                    bohrbild.ausfuehrung(z) not in bohrbild.MIT_GROESSE:
+                continue
+            d = float(z.get("d") or 0)
+            # nur wenn der Laser den gemessenen Ø schneidet: ein von Hand gewähltes Gewinde auf einer anderen Bohrung
+            # schneidet der Laser mit dem Kernloch der Stammdaten (bohrbild.laser_d), das passt
+            if z.get("art") == "Bohrung" and bohrbild.ausfuehrung(z) == bohrbild.GEWINDE_SCHNEIDEN and \
+                    not _passt(d, g, stamm) and bohrbild.laser_d(z, bohrbild.GEWINDE_SCHNEIDEN, _tabelle(stamm)) == d:
+                falsch.append(d)
+            else:
+                belegt += int(z.get("anzahl") or 0)
+        frei = sum(k for d, k in gemessen if _passt(d, g, stamm))
+        if falsch:
+            d = falsch[0]
+            out.append(f"{n}x{g}: Ø{bohrbild.dez(d)} als {g} bestätigt, {kern_text}{_durchgang_text(d)}")
+        elif gemessen and not bild and n > max(belegt, frei):
+            andere = [d for d, _ in gemessen if bohrbild.durchgang_zu(d, 0.05)]
+            hinweis = _durchgang_text(andere[0]) if andere else ""
+            out.append(f"{n}x{g} eingetragen, im STEP {max(belegt, frei)} passende Bohrung"
+                       f"{'en' if max(belegt, frei) != 1 else ''} ({kern_text}){hinweis}")
+    return out

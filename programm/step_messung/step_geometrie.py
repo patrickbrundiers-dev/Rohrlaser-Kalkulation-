@@ -7659,13 +7659,14 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
     return out
 
 
-def gewinde_vorschlag(bohrungen, tabelle=None, tol=0.05):
-    """Ordnet Bohrungsdurchmesser einem Kernloch zu. Ergebnis z. B. '4xM6' (so in Angebot AG übernehmbar). Nur Vorschlag."""
+def gewinde_vorschlag(bohrungen, tabelle=None, tol=0.05, d1_tol=0.02):
+    """Ordnet Bohrungsdurchmesser einem Kernloch zu. Ergebnis z. B. '4xM6' (so in Angebot AG übernehmbar). Nur Vorschlag.
+    Kern-Ø D1 nur ± d1_tol (Gewindeerkennung G1, 18.12.2026: Ø6,6 ist Durchgang M6, nicht D1 von M8 = 6,647)."""
     tabelle = tabelle or KERNLOCH
     out = []
     for d, n in bohrungen.items():
         for gew, kern in tabelle:
-            if abs(d - kern) <= tol or abs(d - GEWINDE_NENN.get(int(gew[1:]) if gew[1:].isdigit() else 0, -9)) <= tol:
+            if abs(d - kern) <= tol or abs(d - GEWINDE_NENN.get(int(gew[1:]) if gew[1:].isdigit() else 0, -9)) <= d1_tol:
                 out.append(f"{n}x{gew}")       # Kernloch nach DIN 336 oder Kern-Ø D1 (CAD-Modell)
                 break
     return "; ".join(out)

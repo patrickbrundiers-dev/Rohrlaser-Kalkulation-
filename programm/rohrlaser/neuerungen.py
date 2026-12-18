@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.786", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): "
+                "Ø 6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch "
+                "± 0,02 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist "
+                "(z. B. Ø 12: M14 oder Durchgang M10), steht gelb als <i>doppeldeutig</i> in „Bohrungen prüfen“ und "
+                "bleibt bei „Alle bestätigen“ offen. Neu meldet die Position und der Angebots-Check, wenn ein Gewinde "
+                "nicht zu den Bohrungen der STEP passt (z. B. 6xM8 ohne Kernloch Ø 6,8). Bestehende Angebote rechnen "
+                "unverändert ([[bohrungen_pruefen]]).",
+     "Gewinde: Ø 6,6 kein M8 mehr, doppeldeutige Bohrungen, Widerspruch Gewinde ↔ Bohrung"],
     ["0.9.785", "<b>Erstes 3D-Bild schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V5): Das Vorschaubild "
                 "bringt die Flächen der STEP mit; Kanten liegen damit wie im gemessenen Bild an den Flächengrenzen, und "
                 "die Kantensuche fürs erste Bild entfällt zum Teil (Baugruppe mit 12.000 Dreiecken 0,44 s statt 0,65 s)."

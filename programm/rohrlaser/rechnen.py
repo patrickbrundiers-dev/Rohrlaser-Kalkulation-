@@ -728,8 +728,8 @@ def grunddaten_fehler(p, profile, k):
 def pruefungen(p, w=None, positionen=None, zusatz=None, gewinde=None):
     """Gemeinsame Einzelprüfungen einer Position (Code-Audit D-1), die status(), zukaufteil_status() und der
     Hinweis der Kalkulation jeweils in ihrer Reihenfolge abfragen: {Schlüssel: Text} nur der zutreffenden Punkte.
-    Schlüssel: satz_vielfach, satz, zusatz, zusatz_zeit, gewinde, gewinde_preis, kontur (nicht bei manueller Schneidzeit),
-    bohrungen, anbau.
+    Schlüssel: satz_vielfach, satz, zusatz, zusatz_zeit, gewinde, gewinde_preis, gewinde_bohrung (Gewinde passt nicht zur
+    Bohrung, gewinde.widersprueche), kontur (nicht bei manueller Schneidzeit), bohrungen, anbau.
     zusatz/gewinde = Stammdaten; None = nicht prüfen."""
     erg = {}
     if not _leer(p.get("satz")) and _n(p.get("je_satz")) > 0 and _n(p.get("stueck")) % p["je_satz"] != 0:
@@ -756,6 +756,10 @@ def pruefungen(p, w=None, positionen=None, zusatz=None, gewinde=None):
             g = gewinde_ohne_preis(p.get("gewinde"), gewinde, gewinde_preise_position(p))
             if g:
                 erg["gewinde_preis"] = g
+            from .gewinde import widersprueche     # Gewindeerkennung G2 (18.12.2026): Gewinde passt nicht zur Bohrung
+            g = widersprueche(p, gewinde)
+            if g:
+                erg["gewinde_bohrung"] = g[0] + (f" (+{len(g) - 1} weitere)" if len(g) > 1 else "")
     if w is not None and _leer(p.get("zeit_manuell")):
         kontur = konturen_pruefen(p, w.get("wand_schneiden"))
         if kontur:
@@ -791,6 +795,8 @@ def zukaufteil_status(p, positionen=None, pruefregeln=None, einst=None, gewinde=
         return f"WARNUNG: Gewinde '{pr['gewinde']}' nicht erkannt (Format 4xM6; 2xM8)"
     if "gewinde_preis" in pr:
         return f"WARNUNG: Gewinde {pr['gewinde_preis']} ohne Preis je Stück (Einstellungen › Gewinde)"
+    if "gewinde_bohrung" in pr:
+        return f"WARNUNG: Gewinde passt nicht zur Bohrung: {pr['gewinde_bohrung']} (Bohrungen prüfen)"
     if gewinde is not None and bohrbild_offen(p):
         return "WARNUNG: Gewinde-Vorschlag ungeprüft (Bohrungen prüfen)"
     return dfm.status(befunde) or "OK"
@@ -866,6 +872,8 @@ def status(p, w, kopf, k, eingeplant=None, positionen=None):
         return f"WARNUNG: Gewinde '{pr['gewinde']}' nicht erkannt (Format 4xM6; 2xM8)"
     if "gewinde_preis" in pr:
         return f"WARNUNG: Gewinde {pr['gewinde_preis']} ohne Preis je Stück (Einstellungen › Gewinde)"
+    if "gewinde_bohrung" in pr:
+        return f"WARNUNG: Gewinde passt nicht zur Bohrung: {pr['gewinde_bohrung']} (Bohrungen prüfen)"
     laser = laser_pruefen(p, m, k)
     if laser:
         return "WARNUNG: " + laser

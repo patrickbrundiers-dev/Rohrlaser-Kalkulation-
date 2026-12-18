@@ -5181,7 +5181,12 @@ def kapitel_step(i):
     i.liste("<b>Bohrung mit Gewinde-Vorschlag</b>: der Ø passt zum Kernloch eines Gewindes der Stammdaten "
             "(z. B. Ø 5 → M6) oder zum Kern-Ø nach ISO, mit dem viele CAD-Systeme die Gewindebohrung zeichnen "
             "(z. B. Ø 6,647 → M8). Ist das Gewinde in der STEP ausmodelliert (Gewindegänge), erkennt der Import es "
-            "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet.",
+            "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet. "
+            "Seit 0.9.786 gilt der Kern-Ø nur noch ± 0,02 mm (Einstellung <i>Toleranz Kern-Ø D1</i>): Ø 6,6 ist das "
+            "Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen. Passt ein Kernloch zugleich zu einem "
+            "Durchgangsloch nach ISO 273 (z. B. Ø 12 = Kernloch M14 oder Durchgang M10 grob), steht die Zeile gelb "
+            "als <i>doppeldeutig</i> da; <b>Alle bestätigen</b> lässt sie offen, sie wird einzeln bestätigt "
+            "(Gewinde) oder abgelehnt (nur Bohrung).",
             "<b>Senkung</b>: Bohrung mit Kegel (z. B. Ø 6,6 / 12,4) oder Zylindersenkung (Bohrung mit Absatz). Der "
             "Laser schneidet nur die Bohrung Ø 6,6, die Senkung selbst ist Nacharbeit. Geht der Kegel durch die "
             "ganze Wand (dünne Wand, keine Bohrung mehr übrig), schneidet der Laser den kleinsten Ø an der "
@@ -5202,6 +5207,12 @@ def kapitel_step(i):
             "(STEP-Import und alle Editoren) steht in der Einstellung <i>Bohrung kleiner als 0,7 × Wandstärke am "
             "Laser</i>. <b>Ablehnen</b> heißt: der Laser schneidet die Bohrung trotzdem, die Warnung "
             "<i>Kontur kleiner als 0,7 × Wandstärke</i> entfällt. Die Markierung Ø0,5 selbst wird nie vorgeschlagen.")
+    i.text("<b>Gewinde passt nicht zur Bohrung</b> (seit 0.9.786): Steht in <i>Gewinde geprüft</i> ein Gewinde, "
+           "für das die STEP kein passendes Kernloch hat (z. B. <i>6xM8</i>, aber nur Ø 6,6), oder ist eine Bohrung "
+           "als Gewinde bestätigt, deren Ø kein Kernloch dieser Größe ist, meldet die Position eine gelbe Warnung "
+           "und der Angebots-Check den Punkt <i>Gewinde passt nicht zur Bohrung im STEP</i>, z. B. „6xM8: Ø6,6 als "
+           "M8 bestätigt, Kernloch M8 ist Ø6,8 (Ø6,6 = Durchgangsloch M6)“. Das ist nur ein Hinweis, gerechnet wird "
+           "wie eingetragen; ändern unter <b>Bohrungen prüfen</b>. Positionen ohne STEP prüft das Programm nicht.")
     i.abschnitt("Bohrungsart ändern: Gewinde, Flowdrill, Einnietmutter …", marke="bohrung_ausfuehrung")
     i.text("In der Spalte <b>Ausführung</b> lässt sich jede Bohrung nachträglich umstellen, z. B. ein Gewinde in "
            "Flowdrill oder umgekehrt. ★ markiert den Vorschlag, die Spalte <i>Vorschlag</i> nennt den Grund "
@@ -15358,10 +15369,12 @@ def kapitel_einstellungen(i):
          "einer Innenwand, misst der Import ihn so weit vor der Wand (Vorgabe 0,1 mm, Patrick 25.11.2026), mit "
          "Hinweis am Teil ([[null_schnitt]]). 0 misst genau wie die STEP und zeigt nur den Hinweis mit Vorschlag."],
         ["STEP-Import", "Toleranz Profil aus den Stammdaten ± [mm], Toleranz gleiche Teile einer Baugruppe ± [mm], "
-                        "Toleranz Kernloch für Gewinde-Vorschlag ± [mm]",
+                        "Toleranz Kernloch für Gewinde-Vorschlag ± [mm], Toleranz Kern-Ø D1 für Gewinde-Vorschlag ± [mm]",
          "Wie genau die Messung zu einem Profil der Stammdaten passen muss (Vorgabe 0,15 mm), ab wann Körper einer "
          "Baugruppe als gleiches Teil zusammengefasst werden (0,2 mm) und wie nah eine Bohrung am Kernloch-Ø liegen "
-         "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm)."],
+         "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm). Für den Kern-Ø D1 nach ISO 965, mit dem viele "
+         "CAD-Systeme die Gewindebohrung zeichnen (M8: 6,647), gilt seit 0.9.786 eine eigene, engere Toleranz "
+         "(0,02 mm), damit Durchgangslöcher (M6: Ø 6,6) kein Gewinde-Vorschlag werden ([[bohrungen_pruefen]])."],
         ["STEP-Import", "Biegerohr: Faktor neutrale Faser für die gestreckte Länge (1,0 = Rohrmitte)",
          "Gestreckte Länge eines Biegerohrs = Geraden + Faktor × Bögen (Vorgabe 1,0, [[biegerohre]]); gilt beim "
          "Übernehmen aus dem STEP-Import."],
