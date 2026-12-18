@@ -4,7 +4,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QEvent, QItemSelectionModel, QObject, QTimer, Qt
 from PySide6.QtGui import QBrush, QColor, QIcon, QPixmap
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QHBoxLayout, QLabel,
                                QLineEdit, QMessageBox, QSizePolicy,
                                QMenu, QPushButton, QSplitter, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
                                QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -138,8 +138,12 @@ KOERPER_3D = "mw:"           # Kennung der Dreiecke in der 3D-Ansicht einer Baug
 
 
 class _Mit3D(QDialog):
-    def __init__(self, parent, titel, spalten):
+    """Nebenfenster mit Liste links und 3D rechts (S8: Seitenkopf, Leerzustand statt leerer Tabelle, Aktionsleiste
+    unten über step_neben)."""
+
+    def __init__(self, parent, titel, spalten, untertitel=""):
         super().__init__(parent)
+        from . import step_neben
         self.setWindowTitle(titel)
         self.resize(1250, 680)
         self.liste = QTableWidget(0, len(spalten))
@@ -150,11 +154,14 @@ class _Mit3D(QDialog):
         self.liste.verticalHeader().setDefaultSectionSize(22)
         self.liste.currentCellChanged.connect(lambda r, *_: self._zeigen(r))
         self.ansicht = Ansicht3DMitKnoepfen()
+        self.stapel = step_neben.ListeOderLeer(self.liste)
         teil = self.teiler = QSplitter(Qt.Horizontal)
-        teil.addWidget(self.liste)
+        teil.addWidget(self.stapel)
         teil.addWidget(self.ansicht)
         teil.setSizes([520, 730])
         self.lay = QVBoxLayout(self)
+        self.kopf = step_neben.kopf(titel, untertitel)
+        self.lay.addWidget(self.kopf)
         self.lay.addWidget(teil, 1)
 
     def _fuellen(self, zeilen):
@@ -3500,52 +3507,59 @@ class ZukaufteileDialog(_Mit3D):
     Vorschlag (nur nach der Form) wird mit dem Häkchen angenommen. Filter nach Kategorie und Status."""
     SPALTEN = ("Ins Angebot", "Anzahl", "Bezeichnung", "Kategorie", "Norm", "Größe", "Erkennung", "Grund", "Datei")
 
+    STATUS = (("Alle", "Alle"), ("ins Angebot", "✓ Ins Angebot"), ("nicht übernommen", "Nicht übernommen"),
+              ("Vorschlag", "! Vorschlag"))
+
     def __init__(self, parent):
-        super().__init__(parent, "Zukaufteile aus der STEP-Datei", self.SPALTEN)
+        from . import bausteine, step_neben
+        super().__init__(parent, "Zukaufteile aus der STEP-Datei", self.SPALTEN,
+                         "Häkchen = als Zukaufteil-Position ins Angebot. Ein Vorschlag stammt nur aus der Form und "
+                         "bleibt Fertigungsteil, bis du ihn anhakst.")
+        self.kopf.untertitel.setToolTip(
+            "Häkchen = als Zukaufteil-Position ins Angebot (Preis aus der Normteil-Liste, Zukaufartikel der Kategorie "
+            "Normteile; ohne Preis gelb „EK fehlt“). Ein Vorschlag stammt nur aus der Form und bleibt Fertigungsteil, "
+            "bis du ihn anhakst. Eine Norm steht nur da, wenn sie im Bauteilnamen steht. Was du annimmst oder mit "
+            "„Doch Fertigungsteil“ zurücknimmst, gilt beim nächsten Import für Teile mit gleichem Namen und gleicher "
+            "Geometrie (Lernzentrale).")
         self.pd = parent
         self.zeilen, self._fuellt = [], False
         kopf = QHBoxLayout()
-        self.kategorie, self.status = QComboBox(), QComboBox()
-        self.status.addItems(["Alle", "ins Angebot", "nicht übernommen", "Vorschlag"])
-        for text, w in (("Kategorie:", self.kategorie), ("Status:", self.status)):
-            kopf.addWidget(QLabel(text))
-            kopf.addWidget(w)
-            w.currentIndexChanged.connect(lambda *_: self._filtern())
-        kopf.addSpacing(12)
-        for text, an, tipp in (("Alle ins Angebot", True, "Alle gezeigten Zukaufteile als Positionen übernehmen "
-                                                         "(Vorschläge werden nicht angenommen)"),
-                               ("Keine", False, "Alle gezeigten Zukaufteile nicht übernehmen")):
-            b = QPushButton(text)
-            b.setToolTip(tipp)
-            b.clicked.connect(lambda _=False, an=an: self.alle_setzen(an))
-            kopf.addWidget(b)
-        self.zurueck_knopf = QPushButton("Doch Fertigungsteil")
-        self.zurueck_knopf.setToolTip("Die Teile der gewählten Zeile werden Fertigungsteile (wie gemessen); beim "
-                                      "nächsten Import gilt das für Teile mit gleichem Namen und gleicher Geometrie.")
-        self.zurueck_knopf.clicked.connect(lambda: self.ablehnen())
-        kopf.addWidget(self.zurueck_knopf)
-        kopf.addStretch(1)
+        self.status = bausteine.statusfilter(self.STATUS, lambda _k: self._filtern())
+        self.status.setToolTip("Klick zeigt nur Zukaufteile mit diesem Status")
+        kopf.addWidget(self.status, 1)
+        self.kategorie = QComboBox()
+        self.kategorie.setToolTip("Nur Zukaufteile dieser Kategorie zeigen")
+        self.kategorie.currentIndexChanged.connect(lambda *_: self._filtern())
+        kopf.addWidget(QLabel("Kategorie:"))
+        kopf.addWidget(self.kategorie)
         self.info = QLabel()
         self.info.setObjectName("nebentext")
         kopf.addWidget(self.info)
-        self.lay.insertLayout(0, kopf)
-        hinweis = QLabel("Häkchen = als Zukaufteil-Position ins Angebot (Preis aus der Normteil-Liste, Zukaufartikel "
-                         "der Kategorie Normteile; ohne Preis gelb „EK fehlt“). Ein Vorschlag stammt nur aus der Form "
-                         "und bleibt Fertigungsteil, bis du ihn anhakst. Eine Norm steht nur da, wenn sie im "
-                         "Bauteilnamen steht. Was du annimmst oder mit „Doch Fertigungsteil“ zurücknimmst, gilt beim "
-                         "nächsten Import für Teile mit gleichem Namen und gleicher Geometrie (Lernzentrale).")
-        hinweis.setWordWrap(True)
-        hinweis.setObjectName("nebentext")
-        self.lay.addWidget(hinweis)
-        knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
-        knoepfe.button(QDialogButtonBox.Close).setText("Schließen")
-        knoepfe.rejected.connect(self.accept)
-        self.lay.addWidget(knoepfe)
+        self.lay.insertLayout(1, kopf)
+        knoepfe = []
+        for text, an, tipp in (("Alle ins Angebot", True, "Alle gezeigten Zukaufteile als Positionen übernehmen "
+                                                         "(Vorschläge werden nicht angenommen)"),
+                               ("Keine", False, "Alle gezeigten Zukaufteile nicht übernehmen")):
+            b = bausteine.knopf(text, klick=lambda _=False, an=an: self.alle_setzen(an))
+            b.setToolTip(tipp)
+            knoepfe.append(b)
+        self.zurueck_knopf = bausteine.knopf("Doch Fertigungsteil", klick=lambda: self.ablehnen())
+        self.zurueck_knopf.setToolTip("Die Teile der gewählten Zeile werden Fertigungsteile (wie gemessen); beim "
+                                      "nächsten Import gilt das für Teile mit gleichem Namen und gleicher Geometrie.")
+        self.sammel_knoepfe = list(knoepfe)
+        knoepfe.append(self.zurueck_knopf)
+        self.fuss = step_neben.fuss(knoepfe, schliessen=self.accept)
+        self.lay.addWidget(self.fuss)
         self.resize(1500, 760)
         self.teiler.setSizes([900, 600])
         self.liste.setTextElideMode(Qt.ElideMiddle)
         self.liste.itemChanged.connect(self._geaendert)
         self.laden()
+
+    def status_setzen(self, status):
+        """Statusfilter wählen ("Alle", "ins Angebot", "nicht übernommen", "Vorschlag") und Liste filtern."""
+        self.status.waehlen(status)
+        self._filtern()
 
     def laden(self, behalten=None):
         """Liste aus dem Prüfdialog neu lesen; behalten = Indizes der Zeile, die gewählt bleibt."""
@@ -3591,7 +3605,7 @@ class ZukaufteileDialog(_Mit3D):
             self.liste.selectRow(next((r for r in range(len(self.zeilen)) if not self.liste.isRowHidden(r)), 0))
 
     def _filtern(self):
-        kat, st = self.kategorie.currentText(), self.status.currentText()
+        kat, st = self.kategorie.currentText(), self.status.gewaehlt() or "Alle"
         n = teile = 0
         for r, z in enumerate(self.zeilen):
             weg = (kat not in ("", "Alle") and z["kategorie"] != kat) or (st != "Alle" and z["status"] != st)
@@ -3599,6 +3613,31 @@ class ZukaufteileDialog(_Mit3D):
             if not weg:
                 n, teile = n + 1, teile + z["anzahl"]
         self.info.setText(f"{n} Zeile{'n' if n != 1 else ''}, {teile} Teil{'e' if teile != 1 else ''}")
+        je = {}
+        for z in self.zeilen:
+            je[z["status"]] = je.get(z["status"], 0) + 1
+        self.status.zahl("Alle", len(self.zeilen))
+        for key, _text in self.STATUS[1:]:
+            self.status.zahl(key, je.get(key, 0))
+            self.status.zeigen(key, je.get(key, 0) or key == st)
+        self.status.setVisible(bool(self.zeilen))
+        self.kategorie.setEnabled(bool(self.zeilen))
+        for b in self.sammel_knoepfe:
+            b.setEnabled(bool(n))
+        if not self.zeilen:
+            self.zurueck_knopf.setEnabled(False)
+            self.stapel.leer("In diesem Import gibt es keine Zukaufteile.\nNormteile wie Schrauben, Muttern, Scheiben "
+                             "oder Stifte erkennt das Programm am Bauteilnamen und an der Form.")
+        elif not n:
+            self.stapel.leer("Keine Zukaufteile für diesen Filter.", "Filter zurücksetzen", self.filter_zuruecksetzen)
+        else:
+            self.stapel.liste()
+
+    def filter_zuruecksetzen(self):
+        self.kategorie.blockSignals(True)
+        self.kategorie.setCurrentIndex(0)
+        self.kategorie.blockSignals(False)
+        self.status_setzen("Alle")
 
     def sichtbare(self):
         return [z for r, z in enumerate(self.zeilen) if not self.liste.isRowHidden(r)]
@@ -3662,22 +3701,34 @@ class Positionen3DDialog(_Mit3D):
         """bearbeiten(zeile): Editor der Position öffnen (Plan 3D-Editor F1: Doppelklick auf das Teil im 3D oder in
         der Liste, Knopf „Im Editor öffnen“); None = nur ansehen. erzeugen(p): Netz aus den Eingaben der Position
         oder None (nur angezeigt, nicht gespeichert); die STEP-Daten haben Vorrang."""
+        from . import bausteine, step_neben
         super().__init__(parent, "3D-Ansicht der Positionen", ("Pos.", "Artikelnummer", "Bezeichnung", "Profil-ID",
                                                               "Teilelänge [mm]", "3D"))
         self.positionen, self.netze, self.bearbeiten, self.erzeugen = positionen, netze, bearbeiten, erzeugen
         self.geoeffnet = None
         self._erzeugt = {}
+        quellen = [self.netz_von(r)[1] for r in range(len(positionen))]
         self._fuellen([(p.get("pos"), p.get("artikel"), p.get("bezeichnung"), p.get("profil_id"), p.get("laenge"),
-                        self.netz_von(r)[1] or "–") for r, p in enumerate(positionen)])
-        knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
-        knoepfe.rejected.connect(self.reject)
+                        quellen[r] or "–") for r, p in enumerate(positionen)])
+        n, step_n, eing = len(positionen), quellen.count("STEP"), quellen.count("Eingaben")
+        step_neben.untertitel_setzen(self.kopf, (
+            f"{n} Position{'en' if n != 1 else ''} · {step_n} mit 3D aus der STEP"
+            + (f" · {eing} aus den Eingaben" if eing else "") + (f" · {n - step_n - eing} ohne 3D" if n - step_n - eing
+                                                                   else "")
+            + (" · Doppelklick öffnet den Editor" if bearbeiten is not None else "")) if n else "")
+        links = []
         if bearbeiten is not None:
-            b = knoepfe.addButton("Im Editor öffnen", QDialogButtonBox.ActionRole)
+            b = bausteine.knopf("Im Editor öffnen", klick=self.editor_oeffnen)
             b.setToolTip("Die gewählte Position im Teile-Editor öffnen (auch Doppelklick auf das Teil oder die Zeile)")
-            b.clicked.connect(self.editor_oeffnen)
+            b.setEnabled(bool(positionen))
+            links.append(b)
             self.liste.cellDoubleClicked.connect(lambda *_: self.editor_oeffnen())
             self.ansicht.ansicht.doppelklick_ziel = self.editor_oeffnen
-        self.lay.addWidget(knoepfe)
+        self.fuss = step_neben.fuss(links, schliessen=self.reject)
+        self.lay.addWidget(self.fuss)
+        if not positionen:
+            self.stapel.leer("Das Angebot hat noch keine Positionen.\nTeile kommen per STEP-Import oder über "
+                             "„Neue Position“ ins Angebot.")
         if positionen:
             gewaehlt = min(max(gewaehlt or 0, 0), len(positionen) - 1)
             self.liste.selectRow(gewaehlt)

@@ -115,6 +115,7 @@ TESTS = [
     ("test_step_pruef_kopf.py", {}),
     ("test_step_pruef_detail.py", {}),
     ("test_step_startfenster.py", {}),
+    ("test_step_nebenfenster.py", {}),
     ("test_step_import_fingerabdruck.py", {}),
     ("test_paket9.py", {}),
     ("test_paket10.py", {}),
