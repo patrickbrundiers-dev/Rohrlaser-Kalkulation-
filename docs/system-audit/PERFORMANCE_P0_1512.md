@@ -75,7 +75,7 @@ Kandidatenliste wie vorher: alle 82 Ergebnisse, Hinweise und Prüfstatus bitglei
 zählen beim Verteilen auf Hilfsprozesse 4-fach (vorher erst ab 12 Teilen). Listenaufbau des Dialogs (25,9 s bei 294
 Teilen) übernimmt der Thread „STEP-Import-Dialog modernisieren“ (S3, Model/View).
 
-## P2 (0.9.765): Messpunkte für nicht nachstellbare Blockaden
+## P2 (0.9.789): Messpunkte für nicht nachstellbare Blockaden
 
 Supportpakete 16.12. ausgewertet: „STEP: Teile übernehmen“ 7,9 s (11 Positionen) bzw. 17 s (294 Teile), „Angebot:
 Positionen gruppieren“ 12 s, „Lieferlängen und Auswertung QR 80x80x2“ 7,7 s bei 30 Teilen, alle bei 1,3–2,4 GB

@@ -24,7 +24,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QProcess, QTimer, Signal
+from PySide6.QtCore import QCoreApplication, QObject, QProcess, QTimer, Signal
 from PySide6.QtWidgets import (QComboBox, QDialog, QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout)
 
 from . import stil
@@ -44,6 +44,10 @@ _lauf_nr = [0]
 # Große Vorschau-Modelle „Schattiert“ zeichnen: die Kantenberechnung kostet beim ersten Bild ein Vielfaches (gemessen
 # 74.000 Dreiecke: Mit Kanten 6,1 s, Schattiert 1,3 s); danach gilt wieder die Darstellung des Benutzers
 SCHATTIERT_AB = 20_000
+# wie step_vorschau3d.FEIN_HOECHSTENS (Test prüft Gleichheit): darüber gibt es kein feines Vorschaunetz
+FEIN_HOECHSTENS = 400_000
+DIENST_EINSTELLUNG = "step_vorschau_dienst"     # V6 (Entscheidung E3): Vorschau-Dienst warm halten, Vorgabe ja
+DIENST_MIN = 10             # so viele Minuten nach dem letzten Auftrag bleibt der Dienst offen (~300 MB)
 
 
 def an(db):
@@ -59,12 +63,13 @@ def vorschau_dateien(dateien):
     return [str(d) for d in dateien if Path(d).suffix.lower() in ENDUNGEN]
 
 
-def befehl(mess_befehl, dateien, ordner, cache=None):
+def befehl(mess_befehl, dateien, ordner, cache=None, stufen=("grob", "fein")):
     """Aufruf des Vorschau-Prozesses (dieselbe STEP-Import.exe wie die Messung)."""
     liste = Path(ordner) / "vorschau_liste.txt"
     liste.write_text("\n".join(str(d) for d in dateien), encoding="utf-8")
     return list(mess_befehl) + ["--vorschau", str(Path(ordner) / "netze"), "--liste", str(liste)] \
-        + (["--cache", str(cache)] if cache else [])
+        + (["--cache", str(cache)] if cache else []) \
+        + (["--stufen", ",".join(stufen)] if tuple(stufen) != ("grob", "fein") else [])
 
 
 def zeile_lesen(z):
@@ -108,7 +113,7 @@ class VorschauLauf(QObject):
     meldung = Signal(int, str, str)
     fertig = Signal()
 
-    def __init__(self, mess_befehl, dateien, cache=None, parent=None):
+    def __init__(self, mess_befehl, dateien, cache=None, parent=None, stufen=("grob", "fein")):
         super().__init__(parent)
         _lauf_nr[0] += 1
         self.nummer = _lauf_nr[0]           # Generation: nur Meldungen dieses Laufs gelten
@@ -125,7 +130,7 @@ class VorschauLauf(QObject):
         umgebung = self.proz.processEnvironment()
         umgebung.insert("PYTHONIOENCODING", "utf-8")
         self.proz.setProcessEnvironment(umgebung)
-        b = befehl(mess_befehl, self.dateien, self.ordner, cache)
+        b = befehl(mess_befehl, self.dateien, self.ordner, cache, stufen)
         self.proz.start(b[0], b[1:])
 
     def laeuft(self):
@@ -165,6 +170,381 @@ class VorschauLauf(QObject):
             self.proz.kill()
             self.proz.waitForFinished(3000)
         shutil.rmtree(self.ordner, ignore_errors=True)
+
+
+def _db_von(obj):
+    """Datenbank des Aufrufers (Attribut db am Objekt oder an einem seiner Eltern) oder None."""
+    for _ in range(10):
+        if obj is None:
+            return None
+        db = getattr(obj, "db", None)
+        if db is not None:
+            return db
+        obj = obj.parent() if hasattr(obj, "parent") and callable(obj.parent) else None
+    return None
+
+
+def dienst_an(db):
+    """Vorschau-Dienst eingeschaltet (Einstellung step_vorschau_dienst, Vorgabe ja; ohne Datenbank ja)."""
+    if db is None:
+        return True
+    try:
+        return (db.einstellung(DIENST_EINSTELLUNG) or "ja") != "nein"
+    except Exception:       # noqa: BLE001 – ohne Datenbank: Vorgabe
+        return True
+
+
+class VorschauDienst(QObject):
+    """Ein offener Vorschau-Prozess für alle Klicks (Plan „STEP sofort beim Klick anzeigen“ V6, E3): erst beim ersten
+    Klick gestartet, nach DIENST_MIN Minuten ohne Auftrag beendet. Spart je Klick Prozessstart und Laden von
+    OpenCascade. Ein Auftrag nach dem anderen; wird ein laufender Auftrag abgebrochen (anderer Klick), endet der
+    Prozess und der nächste Klick startet ihn neu (sonst müsste er warten)."""
+    zeile = Signal(object)          # VORSCHAU-dict
+    fertig = Signal(int)            # Auftrag nr fertig
+    ende = Signal()                 # Prozess beendet
+
+    def __init__(self, mess_befehl):
+        super().__init__()
+        self.befehl = list(mess_befehl)
+        self.ordner = Path(tempfile.mkdtemp(prefix="vorschau_dienst_"))
+        self.nr = 0
+        self.offen = []             # Aufträge in Arbeit (nr)
+        self.verworfen = set()      # Aufträge, auf die keiner mehr wartet (rechnen zu Ende, außer es kommt ein neuer)
+        self._rest = b""
+        self.uhr = QTimer(self)
+        self.uhr.setSingleShot(True)
+        self.uhr.timeout.connect(self.stoppen)
+        self.proz = QProcess(self)
+        self.proz.readyReadStandardOutput.connect(self._lesen)
+        self.proz.finished.connect(self._zu)
+        self.proz.errorOccurred.connect(lambda _: self._zu())
+        umgebung = self.proz.processEnvironment()
+        umgebung.insert("PYTHONIOENCODING", "utf-8")
+        self.proz.setProcessEnvironment(umgebung)
+        self.proz.start(self.befehl[0], self.befehl[1:] + ["--vorschau", str(self.ordner), "--dienst"])
+        self.uhr.start(DIENST_MIN * 60_000)
+
+    def laeuft(self):
+        return self.proz.state() != QProcess.NotRunning
+
+    def frei(self):
+        """Kann ein neuer Auftrag sofort beginnen? Nein, solange ein verworfener Auftrag noch rechnet."""
+        return not any(nr in self.verworfen for nr in self.offen)
+
+    def auftrag(self, pfad, cache, stufen):
+        """Auftrag senden. Ergebnis: Nummer (in VORSCHAU-Zeilen und fertig)."""
+        self.nr += 1
+        self.offen.append(self.nr)
+        self.uhr.stop()
+        z = json.dumps(dict(nr=self.nr, datei=str(pfad), cache=str(cache) if cache else None, stufen=list(stufen)))
+        self.proz.write((z + "\n").encode("utf-8"))
+        return self.nr
+
+    def _lesen(self):
+        daten = self._rest + bytes(self.proz.readAllStandardOutput())
+        *zeilen, self._rest = daten.split(b"\n")
+        for z in zeilen:
+            z = z.decode("utf-8", "replace").strip()
+            if z.startswith("DIENST "):
+                try:
+                    d = json.loads(z[7:])
+                except ValueError:
+                    continue
+                if "fertig" in d:
+                    nr = d["fertig"]
+                    self.verworfen.discard(nr)
+                    if nr in self.offen:
+                        self.offen.remove(nr)
+                    if not self.offen:
+                        self.uhr.start(DIENST_MIN * 60_000)
+                    self.fertig.emit(nr)
+                continue
+            d = zeile_lesen(z)
+            if d is not None and d.get("nr") in self.verworfen:
+                try:
+                    Path(d.get("netz") or "").unlink()      # keiner holt es ab
+                except OSError:
+                    pass
+            elif d is not None:
+                self.zeile.emit(d)
+
+    def _zu(self, *_):
+        self.offen, self.verworfen = [], set()
+        try:
+            self.ende.emit()
+        except RuntimeError:        # Programmende: Objekt schon abgebaut
+            pass
+
+    def stoppen(self):
+        """Dienst beenden (Zeit um, Abbruch eines laufenden Auftrags, Programmende)."""
+        self.uhr.stop()
+        if self.proz.state() != QProcess.NotRunning:
+            self.proz.write(b"ende\n")
+            self.proz.closeWriteChannel()
+            if not self.proz.waitForFinished(1500):
+                self.proz.kill()
+                self.proz.waitForFinished(3000)
+        shutil.rmtree(self.ordner, ignore_errors=True)
+
+
+_dienst = {"d": None}
+
+
+def dienst_holen(mess_befehl):
+    """Laufenden Vorschau-Dienst für diesen Messbefehl oder einen neuen."""
+    d = _dienst["d"]
+    if d is not None and (not d.laeuft() or d.befehl != list(mess_befehl) or not d.frei()):
+        d.stoppen()             # tot, anderes Programm oder rechnet noch an einem verworfenen Auftrag: neu starten
+        d = None
+    if d is None:
+        d = _dienst["d"] = VorschauDienst(mess_befehl)
+        app = QCoreApplication.instance()
+        if not _dienst.get("haken"):    # beim Programmende nicht offen lassen (auch ohne app.exec, z. B. Tests)
+            if app is not None:
+                app.aboutToQuit.connect(dienst_stoppen)
+            import atexit
+            atexit.register(dienst_stoppen)
+            _dienst["haken"] = True
+    return d
+
+
+def dienst_stoppen():
+    """Programmende/Einstellung aus/Tests: Dienst beenden."""
+    d, _dienst["d"] = _dienst["d"], None
+    if d is not None:
+        d.stoppen()
+
+
+class DienstLauf(QObject):
+    """Ein Auftrag an den Vorschau-Dienst mit derselben Schnittstelle wie VorschauLauf (netz_da, meldung, fertig,
+    laeuft, beenden)."""
+    netz_da = Signal(int, str, object, object)
+    meldung = Signal(int, str, str)
+    fertig = Signal()
+
+    def __init__(self, mess_befehl, pfad, cache=None, parent=None, stufen=("grob", "fein")):
+        super().__init__(parent)
+        self.dienst = dienst_holen(mess_befehl)
+        self.aktiv = True
+        self.dienst.zeile.connect(self._zeile)
+        self.dienst.fertig.connect(self._fertig)
+        self.dienst.ende.connect(self._ende)
+        self.nr = self.dienst.auftrag(pfad, cache, stufen)
+
+    def laeuft(self):
+        return self.aktiv
+
+    def _zeile(self, d):
+        if not self.aktiv or d.get("nr") != self.nr:
+            return
+        stufe = d.get("stufe") or ""
+        if d.get("fehler"):
+            self.meldung.emit(self.nr, stufe, str(d["fehler"]))
+            return
+        erg = vorschau_netz.netz_lesen(d.get("netz") or "")
+        try:
+            Path(d.get("netz") or "").unlink()      # der Dienst-Ordner wächst sonst mit jedem Klick
+        except OSError:
+            pass
+        if erg is None:
+            self.meldung.emit(self.nr, stufe, "Vorschaunetz nicht lesbar")
+            return
+        kopf, netz = erg
+        self.netz_da.emit(self.nr, stufe, netz, dict(kopf, s=d.get("s"), speicher=d.get("speicher"),
+                                                       datei=d.get("datei")))
+
+    def _fertig(self, nr):
+        if self.aktiv and nr == self.nr:
+            self._loesen()
+            self.fertig.emit()
+
+    def _ende(self):
+        if self.aktiv:              # Dienst abgestürzt: wie ein Prozess ohne (weiteres) Ergebnis
+            self._loesen()
+            self.fertig.emit()
+
+    def _loesen(self):
+        self.aktiv = False
+        for sig, slot in ((self.dienst.zeile, self._zeile), (self.dienst.fertig, self._fertig),
+                          (self.dienst.ende, self._ende)):
+            try:
+                sig.disconnect(slot)
+            except (RuntimeError, TypeError):
+                pass
+
+    def beenden(self):
+        """Abbruch (anderer Klick, Fenster zu, Messung fertig): läuft der Auftrag noch, rechnet der Dienst ihn zu Ende
+        (meist nur noch das feine Netz, der Dienst bleibt warm). Kommt vorher ein neuer Auftrag, startet der Dienst
+        neu (dienst_holen), damit der nicht hinter dem verworfenen warten muss."""
+        if self.aktiv:
+            self._loesen()
+            if self.nr in self.dienst.offen:
+                self.dienst.verworfen.add(self.nr)
+
+
+def cache_von(db):
+    """Zwischenspeicher-Ordner der Messung (dort liegen auch die Vorschaunetze vorschau_<Schlüssel>) oder None, wenn der
+    Zwischenspeicher aus ist oder es keine Datenbank gibt (Plan „STEP sofort beim Klick anzeigen“ V1)."""
+    if db is None:
+        return None
+    try:
+        from . import anfrage_vorab, step_einstellungen
+        return anfrage_vorab.cache_aus(step_einstellungen.mess_argumente(db))
+    except Exception:       # noqa: BLE001 – ohne Speicher wird eben neu gerechnet
+        from . import protokoll
+        protokoll.warnung("Sofort-Bild: Zwischenspeicher-Ordner nicht bestimmbar")
+        return None
+
+
+def _mb(pfad):
+    try:
+        return Path(pfad).stat().st_size / 1e6
+    except OSError:
+        return 0.0
+
+
+class SofortBild(QObject):
+    """Sofort-Bild einer STEP/IGES-Datei für jede Klickstelle (Plan „STEP sofort beim Klick anzeigen“, Patrick
+    17.12.2026, Pakete V0/V1): STEP-Viewer, Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage), Position
+    „Im STEP-Viewer öffnen“. Weg: Vorschau-Prozess (grob, dann fein) mit dem Zwischenspeicher der Messung.
+
+    Signale: bild(stufe, netz, kopf) je Netz (stufe „grob“ | „fein“), fehler(text) wenn es keine Vorschau gibt (dann
+    zeigt der Aufrufer wie bisher das Netz der Messung). Das Netz ist nur Bild (Schlüssel „vorschau“: Messen gesperrt).
+
+    Messpunkt (V0): gezeigt(stufe) nach dem Anzeigen aufrufen; nach dem ersten gezeichneten Bild steht im tempo.log
+    „Messung STEP-Bild N s | Stelle, Weg, Teilzeiten, Datei“. start = Zeitpunkt des Klicks (perf_counter)."""
+    bild = Signal(str, object, object)
+    fehler = Signal(str)
+
+    def __init__(self, mess_befehl, pfad, cache=None, parent=None, stelle="", start=None):
+        super().__init__(parent)
+        self.pfad = Path(pfad)
+        self.stelle = stelle or "STEP"
+        self.start = time.perf_counter() if start is None else start
+        self.weg = None             # „Vorschau-Prozess“ bzw. „Speicher“ (Prozess mit Treffer im Vorschau-Speicher)
+        self.teile = {}             # Teilzeiten für die Messzeile
+        self.gemeldet = False
+        self.lauf = None
+        self._fehler_gemeldet = False
+        self._beendet = False
+        if mess_befehl is None or not vorschau_dateien([self.pfad]):
+            QTimer.singleShot(0, lambda: self.fehler.emit("keine Vorschau für dieses Format"))
+            return
+        from . import vorab_netz
+        vorab_netz.pause()          # der Klick geht vor: kein neuer Hintergrund-Durchgang (V4)
+        # V3: Treffer im Vorschau-Speicher direkt lesen (ohne Prozess); fein bevorzugt, grob genügt fürs erste Bild
+        stufen = ("grob", "fein")
+        uhr = time.perf_counter()
+        for stufe in ("fein", "grob"):
+            erg = vorschau_netz.speicher_direkt(cache, self.pfad, stufe, mess_befehl[0])
+            if erg is not None:
+                kopf, netz = erg
+                self.teile.update(speicher_s=time.perf_counter() - uhr, dreiecke=kopf.get("dreiecke"),
+                                  netz_da_s=time.perf_counter() - self.start)
+                self.weg = "Speicher"
+                QTimer.singleShot(0, lambda st=stufe, n=netz, k=dict(kopf, speicher=True): self._direkt(st, n, k))
+                if stufe == "fein" or (kopf.get("dreiecke") or 0) * 8 > FEIN_HOECHSTENS:
+                    return          # nichts mehr zu rechnen (feines Netz da bzw. bei sehr großen Modellen ausgelassen)
+                stufen = ("fein",)  # grob ist da: der Prozess rechnet nur noch das feine Netz
+                break
+        self._auftrag = (mess_befehl, cache, stufen)
+        self._starten(dienst_an(_db_von(parent)))
+
+    def _starten(self, dienst):
+        mess_befehl, cache, stufen = self._auftrag
+        if dienst:
+            self.lauf = DienstLauf(mess_befehl, self.pfad, cache, self, stufen=stufen)
+        else:
+            self.lauf = VorschauLauf(mess_befehl, [self.pfad], cache, self, stufen=stufen)
+        self.lauf.netz_da.connect(self._netz_da)
+        self.lauf.meldung.connect(self._meldung)
+        self.lauf.fertig.connect(self._fertig)
+
+    def _direkt(self, stufe, netz, kopf):
+        if self._beendet:
+            return
+        self.bild.emit(stufe, netz, kopf)
+
+    def fertig_oder_fehler(self):
+        """Tests/Aufrufer: kommt von diesem Sofort-Bild nichts mehr (Prozess zu Ende oder beendet)?"""
+        return self.lauf is None or not self.lauf.laeuft()
+
+    def _fertig(self):
+        if self.lauf is None or self.sender() is not self.lauf:
+            return
+        if isinstance(self.lauf, DienstLauf) and "netz_da_s" not in self.teile and not self._fehler_gemeldet \
+                and not self._beendet:
+            from . import protokoll         # Dienst ohne Ergebnis beendet (Absturz): einmal als eigener Prozess
+            protokoll.warnung(f"Vorschau-Dienst ohne Ergebnis für {self.pfad.name}: eigener Vorschau-Prozess")
+            self._starten(False)
+            return
+        if "netz_da_s" not in self.teile and not self._fehler_gemeldet:
+            self._fehler_gemeldet = True
+            self.fehler.emit("Vorschau-Prozess ohne Ergebnis")
+
+    def _netz_da(self, nr, stufe, netz, kopf):
+        if self.lauf is None or self.sender() is not self.lauf:
+            return
+        if "netz_da_s" not in self.teile:
+            jetzt = time.perf_counter() - self.start
+            self.teile["netz_da_s"] = jetzt
+            s = kopf.get("s")
+            if isinstance(s, (int, float)):
+                self.teile["prozessstart_s"] = max(jetzt - s, 0.0)
+            speicher = bool(kopf.get("speicher"))
+            self.teile["lesen_s"] = None if speicher else kopf.get("lesen_s")
+            self.teile["netz_s"] = None if speicher else kopf.get("netz_s")
+            self.teile["dreiecke"] = kopf.get("dreiecke")
+            art = "Dienst" if isinstance(self.lauf, DienstLauf) else "Prozess"
+            self.weg = f"Speicher über {art}" if speicher else f"Vorschau-{art}"
+        self.bild.emit(stufe, netz, kopf)
+
+    def _meldung(self, nr, stufe, text):
+        if self.lauf is None or self.sender() is not self.lauf:
+            return
+        if "netz_da_s" in self.teile or self._fehler_gemeldet:
+            return                  # die grobe Vorschau bleibt bzw. Fehler schon gemeldet
+        self._fehler_gemeldet = True
+        self.fehler.emit(text)
+
+    def gezeigt(self, stufe=""):
+        """Aufrufer hat das Netz angezeigt: nach dem Zeichnen (nächster Durchlauf der Ereignisschleife) einmal die
+        Messzeile schreiben. Ergebnis: None."""
+        if self.gemeldet:
+            return
+        self.gemeldet = True
+        bis_netz = self.teile.get("netz_da_s") or 0.0
+        QTimer.singleShot(0, lambda: self._melden(stufe, bis_netz))
+
+    def _melden(self, stufe, bis_netz):
+        from . import tempo
+        gesamt = time.perf_counter() - self.start
+        self.teile["zeichnen_s"] = max(gesamt - bis_netz, 0.0)
+        self.teile["gesamt_s"] = gesamt
+        self.zeile = tempo.messung("STEP-Bild", gesamt, messzeile(self.stelle, self.weg, stufe, self.teile,
+                                                                  self.pfad))
+
+    def beenden(self):
+        self._beendet = True
+        if self.lauf is not None:
+            self.lauf.beenden()
+            self.lauf = None
+
+
+def messzeile(stelle, weg, stufe, teile, pfad):
+    """Details der tempo-Zeile „Messung STEP-Bild“ (V0): Stelle, Weg, Teilzeiten, Datei mit Größe."""
+    def z(k):
+        v = teile.get(k)
+        return f"{v:.2f} s" if isinstance(v, (int, float)) else "–"
+    return (f"{stelle}, Weg {weg or '–'}, {stufe or '–'}, Speicher {z('speicher_s')}, "
+            f"Prozessstart {z('prozessstart_s')}, Lesen {z('lesen_s')}, "
+            f"Netz {z('netz_s')}, bis Netz {z('netz_da_s')}, Zeichnen {z('zeichnen_s')}, "
+            f"{teile.get('dreiecke') or 0} Dreiecke, {Path(pfad).name} {_mb(pfad):.2f} MB")
+
+
+def bild_holen(mess_befehl, pfad, cache=None, parent=None, stelle="", start=None):
+    """Sofort-Bild starten (siehe SofortBild). Ergebnis: das SofortBild (Signale bild/fehler, beenden())."""
+    return SofortBild(mess_befehl, pfad, cache, parent, stelle, start)
 
 
 class ImportFenster(QDialog):

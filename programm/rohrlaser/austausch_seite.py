@@ -785,7 +785,32 @@ class AustauschSeite(QWidget):
                 self.index_zeit = time.monotonic()
                 self._inhalt_lesen()
                 self._zeigen()
+                self.vorab_netz()
         QTimer.singleShot(150, fertig)
+
+    VORAB_TAGE = 14             # Vorab-Netz für STEP-Dateien, die höchstens so alt sind (V4)
+
+    def vorab_netz(self):
+        """Neue STEP-Dateien aller Bereiche (Anfragen, Angebots- und ERP-/Dokumentenablage, Gemeinsame Dateien) zum
+        Vorab-Netz einreihen: der erste Klick zeigt ihr 3D-Bild sofort (Plan „STEP sofort beim Klick anzeigen“ V4).
+        Ergebnis: Zahl eingereihter Dateien."""
+        from . import anfrage_vorab, sofort3d, step, vorab_netz
+        if not sofort3d.an(self.db):
+            return 0
+        try:
+            befehl = step.messprogramm(self.f.programmordner)
+            cache = anfrage_vorab.cache_aus(anfrage_vorab.vorschau_argumente(self.db)) if befehl else None
+        except Exception:           # noqa: BLE001 – ohne Messprogramm/Einstellungen kein Vorab-Netz
+            from . import protokoll
+            protokoll.warnung("Austausch: Vorab-Netz nicht möglich (Messprogramm/Einstellungen)")
+            return 0
+        if not befehl or cache is None:
+            return 0
+        seit = time.time() - self.VORAB_TAGE * 86400
+        neu = sorted((e for e in self.alle_eintraege() if not e.ordner and not e.archiv and e.zeit >= seit
+                      and e.endung in vorab_netz.ENDUNGEN), key=lambda e: -e.zeit)
+        pfade = [ad.pfad(self.db, e.datei, self.w) for e in neu[:vorab_netz.HOECHSTENS]]
+        return vorab_netz.einreihen(befehl, cache, [p for p in pfade if p is not None])
 
     def _inhalt_lesen(self):
         if self.inhalt is None:
@@ -1177,7 +1202,7 @@ class AustauschSeite(QWidget):
         e = e or self.gewaehlt_eins()
         if e is None or e.ordner:
             return None
-        from . import anhang_vorschau, step
+        from . import anhang_vorschau, step, step_viewer_fenster
         liste = [x for x in self.modell.eintraege if not x.ordner and x.endung not in ad.GEFAEHRLICH]
         eintraege = [dict(name=x.name, pfad=ad.pfad(self.db, x.datei, self.w), hinweis="") for x in liste]
         i = next((k for k, x in enumerate(liste) if x.datei == e.datei), 0)
@@ -1188,7 +1213,18 @@ class AustauschSeite(QWidget):
         alt = getattr(self, "_vorschau", None)
         if alt is not None:
             alt.close()
-        self._vorschau = anhang_vorschau.fenster(self, eintraege, i, self.f.datei_oeffnen, befehl)
+        args = None
+        if befehl:
+            try:
+                from . import anfrage_vorab
+                args = anfrage_vorab.vorschau_argumente(self.db)    # Zwischenspeicher wie Import und Anfragen
+            except Exception:       # noqa: BLE001 – ohne Einstellungen: Vorgaben der Messung
+                from . import protokoll
+                protokoll.warnung("Austausch-Vorschau: Messargumente nicht lesbar")
+        self._vorschau = anhang_vorschau.fenster(
+            self, eintraege, i, self.f.datei_oeffnen, befehl, args,
+            viewer=lambda p: step_viewer_fenster.oeffnen(self.f, p, self, stelle="Austausch › Vorschau › STEP-Viewer"),
+            stelle="Austausch › Vorschau")
         ad.benutzt(self.db, e.datei)
         self.gesehen([e])
         if not self.stumm:
@@ -1207,7 +1243,7 @@ class AustauschSeite(QWidget):
             self._fehler(ad.AustauschFehler("Die Datei ist nicht (mehr) im Austauschordner."))
             return None
         from . import step_viewer_fenster
-        v = step_viewer_fenster.oeffnen(self.f, str(p), self)
+        v = step_viewer_fenster.oeffnen(self.f, str(p), self, stelle="Austausch › STEP-Viewer")
         ad.benutzt(self.db, e.datei)
         self.gesehen([e])
         return v

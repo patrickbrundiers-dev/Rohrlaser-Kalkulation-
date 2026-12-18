@@ -12690,7 +12690,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.f.meldung("STEP-Viewer: Zu dieser Position ist keine STEP-Datei mehr vorhanden (nur Teile aus dem "
                            "STEP-Import, Datei am alten Ort).", fehler=True)
             return None
-        return self.f.step_viewer(datei)
+        return self.f.step_viewer(datei, stelle="Position › STEP-Viewer")
 
     def ansicht_3d(self, zeile=None):
         if self.f.stumm:

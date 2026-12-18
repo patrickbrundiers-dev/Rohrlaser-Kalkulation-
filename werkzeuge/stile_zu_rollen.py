@@ -8,8 +8,12 @@ durch die gemeinsamen Regeln im Stylesheet (stil.py, *[textrolle=…]). Umgestel
 Datei genau dieses eine setStyleSheet hat (sonst könnte ein späteres setStyleSheet("") die Farbe anders
 zurücksetzen als vorher) und der Wert eindeutig eine Rollenfarbe ist.
 
+U10 (16.12.2026): auch Elemente mit mehreren setStyleSheet-Aufrufen, wenn jeder Aufruf eine reine Rollenfarbe, "" oder
+eine Bedingung aus beidem ist („X if c else ""“); "" wird zu textrolle(w, None[, fett=False]).
+
 Aufruf: python werkzeuge/stile_zu_rollen.py [--schreiben]
 """
+import ast
 import re
 import sys
 from pathlib import Path
@@ -54,24 +58,84 @@ def deuten(arg, src):
     return rolle, fett
 
 
+def _wert(knoten, src_zeile):
+    """("leer",) | (rolle, fett) | ("wenn", bedingung, a, b) oder None für einen Ausdruck."""
+    if isinstance(knoten, ast.Constant) and knoten.value == "":
+        return ("leer",)
+    if isinstance(knoten, (ast.Constant, ast.JoinedStr)):
+        text = ast.get_source_segment(src_zeile, knoten)
+        if not text or text[0] not in "f\"'":
+            return None
+        return deuten(text, _wert.src)
+    if isinstance(knoten, ast.IfExp):
+        a, b = _wert(knoten.body, src_zeile), _wert(knoten.orelse, src_zeile)
+        if a and b and a[0] != "wenn" and b[0] != "wenn":
+            return ("wenn", ast.get_source_segment(src_zeile, knoten.test), a, b)
+    return None
+
+
+def _aufruf(zeile):
+    """(einzug, element, wert, rest) für eine Zeile „w.setStyleSheet(…)“ oder None."""
+    ein = zeile[:len(zeile) - len(zeile.lstrip())]
+    rumpf, _, kommentar = zeile.strip().partition("  #")
+    try:
+        baum = ast.parse(rumpf)
+    except SyntaxError:
+        return None
+    if len(baum.body) != 1 or not isinstance(baum.body[0], ast.Expr):
+        return None
+    c = baum.body[0].value
+    if not (isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and c.func.attr == "setStyleSheet"
+            and len(c.args) == 1 and not c.keywords):
+        return None
+    w = ast.get_source_segment(rumpf, c.func.value)
+    if w in ("self", "self.parent()") or "(" in w:
+        return None
+    return ein, w, _wert(c.args[0], rumpf), ("  #" + kommentar) if kommentar else ""
+
+
+def _rolle_text(r):
+    return "None" if r is None else f'"{r}"'
+
+
+def _ersatz(w, wert, fett_gesamt):
+    def teil(x):
+        if x[0] == "leer":
+            return None, (False if fett_gesamt else None)
+        return x[0], (bool(x[1]) if fett_gesamt else None)
+    if wert[0] == "wenn":
+        (ra, fa), (rb, fb) = teil(wert[2]), teil(wert[3])
+        rolle = _rolle_text(ra) if ra == rb else f"{_rolle_text(ra)} if {wert[1]} else {_rolle_text(rb)}"
+        fett = None if fa is None and fb is None else (repr(fa) if fa == fb else f"{fa!r} if {wert[1]} else {fb!r}")
+    else:
+        r, f = teil(wert)
+        rolle, fett = _rolle_text(r), (None if f is None else repr(f))
+    args = [w] + ([rolle] if rolle != "None" or fett is not None else []) + ([f"fett={fett}"] if fett else [])
+    return f"stil.textrolle({', '.join(args)})"
+
+
 def umstellen(src):
+    _wert.src = src
     zeilen = src.split("\n")
-    anzahl = {}
-    for z in zeilen:
-        for m in re.finditer(r"([A-Za-z_][\w.]*(?:\[[^\]]+\])?)\.setStyleSheet\(", z):
-            anzahl[m.group(1)] = anzahl.get(m.group(1), 0) + 1
-    getan = 0
+    alle, umstellbar = {}, {}
     for i, z in enumerate(zeilen):
-        m = ZEILE.match(z)
-        if not m or anzahl.get(m.group("w"), 0) != 1 or m.group("w") in ("self", "self.parent()"):
+        for m in re.finditer(r"([A-Za-z_][\w.]*(?:\[[^\]]+\])?)\.setStyleSheet\(", z):
+            alle.setdefault(m.group(1), []).append(i)
+        a = _aufruf(z)
+        if a and a[2]:
+            umstellbar.setdefault(a[1], []).append((i, a))
+    getan = 0
+    for w, stellen in umstellbar.items():
+        if len(stellen) != len(alle.get(w, ())):
+            continue                    # nicht jeder Aufruf dieses Elements ist eine reine Rolle
+        werte = [a[2] for _, a in stellen]
+        flach = [x for v in werte for x in ((v[2], v[3]) if v[0] == "wenn" else (v,))]
+        if all(x[0] == "leer" for x in flach):
             continue
-        d = deuten(m.group("arg"), src)
-        if not d:
-            continue
-        rolle, fett = d
-        args = [m.group("w")] + ([f'"{rolle}"'] if rolle else []) + (["fett=True"] if fett else [])
-        zeilen[i] = f"{m.group('ein')}stil.textrolle({', '.join(args)}){m.group('rest')}"
-        getan += 1
+        fett_gesamt = any(x[0] != "leer" and x[1] for x in flach)
+        for i, (ein, _w, wert, rest) in stellen:
+            zeilen[i] = f"{ein}{_ersatz(w, wert, fett_gesamt)}{rest}"
+            getan += 1
     if not getan:
         return src, 0
     neu = "\n".join(zeilen)
