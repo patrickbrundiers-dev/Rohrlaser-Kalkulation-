@@ -15,7 +15,13 @@ lage_max = größter Abstand [mm], laenge_abw_proz = Abweichung der Schnittläng
 [%]. Grenzen GRENZE_LAGE und GRENZE_LAENGE; jede Überschreitung steht als Befund im Ergebnis. Nur lesend: das
 Werkzeug rechnet nichts im Programm neu und ändert keinen Preis.
 
-Nicht vergleichbar (wie step_gegenprobe.vergleichbar): offene Profile, Biegerohre, Knickrahmen, Bleche.
+Offene Profile (L, U, C, Flachstahl; S5 Teil 2): die STEP misst sie in eigener Lage, das Modell wird wie in
+step_gegenprobe ausgerichtet (lage_offen) und die STEP-Kanten in seine Lage zurückgelegt; es zählt nur die
+Außenfläche (AUSSEN_OFFEN), nicht Innenseite und Stirn der Schenkel; Flachstahl: Rand einer Bohrung nur auf einer
+Seite (gegenseite). Die Skizze zeichnet offene Profile ohne Walz-/Biegeradien und ohne Lippen (Kantprofil C):
+das bleibt als Befund stehen.
+
+Nicht vergleichbar (wie step_gegenprobe.vergleichbar): T-/I-Träger, RP-Profile, Biegerohre, Knickrahmen, Bleche.
 
 Braucht PostgreSQL (Datenbank des Programms):
   python werkzeuge/mit_pg.py -- python werkzeuge/schnittweg_2d_step.py DATEI.step [DATEI2.step …]
@@ -36,6 +42,9 @@ SCHRITT = 0.25           # mm: Abtastung der Linien und Rundung der Editor-Kontu
 GRENZE_ZUSATZ = 0.1      # mm: 2D-Linie ohne STEP-Kante (gegen die Sehnen der STEP-Fassung, wie step_gegenprobe)
 WEITE = 3.0              # mm: weiter wird nicht gesucht (Abstand gilt dann als WEITE)
 ARTEN = ("K", "EA", "EB")
+AUSSEN_OFFEN = 0.25      # mm: offene Profile – Kantenpunkte so nah an der Außenfläche (Stirn der Schenkel zählt nicht;
+                         # wie step_gegenprobe.GRENZE_OFFEN, die Ausrichtung trifft gewalzte Profile auf ~0,05)
+NACHZIEHEN = 0.5         # mm: offene Profile – Punktpaare für das Nachziehen der Ausrichtung
 AUSLASSEN = ("Senkung",)     # Konturarten, deren Schnitt bewusst nicht dem Rand außen in der STEP folgt
 
 
@@ -51,36 +60,135 @@ def _laenge(pk):
     return sum(math.dist(a, b) for a, b in zip(pk, pk[1:]))
 
 
-def _aussen(qs, p, wand):
-    """Liegt der Netzpunkt p (rohr3d._xyz: (−u, v, x)) auf der Außenhaut (näher an ihr als die halbe Wand)?"""
+def _aussen(qs, p, wand, grenze=None):
+    """Liegt der Netzpunkt p (rohr3d._xyz: (−u, v, x)) auf der Außenhaut (näher an ihr als grenze, sonst die halbe
+    Wand)?"""
     from rohrlaser import skizze as sk
     u, v = -float(p[0]), float(p[1])
-    (uo, vo), _ = qs.s_zu_uv(sk.uv_zu_s(qs, u, v) % qs.umfang)
+    s = sk.uv_zu_s(qs, u, v)
+    (uo, vo), _ = qs.s_zu_uv(s if sk._offen(qs) else s % qs.umfang)    # offen: s = Umfang ist das freie Schenkelende
     uo, vo, _ = sk.rund_ort(qs, uo, vo)          # Eckradius (Flachoval: Halbkreis)
-    return math.hypot(u - uo, v - vo) < wand / 2
+    return math.hypot(u - uo, v - vo) < (wand / 2 if grenze is None else grenze)
 
 
-def step_linien(qs, mantel, netz, wand, ausgelassen=()):
+def _laeufe(pk, gut):
+    """Teilzüge aus pk, deren Punkte alle gut sind (mindestens zwei Punkte)."""
+    out, lauf = [], []
+    for p, g in zip(pk, gut):
+        if g:
+            lauf.append(p)
+            continue
+        if len(lauf) >= 2:
+            out.append(lauf)
+        lauf = []
+    if len(lauf) >= 2:
+        out.append(lauf)
+    return out
+
+
+def zurueck_bewegen(p, lage):
+    """Netzpunkt der STEP in die Lage des Modells: Umkehr von step_gegenprobe._bewegen (lage = (c, s, sp, sh))."""
+    c, s, sp, sh = lage
+    dx, dy = p[0] - sh[0], p[1] - sh[1]
+    return (sp * (c * dx + s * dy), -s * dx + c * dy, p[2] - sh[2])
+
+
+def lage_offen(netz, profil, eingaben, laenge):
+    """Offenes Profil: Lage (c, s, sp, sh) des Editor-Modells auf der STEP wie step_gegenprobe (Ende A ausgerichtet,
+    Ende B und Konturen entscheiden mit) oder None. Die STEP misst offene Profile in ihrer eigenen Lage (Schwerpunkt,
+    Drehung um die Achse), das Modell liegt wie die Skizze."""
+    from rohrlaser import rohr3d
+    from rohrlaser import step_gegenprobe as gp
+    mod = rohr3d.netz(gp.wie_konstruiert(eingaben), profil, laenge)
+    if not mod:
+        return None
+
+    def lin(n, *arten):
+        return gp._strecken([z for a in arten for z in (n.get("l") or {}).get(a, [])])
+    a = gp._ausrichten(lin(mod, "EA"), lin(netz, "EA"), rohr3d.ABSTAND, lin(mod, "K", "EB"), lin(netz, "K", "EB"))
+    if a is None:
+        return None
+    # nachziehen: _ausrichten verschiebt achtmal über den Mittelwert und bleibt an Ecken (Flächen quer zueinander
+    # ziehen nur je eine Richtung) bis ~0,05 mm daneben; hier bis die Verschiebung unter 0,1 µm liegt, nur mit Paaren
+    # bis NACHZIEHEN (gewalzte Radien und die Innenseite der STEP zählen nicht)
+    _, c, s, sp, sh = a
+    mod_l, raster = lin(mod, "EA", "EB"), gp._Raster(lin(netz, "EA", "EB"), NACHZIEHEN)
+    punkte = [tuple(p[i] + (q[i] - p[i]) * k / max(1, int(math.dist(p, q) / 0.5)) for i in range(3))
+              for p, q in mod_l for k in range(max(1, int(math.dist(p, q) / 0.5)) + 1)]
+    sh = list(sh)
+    for _ in range(200):
+        paare = []
+        for p in punkte:
+            b = (c * p[0] * sp - s * p[1] + sh[0], s * p[0] * sp + c * p[1] + sh[1], p[2] + sh[2])
+            n = raster._naechst(b)
+            if n is not None and n[0] < NACHZIEHEN:
+                paare.append((b, n[1]))
+        if not paare:
+            break
+        d = [sum(q[i] - p[i] for p, q in paare) / len(paare) for i in range(3)]
+        sh = [sh[i] + d[i] for i in range(3)]
+        if math.hypot(*d) < 1e-7:
+            break
+    return c, s, sp, sh
+
+
+def step_linien(qs, mantel, netz, wand, ausgelassen=(), lage=None):
     """{Art: [[(x, t)]]} der STEP-Kanten auf der Außenhaut in der Abwicklung (Arten K, EA, EB). Die Punkte sind die
     Stützpunkte der genauen Fassung 'lg' (auf der exakten Kante). Konturkanten ganz in einer der Hüllen ausgelassen
     (um ihre halbe Größe erweitert: Kegel der Senkung) zählen nicht."""
     from rohrlaser import abwicklung as ab
     from rohrlaser import netz_daten
+    from rohrlaser import skizze as sk
     netz = netz_daten.genaue_linien(netz)
+    offen = sk._offen(qs)
     out = {}
     for art in ARTEN:
         for z in (netz.get("l") or {}).get(art) or ():
             pk = [tuple(z[i:i + 3]) for i in range(0, len(z) - 2, 3)]
+            if lage is not None:
+                pk = [zurueck_bewegen(p, lage) for p in pk]
             if len(pk) < 2:
                 continue
-            if sum(_aussen(qs, p, wand) for p in pk) * 2 < len(pk):      # Kante der Innenhaut
+            if offen:
+                # offenes Profil: Kanten liegen auf beiden Seiten der Wand und über die Stirn der Schenkel; in 2D
+                # steht nur die Außenfläche – nur die Teile genau auf ihr zählen
+                teile = _laeufe(pk, [_aussen(qs, p, wand, AUSSEN_OFFEN) for p in pk])
+            elif sum(_aussen(qs, p, wand) for p in pk) * 2 < len(pk):      # Kante der Innenhaut
                 continue
-            for zug in ab.zug_2d(qs, pk):
-                zug = [(x, mantel.t(s)) for x, s in zug]
-                if art == "K" and any(_in_huelle(zug, h, mantel.umfang) for h in ausgelassen):
-                    continue
-                out.setdefault(art, []).append(zug)
+            else:
+                teile = [pk]
+            for teil in teile:
+                for zug in ab.zug_2d(qs, teil):
+                    zug = [(x, mantel.t(s)) for x, s in zug]
+                    if art == "K" and any(_in_huelle(zug, h, mantel.umfang) for h in ausgelassen):
+                        continue
+                    out.setdefault(art, []).append(zug)
+                    if art == "K":
+                        out.setdefault("K_3d", []).append(teil)
     return out
+
+
+def gegenseite(qs, st, ed, umfang):
+    """Flachstahl: eine Kontur geht durch die ganze Dicke, die STEP hat ihren Rand auf Ober- und Unterseite (beide
+    Außenfläche), 2D zeichnet ihn einmal. Je Paar (an der Mittelebene gespiegelt deckungsgleich) bleibt die Kante,
+    die näher an einer 2D-Kontur liegt. Ergebnis: Anzahl weggelassener Kanten."""
+    ks, k3 = st.get("K") or [], st.get("K_3d") or []
+    if qs.form != "Flachstahl" or len(ks) < 2 or not ed.get("K"):
+        return 0
+    mitte = [tuple(sum(p[i] for p in z) / len(z) for i in range(3)) for z in k3]
+    weg = set()
+    for i in range(len(ks)):
+        for j in range(i + 1, len(ks)):
+            if i in weg or j in weg:
+                continue
+            a, b = mitte[i], mitte[j]
+            if abs(a[1] + b[1]) < 0.5 and abs(a[1] - b[1]) > qs.H / 2 and math.hypot(a[0] - b[0], a[2] - b[2]) < 0.5:
+                di = float(_abstaende(ks[i], ed["K"], umfang).max())
+                dj = float(_abstaende(ks[j], ed["K"], umfang).max())
+                weg.add(j if di <= dj else i)
+    st["K"] = [z for n, z in enumerate(ks) if n not in weg]
+    st["K_3d"] = [z for n, z in enumerate(k3) if n not in weg]
+    return len(weg)
 
 
 def _in_huelle(zug, h, umfang):
@@ -330,7 +438,7 @@ def abgleich(step_pfad, grenze_lage=GRENZE_LAGE, grenze_laenge=GRENZE_LAENGE):
         except ValueError:
             eingaben = {}
         profil = profile.get(p.get("profil_id"))
-        if m is None or profil is None or profil.get("form") not in gp.FORMEN \
+        if m is None or profil is None or profil.get("form") not in gp.FORMEN + gp.OFFEN \
                 or not gp.vergleichbar(m, profil, eingaben):
             nicht.append(artikel)
             continue
@@ -343,14 +451,22 @@ def abgleich(step_pfad, grenze_lage=GRENZE_LAGE, grenze_laenge=GRENZE_LAENGE):
         laenge_mess = float(m.get("laenge") or laenge)
         aus = []
         ed = editor_linien(qs, mantel, gp.wie_konstruiert(eingaben), laenge_mess, aus)
-        st = step_linien(qs, mantel, netz, float(profil.get("wand") or 0), aus)
+        lage = None
+        if profil.get("form") in gp.OFFEN:
+            lage = lage_offen(netz, profil, eingaben, laenge_mess)
+            if lage is None:
+                nicht.append(artikel)
+                continue
+        st = step_linien(qs, mantel, netz, float(profil.get("wand") or 0), aus, lage)
+        doppelt = gegenseite(qs, st, ed, mantel.umfang)
         innen = bezug_innen(qs, mantel, st, ed, eingaben)
         v = vergleich(st, ed, mantel.umfang)
         alle_befunde += befunde(artikel, v, grenze_lage, grenze_laenge)
         teile.append(dict(artikel=artikel, profil=profil.get("profil_id") or profil.get("form"), lage_max=v["lage_max"],
                           zusatz_max=v["zusatz_max"], rundung_laenge=round(laenge - laenge_mess, 4),
                           laenge_step=v["laenge_step"], laenge_2d=v["laenge_2d"],
-                          laenge_abw_proz=v["laenge_abw_proz"], je_art=v["je_art"], ausgelassen=len(aus), innen_massgebend=innen))
+                          laenge_abw_proz=v["laenge_abw_proz"], je_art=v["je_art"], ausgelassen=len(aus), innen_massgebend=innen,
+                          gegenseite=doppelt))
     if not teile:
         return dict(lage_max=None, laenge_abw_proz=None, befunde=alle_befunde, teile=teile, nicht_vergleichbar=nicht)
     return dict(lage_max=max(t["lage_max"] for t in teile), zusatz_max=max(t["zusatz_max"] for t in teile),

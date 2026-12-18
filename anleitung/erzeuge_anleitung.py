@@ -4830,6 +4830,13 @@ def abschnitte_profirst_angebot(i):
             "bis 0,2 mm zu breit). Die Skizze und alle Rechnungen bleiben unverändert. Das Prüfwerkzeug "
             "<b>werkzeuge/schnittweg_2d_step.py</b> vergleicht jede STEP-Kante mit der 2D-Linie (Grenze 0,02 mm "
             "Lage, 0,1 % Länge) und nennt jede Abweichung.",
+            "<b>Offene Profile und Flachstahl im 2D-Abgleich</b> (seit 0.9.781): Das Prüfwerkzeug vergleicht auch "
+            "L-, U-, C-Profile und Flachstahl. Es legt die STEP dafür in die Lage der Skizze und zählt nur die "
+            "Außenfläche, die die Abwicklung zeigt; beim Flachstahl zählt der Rand einer Bohrung nur einmal, obwohl "
+            "die STEP ihn oben und unten hat. U-, L-Profile und Flachstahl liegen bis 0,05 mm an der STEP. Bei "
+            "Kantprofilen C fehlen in der Abwicklung die Lippen und Biegeradien; das Werkzeug meldet das. Die "
+            "Schneidfolge in 2D zeichnet am Flachstahl den Schnitt über die Schmalseite jetzt bis zur Ecke, statt "
+            "zurück an den Anfang des Streifens zu springen. Rechnung und Preis bleiben unverändert.",
             "<b>Bohrungen am Rohr ohne Radius</b> (seit 0.9.744): Beim Quadrat- und Rechteckrohr ohne Außenradius "
             "(z. B. Aluminium scharfkantig) oder mit Radius bis zur Wanddicke geht jede Kontur im 3D gerade, senkrecht "
             "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
