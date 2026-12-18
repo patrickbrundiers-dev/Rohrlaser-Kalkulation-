@@ -21,33 +21,29 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.789", "<b>Gewinde je Kunde gemerkt</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G5): Was Sie in "
-                "„Bohrungen prüfen“ bei einem Gewinde bestätigen oder ablehnen, merkt sich das Programm je Kunde. Beim "
-                "nächsten Import desselben Kunden steht der Grund an der Zeile (<i>Kunde: abgelehnt</i> bzw. "
-                "<i>Kunde: bestätigt</i>); zuletzt abgelehnte Gewinde bleiben bei „Alle bestätigen“ offen. Nie "
-                "automatisch bestätigt, Preise unverändert ([[lernen]]).",
-     "Gewinde: Entscheidungen je Kunde als Hinweis beim nächsten Import"],
-    ["0.9.788", "<b>Gewinde aus Zeichnung und Mail genauer</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G4): "
-                "„M8“ aus der Zeichnung hängt sich nur noch an die am besten passenden Bohrungen (Kernloch vor Kern-Ø "
-                "D1 vor ± 0,3 mm), nicht mehr an alle M8-Zeilen; ein Hinweis nennt, welche Bohrungen nicht passen "
-                "(z. B. Ø 6,6 = Durchgangsloch M6). Hat eine Anfrage nur ein Teil, liest das Programm Gewinde, Flowdrill "
-                "und Einnietmuttern mit Größe auch aus dem Mailtext ([[anfragen]]).",
-     "Gewinde: Zeichnungshinweis an die beste Bohrung, Mailtext gelesen"],
-    ["0.9.787", "<b>Gewinde aus der STEP</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G3): Ein dargestelltes "
-                "Gewinde (Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung) wird jetzt der Bohrung auf "
-                "derselben Achse zugeordnet statt verworfen. In „Bohrungen prüfen“ steht das Gewinde dann sicher als "
-                "<i>im STEP dargestellt</i> (Ø der Darstellung = Nenn-Ø), seine Länge geht als Gewindelänge in die "
-                "Gewindezeit. Bohrungen mit eigener Farbe im STEP stehen mit dem Hinweis <i>im STEP markiert</i> da. "
-                "Schneidweg und Konturen bleiben unverändert ([[bohrungen_pruefen]]).",
-     "Gewinde: dargestellte Gewinde und farbige Bohrungen aus der STEP"],
-    ["0.9.786", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): "
-                "Ø 6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch "
-                "± 0,02 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist "
-                "(z. B. Ø 12: M14 oder Durchgang M10), steht gelb als <i>doppeldeutig</i> in „Bohrungen prüfen“ und "
-                "bleibt bei „Alle bestätigen“ offen. Neu meldet die Position und der Angebots-Check, wenn ein Gewinde "
-                "nicht zu den Bohrungen der STEP passt (z. B. 6xM8 ohne Kernloch Ø 6,8). Bestehende Angebote rechnen "
-                "unverändert ([[bohrungen_pruefen]]).",
-     "Gewinde: Ø 6,6 kein M8 mehr, doppeldeutige Bohrungen, Widerspruch Gewinde ↔ Bohrung"],
+    ["0.9.786", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
+                "6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch ± 0,0"
+                "2 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist (z. B. Ø"
+                " 12: M14 oder Durchgang M10), steht gelb als <i>doppeldeutig</i> in „Bohrungen prüfen“ und bleibt be"
+                "i „Alle bestätigen“ offen. Neu meldet die Position und der Angebots-Check, wenn ein Gewinde nicht zu"
+                " den Bohrungen der STEP passt (z. B. 6xM8 ohne Kernloch Ø 6,8). Bestehende Angebote rechnen unveränd"
+                "ert ([[bohrungen_pruefen]]). <b>Gewinde aus der STEP</b> (Plan „Gewindeerkennung deutlich verbessern"
+                "“, Paket G3): Ein dargestelltes Gewinde (Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrun"
+                "g) wird jetzt der Bohrung auf derselben Achse zugeordnet statt verworfen. In „Bohrungen prüfen“ steh"
+                "t das Gewinde dann sicher als <i>im STEP dargestellt</i> (Ø der Darstellung = Nenn-Ø), seine Länge g"
+                "eht als Gewindelänge in die Gewindezeit. Bohrungen mit eigener Farbe im STEP stehen mit dem Hinweis "
+                "<i>im STEP markiert</i> da. Schneidweg und Konturen bleiben unverändert ([[bohrungen_pruefen]]). <b>"
+                "Gewinde aus Zeichnung und Mail genauer</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G4): "
+                "„M8“ aus der Zeichnung hängt sich nur noch an die am besten passenden Bohrungen (Kernloch vor Kern-Ø"
+                " D1 vor ± 0,3 mm), nicht mehr an alle M8-Zeilen; ein Hinweis nennt, welche Bohrungen nicht passen (z"
+                ". B. Ø 6,6 = Durchgangsloch M6). Hat eine Anfrage nur ein Teil, liest das Programm Gewinde, Flowdril"
+                "l und Einnietmuttern mit Größe auch aus dem Mailtext ([[anfragen]]). <b>Gewinde je Kunde gemerkt</b>"
+                " (Plan „Gewindeerkennung deutlich verbessern“, Paket G5): Was Sie in „Bohrungen prüfen“ bei einem Ge"
+                "winde bestätigen oder ablehnen, merkt sich das Programm je Kunde. Beim nächsten Import desselben Kun"
+                "den steht der Grund an der Zeile (<i>Kunde: abgelehnt</i> bzw. <i>Kunde: bestätigt</i>); zuletzt abg"
+                "elehnte Gewinde bleiben bei „Alle bestätigen“ offen. Nie automatisch bestätigt, Preise unverändert ("
+                "[[lernen]]).",
+     "Gewinde: Ø 6,6 kein M8, doppeldeutige Bohrungen, Widerspruch, dargestellte Gewinde, Zeichnung/Mail, je Kunde"],
     ["0.9.785", "<b>Erstes 3D-Bild schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V5): Das Vorschaubild "
                 "bringt die Flächen der STEP mit; Kanten liegen damit wie im gemessenen Bild an den Flächengrenzen, und "
                 "die Kantensuche fürs erste Bild entfällt zum Teil (Baugruppe mit 12.000 Dreiecken 0,44 s statt 0,65 s)."

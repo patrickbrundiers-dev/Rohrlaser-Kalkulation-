@@ -2371,7 +2371,7 @@ def kapitel_angebote(i):
             "<i>… · Zeichnung</i>, Tooltip mit der Fundstelle); bestätigt wird wie bisher. Flowdrill auf einer "
             "normalen Bohrung (z. B. Ø7,3 für M8) wird erst nach <i>Bestätigen</i> nur noch markiert statt "
             "geschnitten. Steht keine Anzahl da, gilt die Anzahl der passenden Bohrungen; fehlt die Bohrung oder "
-            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Seit 0.9.788 hängt sich ein Gewinde nur an die am "
+            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Seit 0.9.786 hängt sich ein Gewinde nur an die am "
             "besten passenden Bohrungen: Kernloch (oder im STEP dargestellt) vor Kern-Ø D1 vor ± 0,3 mm. Ohne Anzahl "
             "nur an die besten, mit Anzahl so weit, bis sie erreicht ist; die übrigen nennt ein Hinweis, z. B. "
             "<i>Zeichnung nennt M8: an Ø6,8 gehängt, nicht an Ø6,6 (kein Kernloch M8; Ø6,6 = Durchgangsloch M6)</i>. "
@@ -5192,7 +5192,7 @@ def kapitel_step(i):
             "Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen. Passt ein Kernloch zugleich zu einem "
             "Durchgangsloch nach ISO 273 (z. B. Ø 12 = Kernloch M14 oder Durchgang M10 grob), steht die Zeile gelb "
             "als <i>doppeldeutig</i> da; <b>Alle bestätigen</b> lässt sie offen, sie wird einzeln bestätigt "
-            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.787 nutzt der Import auch <i>dargestellte Gewinde</i> "
+            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.786 nutzt der Import auch <i>dargestellte Gewinde</i> "
             "(Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung): ihr Ø ist der Nenn-Ø, das Gewinde gilt "
             "als sicher (Zeile <i>im STEP dargestellt</i>, ohne Doppelsinn) und ihre Länge geht als Gewindelänge in die "
             "Gewindezeit. Hat eine Bohrung im STEP eine eigene Farbe, steht <i>im STEP markiert</i> an der Zeile, "
@@ -13382,7 +13382,7 @@ def kapitel_automatik(i):
             "ist, bleibt.",
             "<b>Nacharbeit nach dem Import</b>, <b>Teileart</b> und <b>Profil</b> aus dem STEP-Prüfdialog lernt das "
             "Programm wie bisher ([[erkennung_ampel]]).",
-            "<b>Gewinde je Bohrung</b> (seit 0.9.789, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
+            "<b>Gewinde je Bohrung</b> (seit 0.9.786, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
             "<i>Bohrungen prüfen</i> ein Gewinde (z. B. Ø 12 als M14), merkt sich das Programm das für diesen Kunden. "
             "Schon beim nächsten Import desselben Kunden steht die Zeile mit <i>Kunde: abgelehnt</i> (gelb, "
             "<b>Alle bestätigen</b> lässt sie offen) bzw. <i>Kunde: bestätigt</i> da; war ein Gewinde zuletzt "
