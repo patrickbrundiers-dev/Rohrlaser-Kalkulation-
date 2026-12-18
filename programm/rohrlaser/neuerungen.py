@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.779", "<b>Zusatzarbeiten: Vorbereitung für das gemeinsame Fenster</b> (Plan „Zusatzarbeiten, Bohrungen "
+                "prüfen und Vorschläge zusammenführen“, Z2): Suchliste, Tabelle „Bohrungen prüfen“ und die Liste der "
+                "Arbeitsgänge sind jetzt gemeinsame Bausteine. Sichtbar und an den Preisen ändert sich nichts; die "
+                "Fenster sehen genau gleich aus ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten: gemeinsame Bausteine, sichtbar unverändert"],
     ["0.9.778", "<b>Längssicke an Quadrat- und Rechteckrohren</b> (Plan „Jede Rohrgeometrie“ Phase 2, H4): Eine über "
                 "die ganze Länge eingeprägte Rinne in einer Seite macht das Rohr nicht mehr zum Fall „Wandstärke nicht "
                 "einheitlich“. Es bleibt Quadrat- bzw. Rechteckrohr, Schnitt wie in der STEP, und der Bericht nennt die "
