@@ -17,7 +17,7 @@ import step_messen  # noqa: E402
 from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 import feste_zeiten  # noqa: E402
-from rohrlaser import anbau, step  # noqa: E402
+from rohrlaser import anbau, design, step, stil  # noqa: E402
 from rohrlaser.ansicht3d import MODI, gefiltert, mit_anbau  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
@@ -95,7 +95,7 @@ mw = messwerte("A11_RE60x40x3_Kopfplatte_Mutter_Ecke") + messwerte("A02_RE60x40x
 d = StepPruefDialog(None, mw, k, "S235-10219", 1)
 z = d.zeilen[0]
 assert z.it.text(d.SP_ANBAU) == "1 Sonstiges, 1 Kopfplatte, 1 Mutter – 1 prüfen", z.it.text(d.SP_ANBAU)
-assert z.it.background(d.SP_ANBAU).color().name() == "#ffeb9c" and z.it.checkState(0) == Qt.Unchecked
+assert z.it.background(d.SP_ANBAU).color().name() == stil.farbe(design.GELB_FLAECHE).name() and z.it.checkState(0) == Qt.Unchecked
 assert d.ansicht.modi.isVisibleTo(d.ansicht)                  # Teil mit Anbauteilen: Knöpfe der Vorschau
 d.ansicht.modus_setzen("Rohrgeometrie")
 assert "AN" not in d.ansicht.ansicht.modell.arten
