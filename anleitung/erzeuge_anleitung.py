@@ -6732,6 +6732,12 @@ def kapitel_step(i):
            "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei). Seit 0.9.785 bringt die Vorschau die Flächen der "
            "STEP mit: Kanten im Vorschaubild liegen wie im gemessenen Bild an den Flächengrenzen, und das erste Bild "
            "ist schneller gezeichnet.")
+    i.text("Seit 0.9.786 gibt es <b>ein STEP-Viewer-Fenster für alle Klicks</b>: Ist der Viewer offen, zeigt er die "
+           "nächste Datei (aus Angebot, Anfrage, Austauschordner oder Dokumentenablage) im selben Fenster; dieselbe "
+           "Datei noch einmal holt ihn nur nach vorn. <b>In neuem Fenster öffnen …</b> öffnet eine weitere Datei in "
+           "einem zweiten Viewer. Nach dem ersten Klick auf eine STEP bleibt der Vorschau-Prozess 10 Minuten offen "
+           "(Einstellung <i>STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten</i>, rund "
+           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
