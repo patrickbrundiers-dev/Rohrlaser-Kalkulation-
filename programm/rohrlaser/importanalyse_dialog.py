@@ -29,11 +29,11 @@ from PySide6.QtWidgets import (QDialog, QFileDialog, QHeaderView, QLabel, QPushB
 from . import bauteil_analyse as ba
 from . import baugruppe_analyse as bga
 from . import konturrolle as kr
-from . import stil
+from . import design, stil
 
-STUFE_FARBE = {"sicher": stil.GRUEN, "prüfen": "#B7791F", "unsicher": stil.ROT}
+STUFE_FARBE = {"sicher": stil.GRUEN, "prüfen": design.ORANGE, "unsicher": stil.ROT}
 # Schneidbarkeit je Kontur (konturrolle.STUFEN): 1 eindeutig … 4 nicht sicher
-SCHNEIDBAR_FARBE = {1: stil.GRUEN, 2: "#2E6DA4", 3: "#B7791F", 4: stil.ROT}
+SCHNEIDBAR_FARBE = {1: stil.GRUEN, 2: design.FOKUS, 3: design.ORANGE, 4: stil.ROT}
 SCHRITTE = ("Import", "Analyse", "Ergebnis", "Kontrolle", "Korrektur", "Kalkulation")
 ZIFFERN = "①②③④⑤⑥"
 
@@ -61,7 +61,7 @@ def schritt_html(z, aktiv=3, ampel=None):
         + (f", <span style='color:{stil.ROT}'>{z['nicht_lesbar']} nicht lesbar</span>" if z["nicht_lesbar"] else ""),
         f"{z['teile']} Teil{'e' if z['teile'] != 1 else ''}",
         f"<span style='color:{stil.GRUEN}'>{z['sicher']} sicher</span>"
-        + (f" · <span style='color:#B7791F'>{z['pruefen']} prüfen</span>" if z["pruefen"] else "")
+        + (f" · <span style='color:{design.ORANGE}'>{z['pruefen']} prüfen</span>" if z["pruefen"] else "")
         + (f" · <span style='color:{stil.ROT}'>{z['unsicher']} "
            f"{'nicht übernehmbar' if ampel is not None else 'unsicher'}</span>" if z["unsicher"] else ""),
         "3D, Merkmale", "Art, Profil, Passt", "Übernehmen"]
@@ -486,7 +486,7 @@ class ImportanalyseDialog(QDialog):
 # ---------------------------------------------------------------------------------------------- Geometrieprüfung
 PRUEF_SPALTEN = ("Datei", "Körper", "Bauteil", "Status", "Toleranz [mm]", "Fehler", "Reparatur", "CAD-Prüfwerte",
                  "Hinweise")
-STATUS_FARBE = {"korrekt": stil.GRUEN, "unsicher": "#B7791F", "reparierbar": "#2B6CB0", "fehlerhaft": stil.ROT,
+STATUS_FARBE = {"korrekt": stil.GRUEN, "unsicher": design.ORANGE, "reparierbar": design.FOKUS, "fehlerhaft": stil.ROT,
                 "Zukauf": stil.TEXT_GRAU, "nicht geprüft": stil.TEXT_GRAU}
 EINGESCHRAENKT_ZUSATZ = " · eingeschränkt geprüft"
 STATUS_TEXT = {"korrekt": "korrekt erkannt", "unsicher": "unsicher", "reparierbar": "reparierbar",
