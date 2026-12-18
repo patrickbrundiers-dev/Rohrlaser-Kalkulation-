@@ -144,11 +144,43 @@ def speicher_schreiben(ordner, schl, netz, kopf):
 
 
 # ------------------------------------------------------------------ Lesen und Netz rechnen (OpenCascade)
+def _normersatz(pfad):
+    """Pfad einer Kopie, in der Gewindestangen schon als Zylinder stehen (step_normersatz, wie die Messung seit
+    Algorithmus 3.0), sonst None. OpenCascade schreibt beim Erzeugen auf Dateideskriptor 1; der gehört hier den
+    VORSCHAU-Zeilen, deshalb wird er solange umgeleitet."""
+    import step_normersatz
+    try:
+        sys.stdout.flush()
+        alt = os.dup(1)
+    except (OSError, ValueError):
+        return step_normersatz.ersetzen(pfad)[0]
+    try:
+        with open(os.devnull, "wb") as leer:
+            os.dup2(leer.fileno(), 1)
+            return step_normersatz.ersetzen(pfad)[0]
+    finally:
+        os.dup2(alt, 1)
+        os.close(alt)
+
+
 def lesen(pfad):
     """STEP/IGES lesen und heilen wie der Leser der Messung (ohne Baugruppenstruktur). Ergebnis: Form. Wirft
-    ValueError, wenn die Datei nicht lesbar ist."""
-    from OCP.IFSelect import IFSelect_RetDone
+    ValueError, wenn die Datei nicht lesbar ist. Gewindestangen liest die Vorschau wie die Messung ohne Heilung als
+    Zylinder (step_normersatz, die Kopie wird danach gelöscht)."""
     endung = Path(pfad).suffix.lower()
+    kopie = None if endung in ENDUNGEN_IGES else _normersatz(pfad)
+    try:
+        return _lesen(kopie or pfad, endung)
+    finally:
+        if kopie:
+            try:
+                os.unlink(kopie)
+            except OSError:
+                pass
+
+
+def _lesen(pfad, endung):
+    from OCP.IFSelect import IFSelect_RetDone
     if endung in ENDUNGEN_IGES:
         from OCP.IGESControl import IGESControl_Reader
         r = IGESControl_Reader()

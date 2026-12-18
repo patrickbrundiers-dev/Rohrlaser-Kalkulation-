@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.787", "<b>STEP-Vorschau mit Gewindestangen schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Rest von "
+                "Paket V6): Die 3D-Vorschau liest Gewindestangen wie die Messung ohne Heilung als glatten Zylinder "
+                "(Originallage und -maße). Ein Klick auf eine große Baugruppe mit Gewindestangen zeigt das Bild damit "
+                "ohne die lange Heilzeit; Messwerte bleiben unverändert ([[step_viewer]]).",
+     "STEP-Vorschau: Gewindestangen ohne Heilung"],
     ["0.9.786", "<b>STEP-Viewer: ein Fenster für alle Klicks, Vorschau warm</b> (Plan „STEP sofort beim Klick "
                 "anzeigen“, Paket V6): Ein offener STEP-Viewer zeigt jede weitere Datei im selben Fenster; ein zweites "
                 "Fenster gibt es mit <i>In neuem Fenster öffnen …</i>. Nach dem ersten Klick bleibt der Vorschau-Prozess "

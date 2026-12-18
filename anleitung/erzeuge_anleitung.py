@@ -6737,7 +6737,9 @@ def kapitel_step(i):
            "Datei noch einmal holt ihn nur nach vorn. <b>In neuem Fenster öffnen …</b> öffnet eine weitere Datei in "
            "einem zweiten Viewer. Nach dem ersten Klick auf eine STEP bleibt der Vorschau-Prozess 10 Minuten offen "
            "(Einstellung <i>STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten</i>, rund "
-           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit.")
+           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit. Seit 0.9.787 liest die Vorschau "
+           "Gewindestangen wie die Messung ohne Heilung als glatten Zylinder: große Baugruppen mit Gewindestangen "
+           "zeigen ihr Bild damit ohne die lange Heilzeit.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
