@@ -73,6 +73,13 @@ class _Zelle(QObject):
         self._it = None
         self.blockSignals(True)
 
+    def ort(self):
+        """(Fenster, QRect darin) der Zelle, z. B. für Markierungen in Bildschirmfotos der Anleitung."""
+        baum = self._it.treeWidget() if self._it is not None else None
+        if baum is None:
+            return None, None
+        return baum.viewport(), baum.visualRect(baum.indexFromItem(self._it, self._sp))
+
     def _farbe_zeigen(self):
         if self._it is None:
             return
