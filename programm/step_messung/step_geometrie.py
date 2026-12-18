@@ -101,6 +101,9 @@ class Teil:
     bohrungen: dict = field(default_factory=dict)  # Ø -> Anzahl (durchgehende Rundbohrungen)
     senkungen: dict = field(default_factory=dict)  # (Bohrungs-Ø, Senk-Ø) -> Anzahl (Senkbohrungen)
     fliessloecher: dict = field(default_factory=dict)  # Kernloch-Ø -> Anzahl (Fließlochbohrungen mit Kragen)
+    # dargestellte Gewinde der Bohrungen (gewinde_zuordnen, Gewindeerkennung G3 18.12.2026): je Bohrungs-Ø und Nenn-Ø
+    # dict(d, nenn, laenge, anzahl, quelle); leer = keine
+    gewinde_merkmale: list = field(default_factory=list)
     innen_liste: list = field(default_factory=list)  # je Innenkontur (Größe = größtes Hüllmaß, Länge) [mm]
     hinweise: list = field(default_factory=list)
     innen_a: float = 0.0        # Innenmaß Ø bzw. Breite (Hohlprofile)
@@ -455,6 +458,12 @@ def _lies_step(pfad, _voll, _ersatz):
         except Exception:  # wie oben: Struktur darf die Messung nie verhindern
             pass
         phasen["struktur_s"] = time.monotonic() - uhr
+        try:        # Gewindeerkennung G3: Bohrungen mit eigener Farbe
+            markiert = _bohrungen_markiert(doc, koerper)
+            if markiert:
+                info["bohrungen_markiert"] = markiert
+        except Exception as e_:  # noqa: BLE001 – Zusatz: nie das Lesen verhindern, Grund steht in der Info
+            info["bohrungen_markiert_fehler"] = type(e_).__name__
     info["phasen"] = phasen
     info["pruefprofil"] = leseprofil(r, pfad, "STEPControl" if caf is None or rueckfall else "STEPCAFControl",
                                      rueckfall)
@@ -672,6 +681,62 @@ def _name(lab):
         if text and not text.startswith("=>") and not text.startswith("Open CASCADE STEP translator"):
             return text
     return ""
+
+
+def _bohrungen_markiert(doc, koerper):
+    """Bohrungswände der Volumenkörper, die im STEP eine eigene Farbe tragen (anders als der Körper bzw. die meisten
+    seiner Flächen): {Körpernummer: [dict(achse (Punkt und Richtung, 6 Zahlen), d, farbe "#RRGGBB")]}, je Achse
+    einmal. Gewindeerkennung G3 (18.12.2026): Kunden, die Gewinde farbig markieren, liefern so einen Hinweis; an der
+    Messung ändert sich nichts. Namen einzelner Flächen liest der STEP-Leser nicht zuverlässig (Absturz beim Suchen
+    der Teilform), sie bleiben außen vor."""
+    from OCP.Quantity import Quantity_Color
+    from OCP.XCAFDoc import XCAFDoc_ColorGen, XCAFDoc_ColorSurf, XCAFDoc_DocumentTool
+    ct = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+
+    def farbe(shape):
+        c = Quantity_Color()
+        if ct.GetColor(shape, XCAFDoc_ColorSurf, c) or ct.GetColor(shape, XCAFDoc_ColorGen, c):
+            return "#" + Quantity_Color.ColorToHex_s(c, False).ToCString().upper().lstrip("#")
+        return ""
+
+    out = {}
+    for nr, (art, k) in enumerate(koerper, start=1):
+        if art != "Volumenkörper":
+            continue
+        flaechen = _liste(k, TopAbs_FACE)
+        if len(flaechen) > 5000:
+            continue        # sehr große Körper: nicht durchsuchen (Tempo)
+        farben = [farbe(f) for f in flaechen]
+        zaehl = {}
+        for x in farben:
+            if x:
+                zaehl[x] = zaehl.get(x, 0) + 1
+        # Farbe des Körpers, sonst die der meisten Flächen (ohne eigene Farbe die meisten: keine)
+        haupt = farbe(k) or next((x for x, n in zaehl.items() if 2 * n >= len(flaechen)), "")
+        liste, achsen = [], set()
+        for f, fb in zip(flaechen, farben):
+            z = _zylinder(f)
+            if z is None:
+                continue
+            if not fb or fb == haupt or not _zylinder_innen(f, z):
+                continue
+            a = z.Axis()
+            o, d = a.Location(), a.Direction()
+            if d.X() + d.Y() + d.Z() < 0:
+                d = d.Reversed()
+            sch = (round(2 * z.Radius(), 2), round(d.X(), 3), round(d.Y(), 3), round(d.Z(), 3))
+            # Punkt der Achse quer zur Richtung (gleiche Achse = gleicher Punkt, auch bei zwei Halbschalen)
+            t = o.X() * d.X() + o.Y() * d.Y() + o.Z() * d.Z()
+            p = (o.X() - t * d.X(), o.Y() - t * d.Y(), o.Z() - t * d.Z())
+            schl = sch + tuple(round(x, 1) for x in p)
+            if schl in achsen:
+                continue
+            achsen.add(schl)
+            liste.append(dict(achse=[round(x, 4) for x in (*p, d.X(), d.Y(), d.Z())], d=round(2 * z.Radius(), 2),
+                              farbe=fb))
+        if liste:
+            out[nr] = liste
+    return out
 
 
 def _struktur(doc, koerper, dateiname):
@@ -7659,13 +7724,14 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
     return out
 
 
-def gewinde_vorschlag(bohrungen, tabelle=None, tol=0.05):
-    """Ordnet Bohrungsdurchmesser einem Kernloch zu. Ergebnis z. B. '4xM6' (so in Angebot AG übernehmbar). Nur Vorschlag."""
+def gewinde_vorschlag(bohrungen, tabelle=None, tol=0.05, d1_tol=0.02):
+    """Ordnet Bohrungsdurchmesser einem Kernloch zu. Ergebnis z. B. '4xM6' (so in Angebot AG übernehmbar). Nur Vorschlag.
+    Kern-Ø D1 nur ± d1_tol (Gewindeerkennung G1, 18.12.2026: Ø6,6 ist Durchgang M6, nicht D1 von M8 = 6,647)."""
     tabelle = tabelle or KERNLOCH
     out = []
     for d, n in bohrungen.items():
         for gew, kern in tabelle:
-            if abs(d - kern) <= tol or abs(d - GEWINDE_NENN.get(int(gew[1:]) if gew[1:].isdigit() else 0, -9)) <= tol:
+            if abs(d - kern) <= tol or abs(d - GEWINDE_NENN.get(int(gew[1:]) if gew[1:].isdigit() else 0, -9)) <= d1_tol:
                 out.append(f"{n}x{gew}")       # Kernloch nach DIN 336 oder Kern-Ø D1 (CAD-Modell)
                 break
     return "; ".join(out)
@@ -8284,6 +8350,111 @@ def gewindeflaeche(shape):
         return None
 
 
+GEWINDE_ACHSE_TOL = 0.05       # mm: Achse der Gewindedarstellung so nah an der Achse der Bohrung
+
+
+def _gewinde_achse(shape):
+    """(Achse gp_Ax1, Durchmesser, (von, bis) längs der Achse) einer Gewindedarstellung (gewindeflaeche) oder None."""
+    zyl = [z for z in (_zylinder(f) for f in _liste(shape, TopAbs_FACE)) if z is not None]
+    if not zyl:
+        return None
+    ach = zyl[0].Axis()
+    werte = [_achslage(ach, BRep_Tool.Pnt_s(TopoDS.Vertex(v))) for v in _liste(shape, TopAbs_VERTEX)]
+    return (ach, 2 * zyl[0].Radius(), (min(werte), max(werte))) if werte else None
+
+
+def _achslage(ach, p):
+    """Lage des Punkts p längs der Achse ach [mm]."""
+    o, d = ach.Location(), ach.Direction()
+    return (p.X() - o.X()) * d.X() + (p.Y() - o.Y()) * d.Y() + (p.Z() - o.Z()) * d.Z()
+
+
+def _bohrung_auf_achse(k, ach, d_gew, bereich):
+    """Ø der Bohrungswand des Körpers k auf der Achse ach (gp_Ax1), kleiner als der Gewinde-Ø d_gew und längs der
+    Achse mit dem Bereich (von, bis) der Gewindedarstellung überlappend, oder None."""
+    beste = None
+    for f in _liste(k, TopAbs_FACE):
+        z = _zylinder(f)
+        if z is None or abs(abs(z.Axis().Direction().Dot(ach.Direction())) - 1) > 1e-6:
+            continue
+        if gp_Vec(ach.Location(), z.Axis().Location()).Crossed(_vec(ach.Direction())).Magnitude() > GEWINDE_ACHSE_TOL:
+            continue
+        d = 2 * z.Radius()
+        if not 0.6 * d_gew <= d < d_gew - 0.1 or not _zylinder_innen(f, z):
+            continue        # Außenfläche (Bolzen) oder Ø passt nicht zu einem Innengewinde
+        werte = [_achslage(ach, BRep_Tool.Pnt_s(TopoDS.Vertex(v))) for v in _liste(f, TopAbs_VERTEX)]
+        if not werte or max(werte) < bereich[0] - 0.01 or min(werte) > bereich[1] + 0.01:
+            continue
+        if beste is None or d > beste:
+            beste = d
+    return beste
+
+
+def _achspunkt(ach):
+    """Punkt der Achse (gp_Ax1) quer zur Richtung, auf 0,1 mm gerundet: gleiche Achse = gleicher Punkt."""
+    o, d = ach.Location(), ach.Direction()
+    t = o.X() * d.X() + o.Y() * d.Y() + o.Z() * d.Z()
+    return tuple(round(x, 1) + 0.0 for x in (o.X() - t * d.X(), o.Y() - t * d.Y(), o.Z() - t * d.Z()))
+
+
+def _merkmal_dazu(t, d, nenn, laenge, quelle, **mehr):
+    for e in t.gewinde_merkmale:
+        if e["d"] == d and e.get("nenn") == nenn and e["quelle"] == quelle and \
+                all(e.get(k) == v for k, v in mehr.items()):
+            e["anzahl"] += 1
+            e["laenge"] = max(e["laenge"] or 0, laenge or 0) or None
+            return
+    t.gewinde_merkmale.append(dict(d=d, nenn=nenn, laenge=laenge, anzahl=1, quelle=quelle, **mehr))
+
+
+def gewinde_zuordnen(teile, koerper, markiert=None):
+    """Gewindedarstellungen (gewindeflaeche, Creo/SolidWorks: Zylinderfläche ohne Volumen in der Bohrung) der
+    Bohrung des Körpers zuordnen, in dem sie stecken (gleiche Achse, Bohrung kleiner als der Gewinde-Ø): das Teil
+    bekommt in gewinde_merkmale je Bohrungs-Ø den Nenn-Ø (Ø der Darstellung), die Gewindelänge und die Anzahl, die
+    Darstellung einen Hinweis. Gewindeerkennung G3 (Patrick 18.12.2026): vorher wurden sie nur verworfen. Maße und
+    Schneidweg der Teile bleiben unverändert."""
+    darst = [(t, k) for t, (art, k) in zip(teile, koerper) if t.profilform == GEWINDEFLAECHE]
+    belegt = set()      # (Körper, Achspunkt) mit Gewindedarstellung
+    wirte = []
+    for t, (art, k) in zip(teile, koerper):
+        if art == "Flächenmodell offen" or t.profilform in (GEWINDEFLAECHE, VERBUNDKERN):
+            continue
+        b = Bnd_Box()
+        BRepBndLib.Add_s(k, b)
+        wirte.append((t, k, b))
+    for td, kd in darst:
+        a = _gewinde_achse(kd)
+        if a is None:
+            continue
+        ach, d_gew, bereich = a
+        bd = Bnd_Box()
+        BRepBndLib.Add_s(kd, bd)
+        for t, k, b in wirte:
+            if b.IsOut(bd):
+                continue
+            d = _bohrung_auf_achse(k, ach, d_gew, bereich)
+            if d is None:
+                continue
+            d, nenn, lang = round(d, 2), round(d_gew, 2), round(bereich[1] - bereich[0], 2)
+            _merkmal_dazu(t, d, nenn, lang, GEWINDEFLAECHE)
+            belegt.add((t.koerper, _achspunkt(ach)))
+            td.hinweise.append(f"gehört zur Bohrung Ø{d:g} in Körper {t.koerper}".replace(".", ","))
+            break
+    # Bohrungen mit eigener Farbe (_bohrungen_markiert, beim Lesen bestimmt): nur Hinweis
+    from OCP.gp import gp_Ax1
+    nach_nr = {t.koerper: t for t in teile}
+    for nr, liste in (markiert or {}).items():
+        t = nach_nr.get(nr)
+        if t is None or t.profilform in (GEWINDEFLAECHE, VERBUNDKERN):
+            continue
+        for e in liste:
+            a = e["achse"]
+            if (nr, _achspunkt(gp_Ax1(gp_Pnt(*a[:3]), gp_Dir(*a[3:])))) in belegt:
+                continue        # schon mit Gewindedarstellung
+            if e.get("farbe"):
+                _merkmal_dazu(t, e["d"], None, None, "Farbe", farbe=e["farbe"])
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
@@ -8713,6 +8884,11 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
             _verbund_pruefen(teile_, koerper_)
         except Exception:  # wie oben
             pass
+        try:        # Gewindedarstellung der Bohrung zuordnen (Gewindeerkennung G3)
+            gewinde_zuordnen(teile_, koerper_, info.get("bohrungen_markiert"))
+        except Exception as e_:  # noqa: BLE001 – Zusatz: nie die Messung verhindern, Grund als Hinweis
+            if teile_:
+                teile_[0].hinweise.append(f"Gewinde nicht der Bohrung zuordenbar ({type(e_).__name__})")
         stand = dict(vollstaendig=True)
         try:
             naehte = _nahtkandidaten(teile_, koerper_, info.get("struktur"), rahmen, stand)
