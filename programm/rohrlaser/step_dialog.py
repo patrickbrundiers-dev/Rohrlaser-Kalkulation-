@@ -7,7 +7,7 @@ from PySide6.QtGui import QBrush, QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
                                QLineEdit, QMessageBox, QSizePolicy,
                                QMenu, QPushButton, QSplitter, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import einblendung, funktionen, step_pruefung, stil
@@ -16,6 +16,7 @@ from .ansicht3d import ARTEN, TEILFARBEN, Ansicht3DMitKnoepfen
 from .fenster import liste_fuellen
 from .stammdaten import zahl_als_text
 from .eingabe import RechenSpinGanz
+from .step_pruef_zellen import ZellAuswahl, ZellBaum, ZellZahl
 from . import step_pruef_modell as _modell
 from .step_pruef_modell import (WEG_HILFE, WEG_TEXT, ZK_FILTER, SATZ_WOERTER, SCHWEISS_WOERTER,  # noqa: F401
                                 grund, hat_huelle, satz_aus_namen, stichwort, zk_sichtbar)
@@ -429,7 +430,7 @@ class StepPruefDialog(QDialog):
         satz_zeile.addStretch(1)
         kopf_lay.addLayout(satz_zeile)
 
-        self.baum = QTreeWidget()
+        self.baum = ZellBaum()        # S3: Zellen ohne eingebettete Auswahlfelder
         self.baum.setColumnCount(len(self.SPALTEN))
         self.baum.setHeaderLabels(self.SPALTEN)
         self.baum.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -444,7 +445,8 @@ class StepPruefDialog(QDialog):
         self.baum.setContextMenuPolicy(Qt.CustomContextMenu)
         self.baum.customContextMenuRequested.connect(self._kontextmenue)
         from PySide6.QtGui import QKeySequence, QShortcut
-        QShortcut(QKeySequence("F2"), self.baum, activated=lambda: self.artikel_bearbeiten(self.baum.currentItem()),
+        QShortcut(QKeySequence("F2"), self.baum, activated=lambda: self.baum.zelle_bearbeiten()
+                  or self.artikel_bearbeiten(self.baum.currentItem()),
                   context=Qt.WidgetShortcut)
         self._baum_fuellen()
         for c, b in enumerate((220, 50, 150, 175, 150, 110, 70, 120, 80, 95, 65, 130, 60, 100)):
@@ -972,8 +974,8 @@ class StepPruefDialog(QDialog):
                 it.setBackground(self.SP_HINWEIS, QBrush(stil.farbe("#FFEB9C")))
             for c in (1, self.SP_STUECK, self.SP_LAENGE, self.SP_SCHNEIDWEG, self.SP_KONTUREN):
                 it.setTextAlignment(c, int(Qt.AlignRight | Qt.AlignVCenter))
-            pr = QComboBox()
-            ws = QComboBox()
+            pr = ZellAuswahl()       # S3: Wert als Text, Auswahlfeld erst beim Klick (step_pruef_zellen)
+            ws = ZellAuswahl()
             if ist_blech and self.blech_werkstoffe:
                 self._blech_werkstoffe_fuellen(ws)
             else:
@@ -1051,7 +1053,7 @@ class StepPruefDialog(QDialog):
                 pr.currentTextChanged.connect(lambda t, it=it, m=m, h="; ".join(hinweis), v=vorschlag:
                                               self._profil_warnung(it, m, t, h, v))
                 self._profil_warnung(it, m, pr.currentText(), "; ".join(hinweis), vorschlag)
-            sp = RechenSpinGanz()
+            sp = ZellZahl()
             sp.setRange(0, 100000)
             sp.setSpecialValueText("leer")
             for c, w in ((self.SP_PROFIL, pr), (self.SP_WERKSTOFF, ws), (self.SP_STUECK, sp)):
@@ -1059,7 +1061,7 @@ class StepPruefDialog(QDialog):
             alt = step.alternative(m)
             # Art bei jeder Zeile wählbar (Patrick 22.10.2026): die andere Messung (Flachstahl/Blech, Profil/
             # Kantteil, ohne Trennung), bei Rohren und Profilen jede andere Profilform, bei Nachträgen zurücknehmen
-            art = QComboBox()
+            art = ZellAuswahl()
             art.addItem(step.art_text(m, alt) + (f" – {step.VON_HAND}" if m.get("_original") else ""), None)
             zu = step.geschlossen(m)
             # Flachstahl bei Blechen nur, wenn die Größe passt (Patrick 03.11.2026: Bleche immer als Blech)
@@ -1300,14 +1302,14 @@ class StepPruefDialog(QDialog):
         while it.value() is not None:
             for c in (self.SP_ART, self.SP_PROFIL):
                 w = self.baum.itemWidget(it.value(), c)
-                if isinstance(w, QComboBox):
-                    breit[c] = max(breit.get(c, 0), w.fontMetrics().horizontalAdvance(w.currentText()) + 34)
+                if isinstance(w, (QComboBox, ZellAuswahl)):
+                    breit[c] = max(breit.get(c, 0), self.baum.fontMetrics().horizontalAdvance(w.currentText()) + 34)
             it += 1
         it = QTreeWidgetItemIterator(self.baum)
         while it.value() is not None:      # Spalte zu schmal (kein Querscrollen, M1): ganzer Text im Tooltip
             for c in (self.SP_ART, self.SP_PROFIL):
                 w = self.baum.itemWidget(it.value(), c)
-                if isinstance(w, QComboBox) and not getattr(w, "gekuerzt_mit_tooltip", False):
+                if isinstance(w, (QComboBox, ZellAuswahl)) and not getattr(w, "gekuerzt_mit_tooltip", False):
                     self._tipp_mit_text(w)
                     w.currentTextChanged.connect(lambda _t, w=w: self._tipp_mit_text(w))
             it += 1
@@ -2842,9 +2844,10 @@ class StepPruefDialog(QDialog):
         """Artikelnummer der Zeile it in der Liste bearbeiten (Doppelklick, F2, Rechtsklick)."""
         if self._zeile(it) is None:
             return False
-        it.setFlags(it.flags() | Qt.ItemIsEditable)
+        alt = it.flags()        # S3: Zeilen mit Auswahlzellen sind schon bearbeitbar (nur über ZellDelegat)
+        it.setFlags(alt | Qt.ItemIsEditable)
         self.baum.editItem(it, 0)
-        it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+        it.setFlags(alt)
         return True
 
     def _zukauf_haken(self, datei, an):
