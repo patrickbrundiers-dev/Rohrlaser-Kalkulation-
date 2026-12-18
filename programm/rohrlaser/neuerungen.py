@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.784", "<b>3D-Bild neuer STEP-Dateien vorab</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V4): Das "
+                "Programm rechnet die Vorschaubilder eingehender STEP-Dateien im Hintergrund (Anfragen bei der "
+                "Vormessung, Austauschordner, Angebots- und ERP-Ablage); der erste Klick zeigt das Bild dann ohne "
+                "Wartezeit. Ein Klick hat Vorrang, der Hintergrund wartet; die Vorschaubilder einer Anfrage gehen wie "
+                "die Vormessung an alle Plätze ([[anhang_vorschau]]).",
+     "Neue STEP-Dateien: 3D-Bild schon beim ersten Klick"],
     ["0.9.783", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S6): Unten links steht, was übernommen wird (z. B. „8 von 11 Teilen werden "
                 "übernommen · 2 Sätze“). Statt drei Übernehmen-Knöpfen gibt es einen Knopf „Übernehmen“ mit Pfeil ▾ "

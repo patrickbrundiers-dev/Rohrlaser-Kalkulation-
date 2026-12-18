@@ -2123,8 +2123,11 @@ def kapitel_angebote(i):
             "fein; „3D wird geladen …“ nur kurz, beim zweiten Klick aus dem Speicher ohne Wartezeit). Das Bild ist "
             "nur Darstellung, gemessen wird hier nicht: <b>Im STEP-Viewer messen</b> öffnet die Datei im STEP-Viewer "
             "([[step_viewer]]) mit Maßen, Konturen und Messwerkzeugen. Gibt es kein Bild (z. B. Datei nicht lesbar), "
-            "misst die Vorschau wie früher im Hintergrund („3D wird berechnet …“). <b>Text</b> (TXT, CSV, XML, "
-            "JSON).",
+            "misst die Vorschau wie früher im Hintergrund („3D wird berechnet …“). Seit 0.9.784 rechnet das Programm "
+            "die Vorschaubilder neuer STEP-Dateien schon vorab im Hintergrund (Anfragen bei der Vormessung, "
+            "Austauschordner, Angebots- und ERP-Ablage der letzten 14 Tage, bis 50 MB): dann ist das Bild schon "
+            "beim ersten Klick da. Ein Klick hat Vorrang, der Hintergrund wartet so lange; aus ist es mit der "
+            "3D-Vorschau (Einstellung <i>STEP-Import: 3D-Vorschau sofort zeigen</i>). <b>Text</b> (TXT, CSV, XML, JSON).",
             "Oben: <b>◀ ▶</b> (oder Bild auf/ab, Alt+← →) springen zum vorigen/nächsten Anhang, <b>−</b> und "
             "<b>+</b> (Strg+− / Strg++) zoomen, <b>Extern öffnen</b> öffnet die Datei doch im zugehörigen Programm "
             "(mit Rückfrage, weil dort Makros laufen können). Gesperrte Dateien (Virus) und ausführbare Dateien "
@@ -4921,7 +4924,8 @@ def kapitel_step(i):
            "Datei ein zweites Mal: die Vorschau kommt aus dem Zwischenspeicher der Messung (erkannt am Inhalt der "
            "Datei, nicht am Namen). Für TUBX, LST und BLM gibt es keine Vorschau, das Modell kommt mit der Messung. "
            "Abschalten unter <i>Einstellungen → STEP-Import</i> mit der Einstellung <i>STEP-Import: 3D-Vorschau sofort "
-           "zeigen, während gemessen wird (nur Darstellung, Werte kommen aus der Messung)</i>.")
+           "zeigen, während gemessen wird, und Vorschaubilder neuer STEP-Dateien vorab rechnen (nur Darstellung, Werte "
+           "kommen aus der Messung)</i>; das schaltet auch das Vorab-Bild ab ([[anhang_vorschau]]).")
     i.text("<b>IGES</b> (.igs/.iges) geht überall genauso wie STEP: Feld, Dateidialog, Drag &amp; Drop, Ordner, "
            "Anfragen, E-Mails und ZIP. IGES enthält meist nur Flächen: das Programm näht sie zu Körpern (Hinweis "
            "<i>Flächenmodell: zu einem Volumen zusammengenäht</i>) und macht aus Dreh- und Freiformflächen, die "
