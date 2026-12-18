@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.785", "<b>STEP-Prüfdialog: Detailbereich rechts</b> (STEP-Import-Dialog modernisieren, Paket S4): "
+                "Neben der Liste stehen die Reiter 3D, Details, Merkmale und Herkunft. Details zeigt zum gewählten "
+                "Teil Erkennung, Art, Maße und den ganzen Hinweis, dazu „Passt“ und „Teil ▾“ mit den Aktionen des "
+                "Rechtsklicks; Merkmale und Herkunft der Werte stehen in eigenen Reitern statt nur im Tooltip. Werte "
+                "und Preise wie bisher.",
+                "STEP-Prüfdialog: Reiter 3D, Details, Merkmale, Herkunft"],
     ["0.9.784", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
                 "Profil, Werkstoff und Stückzahl stehen als Text in der Liste, die Auswahl öffnet sich erst beim Klick "
                 "in die Zelle oder mit F2. Die Liste baut sich dadurch deutlich schneller auf (300 Teile: 0,9 statt "

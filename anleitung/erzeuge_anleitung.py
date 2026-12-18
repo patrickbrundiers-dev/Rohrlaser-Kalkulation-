@@ -5066,6 +5066,12 @@ def kapitel_step(i):
             "(Vorgabe S235-10219 = S235 EN10219) und bei Einzelteilen die Stückzahl 1. Bleche bekommen keinen Werkstoff "
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
+            "Rechts neben der Liste stehen die Reiter <b>3D</b>, <b>Details</b>, <b>Merkmale</b> und <b>Herkunft</b> "
+            "(seit 0.9.785). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
+            "Hinweistext; <b>Passt</b> bestätigt ein gelbes Teil, <b>Teil ▾</b> enthält dieselben Aktionen wie der "
+            "Rechtsklick (Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen). <i>Merkmale</i> listet "
+            "Enden, Bohrungen und Genauigkeit, <i>Herkunft</i> Datei, Bauteil, Artikelnummer und woher Stückzahl und "
+            "Revision stammen.",
             "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.784). Ein Klick in die Zelle "
             "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
             "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "
