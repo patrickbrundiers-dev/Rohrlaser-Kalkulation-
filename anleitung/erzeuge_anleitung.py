@@ -5065,7 +5065,7 @@ def kapitel_step(i):
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
             "Für viele Teile auf einmal: Zeilen markieren (Strg/Umschalt); ab zwei markierten Teilen erscheint unter "
-            "der Liste die Leiste <i>2 Teile ausgewählt</i> (seit 0.9.746, sonst über den Knopf <b>Werte setzen …</b>). "
+            "der Liste die Leiste <i>2 Teile ausgewählt</i> (seit 0.9.782, sonst über den Knopf <b>Werte setzen …</b>). "
             "Darin Werkstoff, Stückzahl und/oder eine <b>Zusatzarbeit</b> (z. B. Feuerverzinken) wählen und <b>Für "
             "markierte</b> klicken, oder <b>Für alle</b> (gilt für alle Teile aller Dateien, die Stückzahl nur für "
             "Teile ohne Satz). <b>Auswahl aufheben</b> blendet die Leiste wieder aus. Die Spalte "
