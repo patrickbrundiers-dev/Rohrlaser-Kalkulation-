@@ -462,8 +462,8 @@ def _lies_step(pfad, _voll, _ersatz):
             markiert = _bohrungen_markiert(doc, koerper)
             if markiert:
                 info["bohrungen_markiert"] = markiert
-        except Exception:  # noqa: BLE001 – Zusatz: nie das Lesen verhindern
-            pass
+        except Exception as e_:  # noqa: BLE001 – Zusatz: nie das Lesen verhindern, Grund steht in der Info
+            info["bohrungen_markiert_fehler"] = type(e_).__name__
     info["phasen"] = phasen
     info["pruefprofil"] = leseprofil(r, pfad, "STEPControl" if caf is None or rueckfall else "STEPCAFControl",
                                      rueckfall)
@@ -8886,8 +8886,9 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
             pass
         try:        # Gewindedarstellung der Bohrung zuordnen (Gewindeerkennung G3)
             gewinde_zuordnen(teile_, koerper_, info.get("bohrungen_markiert"))
-        except Exception:  # Zusatz: nie die Messung verhindern
-            pass
+        except Exception as e_:  # noqa: BLE001 – Zusatz: nie die Messung verhindern, Grund als Hinweis
+            if teile_:
+                teile_[0].hinweise.append(f"Gewinde nicht der Bohrung zuordenbar ({type(e_).__name__})")
         stand = dict(vollstaendig=True)
         try:
             naehte = _nahtkandidaten(teile_, koerper_, info.get("struktur"), rahmen, stand)

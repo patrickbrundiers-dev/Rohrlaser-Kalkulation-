@@ -9690,8 +9690,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         try:
             gewinde_lernen.merken(self.db, self.kopf.get("kundennr"), self.id, bohrbild.lesen(p.get("bohrbild")),
                                   liste)
-        except Exception:  # noqa: BLE001 – Lernen ist Zusatz
-            pass
+        except Exception:  # noqa: BLE001 – Lernen ist Zusatz: Grund ins Protokoll statt still
+            from . import protokoll
+            protokoll.warnung("Gewinde je Kunde merken fehlgeschlagen")
 
     def bohrungen_offen(self):
         """Zeilen der Positionen mit ungeprüften Gewinde-Vorschlägen, Senkungen, Flowdrill oder Bohren."""
