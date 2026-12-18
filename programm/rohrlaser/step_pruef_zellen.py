@@ -42,9 +42,12 @@ class _Zelle(QObject):
     def toolTip(self):
         return self._tipp
 
-    def setStyleSheet(self, s):
+    def _stil_setzen(self, s):
+        """Wie QWidget.setStyleSheet: kein Stylesheet, nur die Hintergrundfarbe der Zelle (Gelb/Rot der Erkennung)."""
         self._stil = s or ""
         self._farbe_zeigen()
+
+    setStyleSheet = _stil_setzen
 
     def styleSheet(self):
         return self._stil

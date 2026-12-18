@@ -5066,6 +5066,13 @@ def kapitel_step(i):
             "(Vorgabe S235-10219 = S235 EN10219) und bei Einzelteilen die Stückzahl 1. Bleche bekommen keinen Werkstoff "
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
+            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.784). Ein Klick in die Zelle "
+            "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
+            "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "
+            "<i>Einzelteile</i> (Vorgabe), <i>Als Satz</i> oder <i>Als Satz und Schweißbaugruppe</i>. Bei mehreren "
+            "Dateien springt der Pfeil <b>▾</b> neben dem Dateinamen zu jeder Datei und zeigt je Datei Teile und offene "
+            "Punkte. <b>Spalten ▾</b> blendet Länge, Schneidweg, Konturen, Anbauteile, Revision und Erkennung "
+            "Stückzahl ein; die Wahl gilt für diesen Arbeitsplatz.",
             "Für viele Teile auf einmal: Zeilen markieren (Strg/Umschalt); ab zwei markierten Teilen erscheint unter "
             "der Liste die Leiste <i>2 Teile ausgewählt</i> (seit 0.9.782, sonst über den Knopf <b>Werte setzen …</b>). "
             "Darin Werkstoff, Stückzahl und/oder eine <b>Zusatzarbeit</b> (z. B. Feuerverzinken) wählen und <b>Für "

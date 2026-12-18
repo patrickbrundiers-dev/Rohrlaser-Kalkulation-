@@ -6,6 +6,8 @@
 - Statuschips, Nächstes prüfen und Passt stehen über der Liste (nicht mehr in der Werteleiste unten)
 - S5: Werte setzen als Auswahlleiste (ab zwei markierten Teilen oder Knopf „Werte setzen …“)
 - S6: Fuß mit Zusammenfassung, „Übernehmen ▾“
+- S3: Liste ohne eingebettete Auswahlfelder (Wert als Text, Auswahlfeld erst beim Klick), Gruppenkopf Baugruppe wählt
+  Einzelteile/Satz/Schweißbaugruppe, Datei-Sprung mit Status, „Spalten ▾“ je Arbeitsplatz gemerkt
 
 Aufruf: python tests/test_step_pruef_kopf.py
 """
@@ -129,3 +131,84 @@ assert not d2.status_chips.isVisible() and d2.status_chips.knoepfe["alle"].text(
 assert not d2.naechst_knopf.isVisible()
 d2.close()
 ok("nur sichere Teile: keine Statuschips, kein „Nächstes prüfen“ (nichts zu filtern)")
+
+# S3: ruhige Liste – keine eingebetteten Auswahlfelder, Wert steht als Text in der Zelle
+from PySide6.QtWidgets import QComboBox, QSpinBox  # noqa: E402
+from rohrlaser import spaltenbreite  # noqa: E402
+from rohrlaser.step_pruef_zellen import ZellAuswahl, ZellZahl, zelle  # noqa: E402
+
+spaltenbreite.speicher_setzen(db)
+d3 = StepPruefDialog(None, [gut, unsicher, kaputt], k, "S235-10219", 1)
+d3.resize(1350, 720)
+d3.show()
+app.processEvents()
+z0 = d3.zeilen[0]
+assert isinstance(z0.pr, ZellAuswahl) and isinstance(z0.ws, ZellAuswahl) and isinstance(z0.sp, ZellZahl)
+for zz in d3.zeilen:
+    for c in (d3.SP_ART, d3.SP_PROFIL, d3.SP_WERKSTOFF, d3.SP_STUECK):
+        assert d3.baum.indexWidget(d3.baum.indexFromItem(zz.it, c)) is None, c    # kein Fenster in der Zelle
+        assert zelle(zz.it, c) is d3.baum.itemWidget(zz.it, c)
+assert z0.it.text(d3.SP_PROFIL) == z0.pr.currentText() and z0.it.text(d3.SP_STUECK) == str(z0.sp.value())
+assert z0.it.text(d3.SP_WERKSTOFF) == z0.ws.currentText()
+# Klick bzw. F2 öffnet das Auswahlfeld (gleiche Einträge), die Wahl landet in der Zelle
+d3.baum.setCurrentItem(z0.it, d3.SP_WERKSTOFF)
+assert d3.baum.zelle_bearbeiten()
+ed = d3.baum.indexWidget(d3.baum.indexFromItem(z0.it, d3.SP_WERKSTOFF))
+assert isinstance(ed, QComboBox) and ed.count() == z0.ws.count() and ed.currentText() == z0.ws.currentText()
+neu = next(i for i in range(ed.count()) if ed.itemText(i) and ed.itemText(i) != z0.ws.currentText()
+           and ed.model().item(i).isEnabled())
+ed.activated.emit(neu)
+app.processEvents()
+assert z0.ws.currentText() == ed.itemText(neu) == z0.it.text(d3.SP_WERKSTOFF), z0.ws.currentText()
+assert d3.baum.indexWidget(d3.baum.indexFromItem(z0.it, d3.SP_WERKSTOFF)) is None, "Feld wieder zu"
+d3.baum.zelle_bearbeiten(z0.it, d3.SP_STUECK)
+sp = d3.baum.indexWidget(d3.baum.indexFromItem(z0.it, d3.SP_STUECK))
+assert isinstance(sp, QSpinBox)
+sp.setValue(7)
+from PySide6.QtTest import QTest  # noqa: E402
+QTest.keyClick(sp, Qt.Key_Return)       # Eingabetaste übernimmt (Qt schließt das Feld verzögert)
+for _ in range(3):
+    app.processEvents()
+assert z0.sp.value() == 7 and z0.it.text(d3.SP_STUECK) == "7", z0.sp.value()
+assert not d3.baum.zelle_bearbeiten(z0.it, d3.SP_HINWEIS)
+ok("S3: Liste ohne eingebettete Auswahlfelder, Auswahlfeld erst beim Klick/F2, Wahl steht als Text in der Zelle")
+
+# Spalten ▾ je Arbeitsplatz gemerkt; Datei-Sprung mit Status je Datei
+assert d3.baum.isColumnHidden(d3.SP_LAENGE)
+d3.spalten_knopf.menu().aboutToShow.emit()
+a = next(a for a in d3.spalten_knopf.menu().actions() if a.text() == d3.SPALTEN[d3.SP_LAENGE])
+a.setChecked(True)
+assert not d3.baum.isColumnHidden(d3.SP_LAENGE)
+assert spaltenbreite.gemerkte_wahl(d3.SPALTEN_MERKEN)["an"] == [d3.SPALTEN[d3.SP_LAENGE]]
+d3.datei_sprung.menu().aboutToShow.emit()
+texte = [a.text() for a in d3.datei_sprung.menu().actions()]
+assert texte == ["1 · gut.step – 1 Teil · ✓", "2 · unsicher.step – 1 Teil · 1 prüfen",
+                 "3 · kaputt.step – 0 Teile · 1 nicht übernehmbar"], texte
+d3.datei_sprung.menu().actions()[2].trigger()
+assert d3.datei == "kaputt.step"
+d3.close()
+d4 = StepPruefDialog(None, [gut], k, "S235-10219", 1)
+assert not d4.baum.isColumnHidden(d4.SP_LAENGE), "Spaltenwahl gemerkt"
+d4.spalte_zeigen(d4.SP_LAENGE, False)
+assert not spaltenbreite.gemerkte_wahl(d4.SPALTEN_MERKEN).get("an")
+d4.close()
+ok("S3: „Spalten ▾“ je Arbeitsplatz gemerkt, Datei-Sprung ▾ mit Teilen und offenen Punkten je Datei")
+
+# Gruppenkopf einer Datei mit mehreren Teilen: Einzelteile (Vorgabe) / Satz / Schweißbaugruppe
+bg = [dict(zip(step_messen.SPALTEN, z)) for z in step_messen.zeilen(HIER / "step_satz" / "T08_Gestell_Baugruppe.step",
+                                                                     netze)]
+d5 = StepPruefDialog(None, bg, k, "S235-10219", 1)
+datei = next(iter(d5.mehrteilig))
+kopfz = d5.baugruppen[datei]
+assert d5.bauart(datei) == "einzeln" and kopfz.text(0).endswith("als Einzelteile  ▾"), kopfz.text(0)
+assert [a.text() for a in d5.bauart_menue(datei).actions()] == [t for _, t in d5.BAUARTEN]
+d5.bauart_setzen(datei, "satz")
+assert d5.saetze.get(datei) and not d5.baugruppe.get(datei) and d5.satz_knopf.isChecked()
+assert "1 Satz" in kopfz.text(0), kopfz.text(0)
+d5.bauart_setzen(datei, "schweiss")
+assert d5.bauart(datei) == "schweiss" and "als Schweißbaugruppe" in kopfz.text(0) and d5.bg_haken.isChecked()
+assert next(a for a in d5.bauart_menue(datei).actions() if a.isChecked()).text() == "Als Satz und Schweißbaugruppe"
+d5.bauart_setzen(datei, "einzeln")
+assert d5.bauart(datei) == "einzeln" and not d5.bg_haken.isChecked() and kopfz.text(0).endswith("als Einzelteile  ▾")
+d5.close()
+ok("S3: Gruppenkopf der Baugruppe wählt Einzelteile (Vorgabe), Satz oder Schweißbaugruppe")
