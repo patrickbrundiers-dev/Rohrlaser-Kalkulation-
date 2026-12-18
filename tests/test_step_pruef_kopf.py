@@ -4,6 +4,7 @@
 - Chips ohne Teile ausgeblendet, bei lauter sicheren Teilen die ganze Zeile; nichts mehr zu prüfen = Filter zurück auf „Alle“
 - Aufgabenband „Offene Punkte (n)“: zählt die sichtbaren Hinweiszeilen, ohne offene Punkte ausgeblendet
 - Statuschips, Nächstes prüfen und Passt stehen über der Liste (nicht mehr in der Werteleiste unten)
+- S5: Werte setzen als Auswahlleiste (ab zwei markierten Teilen oder Knopf „Werte setzen …“)
 
 Aufruf: python tests/test_step_pruef_kopf.py
 """
@@ -88,8 +89,26 @@ assert not any(g.isHidden() for g in fehler)
 ch["alle"].click()
 assert not d.nur_pruefen.isChecked() and all(not zz.it.isHidden() for zz in d.zeilen)
 assert d.aufgaben.isHidden() == (not d.aufgaben.offen())
-d.close()
 ok("Prüfdialog: Statuschips mit Zahlen über der Liste, Klick filtert, „Nur zu prüfende“ zieht mit")
+
+# S5: Auswahlleiste erst ab zwei markierten Teilen oder über „Werte setzen …“
+assert not d.auswahl.isVisible() and d.auswahl.isAncestorOf(d.alle_ws) and d.auswahl.isAncestorOf(d.alle_profil)
+d.zeilen[0].it.setSelected(True)
+assert not d.auswahl.isVisible()
+d.zeilen[1].it.setSelected(True)
+assert d.auswahl.isVisible() and d.auswahl.text.text() == "2 Teile ausgewählt", d.auswahl.text.text()
+d.baum.clearSelection()
+assert not d.auswahl.isVisible()
+d.werte_knopf.setChecked(True)
+assert d.auswahl.isVisible() and d.auswahl.text.text() == "Werte setzen:"
+ws = d.alle_ws.itemText(1)
+d.alle_ws.setCurrentIndex(1)
+next(b for t, b in ((b.text(), b) for b in d.auswahl.findChildren(type(d.werte_knopf))) if t == "Für alle").click()
+assert all(zz.ws.currentText() == ws for zz in d.zeilen if getattr(zz, "ws", None) is not None), ws
+d._auswahl_aufheben()
+assert not d.werte_knopf.isChecked() and not d.auswahl.isVisible()
+d.close()
+ok("S5: Werte setzen als Auswahlleiste ab zwei markierten Teilen oder über „Werte setzen …“, „Für alle“ wirkt")
 
 d2 = StepPruefDialog(None, [gut], k, "S235-10219", 1)
 d2.show()

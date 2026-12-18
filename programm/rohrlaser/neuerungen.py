@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.782", "<b>STEP-Prüfdialog: Werte setzen als Auswahlleiste</b> (STEP-Import-Dialog modernisieren, Paket "
+                "S5): Die vier Auswahlfelder und „Für markierte“/„Für alle“ stehen nicht mehr ständig unter der Liste. "
+                "Sobald zwei oder mehr Teile markiert sind, erscheint dort „2 Teile ausgewählt“ mit Werkstoff, "
+                "Stückzahl, Zusatzarbeit, Art und Profil; ohne Markierung holt der Knopf „Werte setzen …“ die Leiste "
+                "(z. B. für „Für alle“). Die Liste hat dadurch eine Zeile mehr Platz. Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Werte setzen erscheint bei Mehrfachauswahl"],
     ["0.9.781", "<b>2D-Abgleich für offene Profile</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5 Teil 2): "
                 "Das Prüfwerkzeug schnittweg_2d_step vergleicht jetzt auch L-, U-, C-Profile und Flachstahl mit der "
                 "STEP (Lage ausgerichtet wie die Gegenprobe, nur die Außenfläche, Flachstahl-Bohrung einmal); U/L/"
