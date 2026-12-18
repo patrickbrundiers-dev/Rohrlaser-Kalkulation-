@@ -2371,7 +2371,7 @@ def kapitel_angebote(i):
             "<i>… · Zeichnung</i>, Tooltip mit der Fundstelle); bestätigt wird wie bisher. Flowdrill auf einer "
             "normalen Bohrung (z. B. Ø7,3 für M8) wird erst nach <i>Bestätigen</i> nur noch markiert statt "
             "geschnitten. Steht keine Anzahl da, gilt die Anzahl der passenden Bohrungen; fehlt die Bohrung oder "
-            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Seit 0.9.787 hängt sich ein Gewinde nur an die am "
+            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Seit 0.9.788 hängt sich ein Gewinde nur an die am "
             "besten passenden Bohrungen: Kernloch (oder im STEP dargestellt) vor Kern-Ø D1 vor ± 0,3 mm. Ohne Anzahl "
             "nur an die besten, mit Anzahl so weit, bis sie erreicht ist; die übrigen nennt ein Hinweis, z. B. "
             "<i>Zeichnung nennt M8: an Ø6,8 gehängt, nicht an Ø6,6 (kein Kernloch M8; Ø6,6 = Durchgangsloch M6)</i>. "
@@ -5188,11 +5188,11 @@ def kapitel_step(i):
             "(z. B. Ø 5 → M6) oder zum Kern-Ø nach ISO, mit dem viele CAD-Systeme die Gewindebohrung zeichnen "
             "(z. B. Ø 6,647 → M8). Ist das Gewinde in der STEP ausmodelliert (Gewindegänge), erkennt der Import es "
             "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet. "
-            "Seit 0.9.787 gilt der Kern-Ø nur noch ± 0,02 mm (Einstellung <i>Toleranz Kern-Ø D1</i>): Ø 6,6 ist das "
+            "Seit 0.9.788 gilt der Kern-Ø nur noch ± 0,02 mm (Einstellung <i>Toleranz Kern-Ø D1</i>): Ø 6,6 ist das "
             "Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen. Passt ein Kernloch zugleich zu einem "
             "Durchgangsloch nach ISO 273 (z. B. Ø 12 = Kernloch M14 oder Durchgang M10 grob), steht die Zeile gelb "
             "als <i>doppeldeutig</i> da; <b>Alle bestätigen</b> lässt sie offen, sie wird einzeln bestätigt "
-            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.787 nutzt der Import auch <i>dargestellte Gewinde</i> "
+            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.788 nutzt der Import auch <i>dargestellte Gewinde</i> "
             "(Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung): ihr Ø ist der Nenn-Ø, das Gewinde gilt "
             "als sicher (Zeile <i>im STEP dargestellt</i>, ohne Doppelsinn) und ihre Länge geht als Gewindelänge in die "
             "Gewindezeit. Hat eine Bohrung im STEP eine eigene Farbe, steht <i>im STEP markiert</i> an der Zeile, "
@@ -5217,7 +5217,7 @@ def kapitel_step(i):
             "(STEP-Import und alle Editoren) steht in der Einstellung <i>Bohrung kleiner als 0,7 × Wandstärke am "
             "Laser</i>. <b>Ablehnen</b> heißt: der Laser schneidet die Bohrung trotzdem, die Warnung "
             "<i>Kontur kleiner als 0,7 × Wandstärke</i> entfällt. Die Markierung Ø0,5 selbst wird nie vorgeschlagen.")
-    i.text("<b>Gewinde passt nicht zur Bohrung</b> (seit 0.9.787): Steht in <i>Gewinde geprüft</i> ein Gewinde, "
+    i.text("<b>Gewinde passt nicht zur Bohrung</b> (seit 0.9.788): Steht in <i>Gewinde geprüft</i> ein Gewinde, "
            "für das die STEP kein passendes Kernloch hat (z. B. <i>6xM8</i>, aber nur Ø 6,6), oder ist eine Bohrung "
            "als Gewinde bestätigt, deren Ø kein Kernloch dieser Größe ist, meldet die Position eine gelbe Warnung "
            "und der Angebots-Check den Punkt <i>Gewinde passt nicht zur Bohrung im STEP</i>, z. B. „6xM8: Ø6,6 als "
@@ -6758,7 +6758,9 @@ def kapitel_step(i):
            "Datei noch einmal holt ihn nur nach vorn. <b>In neuem Fenster öffnen …</b> öffnet eine weitere Datei in "
            "einem zweiten Viewer. Nach dem ersten Klick auf eine STEP bleibt der Vorschau-Prozess 10 Minuten offen "
            "(Einstellung <i>STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten</i>, rund "
-           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit.")
+           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit. Seit 0.9.787 liest die Vorschau "
+           "Gewindestangen wie die Messung ohne Heilung als glatten Zylinder: große Baugruppen mit Gewindestangen "
+           "zeigen ihr Bild damit ohne die lange Heilzeit.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
@@ -13388,7 +13390,7 @@ def kapitel_automatik(i):
             "ist, bleibt.",
             "<b>Nacharbeit nach dem Import</b>, <b>Teileart</b> und <b>Profil</b> aus dem STEP-Prüfdialog lernt das "
             "Programm wie bisher ([[erkennung_ampel]]).",
-            "<b>Gewinde je Bohrung</b> (seit 0.9.787, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
+            "<b>Gewinde je Bohrung</b> (seit 0.9.788, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
             "<i>Bohrungen prüfen</i> ein Gewinde (z. B. Ø 12 als M14), merkt sich das Programm das für diesen Kunden. "
             "Schon beim nächsten Import desselben Kunden steht die Zeile mit <i>Kunde: abgelehnt</i> (gelb, "
             "<b>Alle bestätigen</b> lässt sie offen) bzw. <i>Kunde: bestätigt</i> da; war ein Gewinde zuletzt "
@@ -15396,7 +15398,7 @@ def kapitel_einstellungen(i):
          "Wie genau die Messung zu einem Profil der Stammdaten passen muss (Vorgabe 0,15 mm), ab wann Körper einer "
          "Baugruppe als gleiches Teil zusammengefasst werden (0,2 mm) und wie nah eine Bohrung am Kernloch-Ø liegen "
          "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm). Für den Kern-Ø D1 nach ISO 965, mit dem viele "
-         "CAD-Systeme die Gewindebohrung zeichnen (M8: 6,647), gilt seit 0.9.787 eine eigene, engere Toleranz "
+         "CAD-Systeme die Gewindebohrung zeichnen (M8: 6,647), gilt seit 0.9.788 eine eigene, engere Toleranz "
          "(0,02 mm), damit Durchgangslöcher (M6: Ø 6,6) kein Gewinde-Vorschlag werden ([[bohrungen_pruefen]])."],
         ["STEP-Import", "Biegerohr: Faktor neutrale Faser für die gestreckte Länge (1,0 = Rohrmitte)",
          "Gestreckte Länge eines Biegerohrs = Geraden + Faktor × Bögen (Vorgabe 1,0, [[biegerohre]]); gilt beim "

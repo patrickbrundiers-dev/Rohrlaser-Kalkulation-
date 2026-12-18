@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.787", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
+    ["0.9.788", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
                 "6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch ± 0,0"
                 "2 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist (z. B. Ø"
                 " 12: M14 oder Durchgang M10), steht gelb als <i>doppeldeutig</i> in „Bohrungen prüfen“ und bleibt be"
@@ -44,6 +44,11 @@ NEUERUNGEN = [
                 "elehnte Gewinde bleiben bei „Alle bestätigen“ offen. Nie automatisch bestätigt, Preise unverändert ("
                 "[[lernen]]).",
      "Gewinde: Ø 6,6 kein M8, doppeldeutige Bohrungen, Widerspruch, dargestellte Gewinde, Zeichnung/Mail, je Kunde"],
+    ["0.9.787", "<b>STEP-Vorschau mit Gewindestangen schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Rest von "
+                "Paket V6): Die 3D-Vorschau liest Gewindestangen wie die Messung ohne Heilung als glatten Zylinder "
+                "(Originallage und -maße). Ein Klick auf eine große Baugruppe mit Gewindestangen zeigt das Bild damit "
+                "ohne die lange Heilzeit; Messwerte bleiben unverändert ([[step_viewer]]).",
+     "STEP-Vorschau: Gewindestangen ohne Heilung"],
     ["0.9.786", "<b>STEP-Viewer: ein Fenster für alle Klicks, Vorschau warm</b> (Plan „STEP sofort beim Klick "
                 "anzeigen“, Paket V6): Ein offener STEP-Viewer zeigt jede weitere Datei im selben Fenster; ein zweites "
                 "Fenster gibt es mit <i>In neuem Fenster öffnen …</i>. Nach dem ersten Klick bleibt der Vorschau-Prozess "

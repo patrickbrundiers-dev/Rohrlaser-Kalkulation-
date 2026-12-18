@@ -23,7 +23,7 @@ def ok(t):
 
 
 def bild_alt():
-    """Bohrbild wie vor 0.9.787 eingelesen: Ø6,6 als M8 (Kern-Ø D1 ± 0,05)."""
+    """Bohrbild wie vor 0.9.788 eingelesen: Ø6,6 als M8 (Kern-Ø D1 ± 0,05)."""
     return [dict(art="Bohrung", d=6.8, anzahl=8, gewinde="M8", status=bohrbild.OFFEN),
             dict(art="Bohrung", d=6.6, anzahl=6, gewinde="M8", status=bohrbild.OFFEN),
             dict(art="Bohrung", d=5.0, anzahl=4, gewinde="M6", status=bohrbild.OFFEN)]
@@ -57,7 +57,7 @@ mel = zh.bohrbild_abgleich(b, zh.lesen("20x M8"), M, KERN)
 assert "im STEP 14 passende Bohrungen" in mel[-1], mel
 ok("„20x M8“: Abweichung der Anzahl gemeldet")
 
-# keine Zeile mit M8 (neuer Import ab 0.9.787): neue Zeile nur für das Kernloch
+# keine Zeile mit M8 (neuer Import ab 0.9.788): neue Zeile nur für das Kernloch
 b = [z for z in bohrbild.aus_messung(M, KERN) if z.get("gewinde") != "M8"]
 mel = zh.bohrbild_abgleich(b, zh.lesen("M8"), M, KERN)
 neu = [z for z in b if z.get("gewinde") == "M8"]
