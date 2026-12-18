@@ -21,13 +21,26 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.780", "<b>Zusatzarbeiten in einem Fenster</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
+    ["0.9.782", "<b>Zusatzarbeiten in einem Fenster</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
                 "zusammenführen“, Z3): Für eine Position haben <i>Zusatzarbeiten …</i> und <i>Bohrungen prüfen …</i> "
                 "jetzt ein gemeinsames Fenster mit den Reitern <b>Offen</b> (jeder Vorschlag und jede offene Bohrung "
                 "mit ✓/✗, „Alle übernehmen“), <b>Bohrungen und Gewinde</b> und <b>Zusatzarbeiten</b>. Was ein Reiter "
                 "ändert, sieht der nächste sofort; gespeichert wird erst mit OK, Abbrechen verwirft alles. Gerechnet "
                 "wird wie bisher ([[zusatzarbeiten_angebot]]).",
                 "Zusatzarbeiten, Bohrungen und Vorschläge einer Position in einem Fenster"],
+    ["0.9.781", "<b>2D-Abgleich für offene Profile</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5 Teil 2): "
+                "Das Prüfwerkzeug schnittweg_2d_step vergleicht jetzt auch L-, U-, C-Profile und Flachstahl mit der "
+                "STEP (Lage ausgerichtet wie die Gegenprobe, nur die Außenfläche, Flachstahl-Bohrung einmal); U/L/"
+                "Flachstahl bis 0,05 mm. Gefunden und behoben: Die Schneidfolge in 2D sprang am Flachstahl auf der "
+                "Schmalseite zurück an den Streifenanfang. Kantprofil C: Lippen und Biegeradien fehlen in der "
+                "Abwicklung (gemeldet, folgt). Rechnung und Preise unverändert ([[abwicklung_exakt]]).",
+                "2D-Abgleich auch für offene Profile, Flachstahl-Schneidfolge in 2D"],
+    ["0.9.780", "<b>Abwicklung genau wie die STEP</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5): Abwicklung, "
+                "DXF und Stangenabwicklung legen die Enden im Eckradius an den echten Ort der Außenhaut (Gehrung 30° "
+                "am QR 40 × 3: 0,64 → 0,01 mm), zeichnen Kreise fein und legen große Rundrohr-Bohrungen mit "
+                "STEP-Umriss richtig (0,2 mm zu breit → 0,06 mm). Neues Prüfwerkzeug vergleicht 2D mit der STEP. "
+                "Skizze und Rechnung bleiben gleich ([[abwicklung_exakt]]).",
+                "Abwicklung und DXF genauer wie die STEP"],
     ["0.9.779", "<b>Zusatzarbeiten: Vorbereitung für das gemeinsame Fenster</b> (Plan „Zusatzarbeiten, Bohrungen "
                 "prüfen und Vorschläge zusammenführen“, Z2): Suchliste, Tabelle „Bohrungen prüfen“ und die Liste der "
                 "Arbeitsgänge sind jetzt gemeinsame Bausteine. Sichtbar und an den Preisen ändert sich nichts; die "
