@@ -1665,7 +1665,9 @@ class AnfragenSeite(QWidget):
         alt = getattr(self, "_vorschau", None)
         if alt is not None:
             alt.close()
-        self._vorschau = anhang_vorschau.fenster(self, liste, i, self._extern, befehl, args)
+        self._vorschau = anhang_vorschau.fenster(self, liste, i, self._extern, befehl, args,
+                                                 viewer=lambda p: self.f.step_viewer(p, stelle="Anfrage › STEP-Viewer"),
+                                                 stelle="Anfrage › Anhang")
         if not self.f.stumm:
             self._vorschau.show()
             self._vorschau.raise_()

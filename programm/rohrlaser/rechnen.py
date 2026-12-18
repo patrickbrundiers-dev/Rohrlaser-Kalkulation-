@@ -3199,12 +3199,27 @@ def gewinde_ohne_preis(text, gewinde, preise=None):
                  and _leer(preise.get(g.get("gewinde"), g.get("preis")))), None)
 
 
+def _blech_technik(p):
+    from . import blech
+    return blech.lesen(p.get("technik")) is not None
+
+
+def _gewinde_modul():
+    from . import gewinde      # erst bei Bedarf: gewinde -> bohrbild -> rechnen
+    return gewinde
+
+
 def gewinde_preise_position(p):
-    """{Gewinde: € je Stück}, die in 'Bohrungen prüfen' für diese Position geändert wurden (bohrbild.py)."""
-    if _leer(p.get("bohrbild")):
-        return {}
-    from .bohrbild import gewinde_preise
-    return gewinde_preise(p["bohrbild"])
+    """{Gewinde: € je Stück}, die in 'Bohrungen prüfen' (bohrbild.py) oder in der Gewindeliste der Position
+    (gewinde.py, Preis von Hand je Zeile, geht vor) für diese Position geändert wurden."""
+    out = {}
+    if not _leer(p.get("bohrbild")):
+        from .bohrbild import gewinde_preise
+        out = gewinde_preise(p["bohrbild"])
+    if not _leer(p.get("gewinde_liste")):
+        from . import gewinde as gw
+        out = dict(out, **gw.preise(gw.lesen(p["gewinde_liste"])))
+    return out
 
 
 # ------------------------------------------------------------------ Zusatzarbeiten
@@ -3415,7 +3430,10 @@ def zusatz_werte(p, k, tabellen, kopf=None):
     Arbeitsgang-Regeln (zusatz_regeln.py, Plan Abrechnungsregeln): automatische Zusatzarbeiten kommen dazu (auto =
     True); eine passende Regel mit Preis setzt Abrechnung, Preis, Menge aus, Faktor und Mindestbetrag je Teil, aber
     nur bei Preisständen ab 28.10.2026 (Merker 'regeln') und automatischen, damit alte Angebote gleich bleiben. Werte
-    von Hand in der Position (Menge, Preis) gehen vor. regel = Name der Regel, deren Preis gilt."""
+    von Hand in der Position (Menge, Preis) gehen vor. regel = Name der Regel, deren Preis gilt.
+    Zusatzarbeiten je Staffel (16.12.2026, zusatz_mehr): ein Preis je Stufe im Kopf (zusatz_mehr.ZUSATZ_PREISE) geht
+    allem vor, danach die Preisstaffel am Eintrag (preis_staffel, angewendet in _zusatz_umlegen); dazu Fixanteil je
+    Auftrag und Mindestbetrag der Stufe. Neue Felder im Ergebnis nur, wenn sie genutzt werden (sonst bitgleich)."""
     from . import zusatz_regeln as zr
     katalog = {z.get("name"): z for z in tabellen.get("zusatzarbeiten") or ()}
     saetze = stundensaetze(tabellen)
@@ -3425,6 +3443,7 @@ def zusatz_werte(p, k, tabellen, kopf=None):
     liste = zusatz_liste(p)
     if regeln and not ist_baugruppe(p):
         liste = liste + zr.automatische(p, kopf, k, tabellen, {e["name"] for e in liste})
+    stufen_preise = zusatz_mehr.preise_im_kopf(kopf)
     out = []
     for e in liste:
         stand = e.get("stand") if isinstance(e.get("stand"), dict) else None   # Preisstand beim Hinzufügen
@@ -3447,12 +3466,19 @@ def zusatz_werte(p, k, tabellen, kopf=None):
             menge = m * faktor if m is not None else None
         if art == "€/h" and menge is None:
             menge = zusatz_vorgabe_s(kz)
+        ueber = zusatz_mehr.preis_fuer(stufen_preise, e["name"], p.get("pos")) if stufen_preise else {}
+        nur_st = zr.nur_stueck(e["name"])
+        preis_stufe = ueber.get("preis") if art != "s/Stück" else None      # s/Stück: Laserzeit, kein Preis
+        staffel_eintrag = e.get("preis_staffel") if preis_stufe is None and art not in ("€/h", "s/Stück", "€/Angebot") \
+            and isinstance(e.get("preis_staffel"), str) and zusatz_mehr.ab_tabelle(e["preis_staffel"]) else None
         formel_preis = None
         if art == "€/Stück" and not zr.nur_stueck(e["name"]) and zusatz_formel.hat_formel(kz):
             # Plan PROfirst G3: Preis je Teil aus Formel/Wertetabelle (Stückzahl 1 je Teil)
             satz_h = kz.get("satz") if stand else zusatz_preis(kz, saetze)["satz"]
             formel_preis = zusatz_formel.preis(kz, p, k, tabellen, satz_h)
-        if isinstance(e.get("preis"), (int, float)):
+        if preis_stufe is not None:
+            preis = preis_stufe
+        elif isinstance(e.get("preis"), (int, float)):
             preis = e["preis"]
         elif r and not _leer(r.get("preis")):
             preis = _n(r["preis"])
@@ -3462,17 +3488,20 @@ def zusatz_werte(p, k, tabellen, kopf=None):
             preis = _n(kz.get("preis")) if stand else zusatz_preis(kz, saetze)["preis"]
         wert = _n(menge) * preis / (3600 if art == "€/h" else 1)
         # Paket 2c (zusatz_mehr.py): Lernkurve nach Stückzahl (CALC-007) und Sperrgut-Zuschlag (CALC-019)
-        faktor_mehr = 1.0
+        faktor_mehr = faktor_sperr = 1.0
         if art not in ("s/Stück", "€/Angebot") and not zr.nur_stueck(e["name"]):
-            faktor_mehr = zusatz_mehr.lernfaktor(kz, p.get("stueck")) * zusatz_mehr.sperr_faktor(
+            faktor_sperr = zusatz_mehr.sperr_faktor(
                 kz, p.get("laenge"), zusatz_menge_auto("€/kg", p, k) if _n(kz.get("sperr_ab_kg")) else None)
+            # Preis der Stufe gilt schon für die Menge: ohne Lernkurve (Plan Zusatzarbeiten je Staffel, Frage 4)
+            faktor_mehr = (1.0 if preis_stufe is not None else zusatz_mehr.lernfaktor(kz, p.get("stueck"))) * faktor_sperr
         wert *= faktor_mehr
         mindest_teil = _n(r.get("mindest_teil")) if r and not _leer(r.get("mindest_teil")) else _n(kz.get("mindest_teil"))
         if mindest_teil and art not in ("s/Stück", "€/Angebot"):
             wert = max(wert, mindest_teil)
         # CALC-008: Preisstaffel im Angebot, nur ohne Preis von Hand, Regel oder Formel (rechnen._zusatz_umlegen)
         staffel = kz.get("staffel") if art not in ("€/h", "s/Stück", "€/Angebot") and not isinstance(
-            e.get("preis"), (int, float)) and not (r and not _leer(r.get("preis"))) and formel_preis is None else None
+            e.get("preis"), (int, float)) and not (r and not _leer(r.get("preis"))) and formel_preis is None \
+            and preis_stufe is None and not staffel_eintrag else None
         if kz.get("fremd") == "ja" or art in ("s/Stück", "€/Angebot"):
             arbeit_s = 0.0
         elif art == "€/h":
@@ -3482,6 +3511,13 @@ def zusatz_werte(p, k, tabellen, kopf=None):
         else:   # Stammdaten (auch für Preisstände ohne Zeitaufwand, die Zeit ändert den Preis nicht)
             kat = katalog.get(e["name"])
             arbeit_s = _n(zusatz_preis(kat, saetze)["zeit_s"]) * _n(menge) if kat else 0.0
+        if not arbeit_s and kz.get("fremd") != "ja" and art == "€/Stück":
+            # Bohren, Senken, Flowdrill, Einnietmuttern, Reiben ohne Zeitaufwand: Zeit je Stück aus Grundzeit und
+            # Wand (Plan Gewinde mit Zeiten 16.12.2026, P6); Preis bleibt € je Stück
+            t_st = _gewinde_modul().zusatz_zeit(e["name"], p, k, tabellen.get("einstellungen"))
+            if t_st is not None:
+                arbeit_s = t_st * _n(menge)
+        arbeit_satz = None
         if not arbeit_s and kz.get("fremd") != "ja" and art not in ("s/Stück", "€/Angebot", "€/h") and satz_zeit > 0:
             # Patrick 27.11.2026: eigene Zusatzarbeit ohne Zeitaufwand: Zeit = Preis ÷ Stundensatz (Einstellung
             # zusatz_stundensatz); ändert keinen Preis, nur Zeiten und Personalzeit
@@ -3489,8 +3525,11 @@ def zusatz_werte(p, k, tabellen, kopf=None):
             if vk_fest(e):      # Preis = Verkauf: Zeit aus den internen Kosten, nicht aus dem Verkaufspreis
                 ke = float(e["kosten"]) if isinstance(e.get("kosten"), (int, float)) else (
                     _n(kz.get("preis")) if stand else zusatz_preis(kz, saetze)["preis"])
+                if vk_fest(e) and ueber.get("kosten") is not None:
+                    ke = ueber["kosten"]
                 basis = _n(menge) * ke
             arbeit_s = basis / satz_zeit * 3600
+            arbeit_satz = satz_zeit
         out.append(dict(name=e["name"], art=art, einheit=ZUSATZ_EINHEIT.get(art, ""), menge=menge, preis=preis,
                         betrag=0.0 if art in ("s/Stück", "€/Angebot") else wert,
                         pauschal=wert if art == "€/Angebot" else 0.0, zeit=wert if art == "s/Stück" else 0.0,
@@ -3504,15 +3543,32 @@ def zusatz_werte(p, k, tabellen, kopf=None):
                         staffel=staffel or None, faktor_mehr=faktor_mehr,
                         mindest_teil=mindest_teil if art not in ("s/Stück", "€/Angebot") else 0.0,
                         fracht=_n(kz.get("fracht_fremd")) if kz.get("fremd") == "ja" else 0.0))
+        # Zusatzarbeiten je Staffel (16.12.2026): Felder nur, wenn genutzt (alte Angebote bleiben bitgleich)
+        if preis_stufe is not None:
+            out[-1]["quelle_preis"] = zusatz_mehr.QUELLE_STUFE
+        if staffel_eintrag:
+            out[-1].update(preis_staffel=staffel_eintrag, faktor_sperr=faktor_sperr)
+            if arbeit_satz:
+                out[-1]["arbeit_satz"] = arbeit_satz
+        if not nur_st and art != "s/Stück":
+            fix = ueber.get("fix") if ueber.get("fix") is not None else zusatz_mehr.zahl(e.get("fix"))
+            if fix:
+                out[-1]["fix"] = fix
+            if ueber.get("mindest") is not None:
+                out[-1]["mindest"] = ueber["mindest"]
         if vk_fest(e) and art not in ("s/Stück",):
             # Zusatzarbeiten flexibel (Patrick 23.11.2026): Preis je Einheit ist der Verkaufspreis (ohne Zuschlag und
             # Gewinn); interne Kosten je Teil = Menge × Preis des Preisstands bzw. der Stammdaten (Kostenpreis)
             kosten_einheit = _n(kz.get("preis")) if stand else zusatz_preis(kz, saetze)["preis"]
             if isinstance(e.get("kosten"), (int, float)):
                 kosten_einheit = float(e["kosten"])
+            if ueber.get("kosten") is not None:      # interne Kosten der Stufe (Preis = Verkauf)
+                kosten_einheit = ueber["kosten"]
             kosten = _n(menge) * kosten_einheit / (3600 if art == "€/h" else 1)
             out[-1].update(vk=True, kosten_teil=0.0 if art == "€/Angebot" else kosten,
                            kosten_pauschal=kosten if art == "€/Angebot" else 0.0)
+            if staffel_eintrag and arbeit_satz:
+                out[-1]["kosten_einheit"] = kosten_einheit
     return out
 
 
@@ -4637,10 +4693,20 @@ def preisbasis_aus(kopf, positionen, k, tabellen, datum=None):
                                    # ab 11.11.2026 (Plan Kalkulation A3)
                                    programmierung_gleich=einst.get("programmierung_gleich") or "ja",
                                    # ab 17.11.2026 (Systemprüfung CALC-01): Richtpreise kaufmännisch gerundet
-                                   rundung_kaufm=einst.get("rundung_kaufm") or "ja"),
+                                   rundung_kaufm=einst.get("rundung_kaufm") or "ja",
+                                   # ab 16.12.2026 (Plan Gewinde mit Zeiten): Gewindezeiten und ihre Vorgaben
+                                   **_gewinde_einst(einst)),
                 profile={pid: {n: v for n, v in k.profile[pid].items() if n not in OHNE_SNAPSHOT}
                          for pid in profile if pid in k.profile},
                 maschinen={m: dict(k.maschinen[m])} if m in k.maschinen else {})
+
+
+def _gewinde_einst(einst):
+    """Gewindezeiten (Merker) und ihre Vorgaben für den Snapshot (gewinde.VORGABEN); fehlende = Vorgabe."""
+    gw = _gewinde_modul()
+    out = {n: gw.einstellung(einst, n) for n in gw.VORGABEN}
+    out[gw.MERKER] = einst.get(gw.MERKER) or gw.ZEITEN_AN
+    return out
 
 
 OHNE_SNAPSHOT = ("archiviert",)     # Felder der Profile ohne Einfluss auf die Rechnung (nicht festschreiben)
@@ -4707,7 +4773,10 @@ def preisbasis_anwenden(kopf, k, tabellen):
                                            for z in zeilen)
         if projektion(aktuell) != projektion(sd):
             tab["schneiddaten"] = sd + [z for z in tabellen["schneiddaten"] if not betroffen(z)]
-    if "gewinde" in pb and _json_liste(pb["gewinde"]) != _json_liste(tabellen.get("gewinde") or []):
+    if "gewinde" in pb and _json_liste(pb["gewinde"]) != _json_liste(tabellen.get("gewinde") or []) and (
+            any(n in z for z in pb["gewinde"] for n in GEWINDE_ZEIT_FELDER)
+            or _gewinde_ohne_zeit(pb["gewinde"]) != _gewinde_ohne_zeit(tabellen.get("gewinde") or [])):
+        # Snapshots vor den Drehzahlen (16.12.2026) mit gleichen Preisen behalten die Zeilen der Stammdaten
         tab["gewinde"] = [dict(z) for z in pb["gewinde"]]
     fest = pb.get("einstellungen") or {}
     e = dict(tabellen.get("einstellungen") or {})
@@ -4737,6 +4806,8 @@ def preisbasis_anwenden(kopf, k, tabellen):
         e["faktor_laserzeit"] = 1.0     # 16.11.2026: ältere Snapshots ohne Hochrechnung der Laserzeit
     if "rundung_kaufm" not in fest:
         e["rundung_kaufm"] = "nein"     # 17.11.2026 CALC-01: ältere Snapshots runden Richtpreise wie verschickt
+    if "gewinde_zeiten" not in fest:
+        e["gewinde_zeiten"] = "nein"    # 16.12.2026: ältere Snapshots ohne Gewindezeit (Zeiten wie verschickt)
     tab["einstellungen"] = e
     # Regeln der Zusatzarbeiten: wie festgeschrieben; festgeschrieben vor dem 28.10.2026: ohne Regeln
     zr_fest = pb.get("zusatz_regeln") if isinstance(pb.get("zusatz_regeln"), dict) else {}
@@ -4790,6 +4861,19 @@ def _json_liste(zeilen):
     return sorted(json.dumps(z, sort_keys=True, default=str) for z in zeilen)
 
 
+# Spalten der Stammdaten Gewinde, die nur die Zeit betreffen (16.12.2026, Schema 115): ältere Snapshots haben sie nicht;
+# Vergleiche des Preises lassen sie weg, damit ältere Angebote nicht als geändert gelten
+GEWINDE_ZEIT_FELDER = ("drehzahl_schneiden", "drehzahl_formen")
+
+
+def _gewinde_ohne_zeit(zeilen):
+    return _json_liste({n: w for n, w in z.items() if n not in GEWINDE_ZEIT_FELDER} for z in zeilen)
+
+
+def _gewinde_zeit_vergleich(zeilen):
+    return _json_liste({n: z.get(n) for n in ("gewinde",) + GEWINDE_ZEIT_FELDER} for z in zeilen)
+
+
 def _maschine_fest(aktuell, fest):
     """Maschinenzeile eines festgeschriebenen Angebots (_fest); Felder, die es beim Festschreiben noch nicht gab
     (MASCHINE_NEU), gelten als leer."""
@@ -4832,7 +4916,9 @@ def _vergleich(pb):
     lief = sorted(json.dumps(z, sort_keys=True) for z in pb.get("lieferlaengen") or [])
     return dict(maschine=pb.get("maschine"), preise={_preis_schl(z): z for z in pb.get("preise") or []}, schneiddaten=sd,
                 tonnenpreise=pb.get("tonnenpreise") or {}, aufpreise=pb.get("aufpreise") or {}, lieferlaengen=lief,
-                gewinde=_json_liste(pb.get("gewinde") or []), einstellungen=pb.get("einstellungen") or {},
+                gewinde=_gewinde_ohne_zeit(pb.get("gewinde") or []), einstellungen=pb.get("einstellungen") or {},
+                gewinde_zeit=(_gewinde_zeit_vergleich(pb.get("gewinde") or [])
+                              if (pb.get("einstellungen") or {}).get("gewinde_zeiten") else None),
                 profile=pb.get("profile") or {}, maschinen=pb.get("maschinen") or {},
                 werkstoff_laser=pb.get("werkstoff_laser") if "werkstoff_laser" in pb else None,
                 aufpreis_basen=pb.get("aufpreis_basen") if "aufpreis_basen" in pb else None,
@@ -4912,6 +4998,8 @@ def preisbasis_abweichung(kopf, k, tabellen):
         out.append("Lieferlängen geändert")
     if "gewinde" in pb and alt["gewinde"] != neu["gewinde"]:
         out.append("Gewinde (Preis oder Zeit) geändert")
+    elif alt.get("gewinde_zeit") is not None and alt["gewinde_zeit"] != neu.get("gewinde_zeit"):
+        out.append("Gewinde (Drehzahl für die Zeit) geändert")
     basis_alt = alt["einstellungen"].get("gewinn_basis") or GEWINN_HERSTELL
     basis_neu = neu["einstellungen"].get("gewinn_basis") or GEWINN_SELBST
     if basis_alt != basis_neu:
@@ -5077,6 +5165,7 @@ def _zusatz_umlegen(positionen, aktiv, laser, k, tabellen, kopf=None):
     mit 'teil']}."""
     zus = {i: zusatz_werte(positionen[i], k, tabellen, kopf) if i in laser else [] for i in aktiv}
     zusatz_mehr.staffeln_anwenden(zus, positionen, aktiv)        # CALC-008 Preisstaffel nach Menge im Angebot
+    zusatz_mehr.eintrag_staffeln_anwenden(zus, positionen, aktiv)  # Preisstaffel am Eintrag (16.12.2026)
     zus_summe, zus_teile, zus_pauschal, zus_mindest = {}, {}, {}, {}
     for i in aktiv:
         c = _n(positionen[i].get("stueck"))
@@ -5121,7 +5210,8 @@ def _zusatz_umlegen(positionen, aktiv, laser, k, tabellen, kopf=None):
                 e["teil"] += e["ruest_teil"]
                 if not e["fremd"]:
                     e["arbeit_s"] = _n(e.get("arbeit_s")) + e["ruest_s_teil"]
-    return zusatz_mehr.fracht_umlegen(zus, positionen, aktiv)    # CALC-016 Fracht der Fremdleistung
+    zusatz_mehr.fracht_umlegen(zus, positionen, aktiv)           # CALC-016 Fracht der Fremdleistung
+    return zusatz_mehr.fix_umlegen(zus, positionen, aktiv)       # Fixanteil je Auftrag (16.12.2026)
 
 
 def zusatz_aufteilung(zus):
@@ -5744,6 +5834,7 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
         ruest, laeufe = ruest_min_ges, 1
         f7 = ruest_maschine + sum(sw_gr.values())
     zeilen = [None] * len(positionen)
+    tab_gew = dict(tabellen, einstellungen=einstellungen)      # Gewindezeit mit den gültigen Einstellungen
     for i in aktiv:
         p = positionen[i]
         w = werte[i]
@@ -5755,6 +5846,9 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
                                           zk_gewinn=not neu,
                                           zus=zus[i], zuschlaege=(zf, zfl),
                                           gewinde=blech_gewinde_preis(p, tabellen.get("gewinde") or ()))
+            if p.get("gewinde") and _blech_technik(p):
+                # Gewinde eines Blechs schneiden wir selbst: Zeit für die Zeiten, Preis bleibt € je Stück
+                zeilen[i]["gewindezeit"] = _gewinde_modul().zeit_teil(p, k, tab_gew, c)
             continue
         if i in bg_pos:
             zeilen[i] = _baugruppe_zeile(p, c, [zk_je[(i, n)] for n in range(len(zukauf.eintraege(p)))],
@@ -5796,7 +5890,9 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
         z.update(mm_gross=gross_rest(p), mm_mittel=_n(p.get("mittel_mm")), mm_klein=_n(p.get("klein_mm")),
                  mm_gravur=_n(p.get("gravur")) + gravur_artikel(p, kopf), mm_gravur_anbau=gravur_anbau(p), einstiche_teil=_n(p.get("einstiche")) + _n(v.get("einstiche_abfall")),
                  einstiche_abfall=_n(v.get("einstiche_abfall")))
-        pz = 0.0        # Gewinde nur mit € je Stück, keine Zeit (Patrick 22.10.2026)
+        pz = 0.0        # Gewinde nur mit € je Stück, keine Zeit im Preis (Patrick 22.10.2026)
+        # Gewindezeit nur für die Zeiten (Plan Gewinde mit Zeiten, F3a, 16.12.2026): nie im Preis (pz bleibt 0)
+        gew_s = _gewinde_modul().zeit_teil(p, k, tab_gew, c) if p.get("gewinde") else 0.0
         gp = gewinde_preis(p.get("gewinde"), tabellen["gewinde"], gewinde_preise_position(p))
         # Schneidgas je Stunde Laserzeit nach dem Gas der Schneiddaten (Plan B1)
         gz, gas_m3, gas_m3h = gas_kosten(sd, zb_je.get(mid(p), zb)["maschine"], einstellungen, v["gas_s"], oz)
@@ -5913,7 +6009,7 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
         z.update(qualitaet_teil=ql, qualitaet_min_teil=qk["min"] / c if qk and c else 0.0,
                  qualitaet_merkmale=qk["merkmale"] if qk else None, qualitaet_gepruefte=qk["gepruefte"] if qk else None,
                  qualitaet_stufe=qk["stufe"] if qk else "", qualitaet_hinweis=qk["hinweis"] if qk else "")
-        z.update(laser_brutto=mz, einsparung=nz, laser_netto=oz, faktor_laserzeit=v.get("f_laser", 1.0), gewindezeit=pz, laser_teil=qz, ruesten_teil=rz,
+        z.update(laser_brutto=mz, einsparung=nz, laser_netto=oz, faktor_laserzeit=v.get("f_laser", 1.0), gewindezeit=gew_s, laser_teil=qz, ruesten_teil=rz,
                  zukauf_einstand_teil=zk_einst, zukauf_aufschlag_teil=zk_auf, zukauf_teil=zk_einst + zk_auf,
                  zukauf_fehlt=sum(1 for x in zk if x["fehler"]),
                  zukauf_einzeln=[dict(vk=float(x["vk"]), fehler=x["fehler"]) for x in zk],   # Unterzeilen je Anbauteil
@@ -6385,9 +6481,14 @@ def arbeitszeiten(zeilen, positionen, summen, zb, satz, weitere, n_stangen):
     gew_s = sum(_n(z["gewindezeit"]) * z["stueck"] for z in zl)
     gew_zeit = sum(z["gewinde_zeit_teil"] * z["stueck"] for z in zl)
     sid, sg = satz["Gewinde"]
+    if gew_s and not gew_zeit:      # Gewindezeit nur für die Zeiten (16.12.2026), Preis je Gewinde als Festpreis
+        formel, herkunft = (f"{zahl(gew_s / 60, 2)} min (nur Zeit; Preis je Gewinde siehe Gewinde Festpreis)",
+                            "Gewindeliste: Grundzeit + Länge × 2 ÷ (Steigung × Drehzahl) × Werkstofffaktor")
+    else:
+        formel, herkunft = (f"{zahl(gew_s / 60, 2)} min / 60 × {zahl(sg, 2)} €/h",
+                            "Stammdaten Gewinde (Zeit je Gewinde)")
     out.append(zeile("Gewinde", teile, "Teile", None, gew_s / teile if teile else None, gew_s / 60, gew_zeit,
-                     f"{zahl(gew_s / 60, 2)} min / 60 × {zahl(sg, 2)} €/h", "Stammdaten Gewinde (Zeit je Gewinde)",
-                     sid=sid, satz_=sg))
+                     formel, herkunft, sid=sid, satz_=sg))
     gew_fest = summen["gewinde"] - gew_zeit
     out.append(zeile("Gewinde Festpreis", teile, "Teile", None, None, None, gew_fest, "Anzahl × Preis je Gewinde",
                      "Stammdaten Gewinde (Festpreis)", art_="Fremd/Preis"))

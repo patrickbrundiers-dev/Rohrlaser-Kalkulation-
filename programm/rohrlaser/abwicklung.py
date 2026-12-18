@@ -128,7 +128,7 @@ def _ring_punkt(poly, cum, t):
     return u0 + f * (u1 - u0), v0 + f * (v1 - v0)
 
 
-def kontur_s(qs, d, eingaben, ring, schritt=2.0):
+def kontur_s(qs, d, eingaben, ring, schritt=2.0, n=36):
     """Rand einer geschnittenen Kontur (Lage d aus skizze.lagen) auf der echten Außenhaut wie im 3D und im
     Schnittkörper (rohr3d.loch_poly: 2D innen maßhaltig und außen breiter, 3D eben am Eckradius parallel zur Normalen)
     als [(x, s)] in der scharfkantigen Abwicklung (stetig um die Mitte der Kontur), oder None (keine geschnittene
@@ -138,7 +138,7 @@ def kontur_s(qs, d, eingaben, ring, schritt=2.0):
     from . import skizze as sk
     from .rohr3d import loch_poly
     aussen, _, cum, cum_i = ring
-    poly = loch_poly(d, eingaben or {}, qs, aussen, cum, cum_i, schritt)
+    poly = loch_poly(d, eingaben or {}, qs, aussen, cum, cum_i, schritt, n)
     if not poly:
         return None
     U = qs.umfang
@@ -150,6 +150,10 @@ def kontur_s(qs, d, eingaben, ring, schritt=2.0):
         out.append((x, s))
         s_alt = s
     return out
+
+
+ENDE_PUNKTE = 360      # Stützstellen der Enden in der exakten Abwicklung (Sehnenfehler im Eckradius unter 0,01 mm)
+KREIS_PUNKTE = 144     # Punkte je Kreis der Konturen in der exakten Abwicklung (Ø 20: Sehnenfehler 0,002 mm)
 
 
 RADIUS_EXAKT_ARTEN = ("Bohrung", "Senkung", "Langloch", "Rechteck", "Schlitz", "Polygon")
@@ -191,15 +195,16 @@ def faktor_im_radius(qs, eingabe, eingaben, L, ring=None, mantel=None):
     return aussen / gezeichnet if gezeichnet > 1e-9 else None
 
 
-def linien(qs, eingaben, L, mantel=None):
+def linien(qs, eingaben, L, mantel=None, schritt=2.0):
     """Konturlinien der exakten Abwicklung für Zeichnung, Bemaßung und DXF: [dict(kennung, art, punkte [(x, t)],
     geschlossen, zeile)]. Kennungen: 'ende:a', 'ende:b', 'rand:0', 'rand:1' (Ränder der Abwicklung), 'kante:i' bzw.
-    'radius:i' (Seitenkanten, Radiusübergänge) und 'kontur:<Zeile>:<Nr>' je Kontur (gleiche Kennung wie im 3D)."""
+    'radius:i' (Seitenkanten, Radiusübergänge) und 'kontur:<Zeile>:<Nr>' je Kontur (gleiche Kennung wie im 3D).
+    schritt: Abtastung der geschnittenen Konturen [mm] (kontur_s; feiner nur für die Prüfung gegen die STEP)."""
     from . import skizze as sk
     m = mantel or Mantel(qs)
     eingaben = eingaben or {}
     e_a, e_b = eingaben.get("a") or {}, eingaben.get("b") or {}
-    la, lb = sk.ende_abwicklung(qs, e_a), sk.ende_abwicklung(qs, e_b)
+    la, lb = sk.ende_abwicklung(qs, e_a, ENDE_PUNKTE, True), sk.ende_abwicklung(qs, e_b, ENDE_PUNKTE, True)
     out = [dict(kennung="ende:a", art="ende", punkte=[(d, m.t(s)) for s, d in la], geschlossen=False, zeile=None),
            dict(kennung="ende:b", art="ende", punkte=[(L - d, m.t(s)) for s, d in lb], geschlossen=False,
                 zeile=None)]
@@ -219,7 +224,7 @@ def linien(qs, eingaben, L, mantel=None):
     ring = ringe(qs)
     for d in sk.lagen(eingaben.get("konturen"), L, qs):
         e = d["eingabe"]
-        geschnitten = kontur_s(qs, d, eingaben, ring)
+        geschnitten = kontur_s(qs, d, eingaben, ring, schritt, KREIS_PUNKTE)
         if geschnitten:
             pts = [(x, m.t(s)) for x, s in geschnitten]
         else:
@@ -420,7 +425,9 @@ def zug_2d(qs, pk):
     pts = [punkt_2d(qs, p) for p in pk or ()]
     if len(pts) < 2:
         return [pts] if pts else []
-    if sk._offen(qs) or not qs.umfang:
+    # Flachstahl ist in skizze "offen" (ein Umriss), seine Abwicklung läuft aber ganz herum (s = 0 = Umfang an der
+    # Ecke): die Kante der Schmalseite sprang sonst von s = 85 auf 0 und zählte als Strich quer über den Streifen
+    if (sk._offen(qs) and qs.form != "Flachstahl") or not qs.umfang:
         return [pts]
     halb = qs.umfang / 2
     out, zug = [], [pts[0]]

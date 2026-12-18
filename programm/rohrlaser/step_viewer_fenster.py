@@ -124,8 +124,9 @@ class StepViewer(QMainWindow):
     """Eigenständiger STEP-Viewer. f = Hauptfenster (Datenbank, Programmordner, Angebote) oder None (nur ansehen,
     Messung über step.messprogramm des Programmordners)."""
 
-    def __init__(self, f=None, pfad=None, parent=None, programmordner=None):
+    def __init__(self, f=None, pfad=None, parent=None, programmordner=None, stelle="", start=None):
         super().__init__(parent)
+        self._klick_start = start          # Zeitpunkt des Klicks (Messpunkt STEP-Bild, V0)
         self.f = f
         self.db = getattr(f, "db", None)
         self.programmordner = programmordner or getattr(f, "programmordner", None) or Path(__file__).resolve().parents[1]
@@ -140,6 +141,7 @@ class StepViewer(QMainWindow):
         self._pool, self._lauf, self._stand, self._start = None, None, {}, 0.0
         self._abbruch = False
         self._hintergrund_vorher = None
+        self.stelle = stelle               # Klickstelle für den Messpunkt STEP-Bild (V0)
         self._bauen()
         self._warten = QTimer(self)
         self._warten.setInterval(120)
@@ -368,7 +370,8 @@ class StepViewer(QMainWindow):
             self._abbruch = True
         self._aufraeumen()
         self.pfad = pfad
-        self._start = time.perf_counter()
+        self._start = self._klick_start if self._klick_start is not None else time.perf_counter()
+        self._klick_start = None
         uhr = time.perf_counter()
         self.kopf = sv.kopf(pfad)
         kopf_s = time.perf_counter() - uhr
@@ -398,7 +401,8 @@ class StepViewer(QMainWindow):
 
     # -------------------------------------------------------------- sofortige 3D-Vorschau (01.12.2026, sofort3d)
     def _vorschau_starten(self, befehl, pfad):
-        """Grobes Modell sofort zeigen, während die Messung läuft (eigener Prozess, nur Bild, Messen gesperrt)."""
+        """Grobes Modell sofort zeigen, während die Messung läuft (Sofort-Bild, sofort3d.bild_holen: nur Bild, Messen
+        gesperrt). Messpunkt „STEP-Bild“ ab dem Öffnen (Plan „STEP sofort beim Klick anzeigen“ V0/V1)."""
         from . import sofort3d
         self._vorschau_beenden()
         if befehl is None or not sofort3d.vorschau_dateien([pfad]) or (self.db is not None and not sofort3d.an(self.db)):
@@ -407,9 +411,10 @@ class StepViewer(QMainWindow):
         args = self._mess_args() or []
         if "--cache" in args:
             cache = args[args.index("--cache") + 1]
-        self._vorschau = sofort3d.VorschauLauf(befehl, [pfad], cache, self)
-        self._vorschau.netz_da.connect(self._vorschau_netz)
-        self._vorschau.meldung.connect(self._vorschau_meldung)
+        self._vorschau = sofort3d.bild_holen(befehl, pfad, cache, self, stelle=self.stelle or "STEP-Viewer",
+                                             start=self._start)
+        self._vorschau.bild.connect(self._vorschau_netz)
+        self._vorschau.fehler.connect(self._vorschau_meldung)
 
     def _vorschau_beenden(self):
         from . import sofort3d
@@ -418,24 +423,25 @@ class StepViewer(QMainWindow):
             self._vorschau = None
         sofort3d.ende(self.ansicht)
 
-    def _vorschau_netz(self, nr, stufe, netz, kopf):
+    def _vorschau_netz(self, stufe, netz, kopf):
         from . import sofort3d
         lauf = getattr(self, "_vorschau", None)
         if lauf is None or self.sender() is not lauf or self._lauf is None or self.mes is not None:
             return          # alter Lauf oder Messung schon fertig: die gemessenen Teile gelten
         behalten = self.ansicht.ansicht.nur_bild()
         sofort3d.zeigen(self.ansicht, netz, f"Vorschau – {self.pfad.name}",
-                            f"Vorschau ({'fein' if stufe == 'fein' else 'grob'}, {kopf.get('dreiecke', 0)} Dreiecke): "
-                            "nur Darstellung, Messen gesperrt. Maße, Konturen und Schneidweg kommen aus der Messung, die "
-                            "gerade läuft.", kamera_behalten=behalten)
+                        f"Vorschau ({'fein' if stufe == 'fein' else 'grob'}, {kopf.get('dreiecke', 0)} Dreiecke): "
+                        "nur Darstellung, Messen gesperrt. Maße, Konturen und Schneidweg kommen aus der Messung, die "
+                        "gerade läuft.", kamera_behalten=behalten)
         if "vorschau_s" not in self.anzeige:
             self.anzeige["vorschau_s"] = time.perf_counter() - self._start
+        lauf.gezeigt(stufe)
         self.titel.setText(f"{self.pfad.name} – Vorschau, wird gemessen …")
 
-    def _vorschau_meldung(self, nr, stufe, text):
+    def _vorschau_meldung(self, text):
         if getattr(self, "_vorschau", None) is None or self.sender() is not self._vorschau or self.mes is not None:
             return
-        if stufe != "fein" and not self.ansicht.ansicht.nur_bild():
+        if not self.ansicht.ansicht.nur_bild():
             self.ansicht.setzen(None, "", f"Keine Vorschau ({text}). Die Datei wird gemessen; das Modell kommt mit "
                                           "der Messung.")
 
@@ -925,9 +931,10 @@ class StepViewer(QMainWindow):
                 break
 
 
-def oeffnen(f=None, pfad=None, parent=None):
-    """STEP-Viewer zeigen (nicht modal); bleibt am Hauptfenster hängen (f._step_viewer), damit er offen bleibt."""
-    v = StepViewer(f, pfad, parent)
+def oeffnen(f=None, pfad=None, parent=None, stelle="STEP-Viewer"):
+    """STEP-Viewer zeigen (nicht modal); bleibt am Hauptfenster hängen (f._step_viewer), damit er offen bleibt.
+    stelle: Klickstelle für den Messpunkt „STEP-Bild“ (Plan „STEP sofort beim Klick anzeigen“ V0)."""
+    v = StepViewer(f, pfad, parent, stelle=stelle, start=time.perf_counter())
     if f is not None:
         liste = getattr(f, "_step_viewer", None)
         if not isinstance(liste, list):

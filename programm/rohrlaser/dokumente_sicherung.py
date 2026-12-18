@@ -10,12 +10,19 @@ Sicherungen und merkt je Datenbank-Sicherung, welche Dateien zu diesem Stand geh
 
 Auch die Serversicherung (server_sicherung, 27.11.2026) spiegelt so die Ablage am Server.
 
+Liegt der Spiegel auf derselben Platte wie die Ablage, ist jede Datei im Spiegel ein Verweis (Hardlink) auf die Datei
+der Ablage statt einer zweiten Kopie (Patrick 15.12.2026: keine doppelten Datenspeicherungen; Entscheidung 17.12.):
+er belegt keinen Platz doppelt, eine in der Ablage gelöschte Datei bleibt aber über den Verweis rettbar. Ersetzt das
+Programm eine Datei (neue Datei unter altem Namen), hält der Spiegel den alten Stand weiter. Nur Überschreiben an Ort
+und Stelle und ein Plattenausfall sind dann nicht abgedeckt; dafür gehört der Spiegel auf eine andere Platte.
+
 Gespiegelt wird nur, was sich geändert hat (Größe oder Zeit), die erste Sicherung dauert also am längsten. Nichts wird
 in der Ablage gelöscht oder überschrieben, was neuer ist: zurückholen() legt nur fehlende Dateien und Dateien mit
 anderem Stand zurück und verschiebt den abweichenden Stand vorher nach <Ablage>/_vor_Wiederherstellung/<Zeit>/.
 Ohne Qt.
 """
 import datetime
+import filecmp
 import json
 import os
 import shutil
@@ -91,28 +98,69 @@ def _gleich(p, merkmal):
     return st.st_size == merkmal[0] and abs(st.st_mtime_ns - merkmal[1]) <= ZEIT_TOLERANZ_NS
 
 
-def _kopieren(quelle, ziel):
+def _kopieren(quelle, ziel, verweis=False):
+    """Datei in den Spiegel legen: als Verweis (Hardlink, verweis=True) oder als Kopie. Ein Verweis, den das Laufwerk
+    nicht kann, wird zur Kopie. Ergebnis: 'verweis' oder 'kopie'."""
     ziel.parent.mkdir(parents=True, exist_ok=True)
     neu = ziel.with_name(ziel.name + ".neu")
-    shutil.copy2(quelle, neu)
+    try:
+        neu.unlink()
+    except FileNotFoundError:
+        pass
+    art = "kopie"
+    if verweis:
+        try:
+            os.link(quelle, neu)
+            art = "verweis"
+        except OSError:
+            pass
+    if art == "kopie":
+        shutil.copy2(quelle, neu)
     os.replace(neu, ziel)
+    return art
 
 
-def spiegeln(ablage, sicherungsordner, liste_fuer=None, heute=None, ordner=ORDNER, auslassen=()):
+def _dieselbe(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def verweis_moeglich(ablage, sicherungsordner):
+    """True, wenn Ablage und Spiegel auf derselben Platte liegen (dann Verweise statt Kopien)."""
+    from . import speicheranalyse
+    return speicheranalyse.gleiches_laufwerk(ablage, sicherungsordner)
+
+
+def spiegeln(ablage, sicherungsordner, liste_fuer=None, heute=None, ordner=ORDNER, auslassen=(), verweis=None):
     """Ablage in <sicherungsordner>/Dokumente spiegeln. liste_fuer: Pfad der Datenbank-Sicherung, neben die die Liste
     <name>.dokumente.json kommt. ordner: anderer Spiegel-Ordner (ANFRAGEN: die Anfrage-Akten, 20.11.2026).
-    Ergebnis: dict(neu=…, geaendert=…, weg=…, dateien=…, bytes=…, fehler=[…])."""
+    verweis: Verweise statt Kopien (None = selbst entscheiden: ja auf derselben Platte). Vorhandene volle Kopien
+    gleichen Inhalts werden dabei zu Verweisen (nach Inhaltsvergleich).
+    Ergebnis: dict(neu=…, geaendert=…, weg=…, dateien=…, bytes=…, verweise=…, frei=…, fehler=[…])."""
     anzeige = Path(ablage)
+    if verweis is None:
+        verweis = verweis_moeglich(ablage, sicherungsordner)
     ablage, basis = lang(ablage), lang(Path(sicherungsordner) / ordner)
     aktuell = basis / AKTUELL
     heute = heute or datetime.date.today()
     alt = basis / ALT / heute.isoformat()
     jetzt = bestand(ablage, auslassen) if ablage.is_dir() else {}
     gespiegelt = bestand(aktuell) if aktuell.is_dir() else {}
-    z = dict(neu=0, geaendert=0, weg=0, dateien=len(jetzt), bytes=sum(m[0] for m in jetzt.values()), fehler=[])
+    z = dict(neu=0, geaendert=0, weg=0, dateien=len(jetzt), bytes=sum(m[0] for m in jetzt.values()), verweise=0,
+             frei=0, fehler=[])
     for rel, merkmal in jetzt.items():
         ziel = aktuell / rel
         if rel in gespiegelt and _gleich(ziel, merkmal):
+            if verweis and not _dieselbe(ablage / rel, ziel):
+                try:                                # alte volle Kopie gleichen Inhalts -> Verweis
+                    if filecmp.cmp(ablage / rel, ziel, shallow=False) and \
+                            _kopieren(ablage / rel, ziel, verweis=True) == "verweis":
+                        z["verweise"] += 1
+                        z["frei"] += merkmal[0]
+                except OSError as e:
+                    z["fehler"].append(f"{rel}: {e}")
             continue
         try:
             if ziel.exists():                       # alter Stand wandert nach alt/<heute>
@@ -121,7 +169,7 @@ def spiegeln(ablage, sicherungsordner, liste_fuer=None, heute=None, ordner=ORDNE
                 z["geaendert"] += 1
             else:
                 z["neu"] += 1
-            _kopieren(ablage / rel, ziel)
+            _kopieren(ablage / rel, ziel, verweis=verweis)
         except OSError as e:
             z["fehler"].append(f"{rel}: {e}")
     for rel in set(gespiegelt) - set(jetzt):       # in der Ablage gelöscht: Stand nach alt/<heute>
@@ -136,7 +184,40 @@ def spiegeln(ablage, sicherungsordner, liste_fuer=None, heute=None, ordner=ORDNE
         ziel.write_text(json.dumps(dict(ablage=str(anzeige), erstellt=datetime.datetime.now().isoformat(
             timespec="seconds"), dateien=jetzt), ensure_ascii=False), encoding="utf-8")
     aufraeumen(sicherungsordner, heute, ordner, ablage=ablage)
+    if verweis:
+        z["frei"] += _gleiche_alt_weg(basis / ALT, ablage)
     return z
+
+
+def _gleiche_alt_weg(alt, ablage):
+    """Ältere Stände, die genau der jetzigen Datei der Ablage gleichen (Kopie ohne eigenen Inhalt, z. B. nur mit neuer
+    Zeit erneut gespiegelt), sofort entfernen; das Original ist da. Ergebnis: frei gewordene Bytes."""
+    from . import protokoll
+    frei = 0
+    if not Path(alt).is_dir():
+        return 0
+    for tag in Path(alt).iterdir():
+        if not tag.is_dir():
+            continue
+        for p in sorted(tag.rglob("*"), key=lambda p: -len(p.parts)):
+            try:
+                if p.is_file():
+                    orig = Path(ablage) / p.relative_to(tag)
+                    if orig.is_file() and not _dieselbe(orig, p) and p.stat().st_size == orig.stat().st_size \
+                            and filecmp.cmp(orig, p, shallow=False):
+                        g = p.stat().st_size
+                        p.unlink()
+                        frei += g
+                elif p.is_dir() and not any(p.iterdir()):
+                    p.rmdir()
+            except OSError as e:
+                protokoll.warnung(f"Dokumentenspiegel: {p.name} nicht geprüft ({e})")
+        try:
+            if not any(tag.iterdir()):
+                tag.rmdir()
+        except OSError:
+            pass
+    return frei
 
 
 def listenpfad(sicherung):

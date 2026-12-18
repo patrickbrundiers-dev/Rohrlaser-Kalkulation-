@@ -368,6 +368,7 @@ MENUE_SYMBOL = {
     "Versenden und Abschluss": "angebot_versenden", "Dokumente und Export": "angebot_pdf",
     "Material und Einkauf": "materialanfrage", "Prüfen und Vergleichen": "vergleich",
     "Positionen und Fertigung": "position_bearbeiten",
+    "Alle Ausgaben im Überblick": "ausgaben",           # UI 3.0 U4: Ausgabe-Bereich
     "Neues Angebot": "angebot_neu", "Neues Angebot aus STEP": "angebot_aus_step", "Aus STEP": "angebot_aus_step",
     "STEP-Viewer (Datei ansehen und prüfen)": "step_viewer", "STEP-Viewer": "step_viewer",
     "Neue Fassung des Angebots": "fassung", "Neue Fassung": "fassung", "Benutzer und gemeinsamer Ordner": "kollegen",

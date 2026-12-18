@@ -1602,14 +1602,15 @@ class EinfachBereich(QWidget):
         w["Schnittplan"].setStyleSheet(f"color: {_farbe(design.GRUEN if aktuell else design.GELB_TEXT)};")
         w["Maschinenzeit"].setText(bm.minuten_text(e["maschine_min"]) if aktuell and e["teile"] else "–")
         w["Rüsten und Programmieren"].setText(bm.euro(g["ruesten"]) if aktuell else "–")
-        vorschl = sum(len(x or ()) for x in getattr(s.pos_modell, "vorschlaege", ()) or ())
+        # gleiche Zahl wie der gelbe Knopf im Pro-Modus (Plan Zusatzarbeiten zusammenführen, Z1): mit Bohrungen aus STEP
+        vorschl = s.offen_anzahl() if hasattr(s, "offen_anzahl") else 0
         self.vorschlag_knopf.setText(f"Vorgeschlagene Arbeiten übernehmen ({vorschl})" if vorschl else
                                      "Keine offenen Vorschläge")
         self.vorschlag_knopf.setEnabled(bool(vorschl) and self._darf_aendern())
         # Was vorgeschlagen ist, steht daneben (Patrick 30.11.2026: „nicht was es ist“): je Zusatzarbeit die Teile
-        je = {}
-        for v in (x for vs in getattr(s.pos_modell, "vorschlaege", ()) or () for x in vs or ()):
-            je[v["name"]] = je.get(v["name"], 0) + 1
+        je = {n: len(z) for n, z in s.vorschlaege_je_name().items()} if hasattr(s, "vorschlaege_je_name") else {}
+        for (aus, gew), ix in (s.bohr_vorschlaege().items() if hasattr(s, "bohr_vorschlaege") else ()):
+            je[f"{aus} {gew}" if gew else str(aus)] = len({r for r, _ in ix})
         text = ", ".join(f"{n} ({k} Teil{'e' if k != 1 else ''})" for n, k in je.items())
         self.vorschlag_info.setText(f"Vorschläge: {text}" if text else "")
         self.vorschlag_knopf.setToolTip("Vom Programm erkannte Zusatzarbeiten übernehmen" +
@@ -1656,7 +1657,7 @@ class EinfachBereich(QWidget):
     def vorschlaege(self):
         if self.seite is None:
             return None
-        erg = self.seite.vorschlaege_uebernehmen(list(range(len(self.seite.positionen))))
+        erg = self.seite.alle_vorschlaege(True)       # wie „Alle Vorschläge übernehmen“ im Pro-Modus (Z1)
         self.aktualisieren()
         return erg
     # -------------------------------------------------------------- Fracht (Patrick 25.11.2026, gleiche Rechnung)

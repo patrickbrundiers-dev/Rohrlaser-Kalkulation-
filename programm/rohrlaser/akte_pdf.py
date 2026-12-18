@@ -1246,7 +1246,8 @@ def _seite_kalkblatt(a, st):
         block += _ueberschrift(f"Pos. {t['pos']}  ·  {t['artikel'] or t['bezeichnung'] or t['art']}", st,
                              t["bezeichnung"] if t.get("artikel") else "")
         links = [("Art", t["art"]), ("Profil", t["profil"]), ("Werkstoff", t["werkstoff"]),
-                 ("Bauteillänge", mm_(t["laenge"]) if t.get("laenge") else ""), ("Stückzahl", menge(t["stueck"]))]
+                 ("Bauteillänge", mm_(t["laenge"]) if t.get("laenge") else ""), ("Stückzahl", menge(t["stueck"])),
+                 ("Genauigkeit", t.get("genauigkeit") or "")]
         rechts = [("Maschine", t["maschine"]), ("Schneidgas", t["gas"]),
                   ("Schneiddaten", " · ".join(x for x in (f"Wand bis {mm_(t['wand_stufe'])}" if t.get("wand_stufe")
                                                           else "", t.get("sd_herkunft") or "") if x)),
