@@ -223,12 +223,17 @@ Versionen von SCHEMA_VERSION:
   [{d, richtung, winkel, versatz} wie "gegenrohr"], nach d sortiert; ohne zwei Gegenrohre fehlt das Feld.
   Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; G4a): eine "Senkung" als Kegel durch die ganze Wand
   ohne Bohrung trägt "schweissfase": true und "hinweis" (Schweißfase: Laser schneidet Ø innen, Fase ist Nacharbeit).
+  Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; Phase 2 H3, AA-11): bei einem komplexen Ende trägt
+  "pruefung" zusätzlich "schnittflaeche" {strahlen, treffer, max_abw [mm], ok} aus der Strahlprüfung gegen die echte
+  Schnittfläche (step_geometrie.ende_schnittflaeche); ok = true macht das Ende "sicher" statt "wahrscheinlich". Ein
+  Ende mit "gegenrohre" trägt "endart": "Knoten" (nur Anzeige, Preis unverändert).
 """
 from datetime import datetime
 
 SCHEMA = "rohrlaser-step-messung"
 SCHEMA_VERSION = "1.32"
-HOHL = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval", "Halbflachoval", "Elliptisch", "Sonderprofil")
+HOHL = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval", "Halbflachoval", "Elliptisch", "Sonderprofil",
+        "Vieleckrohr")
 VOLL = ("Flachstahl", "Vierkantstahl", "Rundstahl")
 BLECH = ("Blech", "Blech gekantet")
 

@@ -13,8 +13,8 @@ Symbole: Name aus symbole.PFADE (die Editor-Symbole unten werden dort eingetrage
 """
 from PySide6.QtCore import QByteArray, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QIcon, QPainter, QPixmap
-from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QStackedWidget, QTabBar, QToolButton,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QScrollArea, QStackedWidget, QTabBar,
+                               QToolButton, QVBoxLayout, QWidget)
 
 from . import design
 from . import stil, symbole
@@ -80,6 +80,19 @@ def _icon(sym, groesse=GROSS):
             icon.addPixmap(bild)
         _CACHE[schl] = icon
     return _CACHE[schl]
+
+
+KOMPAKT_ZUERST = ("Rückgängig", "Wiederholen")     # Symbole kennt jeder: werden zuerst ohne Text gezeigt
+
+
+def _kompakt(b, an):
+    if bool(b.property("kompakt")) == an:
+        return
+    b.setToolButtonStyle(Qt.ToolButtonIconOnly if an else Qt.ToolButtonTextUnderIcon)
+    b.setProperty("kompakt", an)
+    b.style().unpolish(b)
+    b.style().polish(b)
+    b.updateGeometry()
 
 
 class Gruppe(QFrame):
@@ -159,6 +172,41 @@ class Seite(QWidget):
         self._lay.addStretch(1)
         self.gruppen = {}
 
+
+    def minimumSizeHint(self):
+        """Nie unter die gewünschte Breite stauchen (das kürzte Texte zu „Rüc…gig“): dann rollt die Hülle."""
+        return self.sizeHint()
+
+    def grosse_knoepfe(self):
+        return [b for g in self.gruppen.values() for b in g.knoepfe.values()
+                if b.objectName() == "bandknopf_gross" and not b.icon().isNull()]
+
+    def anpassen(self, breite):
+        """UI 3.0 U6: passt die Seite mit Text nicht in die Breite, zeigen so viele große Knöpfe wie nötig nur ihr
+        Symbol (Text im Tooltip): zuerst Rückgängig/Wiederholen, dann die mit dem längsten Text."""
+        knoepfe = self.grosse_knoepfe()
+        for b in knoepfe:
+            _kompakt(b, False)
+        if self._breite_neu() <= breite:
+            return 0
+        reihe = sorted(knoepfe, key=lambda b: (b.text() not in KOMPAKT_ZUERST, -b.fontMetrics().horizontalAdvance(b.text())))
+        n = 0
+        for b in reihe:
+            _kompakt(b, True)
+            n += 1
+            if self._breite_neu() <= breite:
+                break
+        return n
+
+    def _breite_neu(self):
+        """Gewünschte Breite sofort neu (die Layouts merken sich ihre Größe bis zum nächsten Durchlauf)."""
+        for g in self.gruppen.values():
+            g._raster.invalidate()
+            g.layout().invalidate()
+            g.updateGeometry()          # auch der Platzhalter der Gruppe in der Seite merkt sich ihre Größe
+        self._lay.invalidate()
+        return self.sizeHint().width()
+
     def gruppe(self, titel):
         g = Gruppe(titel)
         if self.gruppen:
@@ -171,12 +219,61 @@ class Seite(QWidget):
         return g
 
 
+class _Rolle(QScrollArea):
+    """Hülle einer Bandseite (UI 3.0 U6, Fund Funktionsprüfung 13.12. „Bandknöpfe im Blech-Editor zu eng“): passt die
+    Seite mit Text nicht in die Breite, zeigen die großen Knöpfe nur ihr Symbol (Text im Tooltip) statt gekürzter
+    Texte wie „Rüc…gig“; reicht auch das nicht, rollt die Seite waagerecht, statt rechts abgeschnitten zu werden."""
+
+    def __init__(self, seite):
+        super().__init__()
+        self.seite = seite
+        self.setObjectName("bandrolle")
+        self.setWidget(seite)
+        self.setWidgetResizable(True)
+        self.setFrameShape(QFrame.NoFrame)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        self.viewport().setAutoFillBackground(False)
+        seite.setAutoFillBackground(False)
+
+    def _rollt(self):
+        return self.seite.minimumSizeHint().width() > self.viewport().width()
+
+    def sizeHint(self):
+        h = self.seite.sizeHint().height()
+        if self._rollt():
+            h += self.horizontalScrollBar().sizeHint().height()
+        return QSize(self.seite.sizeHint().width(), h)
+
+    def minimumSizeHint(self):
+        # Mindesthöhe ohne Rollbalken: sonst zwänge das Band Editoren über 728 px Höhe (test_editor_ausbau E7);
+        # rollt die Seite ausnahmsweise, liegt der Balken über den Gruppentiteln
+        return QSize(80, self.seite.sizeHint().height())
+
+    def anpassen(self):
+        breite = self.viewport().width()
+        if breite > 0 and breite != getattr(self, "_breite", None):
+            self._breite = breite
+            self.seite.anpassen(breite)
+            self.updateGeometry()
+
+    def showEvent(self, ev):
+        super().showEvent(ev)
+        self.anpassen()
+
+    def resizeEvent(self, ev):
+        super().resizeEvent(ev)
+        self.anpassen()
+
+
 class Menueband(QWidget):
     """Reiter + Seiten. eingeklappt_geaendert(bool) zum Merken je Benutzer."""
     eingeklappt_geaendert = Signal(bool)
     STIL = f"""
     QWidget#menueband {{ background: {design.WEISS}; border-bottom: 1px solid {design.RAHMEN}; }}
     QToolButton#bandknopf_gross {{ padding: 2px 4px; min-width: 52px; }}
+    QToolButton#bandknopf_gross[kompakt="true"] {{ min-width: 0px; }}
+    QScrollArea#bandrolle {{ background: transparent; }}
     QToolButton#bandknopf {{ padding: 1px 4px; text-align: left; }}
     QToolButton#bandknopf_gross:hover, QToolButton#bandknopf:hover {{ background: {design.ARBEITSFLAECHE}; border-radius: 4px; }}
     QToolButton#bandknopf_gross:checked, QToolButton#bandknopf:checked {{ background: {design.BLAU_FLAECHE}; border-radius: 4px; }}
@@ -218,7 +315,7 @@ class Menueband(QWidget):
         if name not in self.seiten:
             s = Seite()
             self.seiten[name] = s
-            self.stapel.addWidget(s)
+            self.stapel.addWidget(_Rolle(s))
             self.leiste.addTab(name)
         return self.seiten[name]
 

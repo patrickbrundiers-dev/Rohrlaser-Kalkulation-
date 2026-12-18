@@ -64,6 +64,10 @@ for name, mw in (("pruef_mehrere", einzel), ("pruef_baugruppe48", bg)):
     if d.baum.topLevelItemCount():
         d.baum.setCurrentItem(d.baum.topLevelItem(0).child(0) or d.baum.topLevelItem(0))
     foto(d, name + "_auswahl")
+    if name == "pruef_mehrere" and len(getattr(d, "zeilen", ())) >= 3:     # S5: Mehrfachauswahl (Auswahlleiste)
+        for z in d.zeilen[:3]:
+            z.it.setSelected(True)
+        foto(d, name + "_mehrfach")
     if name == "pruef_baugruppe48":
         try:
             from rohrlaser.importanalyse_dialog import ImportanalyseDialog

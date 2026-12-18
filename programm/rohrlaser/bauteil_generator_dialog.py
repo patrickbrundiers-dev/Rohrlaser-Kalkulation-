@@ -41,11 +41,22 @@ class BauteilGeneratorDialog(QDialog):
         self.profil_anlegen = profil_anlegen          # Funktion(text) → Profil-ID oder None
         self.werte, self.plan, self.verlauf, self.ergebnis = bg.vorgabe(), None, [], None
         self.erkannt, self.unklar = [], []
-        aussen = QHBoxLayout(self)
+        # UI 3.0 U8: Fußleiste (Übernehmen/Abbrechen) unter beiden Spalten über die volle Breite; vorher stand sie in
+        # der linken Spalte und überlappte bei 1366 × 768 den Bericht (Funktionsprüfung 13.12., Fund F-01)
+        ganz = QVBoxLayout(self)
+        aussen = QHBoxLayout()
+        ganz.addLayout(aussen, 1)
         links = QWidget()
         lay = QVBoxLayout(links)
         lay.setContentsMargins(0, 0, 0, 0)
-        aussen.addWidget(links)
+        # linke Spalte rollt, wenn der Bildschirm niedriger ist als ihr Inhalt (vorher ragte der Bericht heraus)
+        links_rolle = QScrollArea()
+        links_rolle.setWidget(links)
+        links_rolle.setWidgetResizable(True)
+        links_rolle.setFrameShape(QFrame.NoFrame)
+        links_rolle.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        links_rolle.setMinimumWidth(500)     # Spalte wie vorher (Info 480 px) plus Rollbalken
+        aussen.addWidget(links_rolle)
         from .ansicht3d import Ansicht3DMitKnoepfen
         self.ansicht = Ansicht3DMitKnoepfen()
         self.ansicht.setMinimumSize(440, 400)
@@ -70,7 +81,9 @@ class BauteilGeneratorDialog(QDialog):
         self.erstellen_knopf.clicked.connect(lambda: self.erstellen())
         zeile.addWidget(self.erstellen_knopf)
         self.aenderung = QLineEdit()
-        self.aenderung.setPlaceholderText("Änderung, z. B. „Breite 1200“, „6 Querstreben“, „ohne Platten“")
+        self.aenderung.setPlaceholderText("Änderung, z. B. „Breite 1200“")
+        self.aenderung.setToolTip("Änderung in eigenen Worten, z. B. „Breite 1200“, „6 Querstreben“, „ohne Platten“; "
+                                  "Enter oder „Ändern“ wendet sie an")
         self.aenderung.returnPressed.connect(lambda: self.aendern())
         zeile.addWidget(self.aenderung, 1)
         self.aendern_knopf = QPushButton("Ändern")
@@ -108,7 +121,7 @@ class BauteilGeneratorDialog(QDialog):
         rollen.setWidget(self.bericht)
         rollen.setWidgetResizable(True)
         rollen.setFrameShape(QFrame.NoFrame)
-        rollen.setMinimumHeight(160)
+        rollen.setMinimumHeight(110)
         lay.addWidget(rollen, 1)
         # Rückfragen (Stufe 2): offene Punkte mit Knöpfen, ein Klick wirkt wie eine getippte Änderung
         self.fragen = QWidget()
@@ -124,7 +137,7 @@ class BauteilGeneratorDialog(QDialog):
         self.knoepfe.button(QDialogButtonBox.Ok).setText("Übernehmen")
         self.knoepfe.accepted.connect(self._ok)
         self.knoepfe.rejected.connect(self.reject)
-        lay.addWidget(self.knoepfe)
+        ganz.addWidget(self.knoepfe)
         self.setMinimumWidth(1000)
         self.zeigen()
 
