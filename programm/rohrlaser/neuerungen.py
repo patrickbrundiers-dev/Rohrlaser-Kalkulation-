@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.780", "<b>Abwicklung genau wie die STEP</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5): Abwicklung, "
+                "DXF und Stangenabwicklung legen die Enden im Eckradius an den echten Ort der Außenhaut (Gehrung 30° "
+                "am QR 40 × 3: 0,64 → 0,01 mm), zeichnen Kreise fein und legen große Rundrohr-Bohrungen mit "
+                "STEP-Umriss richtig (0,2 mm zu breit → 0,06 mm). Neues Prüfwerkzeug vergleicht 2D mit der STEP. "
+                "Skizze und Rechnung bleiben gleich ([[abwicklung_exakt]]).",
+                "Abwicklung und DXF genauer wie die STEP"],
     ["0.9.779", "<b>Zusatzarbeiten: Vorbereitung für das gemeinsame Fenster</b> (Plan „Zusatzarbeiten, Bohrungen "
                 "prüfen und Vorschläge zusammenführen“, Z2): Suchliste, Tabelle „Bohrungen prüfen“ und die Liste der "
                 "Arbeitsgänge sind jetzt gemeinsame Bausteine. Sichtbar und an den Preisen ändert sich nichts; die "
