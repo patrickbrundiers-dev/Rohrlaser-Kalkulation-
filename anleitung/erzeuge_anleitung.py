@@ -5186,7 +5186,11 @@ def kapitel_step(i):
             "Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen. Passt ein Kernloch zugleich zu einem "
             "Durchgangsloch nach ISO 273 (z. B. Ø 12 = Kernloch M14 oder Durchgang M10 grob), steht die Zeile gelb "
             "als <i>doppeldeutig</i> da; <b>Alle bestätigen</b> lässt sie offen, sie wird einzeln bestätigt "
-            "(Gewinde) oder abgelehnt (nur Bohrung).",
+            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.787 nutzt der Import auch <i>dargestellte Gewinde</i> "
+            "(Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung): ihr Ø ist der Nenn-Ø, das Gewinde gilt "
+            "als sicher (Zeile <i>im STEP dargestellt</i>, ohne Doppelsinn) und ihre Länge geht als Gewindelänge in die "
+            "Gewindezeit. Hat eine Bohrung im STEP eine eigene Farbe, steht <i>im STEP markiert</i> an der Zeile, "
+            "nur als Hinweis (viele Kunden markieren Gewinde so); entschieden wird damit nichts.",
             "<b>Senkung</b>: Bohrung mit Kegel (z. B. Ø 6,6 / 12,4) oder Zylindersenkung (Bohrung mit Absatz). Der "
             "Laser schneidet nur die Bohrung Ø 6,6, die Senkung selbst ist Nacharbeit. Geht der Kegel durch die "
             "ganze Wand (dünne Wand, keine Bohrung mehr übrig), schneidet der Laser den kleinsten Ø an der "

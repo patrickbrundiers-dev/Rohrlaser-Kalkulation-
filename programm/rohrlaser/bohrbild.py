@@ -201,6 +201,55 @@ def deutungen(d, gewinde=()):
     return sorted(out, key=lambda x: x["abstand"])
 
 
+# --- Gewindeerkennung G3: dargestellte Gewinde aus der STEP (Spalte gewinde_merkmale der Messung) --------------------
+DARSTELLUNG = "Gewindedarstellung"      # Quelle: Zylinderfläche ohne Volumen in der Bohrung (Creo, SolidWorks)
+NENN_TOL = 0.15     # mm: Ø der Darstellung so nah am Nenn-Ø des Gewindes
+
+
+def merkmale_lesen(text):
+    """Spalte gewinde_merkmale der Messung (JSON-Liste) als [dict(d, nenn, laenge, anzahl, quelle)]; [] ohne."""
+    try:
+        liste = json.loads(text) if isinstance(text, str) and text else (text or [])
+    except ValueError:
+        return []
+    out = []
+    for e in liste if isinstance(liste, list) else ():
+        try:
+            out.append(dict(d=round(float(e["d"]), 2),
+                            nenn=round(float(e["nenn"]), 2) if e.get("nenn") not in (None, "") else None,
+                            laenge=round(float(e.get("laenge") or 0), 2), anzahl=int(e.get("anzahl") or 1),
+                            quelle=str(e.get("quelle") or DARSTELLUNG), farbe=str(e.get("farbe") or "")))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    return out
+
+
+def gewinde_aus_nenn(nenn, d, tabelle=()):
+    """Gewinde zum Nenn-Ø nenn einer Gewindedarstellung in der Bohrung Ø d: Größen der Tabelle (sonst Kernlöcher des
+    STEP-Imports) mit Nenn-Ø ± NENN_TOL, bei mehreren die mit dem Kernloch (oder Kern-Ø D1) am nächsten an d; None,
+    wenn keine Größe passt oder die Bohrung größer als der Nenn-Ø ist."""
+    if not nenn or not d or d >= nenn:
+        return None
+    tab = [(g, k) for g, k in tabelle if isinstance(k, (int, float))] or list(step_kernloch())
+    passend = [(g, k) for g, k in tab if _gr_zahl(g) is not None and abs(_gr_zahl(g) - nenn) <= NENN_TOL]
+    if not passend:
+        return None
+    return min(passend, key=lambda x: min(abs(d - x[1]), abs(d - KERN_D1.get(x[0], 1e9))))[0]
+
+
+def darstellung_text(g, e):
+    """Text für ein sicheres Gewinde aus der STEP (Merkmal e aus merkmale_lesen)."""
+    return f"Gewinde {g} im STEP dargestellt" + (f", Gewindelänge {dez(e['laenge'])} mm" if e.get("laenge") else "")
+
+
+FARBE = "Farbe"        # Quelle: Bohrung im STEP farbig markiert (nur Hinweis)
+
+
+def farbe_text(e):
+    return (f"Bohrung im STEP farbig markiert ({e.get('farbe')}, {e['anzahl']}×): Kunden markieren so oft Gewinde. "
+            "Bitte an der Zeichnung prüfen.")
+
+
 def zu_klein(d, wand):
     """Bohrung Ø d kleiner als 0,7 × Wandstärke (nicht die Markierung Ø 0,5): Bohren vorschlagen."""
     return isinstance(wand, (int, float)) and wand > 0 and \
@@ -461,13 +510,26 @@ def aus_messung(m, gewinde, laser=GRAVUR, wand=None, bohren_laser=None):
     Bohren; mit wand (Wandstärke) zusätzlich Bohren für Bohrungen kleiner als 0,7 × Wand."""
     out = []
     bohrungen = [(d, n) for (d,), n in _paare(m.get("bohrungen"))]
+    merkmale = merkmale_lesen(m.get("gewinde_merkmale"))
     for d, n in bohrungen:
-        g = gewinde_neu(d, gewinde)
+        sicher, hier = 0, [e for e in merkmale if abs(e["d"] - d) <= 0.02]
+        for e in hier:      # G3: Gewindedarstellung auf der Achse der Bohrung = Gewinde sicher
+            g = gewinde_aus_nenn(e["nenn"], d, gewinde) if e["nenn"] else None
+            k = min(e["anzahl"], n - sicher)
+            if g and k > 0:
+                out.append(dict(art="Bohrung", d=d, anzahl=k, gewinde=g, status=OFFEN, quelle=e["quelle"],
+                                laenge=e["laenge"] or None, sicher=darstellung_text(g, e)))
+                sicher += k
+        n -= sicher
+        g = gewinde_neu(d, gewinde) if n > 0 else None
         if g:
             z = dict(art="Bohrung", d=d, anzahl=n, gewinde=g, status=OFFEN)
             ds = doppelsinn(d, g)
             if ds:
                 z["doppelsinn"] = ds
+            farbig = next((e for e in hier if e["quelle"] == FARBE and e["farbe"]), None)
+            if farbig:          # nur Hinweis, entscheidet nichts
+                z["markiert"] = farbe_text(farbig)
             out.append(z)
     for (d, dd), n in _paare(m.get("senkungen")):
         out.append(dict(art="Senkung", d=d, D=dd, anzahl=n, gravur=False, status=OFFEN))

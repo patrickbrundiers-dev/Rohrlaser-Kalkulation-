@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.787", "<b>Gewinde aus der STEP</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G3): Ein dargestelltes "
+                "Gewinde (Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung) wird jetzt der Bohrung auf "
+                "derselben Achse zugeordnet statt verworfen. In „Bohrungen prüfen“ steht das Gewinde dann sicher als "
+                "<i>im STEP dargestellt</i> (Ø der Darstellung = Nenn-Ø), seine Länge geht als Gewindelänge in die "
+                "Gewindezeit. Bohrungen mit eigener Farbe im STEP stehen mit dem Hinweis <i>im STEP markiert</i> da. "
+                "Schneidweg und Konturen bleiben unverändert ([[bohrungen_pruefen]]).",
+     "Gewinde: dargestellte Gewinde und farbige Bohrungen aus der STEP"],
     ["0.9.786", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): "
                 "Ø 6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch "
                 "± 0,02 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist "

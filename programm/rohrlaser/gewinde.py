@@ -148,13 +148,15 @@ def ableiten(p, gewinde_tab, einst=None):
     from . import rechnen
     soll = rechnen.gewinde_lesen(p.get("gewinde"), gewinde_tab)[0]
     bild = bohrbild.lesen(p.get("bohrbild")) if p.get("bohrbild") else []
-    geformt, aus_bild = {}, {}
+    geformt, aus_bild, lang = {}, {}, {}
     for z in bild:
         if bohrbild._gewinde_zeile(z):
             g, n = z["gewinde"], int(z.get("anzahl") or 0)
             aus_bild[g] = aus_bild.get(g, 0) + n
             if bohrbild.wirkung(z) == bohrbild.FLOWDRILL:
                 geformt[g] = geformt.get(g, 0) + n
+            elif _zahl(z.get("laenge")) and z["laenge"] > 0:     # G3: Gewindelänge aus der Gewindedarstellung
+                lang[g] = max(lang.get(g, 0.0), float(z["laenge"]))
     standard = einstellung(einst, "gewinde_verfahren")
     out = []
     for g, n in soll.items():
@@ -167,8 +169,8 @@ def ableiten(p, gewinde_tab, einst=None):
         geschnitten = max(0, b - f)             # bestätigte Zeilen 'Gewinde schneiden' des Bohrbilds
         hand = n - f - geschnitten              # von Hand bzw. aus der Zeichnung, ohne Bohrbild-Zeile
         if geschnitten:
-            out.append(dict(groesse=g, anzahl=geschnitten, verfahren=SCHNEIDEN, laenge=None, zeit=None, preis=None,
-                            quelle=BOHRBILD, nach_schweissen=False))
+            out.append(dict(groesse=g, anzahl=geschnitten, verfahren=SCHNEIDEN, laenge=lang.get(g), zeit=None,
+                            preis=None, quelle=BOHRBILD, nach_schweissen=False))
         if hand > 0:
             out.append(dict(groesse=g, anzahl=hand, verfahren=standard, laenge=None, zeit=None, preis=None,
                             quelle=HAND, nach_schweissen=False))
@@ -197,7 +199,8 @@ def liste(p, gewinde_tab, einst=None):
             a = alt_g[z["groesse"]]         # von Hand: Verfahren der gespeicherten Zeile gleicher Größe
             z["verfahren"] = a["verfahren"]
         if a is not None:
-            z.update({n: a[n] for n in ("laenge", "zeit", "preis", "nach_schweissen")})
+            z.update({n: a[n] for n in ("laenge", "zeit", "preis", "nach_schweissen")
+                      if not (n == "laenge" and a[n] is None and z.get("laenge"))})
             if a.get("quelle") and z["quelle"] == HAND:
                 z["quelle"] = a["quelle"]
     return neu
