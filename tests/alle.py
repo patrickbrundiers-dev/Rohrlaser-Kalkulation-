@@ -60,6 +60,7 @@ TESTS = [
     ("test_step_bild_sofort.py", QT),
     ("test_vorab_netz.py", QT),
     ("test_erstes_bild_v5.py", QT),
+    ("test_viewer_dienst_v6.py", QT),
     ("test_messung_zeitlimit.py", QT),
     ("test_konturen_viewer_2511.py", QT),
     ("test_step_fase.py", {}),

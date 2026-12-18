@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.786", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
+    ["0.9.787", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
                 "6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch ± 0,0"
                 "2 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist (z. B. Ø"
                 " 12: M14 oder Durchgang M10), steht gelb als <i>doppeldeutig</i> in „Bohrungen prüfen“ und bleibt be"
@@ -44,6 +44,12 @@ NEUERUNGEN = [
                 "elehnte Gewinde bleiben bei „Alle bestätigen“ offen. Nie automatisch bestätigt, Preise unverändert ("
                 "[[lernen]]).",
      "Gewinde: Ø 6,6 kein M8, doppeldeutige Bohrungen, Widerspruch, dargestellte Gewinde, Zeichnung/Mail, je Kunde"],
+    ["0.9.786", "<b>STEP-Viewer: ein Fenster für alle Klicks, Vorschau warm</b> (Plan „STEP sofort beim Klick "
+                "anzeigen“, Paket V6): Ein offener STEP-Viewer zeigt jede weitere Datei im selben Fenster; ein zweites "
+                "Fenster gibt es mit <i>In neuem Fenster öffnen …</i>. Nach dem ersten Klick bleibt der Vorschau-Prozess "
+                "10 Minuten offen, das nächste Vorschaubild kommt ohne Startzeit (im Test 0,04 s statt 1,0 s bis zum "
+                "Netz); abschaltbar in den Einstellungen ([[step_viewer]]).",
+     "Ein STEP-Viewer-Fenster, nächstes Vorschaubild ohne Startzeit"],
     ["0.9.785", "<b>Erstes 3D-Bild schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V5): Das Vorschaubild "
                 "bringt die Flächen der STEP mit; Kanten liegen damit wie im gemessenen Bild an den Flächengrenzen, und "
                 "die Kantensuche fürs erste Bild entfällt zum Teil (Baugruppe mit 12.000 Dreiecken 0,44 s statt 0,65 s)."

@@ -25,6 +25,11 @@ Je fertigem Netz eine Zeile auf stdout:
               "koerper": K, "s": Sekunden seit Start, "speicher": true|false}
 Bei einer nicht lesbaren Datei bzw. einem anderen Format: VORSCHAU {"nr": n, …, "fehler": Text}.
 
+Dienst (Plan „STEP sofort beim Klick anzeigen“ V6, 17.12.2026): STEP-Import.exe --vorschau ORDNER --dienst bleibt
+offen (OpenCascade schon geladen) und liest Aufträge zeilenweise von stdin: {"nr": n, "datei": Pfad, "stufen":
+["grob", "fein"], "cache": Ordner|null}; "ende" oder Dateiende beendet ihn. Je Auftrag dieselben VORSCHAU-Zeilen
+(s = Sekunden seit Eingang des Auftrags), danach DIENST {"fertig": n}. Beim Start: DIENST {"bereit": true}.
+
 Zwischenspeicher (Abschnitt 7): Eintrag vorschau_<Schlüssel> im Zwischenspeicher-Ordner der Messung (wird mit ihm
 nach Größe aufgeräumt). Schlüssel = SHA-256 des Dateiinhalts + VERFAHREN + Stufe mit ihren Parametern +
 OpenCascade-Version + Leser-Einstellungen. Ein Eintrag wird vor dem Laden geprüft (Kopf, Schlüssel, Netz lesbar und
@@ -334,6 +339,44 @@ def _koerper_zahl(form):
     return len(_teile(form)) if form is not None else 0
 
 
+def _dienst_melden(**d):
+    try:
+        print("DIENST " + json.dumps(d), flush=True)
+    except (OSError, ValueError):
+        pass
+
+
+def dienst(ziel, eingabe=None):
+    """Vorschau-Dienst (V6): Aufträge von stdin, bis „ende“ oder Dateiende. Rückgabe 0."""
+    Path(ziel).mkdir(parents=True, exist_ok=True)
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh  # noqa: F401 – vorwärmen: der erste Auftrag lädt nichts mehr
+    from OCP.STEPControl import STEPControl_Reader  # noqa: F401
+    _dienst_melden(bereit=True)
+    for zeile in eingabe if eingabe is not None else sys.stdin:
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        if zeile == "ende":
+            break
+        try:
+            auftrag = json.loads(zeile)
+            nr, pfad = int(auftrag["nr"]), auftrag["datei"]
+        except (ValueError, KeyError, TypeError):
+            _dienst_melden(fehler="Auftrag nicht lesbar")
+            continue
+        stufen = tuple(x for x in auftrag.get("stufen") or ("grob", "fein") if x in STUFEN) or ("grob",)
+        cache = auftrag.get("cache") or None
+        if cache:                       # je Auftrag: der Ordner kann inzwischen geleert worden sein
+            try:
+                Path(cache).mkdir(parents=True, exist_ok=True)
+                stand_schreiben(cache, stand(cache))
+            except OSError:
+                cache = None
+        datei_vorschau(pfad, nr, 1, ziel, cache, stufen, time.monotonic())
+        _dienst_melden(fertig=nr)
+    return 0
+
+
 def main(argv):
     """Aufruf aus step_messen.main bei --vorschau (siehe Modulbeschreibung). Rückgabe 0, 2 = Aufruf falsch."""
     import argparse
@@ -342,8 +385,11 @@ def main(argv):
     ap.add_argument("--cache", help="Zwischenspeicher-Ordner der Messung (Einträge vorschau_<Schlüssel>)")
     ap.add_argument("--stufen", default="grob,fein", help="Stufen in Reihenfolge (grob, fein)")
     ap.add_argument("--liste", help="Textdatei mit einem Pfad je Zeile")
+    ap.add_argument("--dienst", action="store_true", help="offen bleiben und Aufträge von stdin lesen (V6)")
     ap.add_argument("pfade", nargs="*")
     a = ap.parse_args(argv)
+    if a.dienst:
+        return dienst(a.vorschau)
     pfade = list(a.pfade)
     if a.liste:
         pfade += [z.strip() for z in Path(a.liste).read_text(encoding="utf-8-sig").splitlines() if z.strip()]
