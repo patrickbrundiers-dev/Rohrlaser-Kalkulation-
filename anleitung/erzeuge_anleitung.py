@@ -5043,8 +5043,12 @@ def kapitel_step(i):
             "Schweißbaugruppe</i> (seit 0.9.783). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
             "daneben bietet <b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe: übernimmt, optimiert, prüft "
             "([[angebots_check]]) und schreibt gleich das Angebots-PDF) und <b>Übernehmen und fertigstellen</b>.",
-            "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> zeigt den "
-            "Bericht je Datei, auch später noch über <i>Meldungen</i> in der Statusleiste ([[meldungen]]).",
+            "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> öffnet "
+            "(seit 0.9.789) das Fenster <i>STEP-Import: Bericht</i>, auch später noch über <i>Meldungen</i> in der "
+            "Statusleiste ([[meldungen]]): oben Kennzahlen (Positionen neu, Dateien, offene Punkte, Hinweise), "
+            "darunter die neuen Positionen mit offenem Status, eine Zeile je Datei und die Hinweise. Ein Klick auf "
+            "eine Zeile mit ➜ zeigt die Position im Angebot; das Fenster bleibt dabei offen. <b>Text kopieren</b> "
+            "legt den ganzen Bericht wie bisher als Text in die Zwischenablage.",
             nummeriert=True)
     i.abschnitt("Rohrliste prüfen")
     i.bild("step_pruefen", "STEP-Import prüfen: alle Dateien in einer Liste, Eingaben je Teil und 3D-Ansicht",

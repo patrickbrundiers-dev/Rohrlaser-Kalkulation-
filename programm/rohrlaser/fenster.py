@@ -5064,8 +5064,8 @@ class Hauptfenster(QMainWindow):
             return
         self.verlauf.merken(text, fehler, bericht)
         if aktion is None and bericht:
-            from .einblendung import bericht_zeigen
-            aktion = ("Bericht …", lambda: bericht_zeigen(self, bericht[0], text, bericht[1]))
+            from .einblendung import bericht_oeffnen
+            aktion = ("Bericht …", lambda: bericht_oeffnen(self, bericht, text))
         if not self.stumm:                          # Selbsttest und Bildschirmfotos ohne Einblendung
             self.einblendung.zeigen(text, fehler, aktion)
 

@@ -12477,13 +12477,32 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             text += f" {len(offen)} Position(en) mit Bohrungen/Gewinde zu prüfen."
             aktion = ("Bohrungen prüfen …", lambda: self.bohrungen_alle_pruefen() if len(self.bohrungen_offen()) > 1
                       else self.bohrungen_pruefen(self.bohrungen_offen()[:1] or None))
-        self.f.meldung(text, aktion=aktion, bericht=("STEP-Import", "\n".join((erg.get("importbericht") or []) + erg["bericht"])))
+        dateien, hinweise = list(erg.get("importbericht") or []), list(erg["bericht"])
+        neu_ids = {(p.get("pos"), p.get("artikel")) for p in erg["positionen"]}
+        self.f.meldung(text, aktion=aktion, bericht=(
+            "STEP-Import", "\n".join(dateien + hinweise),
+            lambda eltern, t, d=dateien, h=hinweise, n=neu_ids: self.importbericht_zeigen(t, d, h, n, eltern)))
         if fertig_danach:           # E1: Übernehmen und fertigstellen
             from . import angebot_automatik
             angebot_automatik.fertigstellen(self)
         elif pdf_danach:
             self.angebot_pdf()
         return erg
+
+    def importbericht_zeigen(self, text, dateien, hinweise, neu_ids=(), eltern=None, dialog=True):
+        """Bericht des STEP-Imports als Fenster (Paket S9): Kennzahlen, offene Punkte der neuen Positionen, Dateien
+        und Hinweise; Klick springt zur Position, „Text kopieren“ wie bisher. dialog=False: nur bauen (Tests)."""
+        from .step_importbericht import ImportberichtFenster
+        neu = [r for r, p in enumerate(self.positionen) if (p.get("pos"), p.get("artikel")) in set(neu_ids)]
+        m = self.pos_modell
+
+        def status(r):
+            return m.status[r] if r < len(m.status) else ""
+        w = ImportberichtFenster(eltern or self, text, dateien, hinweise, self.positionen, neu, status,
+                                 lambda r: self.zur_position(zeile=r))
+        if dialog:
+            w.show()
+        return w
 
     def _schnell_uebersicht(self, messwerte, fehlend=(), doppelt=0):
         """Ergebnisübersicht des Schnellimports (schnellimport_dialog.UebersichtDialog): "uebernehmen", "voll"
