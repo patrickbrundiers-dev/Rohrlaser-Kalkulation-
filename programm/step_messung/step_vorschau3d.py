@@ -215,11 +215,13 @@ def netz_rechnen(form, stufe, diag=None):
         diag = diagonale(form)[0]
     abw_max, winkel = abweichung(diag, stufe)
     punkte, dreiecke, groesste = [], {}, 0.0
+    katalog, flaechen = [], {}      # V5: je Dreieck die STEP-Fläche (wie "fk"/"tf" der Messung): Kanten ohne Suche
     for k, teil in enumerate(_teile(form)):
         abw = min(abw_max, abweichung(diagonale(teil)[0], stufe)[0])
         groesste = max(groesste, abw)
         BRepMesh_IncrementalMesh(teil, abw, False, winkel, True)     # parallel: nur Anzeige
         liste = dreiecke.setdefault(f"F{k % TEILFARBEN_N}", [])
+        fl = flaechen.setdefault(f"F{k % TEILFARBEN_N}", [])
         ex = TopExp_Explorer(teil, TopAbs_FACE)
         while ex.More():
             f = TopoDS.Face(ex.Current())
@@ -234,12 +236,33 @@ def netz_rechnen(form, stufe, diag=None):
                 q = tri.Node(j).Transformed(tr)
                 punkte += [round(q.X(), 2), round(q.Y(), 2), round(q.Z(), 2)]
             um = f.Orientation() == TopAbs_REVERSED
+            fl += [len(katalog)] * tri.NbTriangles()
+            katalog.append(dict(a=_flaechenart(f)))
             for j in range(1, tri.NbTriangles() + 1):
                 a, b, c = tri.Triangle(j).Get()
                 liste += [basis + a - 1, basis + c - 1, basis + b - 1] if um else \
                     [basis + a - 1, basis + b - 1, basis + c - 1]
     netz = dict(p=punkte, t={k: v for k, v in dreiecke.items() if v}, l={}, vorschau=stufe, **{"global": True})
+    if katalog:
+        netz["fk"], netz["tf"] = katalog, {k: v for k, v in flaechen.items() if dreiecke.get(k)}
     return netz, groesste
+
+
+_ARTEN = None
+
+
+def _flaechenart(f):
+    """Art der STEP-Fläche wie im Flächenkatalog der Messung (Ebene, Zylinder, Kegel, Kugel, Torus, Freiform)."""
+    global _ARTEN
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    if _ARTEN is None:
+        from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus
+        _ARTEN = {GeomAbs_Plane: "Ebene", GeomAbs_Cylinder: "Zylinder", GeomAbs_Cone: "Kegel",
+                  GeomAbs_Sphere: "Kugel", GeomAbs_Torus: "Torus"}
+    try:
+        return _ARTEN.get(BRepAdaptor_Surface(f, False).GetType(), "Freiform")
+    except Exception:       # noqa: BLE001 – nur Anzeige: unbekannte Fläche = Freiform
+        return "Freiform"
 
 
 def dreiecke_von(netz):

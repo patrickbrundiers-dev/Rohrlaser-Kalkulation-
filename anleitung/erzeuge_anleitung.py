@@ -6729,7 +6729,9 @@ def kapitel_step(i):
            "das Bild. Der Reiter <i>Leistung</i> nennt beide Zeiten: bis zur Vorschau und bis zum gemessenen Bild. "
            "Seit 0.9.765 liest der Viewer eine schon einmal gezeigte Datei direkt aus dem Vorschau-Speicher (ohne "
            "Hilfsprozess); jede Klickstelle schreibt die Zeit vom Klick bis zum ersten Bild als <i>Messung STEP-Bild</i> "
-           "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei).")
+           "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei). Seit 0.9.785 bringt die Vorschau die Flächen der "
+           "STEP mit: Kanten im Vorschaubild liegen wie im gemessenen Bild an den Flächengrenzen, und das erste Bild "
+           "ist schneller gezeichnet.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
