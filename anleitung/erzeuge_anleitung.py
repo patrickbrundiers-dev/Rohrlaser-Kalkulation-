@@ -5037,8 +5037,10 @@ def kapitel_step(i):
             "Messwerten anlegen</b> (vorbelegt; danach im Reiter <i>Profile</i> prüfen). Stehen Artikel schon im "
             "Angebot, steht dort <b>… trotzdem noch einmal eintragen</b> (Vorgabe aus = überspringen). Nach dem "
             "Übernehmen fragt das Programm nichts mehr.",
-            "<b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe) übernimmt, optimiert, prüft ([[angebots_check]]) und "
-            "schreibt gleich das Angebots-PDF.",
+            "Unten links steht, was übernommen wird, z. B. <i>8 von 11 Teilen werden übernommen · 2 Sätze, davon 1 "
+            "Schweißbaugruppe</i> (seit 0.9.783). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
+            "daneben bietet <b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe: übernimmt, optimiert, prüft "
+            "([[angebots_check]]) und schreibt gleich das Angebots-PDF) und <b>Übernehmen und fertigstellen</b>.",
             "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> zeigt den "
             "Bericht je Datei, auch später noch über <i>Meldungen</i> in der Statusleiste ([[meldungen]]).",
             nummeriert=True)
