@@ -180,9 +180,10 @@ def doppelsinn(d, g):
 
 
 def doppelt(z):
-    """True: offene Zeile, deren Bohrung Kernloch und Durchgangsloch zugleich sein kann (doppelsinn); „Alle bestätigen“
-    und „Alle übernehmen“ lassen sie aus, sie wird einzeln bestätigt oder abgelehnt."""
-    return bool(z.get("doppelsinn")) and z.get("status", OFFEN) == OFFEN
+    """True: offene Zeile, deren Bohrung Kernloch und Durchgangsloch zugleich sein kann (doppelsinn) oder deren Gewinde
+    bei diesem Kunden zuletzt abgelehnt war (gewinde_lernen, G5); „Alle bestätigen“ und „Alle übernehmen“ lassen sie
+    aus, sie wird einzeln bestätigt oder abgelehnt."""
+    return bool(z.get("doppelsinn") or z.get("gelernt_wert") == "nein") and z.get("status", OFFEN) == OFFEN
 
 
 def deutungen(d, gewinde=()):

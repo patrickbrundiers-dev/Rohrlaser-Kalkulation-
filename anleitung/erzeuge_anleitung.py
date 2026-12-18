@@ -13382,6 +13382,13 @@ def kapitel_automatik(i):
             "ist, bleibt.",
             "<b>Nacharbeit nach dem Import</b>, <b>Teileart</b> und <b>Profil</b> aus dem STEP-Prüfdialog lernt das "
             "Programm wie bisher ([[erkennung_ampel]]).",
+            "<b>Gewinde je Bohrung</b> (seit 0.9.789, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
+            "<i>Bohrungen prüfen</i> ein Gewinde (z. B. Ø 12 als M14), merkt sich das Programm das für diesen Kunden. "
+            "Schon beim nächsten Import desselben Kunden steht die Zeile mit <i>Kunde: abgelehnt</i> (gelb, "
+            "<b>Alle bestätigen</b> lässt sie offen) bzw. <i>Kunde: bestätigt</i> da; war ein Gewinde zuletzt "
+            "bestätigt und schlägt der Import für den Ø nichts vor, kommt es als offene Zeile dazu. Das ist nur ein "
+            "Hinweis: bestätigt wird immer von Hand, gerechnet wird erst danach. Die Lernzentrale zeigt die Einträge "
+            "unter <i>Gewinde je Bohrung (Hinweis)</i>.",
             "<b>Trefferquote</b>: Unter dem Verkaufspreis steht grau, wie viele entschiedene Angebote des Kunden "
             "beauftragt wurden, der mittlere Gewinn der beauftragten und abgelehnten und wie oft „Preis zu hoch“ der "
             "Absagegrund war (ab drei entschiedenen Angeboten). Das ist nur ein Hinweis, der Gewinn ändert sich nie von "

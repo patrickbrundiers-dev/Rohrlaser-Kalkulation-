@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.789", "<b>Gewinde je Kunde gemerkt</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G5): Was Sie in "
+                "„Bohrungen prüfen“ bei einem Gewinde bestätigen oder ablehnen, merkt sich das Programm je Kunde. Beim "
+                "nächsten Import desselben Kunden steht der Grund an der Zeile (<i>Kunde: abgelehnt</i> bzw. "
+                "<i>Kunde: bestätigt</i>); zuletzt abgelehnte Gewinde bleiben bei „Alle bestätigen“ offen. Nie "
+                "automatisch bestätigt, Preise unverändert ([[lernen]]).",
+     "Gewinde: Entscheidungen je Kunde als Hinweis beim nächsten Import"],
     ["0.9.788", "<b>Gewinde aus Zeichnung und Mail genauer</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G4): "
                 "„M8“ aus der Zeichnung hängt sich nur noch an die am besten passenden Bohrungen (Kernloch vor Kern-Ø "
                 "D1 vor ± 0,3 mm), nicht mehr an alle M8-Zeilen; ein Hinweis nennt, welche Bohrungen nicht passen "

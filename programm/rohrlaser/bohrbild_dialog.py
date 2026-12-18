@@ -342,11 +342,17 @@ class BohrbildDialog(QDialog):
             if z.get("doppelsinn"):     # Gewindeerkennung G1 (18.12.2026): Kernloch und Durchgangsloch zugleich
                 art += " · doppeldeutig"
                 gelb = "\n".join(filter(None, [gelb, z["doppelsinn"]]))
+            if z.get("gelernt_wert") == "nein":     # G5: bei diesem Kunden zuletzt abgelehnt
+                art += " · Kunde: abgelehnt"
+                gelb = "\n".join(filter(None, [gelb, z["gelernt"]]))
+            elif z.get("gelernt"):
+                art += " · Kunde: bestätigt"
             if z.get("sicher"):         # G3: Gewinde im STEP dargestellt (Gewindedarstellung in der Bohrung)
                 art += " · im STEP dargestellt"
             elif z.get("markiert"):     # G3: Bohrung im STEP farbig markiert (nur Hinweis)
                 art += " · im STEP markiert"
-            tipp = z.get("sicher") or z.get("markiert")
+            tipp = "\n".join(filter(None, [z.get("sicher") or z.get("markiert"),
+                                            z.get("gelernt") if z.get("gelernt_wert") != "nein" else None]))
             for c, text in ((0, art), (1, masse), (2, str(z.get("anzahl") or ""))):
                 it = self.tabelle.text(r, c, text, rechts=bool(c), gelb=gelb)
                 if tipp:
@@ -515,13 +521,18 @@ class BohrbildSammelDialog(QDialog):
                                 (2, ART_TEXT.get(z["art"], z["art"]) + (" · doppeldeutig" if z.get("doppelsinn")
                                                                          else "")
                                  + (" · im STEP dargestellt" if z.get("sicher") else
-                                    " · im STEP markiert" if z.get("markiert") else "")),
+                                    " · im STEP markiert" if z.get("markiert") else "")
+                                 + (" · Kunde: abgelehnt" if z.get("gelernt_wert") == "nein" else
+                                    " · Kunde: bestätigt" if z.get("gelernt") else "")),
                                 (3, masse), (4, str(z.get("anzahl") or ""))):
+                    warn = "\n".join(filter(None, [z.get("doppelsinn"), z.get("gelernt")
+                                                   if z.get("gelernt_wert") == "nein" else None]))
                     it = self.tabelle.text(zeile, c, text, rechts=c in (0, 3, 4),
-                                           gelb=z.get("doppelsinn") if c in (2, 3) else None)
-                    tipp = z.get("sicher") or z.get("markiert")
+                                           gelb=warn or None if c in (2, 3) else None)
+                    tipp = "\n".join(filter(None, [z.get("sicher") or z.get("markiert"),
+                                                   z.get("gelernt") if z.get("gelernt_wert") != "nein" else None]))
                     if tipp and c == 2:
-                        it.setToolTip("\n".join(filter(None, [z.get("doppelsinn"), tipp])))
+                        it.setToolTip("\n".join(filter(None, [warn, tipp])))
                 zl = _Zeile(z, gewinde, wand, p.get("werkstoff_id"), grenzen, laser, self._stand, mit_preisen=False)
                 self.tabelle.elemente(zeile, {5: zl.aus, 6: zl.vorschlag, 7: zl.gewinde, 8: zl.laser,
                                               self.PRUEF: zl.knoepfe})

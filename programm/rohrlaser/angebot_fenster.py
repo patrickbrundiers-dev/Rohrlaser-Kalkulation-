@@ -9669,6 +9669,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         fehlt = felder.pop("_fehlt", None)
         for name, wert in felder.items():
             self.db.position_aendern(p["id"], name, wert)
+        self._gewinde_merken(p, liste)
         arbeiten = bohrbild.arbeiten_text(liste)
         hinweis = bohrbild.step_hinweis(liste)
         self.f.meldung(f"Bohrungen von Pos. {p.get('pos') or ''} gespeichert"
@@ -9679,6 +9680,18 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                           if fehlt else ""), fehler=bool(fehlt))
         self.neu_laden()
         return True
+
+    def _gewinde_merken(self, p, liste):
+        """Gewindeerkennung G5: Bestätigen/Ablehnen von Gewindezeilen je Kunde merken (gewinde_lernen, nur Hinweis
+        beim nächsten Import). Nie an der Bedienung scheitern."""
+        from . import bohrbild, gewinde_lernen
+        if self.fremd() or self.db.nur_lesen:
+            return
+        try:
+            gewinde_lernen.merken(self.db, self.kopf.get("kundennr"), self.id, bohrbild.lesen(p.get("bohrbild")),
+                                  liste)
+        except Exception:  # noqa: BLE001 – Lernen ist Zusatz
+            pass
 
     def bohrungen_offen(self):
         """Zeilen der Positionen mit ungeprüften Gewinde-Vorschlägen, Senkungen, Flowdrill oder Bohren."""
@@ -9717,6 +9730,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             fehlt |= set(felder.pop("_fehlt", None) or ())
             for name, wert in felder.items():
                 self.db.position_aendern(p["id"], name, wert)
+            self._gewinde_merken(p, liste)
             offen += bohrbild.offen(liste)
         self.f.meldung(f"Bohrungen von {len(werte)} Position(en) gespeichert"
                        + (f", {offen} Zeile(n) noch offen" if offen else "") + "."
