@@ -1921,6 +1921,10 @@ EINSTELLUNGEN = (
     Einstellung("step_tol_gleich", "Toleranz gleiche Teile einer Baugruppe ± [mm]", "STEP-Import", "zahl", 0.2, 0, 5),
     Einstellung("step_tol_kernloch", "Toleranz Kernloch für Gewinde-Vorschlag ± [mm]", "STEP-Import", "zahl", 0.05, 0,
                 1),
+    # Gewindeerkennung G1 (18.12.2026): CAD-Gewindebohrung mit Kern-Ø D1 (M8: 6,647) enger als das Kernloch, damit
+    # Durchgangslöcher (M6: 6,6) kein Gewinde-Vorschlag werden
+    Einstellung("step_tol_d1", "Toleranz Kern-Ø D1 für Gewinde-Vorschlag ± [mm]", "STEP-Import", "zahl", 0.02, 0,
+                1),
     Einstellung("biegerohr_faktor", "Biegerohr: Faktor neutrale Faser für die gestreckte Länge (1,0 = Rohrmitte)",
                 "STEP-Import", "zahl", 1.0, 0.5, 1.5),
     Einstellung("knick_z", "Knickrahmen: Knickzugabe je Knick [mm] (+ = Rohr länger)", "Knickrahmen", "zahl", 0.0,
