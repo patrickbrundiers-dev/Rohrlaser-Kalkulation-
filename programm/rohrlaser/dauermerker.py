@@ -56,6 +56,7 @@ UNBENUTZT_TAGE = 30             # Angebotsdatei so lange nicht benutzt: weg (Pat
 KOMPRIMIEREN_AB = 2048          # Zeichen JSON; darüber zlib
 OFFEN_HOECHSTENS = 12           # so viele Angebotsdateien gleichzeitig offen
 BEREICH_HOECHSTENS = {"Kalkulation": 40}    # große Einträge: je Datei nur die neuesten (Staffeln, Maschinen …)
+VOLL_WIEDER_GB = 1.0            # nach „Datenträger voll“: ab so viel freiem Platz wieder merken (Supportpaket 17.12.)
 
 _sperre = threading.RLock()
 _wurzel = None                  # Ordner Rechenmerker oder None
@@ -149,9 +150,12 @@ class _Datei:
                 self._einrichten(con)
                 self.con = con
                 return con
-            except sqlite3.DatabaseError:
+            except sqlite3.DatabaseError as e:
                 if con is not None:
                     con.close()         # schließt auch eine unbrauchbare Verbindung ohne Fehler
+                if _ist_voll(e):        # kein Platz (Supportpaket 17.12.2026: A254.db): Datei ist heil, nie ersetzen
+                    _voll_melden(self.pfad)
+                    return None
                 if versuch == 0 and _beschaedigt_ersetzen(self.pfad):
                     continue
                 _datei_fehler(self.pfad, "Datei nicht nutzbar")
@@ -218,15 +222,18 @@ def _beschaedigt_ersetzen(pfad):
 
 def _datei_fehler(pfad, text):
     """Datei für diesen Lauf aus; die allgemeine Datei schaltet den ganzen Merker aus."""
-    global _aus
+    global _aus, _voll_aus
     _kaputt.add(Path(pfad))
     if _wurzel is not None and Path(pfad) == _wurzel / DATEI:
         _aus = True
+        _voll_aus = False           # aus wegen der Datei, nicht wegen des Platzes: bleibt aus
     from . import protokoll
     protokoll.warnung(f"Rechenmerker: {text} ({Path(pfad).name}), es wird ohne gerechnet")
 
 
-_voll = False      # Schreiben scheiterte am vollen Datenträger: Merker für diesen Lauf aus, Diagnose meldet es
+_voll = False      # Schreiben scheiterte am vollen Datenträger (in diesem Lauf mindestens einmal), Diagnose meldet es
+_voll_aus = False  # Merker gerade wegen vollen Datenträgers aus: nach_voll_pruefen schaltet ihn wieder an
+_voll_gemeldet = False
 
 
 def _ist_voll(e):
@@ -235,14 +242,47 @@ def _ist_voll(e):
 
 
 def _voll_melden(pfad):
-    """Datenträger voll: ganzen Merker für diesen Lauf aus (rechnet richtig ohne), einmal ins Protokoll."""
-    global _aus, _voll
-    _aus = True
-    if not _voll:
-        _voll = True
+    """Datenträger voll: ganzen Merker aus (rechnet richtig ohne), bis nach_voll_pruefen wieder Platz findet; einmal
+    je Ausfall ins Protokoll."""
+    global _aus, _voll, _voll_aus
+    with _sperre:
+        neu = not _voll_aus
+        _aus = _voll = _voll_aus = True
+    if neu:
         from . import protokoll
-        protokoll.warnung(f"Rechenmerker: Datenträger voll beim Schreiben ({Path(pfad).name}), Merker für diesen "
-                          "Lauf aus, es wird ohne gerechnet. Bitte Speicherplatz freigeben.")
+        protokoll.warnung(f"Rechenmerker: Datenträger voll beim Schreiben ({Path(pfad).name}), Merker aus, es wird "
+                          "ohne gerechnet, bis wieder Platz ist. Bitte Speicherplatz freigeben.")
+
+
+def nach_voll_pruefen(belegung=None):
+    """Alle paar Minuten aus dem Hauptfenster (speicher_pruefen): nach vollem Datenträger den Merker wieder
+    anschalten, sobald mindestens VOLL_WIEDER_GB frei sind. Vorher blieb er bis zum Programmende aus (Supportpaket
+    17.12.2026: um 13:04 voll, danach über 4 Stunden jede Rechnung neu). Ergebnis: (Text für die Statuszeile,
+    ist_fehler) beim ersten Prüfen nach dem Ausfall und beim Wiederanschalten, sonst None."""
+    global _aus, _voll_aus, _voll_gemeldet
+    if belegung is None:
+        import shutil
+        belegung = shutil.disk_usage
+    with _sperre:
+        if not _voll_aus or _wurzel is None:
+            return None
+        try:
+            frei = belegung(str(_wurzel)).free / 1024 ** 3
+        except OSError:
+            return None
+        frei_text = f"{frei:.1f}".replace(".", ",")
+        if frei < VOLL_WIEDER_GB:
+            if _voll_gemeldet:
+                return None
+            _voll_gemeldet = True
+            return (f"Datenträger voll: Zwischenergebnisse (Rechenmerker) können nicht gespeichert werden, Rechnen "
+                    f"dauert länger ({frei_text} GB frei). Bitte Platz schaffen, danach geht es von selbst wieder "
+                    "schnell.", True)
+        _schliessen()               # beim Ausfall halb geöffnete Dateien frisch öffnen
+        _aus = _voll_aus = _voll_gemeldet = False
+    from . import protokoll
+    protokoll.info(f"Rechenmerker: wieder Platz ({frei_text} GB frei), Merker wieder an")
+    return f"Rechenmerker wieder an ({frei_text} GB frei).", False
 
 
 def voll():
@@ -274,12 +314,13 @@ def _angebot_id(angebot):
 # ------------------------------------------------------------------------------------------------ Einrichten
 def einrichten(ordner):
     """Merker im Ordner ordner (Daten/Rechenmerker) benutzen; None schaltet ihn aus."""
-    global _wurzel, _aus
+    global _wurzel, _aus, _voll_aus, _voll_gemeldet
     leeren()
     with _sperre:
         _schliessen()
         _kaputt.clear()
         _aus = ordner is None
+        _voll_aus = _voll_gemeldet = False
         _wurzel = None if ordner is None else Path(ordner)
 
 

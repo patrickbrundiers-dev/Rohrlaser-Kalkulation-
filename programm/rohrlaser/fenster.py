@@ -42,6 +42,7 @@ from .stammdaten import TABELLEN, EINSTELLUNG, EINSTELLUNGEN, Feld, Kontext, pru
 from .eingabe import RechenSpin, RechenSpinGanz, Schalter, Segment, segment_passt
 from .erp import t as erp_t
 from . import bausteine
+from . import stammdaten_formular
 
 ANLEITUNG = "Bedienungsanleitung.pdf"
 ANLEITUNG_KOPIE = "Anleitung"     # Unterordner im Datenordner (anleitung_kopie)
@@ -672,8 +673,15 @@ class StammdatenSeite(QWidget):
             self.ansicht_stapel.addWidget(self.editor)
             self.ansicht_stapel.addWidget(self.ansicht)
             lay.addWidget(self.ansicht_stapel, 1)
-        else:
+        elif tabelle.name in stammdaten_formular.OHNE:
             lay.addWidget(self.ansicht, 1)
+        else:
+            # UI 3.0 U7: Formular der gewählten Zeile rechts (ab BREITE_AB px; schmaler nur die Tabelle wie bisher)
+            self.formular = stammdaten_formular.StammdatenFormular(self)
+            self.liste_detail = bausteine.ListeMitDetail(self.ansicht, self.formular, breite_ab=0, anteil=(3, 1),
+                                                         verbergen_unter=stammdaten_formular.BREITE_AB)
+            self.formular.hide()
+            lay.addWidget(self.liste_detail, 1)
         self.modell.modelReset.connect(self.zaehlen)
         self.zaehlen()
 
@@ -1545,7 +1553,8 @@ class EinstellungenSeite(QScrollArea):
     # gezeigt wird oder jemand ihre Felder braucht (felder, boxen …). Das Hauptfenster hat 29 Seiten mit über 400
     # Feldern; bis 0.9.472 entstanden alle beim Start, obwohl meist keine einzige geöffnet wird.
     _SPAET = frozenset(("felder", "wert_schalter", "boxen", "zeilen", "_formulare", "sterne", "zurueck", "kopf",
-                        "warnung", "hinweis", "spalten", "_spalten_lay", "zweispaltig", "geteilt", "profil_3d"))
+                        "warnung", "hinweis", "spalten", "_spalten_lay", "zweispaltig", "geteilt", "profil_3d",
+                        "_titel_label", "nur_geaenderte"))
 
     def __init__(self, db, meldung, gruppen=None, ohne=(), seite=None, spaet=False):
         super().__init__()
@@ -1598,6 +1607,8 @@ class EinstellungenSeite(QScrollArea):
             self.hinweis.setObjectName("nebentext")
             aussen.addWidget(self.hinweis)
         self.kopf = None
+        self.nur_geaenderte = None
+        self._zustaende = {}
         if seite is not None and getattr(seite, "schluessel", "") != "e_favoriten":
             aussen.addLayout(self._kopf_bauen())
         # Plausibilitätsprüfung (19.11.2026): Warnungen zu den Werten dieser Seite
@@ -1619,6 +1630,7 @@ class EinstellungenSeite(QScrollArea):
         self.wert_schalter = {}     # Name -> Schalter vor einem Wert mit „0 = aus“ (einstellungen_ordnung.WERT_SCHALTER)
         self.boxen = []
         self.zeilen = []            # (Einstellung, Formular, Zeile, Karte) für die Suche (filtern)
+        self._titel_label = {}      # Name -> (Bezeichnung links, Tooltip ohne Zustand) für zustand_zeigen (UI 3.0 U7)
         self._formulare = {}        # id(Karte) -> (Formular links, rechts, [(Einstellung, Titel, Eingabe)])
         self._box_ebene = {}        # id(Karte) -> Ebene des Abschnitts (26.11.2026)
         lokal = ordnung.lokal() if seite is not None and seite.schluessel not in ("e_arbeitsplatz", "e_navigation",
@@ -1658,6 +1670,7 @@ class EinstellungenSeite(QScrollArea):
                     titel.setToolTip(f.text)
                 titel.setWordWrap(True)
                 titel.setFixedWidth(self.BREITE_TITEL)
+                self._titel_label[e.name] = (titel, titel.toolTip())
                 self.zeilen.append((e, form, form.rowCount(), box))
                 self._formulare[id(box)][2].append((e, titel, w))
                 form.addRow(titel, w)
@@ -1774,6 +1787,12 @@ class EinstellungenSeite(QScrollArea):
         kopf.addWidget(k)
         self.kopf["export"] = k
         kopf.addStretch(1)
+        # UI 3.0 U7: nur die vom Standard abweichenden Werte zeigen (geänderte stehen fett in Akzentfarbe)
+        self.nur_geaenderte = QCheckBox("Nur geänderte Werte")
+        self.nur_geaenderte.setToolTip("Nur Einstellungen zeigen, die vom Standard abweichen; sie stehen fett und "
+                                       "blau, ↺ daneben setzt den einzelnen Wert zurück")
+        self.nur_geaenderte.toggled.connect(lambda _an: self.filtern(self._suche))
+        kopf.addWidget(self.nur_geaenderte)
         return kopf
 
     # ------------------------------------------------ Favoriten, Standard, Verlauf, Export (19.11.2026)
@@ -1917,13 +1936,18 @@ class EinstellungenSeite(QScrollArea):
             return
         fav = set(einstellungen_extras.favoriten(self.db))
         frei = set(einstellungen_extras.erlaubte(list(sterne)))
+        self._geaendert = set()
         for name, stern in sterne.items():
             an = name in fav
             stern.setChecked(an)
             stern.setText("★" if an else "☆")
             z = self.zurueck[name]
-            z.setVisible(name in frei and not einstellungen_extras.ist_standard(self.db, name))
+            geaendert = name in frei and not einstellungen_extras.ist_standard(self.db, name)
+            if geaendert:
+                self._geaendert.add(name)
+            z.setVisible(geaendert)
             z.setEnabled(name not in self.gesperrte)
+        self._zustand_zeigen()
         befunde = einstellungen_extras.pruefen_fuer(self.db.einstellungen(), sterne)
         if befunde:
             self.warnung.setText("Prüfung: " + " · ".join(t for _, t, _ in befunde))
@@ -1986,7 +2010,10 @@ class EinstellungenSeite(QScrollArea):
             ja = not suche.strip() or passt(f"{e.titel} {kurztitel(e)} {e.gruppe} {box.title()}", suche)
             # A-2026-004 Ergänzung A: Einstellungen ausgeschalteter Bereiche sind nicht zu sehen
             ja = ja and funktionen.einstellung_zeigen(e.name, self.schluessel)
-            if ja and suche.strip() and box.isCheckable() and not box.isChecked():
+            nur = self.nur_geaenderte is not None and self.nur_geaenderte.isChecked()
+            if nur:
+                ja = ja and self.zustand(e.name) == "geaendert"
+            if ja and (suche.strip() or nur) and box.isCheckable() and not box.isChecked():
                 box.setChecked(True)
             form.setRowVisible(zeile, ja and (not box.isCheckable() or box.isChecked()))
             sichtbar[id(box)] = sichtbar.get(id(box), False) or ja
@@ -2479,9 +2506,39 @@ class EinstellungenSeite(QScrollArea):
         self.gesperrte = frozenset(namen)
         self._schutz_anwenden()
 
+    # ------------------------------------------------ UI 3.0 U7: geändert / vom Admin gesperrt sichtbar
+    def zustand(self, name):
+        """„geaendert“ (weicht vom Standard ab, auch wenn gesperrt), „gesperrt“ (Admin-Vorgabe) oder ""."""
+        if name in getattr(self, "_geaendert", ()):
+            return "geaendert"
+        return "gesperrt" if name in self.gesperrte else ""
+
+    def feld_titel(self, name):
+        """Bezeichnung (QLabel) links neben der Einstellung name oder None."""
+        paar = self._titel_label.get(name)
+        return paar[0] if paar else None
+
+    def _zustand_zeigen(self):
+        """Bezeichnungen markieren: geändert fett in Akzentfarbe, gesperrt grau mit Hinweis im Tooltip."""
+        if not self._gebaut:
+            return
+        zusatz = {"geaendert": "Geändert: weicht vom Standard ab. ↺ rechts daneben setzt den Wert zurück.",
+                  "gesperrt": "Vom Admin vorgegeben: nur der Administrator kann diesen Wert ändern."}
+        for name, (label, tipp) in self._titel_label.items():
+            z = self.zustand(name)
+            teile = [zusatz["geaendert"]] * (z == "geaendert") + [zusatz["gesperrt"]] * (name in self.gesperrte)
+            if self._zustaende.get(name) == (z, len(teile)):
+                continue
+            self._zustaende[name] = (z, len(teile))
+            label.setProperty("zustand", z)
+            label.setToolTip("<br><br>".join([tipp] * bool(tipp) + [f"<i>{t}</i>" for t in teile]))
+            label.style().unpolish(label)
+            label.style().polish(label)
+
     def _schutz_anwenden(self):
         if not self._gebaut:        # gilt beim Bauen (neu_laden)
             return
+        self._zustand_zeigen()
         for name, z in getattr(self, "zurueck", {}).items():
             z.setEnabled(name not in self.gesperrte)
         for name, w in self.felder.items():
@@ -3775,7 +3832,11 @@ class Hauptfenster(QMainWindow):
         erg = melder.pruefen() if melder is not None else None
         if erg:
             self.meldung(erg[0], fehler=erg[1])
-        return erg
+        from . import dauermerker       # Rechenmerker nach vollem Datenträger wieder an (Supportpaket 17.12.2026)
+        merker = dauermerker.nach_voll_pruefen()
+        if merker:
+            self.meldung(merker[0], fehler=merker[1])
+        return erg or merker
 
     def _start_messen(self):
         """Programmstart bis Fenster bereit (erste Ereignisrunde nach dem Zeigen) als Messung ins tempo.log."""
@@ -4144,6 +4205,7 @@ class Hauptfenster(QMainWindow):
         a.triggered.connect(self.neuerungen_zeigen)
         hilfe.addAction(a)
         a = QAction("Tastenkürzel …", self)
+        a.setShortcut(QKeySequence("Ctrl+F1"))         # UI 3.0 U9: Kürzelübersicht mit Suche
         a.triggered.connect(self.kuerzel_zeigen)
         hilfe.addAction(a)
         a = QAction("Systemprüfung …", self)
@@ -4311,20 +4373,51 @@ class Hauptfenster(QMainWindow):
         return True
 
     def kuerzel_zeigen(self):
-        from PySide6.QtWidgets import QDialog, QDialogButtonBox
+        """Hilfe → Tastenkürzel … (Strg+F1): alle Kürzel als Tabelle mit Suche nach Taste, Wirkung oder Ort
+        (UI 3.0 U9; bis 0.9.746 ein langer Text ohne Suche und ohne Rollbalken)."""
+        from PySide6.QtWidgets import QDialog, QDialogButtonBox, QTableWidget, QTableWidgetItem
+        from .einstellungen_nav import passt
         d = QDialog(self)
         d.setWindowTitle("Tastenkürzel")
-        zeilen = "".join(f"<tr><td><b>{t}</b></td><td>{w}</td><td style='color:{design.TEXT_GRAU}'>{o}</td></tr>"
-                         for t, w, o in tastatur.UEBERSICHT)
-        text = QLabel(f"<table cellpadding='3'><tr><th align='left'>Taste</th><th align='left'>Wirkung</th>"
-                      f"<th align='left'>Wo</th></tr>{zeilen}</table><p>In Textfeldern wirken Strg+Z, Strg+C, "
-                      "Strg+V, Strg+X und Entf wie gewohnt im Text.</p>")
-        text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        lay = QVBoxLayout(d)
+        erkl = QLabel("Alle Tastenkürzel des Programms. Suchen nach Taste, Wirkung oder Ort, z. B. „Strg+D“, "
+                      "„Position“ oder „3D“. In Textfeldern wirken Strg+Z, Strg+C, Strg+V, Strg+X und Entf wie "
+                      "gewohnt im Text.")
+        erkl.setWordWrap(True)
+        lay.addWidget(erkl)
+        d.suche = QLineEdit()
+        d.suche.setPlaceholderText("Kürzel suchen …")
+        d.suche.setClearButtonEnabled(True)
+        lay.addWidget(d.suche)
+        t = QTableWidget(len(tastatur.UEBERSICHT), 3)
+        t.setHorizontalHeaderLabels(["Taste", "Wirkung", "Wo"])
+        t.verticalHeader().hide()
+        t.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        t.setSelectionBehavior(QAbstractItemView.SelectRows)
+        t.setWordWrap(True)
+        for r, zeile in enumerate(tastatur.UEBERSICHT):
+            for c, wert in enumerate(zeile):
+                it = QTableWidgetItem(wert)
+                it.setToolTip(wert)
+                t.setItem(r, c, it)
+        kopf = t.horizontalHeader()
+        kopf.setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        kopf.setSectionResizeMode(1, QHeaderView.Stretch)
+        kopf.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        t.resizeRowsToContents()
+        lay.addWidget(t, 1)
+        d.tabelle = t
+
+        def filtern(text):
+            for r, zeile in enumerate(tastatur.UEBERSICHT):
+                t.setRowHidden(r, bool(text.strip()) and not passt(" ".join(zeile), text))
+        d.suche.textChanged.connect(filtern)
+        d.filtern = filtern
         knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
         knoepfe.rejected.connect(d.reject)
-        lay = QVBoxLayout(d)
-        lay.addWidget(text)
         lay.addWidget(knoepfe)
+        d.setProperty("groesse", "gross")
+        d.resize(860, 620)          # wie Lizenzbedingungen; der Dialog-Rahmen begrenzt auf den Bildschirm
         if not self.stumm:
             d.exec()
         return d
@@ -5504,43 +5597,21 @@ class Hauptfenster(QMainWindow):
 
     def closeEvent(self, ereignis):
         """Beim Beenden die eigenen Angebote in den gemeinsamen Ordner legen und eine Sicherung (eine je Tag, wird
-        überschrieben), auch in den zweiten Sicherungsordner."""
-        if not self.stumm and not self.db.nur_lesen and teilen.aktiv(self.db):
-            from . import teilen_fenster
-            if teilen_fenster.abgleichen(self, lesen=False, leise=True, beenden=True) is None and QMessageBox.warning(
-                    self, "Abgleichen", "Die eigenen Angebote ließen sich nicht in den gemeinsamen Ordner legen "
-                    "(siehe Statuszeile). Die Kollegen sehen den Stand nach dem nächsten Abgleich.\n\n"
-                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
-                ereignis.ignore()
-                return
-            self._cache_beim_beenden()
-            try:
-                teilen.lebenszeichen_schreiben(self.db, ende=True)      # Kollegen sehen gleich: nicht mehr da
-            except OSError:
-                pass
-        if getattr(self.db, "server", None) is not None:     # Serverbetrieb: abmelden, Reservierungen frei
-            from . import server_dialog
-            try:
-                server_dialog.mehrplatz_beenden(self)
-            except Exception:       # noqa: BLE001 – darf das Beenden nie abbrechen
-                from . import protokoll
-                protokoll.warnung("Zusammenarbeit am Server beim Beenden nicht sauber abgemeldet")
-        if not self.stumm:
-            from . import fenster_merken, werkzeugleiste_qt
-            fenster_merken.sitzung_merken(self)     # offene Angebote für den nächsten Start (B4)
-            werkzeugleiste_qt.zustand_merken(self)  # Lage von Werkzeugleiste und Info-Panel je Benutzer
-            try:
-                _, fehler = self.db.sicherungen(zusatz="beenden")
-            except Exception as e:      # noqa: BLE001 – ein Fehler in der Sicherung darf das Beenden nie abbrechen
-                fehler = f"{type(e).__name__}: {e}"         # (sonst laufen Hintergrund-Threads weiter, Absturz 20.11.)
-                from . import protokoll
-                protokoll.warnung(f"Sicherung beim Beenden: {fehler}")
-            if fehler and QMessageBox.warning(
-                    self, "Datensicherung", f"Die Sicherung beim Beenden ist nicht vollständig:\n\n{fehler}\n\n"
-                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
-                ereignis.ignore()
-                return
+        überschrieben), auch in den zweiten Sicherungsordner. Die Schritte stehen als Abschnitte „Beenden: …“ im
+        Zeitwächter und als Zeile „Messung Programmende“ im tempo.log (Supportpaket 17.12.2026: jedes Programmende
+        stand dort als „Hänger“ mit irreführendem Ort und letztem Klick, ohne Dauer)."""
+        import time
+        from . import tempo
+        t0 = time.perf_counter()
+        schritte = []
+        with tempo.abschnitt("Programm beenden"):
+            weiter = self._beenden_schritte(schritte)
+        if not weiter:
+            ereignis.ignore()
+            return
         if getattr(self, "tempo", None) is not None:
+            tempo.messung("Programmende", time.perf_counter() - t0,
+                          "Abschnitte: " + tempo._abschnitte_text(schritte) if schritte else "")
             self.tempo.stoppen()
         from . import anfragen_anzeige          # kleine Anzeige über der Taskleiste mit dem Programm schließen
         anfragen_anzeige.schliessen(self)
@@ -5549,6 +5620,65 @@ class Hauptfenster(QMainWindow):
         if self._anmeldung is not None and self._anmeldung.angemeldet():
             self._anmeldung.ps.abmelden()          # Sitzung endet mit dem Programm (zg_sitzungen, Protokoll)
         super().closeEvent(ereignis)
+
+    def _beenden_schritte(self, schritte):
+        """Schritte von closeEvent vor dem Schließen; schritte bekommt (Name, Dauer) je Schritt. Ergebnis: False, wenn
+        das Beenden abgebrochen wird (Rückfrage mit Nein)."""
+        import contextlib
+        import time
+        from . import tempo
+
+        @contextlib.contextmanager
+        def schritt(name):
+            t = time.perf_counter()
+            with tempo.abschnitt(f"Beenden: {name}", 0.05):
+                try:
+                    yield
+                finally:
+                    d = time.perf_counter() - t
+                    if d >= 0.05:
+                        schritte.append((f"Beenden: {name}", d))
+
+        if not self.stumm and not self.db.nur_lesen and teilen.aktiv(self.db):
+            from . import teilen_fenster
+            with schritt("Abgleich gemeinsamer Ordner"):
+                abgeglichen = teilen_fenster.abgleichen(self, lesen=False, leise=True, beenden=True)
+            if abgeglichen is None and QMessageBox.warning(
+                    self, "Abgleichen", "Die eigenen Angebote ließen sich nicht in den gemeinsamen Ordner legen "
+                    "(siehe Statuszeile). Die Kollegen sehen den Stand nach dem nächsten Abgleich.\n\n"
+                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
+                return False
+            with schritt("Angebots-Cache ablegen"):
+                self._cache_beim_beenden()
+                try:
+                    teilen.lebenszeichen_schreiben(self.db, ende=True)      # Kollegen sehen gleich: nicht mehr da
+                except OSError:
+                    pass
+        if getattr(self.db, "server", None) is not None:     # Serverbetrieb: abmelden, Reservierungen frei
+            from . import server_dialog
+            with schritt("am Server abmelden"):
+                try:
+                    server_dialog.mehrplatz_beenden(self)
+                except Exception:       # noqa: BLE001 – darf das Beenden nie abbrechen
+                    from . import protokoll
+                    protokoll.warnung("Zusammenarbeit am Server beim Beenden nicht sauber abgemeldet")
+        if not self.stumm:
+            from . import fenster_merken, werkzeugleiste_qt
+            with schritt("Fenster merken"):
+                fenster_merken.sitzung_merken(self)     # offene Angebote für den nächsten Start (B4)
+                werkzeugleiste_qt.zustand_merken(self)  # Lage von Werkzeugleiste und Info-Panel je Benutzer
+            with schritt("Sicherung"):
+                try:
+                    _, fehler = self.db.sicherungen(zusatz="beenden")
+                except Exception as e:      # noqa: BLE001 – ein Fehler in der Sicherung darf das Beenden nie abbrechen
+                    fehler = f"{type(e).__name__}: {e}"     # (sonst laufen Hintergrund-Threads weiter, Absturz 20.11.)
+                    from . import protokoll
+                    protokoll.warnung(f"Sicherung beim Beenden: {fehler}")
+            if fehler and QMessageBox.warning(
+                    self, "Datensicherung", f"Die Sicherung beim Beenden ist nicht vollständig:\n\n{fehler}\n\n"
+                    "Trotzdem beenden?", QMessageBox.Yes | QMessageBox.No) != QMessageBox.Yes:
+                return False
+        return True
 
     def datenort_text(self):
         """' (portabel)' bzw. ' (installiert)' hinter dem Pfad der Datendatei."""

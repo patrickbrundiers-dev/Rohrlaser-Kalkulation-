@@ -6,12 +6,11 @@ Seit 04.11.2026 (Patrick: Zusatzarbeiten bei allen Teilen bestätigen oder ableh
 (Vorschläge, automatische, abgelehnte, zu prüfende), nach Arbeitsgang sortiert; „Alle Arbeitsgänge zeigen“ blendet die
 gerechneten dazu. Mehrere Zeilen markierbar, die Knöpfe wirken auf alle markierten; „Alle … annehmen/ablehnen“ wirkt
 auf jede Position mit demselben Vorschlag."""
-from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout)
+from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton,
+                               QVBoxLayout)
 
 from . import design
-from . import arbeitsgaenge as ag, stil
+from . import arbeitsgaenge as ag, stil, zusatz_bausteine
 from .rechnen import zahl
 
 FARBE = {ag.VORSCHLAG: design.GELB_FLAECHE, ag.ABGELEHNT: design.NEUTRAL_FLAECHE, ag.ZU_PRUEFEN: design.ROT_FLAECHE, ag.AUTOMATISCH: design.GELB_FLAECHE}
@@ -29,16 +28,9 @@ class ArbeitsgaengeDialog(QDialog):
         self.resize(1100, 520)
         self.info = QLabel()
         self.info.setWordWrap(True)
-        self.tabelle = QTableWidget(0, len(SPALTEN))
-        self.tabelle.setHorizontalHeaderLabels(SPALTEN)
-        self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.tabelle.setSelectionMode(QAbstractItemView.ExtendedSelection)
+        self.tabelle = zusatz_bausteine.Pruefliste(SPALTEN)          # Baustein (Plan Zusatzarbeiten zusammenführen, Z2)
         self.alle_zeigen = QCheckBox("Alle Arbeitsgänge zeigen (auch die gerechneten)")
         self.alle_zeigen.toggled.connect(lambda _: self.laden())
-        self.tabelle.verticalHeader().setVisible(False)
-        self.tabelle.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-        self.tabelle.horizontalHeader().setStretchLastSection(True)
         self.tabelle.itemSelectionChanged.connect(self._knoepfe)
         kn = QHBoxLayout()
         self.annehmen_knopf = QPushButton("Annehmen")
@@ -78,19 +70,15 @@ class ArbeitsgaengeDialog(QDialog):
             for z in offen:
                 reihe.setdefault(z["arbeitsgang"], len(reihe))
             self.zeilen = sorted(offen, key=lambda z: reihe[z["arbeitsgang"]])
-        t = self.tabelle
-        t.setRowCount(len(self.zeilen))
-        for r, z in enumerate(self.zeilen):
+        liste = []
+        for z in self.zeilen:
             werte = (z["pos"], z["artikel"], z["arbeitsgang"],
                      f"{zahl(z['menge'])} {z['einheit']}".strip() if z["menge"] is not None else "",
                      zahl(z["zeit"], 0) if z["zeit"] else "",
                      zahl(z["betrag"]) if isinstance(z["betrag"], (int, float)) else "",
                      z["kostenart"], z["status"], z["herkunft"])
-            for c, w in enumerate(werte):
-                it = QTableWidgetItem("" if w is None else str(w))
-                if z["status"] in FARBE:
-                    it.setBackground(QBrush(stil.farbe(FARBE[z["status"]])))
-                t.setItem(r, c, it)
+            liste.append((werte, stil.farbe(FARBE[z["status"]]) if z["status"] in FARBE else None))
+        self.tabelle.fuellen(liste)
         s = ag.summen(alle)
         n_v = sum(1 for z in alle if z["status"] == ag.VORSCHLAG)
         self.info.setText(

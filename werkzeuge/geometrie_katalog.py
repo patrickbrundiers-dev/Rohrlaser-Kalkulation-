@@ -71,7 +71,10 @@ def teil_auszug(t):
         "kk": {k: kk.get(k) for k in ("abdeckung", "schnitt_ohne_kontur", "max_abw_linie_mm",
                                      "max_abw_linie_genau_mm")},
         "konturen": [{k: d.get(k) for k in ("art", "form", "schnittlaenge") if d.get(k) is not None}
-                     | ({"gegenrohr": True} if d.get("gegenrohr") else {}) for d in t.konturen_liste or ()],
+                     | ({"gegenrohr": True} if d.get("gegenrohr") else {})
+                     | ({"endart": d["endart"]} if d.get("endart") else {})
+                     | ({"vertrauen": d["pruefung"]["vertrauen"]} if (d.get("pruefung") or {}).get("vertrauen") else {})
+                     for d in t.konturen_liste or ()],
     }
 
 
@@ -124,6 +127,11 @@ def treffer(t, regel):
         return False
     if "ende_form" in regel and not any(k.get("art") in ENDEN and k.get("form") in regel["ende_form"] for k in ks):
         return False
+    if "ende_art" in regel and not any(k.get("art") in ENDEN and k.get("endart") in regel["ende_art"] for k in ks):
+        return False
+    if regel.get("ende_sicher") and not any(k.get("art") in ENDEN and k.get("form") == "komplex"
+                                            and k.get("vertrauen") == "sicher" for k in ks):
+        return False        # komplexes Ende gegen die echte Schnittfläche bestätigt (AA-11, Phase 2 H3)
     if regel.get("ende_gegenrohr") and not any(k.get("art") in ENDEN and k.get("gegenrohr") for k in ks):
         return False
     return True
