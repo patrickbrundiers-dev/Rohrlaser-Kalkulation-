@@ -342,7 +342,7 @@ def leser_art(pfad):
     return endung or "STEP"
 
 
-def lies_step_info(pfad, _voll=False):
+def lies_step_info(pfad, _voll=False, _ersatz=None):
     """Liest eine STEP-Datei. Ergebnis: (Körper, Info). Körper = Liste (Art, Shape) mit Art 'Volumenkörper',
     'aus Flächenmodell genäht' (geschlossene Fläche zu Volumen gemacht) oder 'Flächenmodell offen' (nicht messbar).
     Info: einheit, meldungen (Fehler/Warnungen des Lesers), baugruppe (mehrere Körper). Nichts wird still verworfen:
@@ -360,7 +360,24 @@ def lies_step_info(pfad, _voll=False):
     if art in ("BPF", "ARTUBE"):    # BLM ArTube/BPF (Patrick 24.11.2026) wie STEP
         from step_blm import lies_blm_info
         return lies_blm_info(pfad)
+    if _ersatz is None:     # Algorithmus 3.0: Gewindestangen mit Freiform-Gewinde ohne Heilung als Zylinder
+        import step_normersatz
+        (kopie, liste), _ = _konsole_mitschneiden(lambda: step_normersatz.ersetzen(pfad))
+        _ersatz = (kopie, liste) if kopie else ()
+    try:
+        return _lies_step(pfad, _voll, _ersatz)
+    finally:
+        if _ersatz and not _voll:
+            try:
+                os.unlink(_ersatz[0])
+            except OSError:
+                pass
+
+
+def _lies_step(pfad, _voll, _ersatz):
+    """lies_step_info für STEP; _ersatz = (Kopie mit Ersatzzylindern, Liste) aus step_normersatz.ersetzen oder ()."""
     from OCP.IFSelect import IFSelect_RetVoid
+    lesen = _ersatz[0] if _ersatz else pfad
     try:            # mit Baugruppenstruktur und Namen (XCAF); Körper in derselben Reihenfolge wie ohne
         from OCP.STEPCAFControl import STEPCAFControl_Reader
         caf = STEPCAFControl_Reader()
@@ -369,7 +386,7 @@ def lies_step_info(pfad, _voll=False):
     except ImportError:
         caf, r = None, STEPControl_Reader()
     uhr = time.monotonic()
-    status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(pfad)))
+    status, ausgabe = _konsole_mitschneiden(lambda: r.ReadFile(str(lesen)))
     schnell = not _voll and _grosse_datei_einstellen([x for x in (caf, r) if x is not None], pfad)  # nach ReadFile
     heilgrenze_einstellen([x for x in (caf, r) if x is not None])     # nur Messwerkzeug (RL_HEILUNG_MAX_MM, E-2)
     phasen = dict(lesen_s=time.monotonic() - uhr)       # Dauer je Schritt (Tempo-Protokoll, Master-Auftrag 21.11.)
@@ -396,7 +413,7 @@ def lies_step_info(pfad, _voll=False):
     if doc is None:
         if caf is not None:         # Übertragung abgebrochen: neu lesen ohne Struktur
             r = STEPControl_Reader()
-            r.ReadFile(str(pfad))
+            r.ReadFile(str(lesen))
             schnell = not _voll and _grosse_datei_einstellen(r, pfad)       # Rückfall wie der Hauptweg (B1-4)
             heilgrenze_einstellen(r)
             rueckfall = True
@@ -405,7 +422,7 @@ def lies_step_info(pfad, _voll=False):
     if schnell and not form_gueltig(shape):
         # C-2026-002 Paket 1b, Variante c: ohne die zwei Prüfungen ungültig (z. B. sich kreuzende Kontur) – dann mit
         # voller Heilung neu lesen, damit die Messung dieselbe Form sieht wie bisher
-        koerper, info = lies_step_info(pfad, _voll=True)
+        koerper, info = lies_step_info(pfad, _voll=True, _ersatz=_ersatz)
         info["pruefprofil"]["nachgelesen"] = True
         info["pruefprofil"]["grund"] = "schnell gelesen ungültig: mit voller Heilung neu gelesen"
         info["phasen"]["schnell_verworfen_s"] = time.monotonic() - uhr
@@ -443,6 +460,8 @@ def lies_step_info(pfad, _voll=False):
                                      rueckfall)
     info["heilung"] = _heilmeldungen(r)         # C-2026-002 Paket 2: Heilungsprotokoll (je Datei)
     info["naehen"] = naehen
+    if _ersatz:
+        info["normersatz"] = _ersatz[1]
     return koerper, info
 
 
@@ -2335,10 +2354,156 @@ def _ende_kanten_offen(kanten):
     return sum(1 for g_ in grad.values() if g_ % 2), doppelt
 
 
-def ende_pruefen(e, kanten, klasse_topologie):
+ENDART_KNOTEN = "Knoten"      # Endart eines Endes an zwei Rohren (Y-/K-Knoten), nur Anzeige (Phase 2 H3, F5)
+ENDE_STRAHL_SCHRITT = 0.5     # mm: Abstand der Prüfstrahlen längs der Außenkontur (AA-11, Phase 2 H3)
+ENDE_STRAHLEN_MIN, ENDE_STRAHLEN_MAX = 360, 2000
+ENDE_STRAHL_TOL = 0.02        # mm: so nah muss jeder erste Treffer an der gemessenen Endkontur liegen
+ENDE_STRAHL_INNEN = 0.001     # mm: Strahl so weit unter der Außenhaut (auf ihr wäre der Schnitt mit der Wand entartet)
+ENDE_STREIFEND = 0.01         # mm: wandert der Treffer bei doppelter Strahltiefe weiter, streift die Fläche die Wand
+ENDE_STREIFEND_ANTEIL = 0.1   # höchstens so viele Strahlen dürfen streifend (nicht nachmessbar) sein
+
+
+def _kanten_strecken(kanten, pfeil=1e-4):
+    """Kanten als Strecken [(x0, y0, z0, x1, y1, z1)] je Kante (keine Strecke über zwei Kanten hinweg), Sehnenfehler
+    höchstens pfeil [mm]. Nach der Durchbiegung geteilt, nicht gleichmäßig im Parameter: an der Spitze eines Sattels
+    läuft der Parameter einer B-Spline-Kante oft schnell, gleiche Parameterschritte lagen dort bis 0,04 mm daneben."""
+    from OCP.GCPnts import GCPnts_QuasiUniformDeflection
+    out = []
+    for e in kanten:
+        c = BRepAdaptor_Curve(TopoDS.Edge(e))
+        d = GCPnts_QuasiUniformDeflection(c, pfeil)
+        if d.IsDone() and d.NbPoints() >= 2:
+            p = [d.Value(k) for k in range(1, d.NbPoints() + 1)]
+        else:
+            u0, u1 = c.FirstParameter(), c.LastParameter()
+            p = [c.Value(u0 + (u1 - u0) * k / 400) for k in range(401)]
+        out += [(a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z()) for a, b in zip(p, p[1:])]
+    return out
+
+
+def _abstand_strecken(q, strecken):
+    """Kleinster Abstand des Punkts q (x, y, z) von den Strecken [mm]."""
+    best = math.inf
+    qx, qy, qz = q
+    for x0, y0, z0, x1, y1, z1 in strecken:
+        dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+        ll = dx * dx + dy * dy + dz * dz
+        f = 0.0 if ll <= 0 else min(max(((qx - x0) * dx + (qy - y0) * dy + (qz - z0) * dz) / ll, 0.0), 1.0)
+        a = (x0 + f * dx - qx) ** 2 + (y0 + f * dy - qy) ** 2 + (z0 + f * dz - qz) ** 2
+        if a < best:
+            best = a
+    return math.sqrt(best)
+
+
+def _aussen_xy(abw, u):
+    """Punkt (x, y) der Außenkontur an der Umfangsposition u wie _Abwicklung.punkt, aber auch auf dem schließenden
+    Stück zwischen dem letzten und dem ersten Stützpunkt auf der Kontur (punkt verlängert dort das vorletzte Stück
+    über den letzten Stützpunkt hinaus; für die Strahlprüfung muss der Punkt auf der Wand liegen)."""
+    if abw.r:
+        return abw.punkt(u)[1:]
+    import bisect
+    u = (u + abw.versatz) % abw.umfang
+    if u >= abw.s[-1]:
+        (x0, y0), (x1, y1), s0, s1 = abw.xy[-1], abw.xy[0], abw.s[-1], abw.umfang
+    else:
+        i = min(max(bisect.bisect_right(abw.s, u), 1), len(abw.s) - 1)
+        (x0, y0), (x1, y1), s0, s1 = abw.xy[i - 1], abw.xy[i], abw.s[i - 1], abw.s[i]
+    f = (u - s0) / (s1 - s0) if s1 > s0 else 0.0
+    return x0 + f * (x1 - x0), y0 + f * (y1 - y0)
+
+
+def _konvex(xy, tol=1e-4):
+    """Ist der geschlossene Polygonzug [(x, y)] konvex? Fläche gegen die Fläche der konvexen Hülle (höchstens tol
+    relativ kleiner): robust gegen doppelte Punkte und winzige Rücksprünge am Übergang Gerade/Bogen."""
+    if len(xy) < 3:
+        return False
+
+    def flaeche(p):
+        return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]))) / 2
+
+    pts = sorted(set(xy))
+
+    def kreuz(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    unten, oben = [], []
+    for q in pts:
+        while len(unten) >= 2 and kreuz(unten[-2], unten[-1], q) <= 0:
+            unten.pop()
+        unten.append(q)
+    for q in reversed(pts):
+        while len(oben) >= 2 and kreuz(oben[-2], oben[-1], q) <= 0:
+            oben.pop()
+        oben.append(q)
+    huelle = flaeche(unten[:-1] + oben[:-1])
+    return huelle > 0 and flaeche(list(xy)) >= (1 - tol) * huelle
+
+
+def ende_schnittflaeche(koerper, kanten, abw, zmin, zmax, ende, schnitt=None):
+    """Unabhängige Prüfung eines komplexen Endes gegen die echte Schnittfläche der STEP (AA-11, Phase 2 H3): längs
+    der Außenkontur alle ENDE_STRAHL_SCHRITT mm ein Strahl parallel zur Rohrachse knapp unter der Außenhaut, von
+    außen auf das Ende zu. Der erste Treffer mit dem Körper ist die Schnittkante an dieser Stelle; sie muss auf der
+    gemessenen Endkontur (kanten) liegen. dict(strahlen, treffer, streifend, max_abw [mm], ok): ok = jeder Strahl
+    trifft, höchstens ENDE_STREIFEND_ANTEIL streifen die Schnittfläche (nicht nachmessbar) und jeder übrige Treffer
+    liegt höchstens ENDE_STRAHL_TOL neben der Endkontur. Ändert keine Maße, nur die Sicherheit.
+    schnitt: schon geladener IntCurvesFace_ShapeIntersector des Körpers (für beide Enden einmal laden)."""
+    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+    from OCP.gp import gp_Lin
+    if not _konvex(abw.xy):
+        # Sonderprofil mit einspringenden Stellen: die Außenkontur der Abwicklung ist nach dem Winkel um die Mitte
+        # geordnet und dort kein Umlauf der Wand; ohne gültige Strahllage keine Bestätigung (bleibt wahrscheinlich)
+        return dict(strahlen=0, treffer=0, streifend=0, max_abw=None, ok=False, grund="Profil nicht konvex")
+    if schnitt is None:
+        schnitt = IntCurvesFace_ShapeIntersector()
+        schnitt.Load(koerper, 1e-4)
+    strecken = _kanten_strecken(kanten)
+    n = int(min(max(abw.umfang / ENDE_STRAHL_SCHRITT, ENDE_STRAHLEN_MIN), ENDE_STRAHLEN_MAX))
+    start, richtung = (zmin - 1.0, 1.0) if ende == "A" else (zmax + 1.0, -1.0)
+    weg = zmax - zmin + 2.0
+    treffer, max_abw = 0, 0.0
+    xy = abw.xy
+    links = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])) > 0    # Umlauf gegen Uhrzeiger
+
+    def strahl(u, tiefe=ENDE_STRAHL_INNEN):
+        # nach innen = senkrecht zur Außenkontur (nicht zur Mitte: bei Sonderprofilen mit einspringenden Stellen
+        # läge der Strahl sonst außerhalb der Wand)
+        x, y = _aussen_xy(abw, u)
+        (xa, ya), (xb, yb) = _aussen_xy(abw, u - 0.05), _aussen_xy(abw, u + 0.05)
+        dx, dy = (-(yb - ya), xb - xa) if links else (yb - ya, -(xb - xa))
+        dl = math.hypot(dx, dy) or 1.0
+        px, py = x + dx / dl * tiefe, y + dy / dl * tiefe
+        schnitt.PerformNearest(gp_Lin(gp_Pnt(px, py, start), gp_Dir(0, 0, richtung)), 0.0, weg)
+        return schnitt.Pnt(1) if schnitt.IsDone() and schnitt.NbPnt() > 0 else None
+
+    teilung = abw.umfang / n
+    streifend = 0
+    for i in range(n):
+        # halbe Teilung versetzt (nicht genau auf Ecken/Nähten); streift der Strahl eine Spitze der Schnittkante
+        # (z. B. wo sich die Sättel eines Y-Knotens treffen), ein Viertel daneben noch einmal
+        for f in (0.5, 0.25, 0.75):
+            q = strahl((i + f) * teilung)
+            if q is not None:
+                break
+        if q is None:
+            continue
+        treffer += 1
+        # Läuft die Schnittfläche hier fast tangential zur Wand (Fischmaul gleicher Durchmesser an der Spitze),
+        # hängt der Treffer an der Strahltiefe: ein zweiter Strahl doppelt so tief wandert dann mehr als
+        # ENDE_STREIFEND längs der Achse. Solche Stellen kann ein achsparalleler Strahl nicht nachmessen.
+        q2 = strahl((i + f) * teilung, 2 * ENDE_STRAHL_INNEN)
+        if q2 is not None and abs(q2.Z() - q.Z()) > ENDE_STREIFEND:
+            streifend += 1
+            continue
+        max_abw = max(max_abw, _abstand_strecken((q.X(), q.Y(), q.Z()), strecken))
+    return dict(strahlen=n, treffer=treffer, streifend=streifend, max_abw=round(max_abw, 4),
+                ok=treffer == n and streifend <= ENDE_STREIFEND_ANTEIL * n and max_abw <= ENDE_STRAHL_TOL)
+
+
+def ende_pruefen(e, kanten, klasse_topologie, flaeche=None):
     """Prüfwerte eines Endes (Auftrag STEP-Enden, PR B): dict(klasse, einfach, tiefe, abweichung_ebene, vertrauen,
     gruende). Unabhängige Kriterien: Form der Messung (Schnittflächen), Klasse aus der Topologie (ende_a_wertung),
-    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente."""
+    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente. flaeche: Ergebnis von
+    ende_schnittflaeche (komplexe Enden): bestätigt sie die Endkontur an jeder Stelle, ist ein komplexes Ende
+    „sicher“ statt „wahrscheinlich“ (AA-11, Phase 2 H3); sonst bleibt es „wahrscheinlich“ (keine neue Warnung)."""
     form = e.get("form")
     klasse = KLASSE_FORM.get(form)
     tiefe, abw = _ende_lage(_punkte_kanten(kanten)) if kanten else (None, None)
@@ -2357,9 +2522,13 @@ def ende_pruefen(e, kanten, klasse_topologie):
             gruende.append(f"Flächen am Ende: {KLASSE_TEXT[klasse_topologie]}, Messung: {KLASSE_TEXT[klasse]}")
         if klasse < 2 and abw is not None and abw > ENDE_EBEN_TOL:
             gruende.append(f"Schnittkante {abw:.2f} mm neben der Schnittebene")
-    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 else "sicher"
-    return dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
-                tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+    bestaetigt = klasse == 2 and bool((flaeche or {}).get("ok"))
+    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 and not bestaetigt else "sicher"
+    out = dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
+               tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+    if flaeche is not None:
+        out["schnittflaeche"] = flaeche
+    return out
 
 
 def _enden_sicherheit(t, kopf):
@@ -3325,6 +3494,12 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             enden[m["art"]][1] += schnitt
             enden[m["art"]][2] += kanten
         t.konturen += einstiche
+    # Schneidweg-Bilanz wie bei geschlossenen Rohren (Plan Phase 2, H2): jede Schnittkante gehört zu genau einer Kontur
+    try:
+        t.bilanz = _schneidweg_bilanz(kanten_info, art, liste, enden)
+    except Exception as e_:     # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Hinweis
+        t.bilanz = dict(ok=None, fehler=f"{type(e_).__name__}: {e_}")
+    _bilanz_melden(t)
     kopf = []
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
@@ -3901,6 +4076,12 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     bohrungen = {}
     ref = _bezug(ax3, t.profilform)
     abw = _Abwicklung(s_aussen, ref)
+    if t.profilform in ("Quadratrohr", "Rechteckrohr"):
+        try:
+            _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw, passend,
+                                lambda a_: (zmin + a_ * t.laenge, _schnitt(lok_q, zmin + a_ * t.laenge)))
+        except Exception as e_:  # noqa: BLE001 – Meldung darf die Messung nie stören: Grund als Hinweis
+            t.hinweise.append(f"Längssicke nicht prüfbar ({type(e_).__name__}): Querschnitt prüfen")
     kasten = t.profilform in ("Quadratrohr", "Rechteckrohr")
     hx, hy = bx / 2, by / 2
     enden = {"EA": [[], 0.0, []], "EB": [[], 0.0, []]}     # Flächen, Schnittlänge und Kanten je Ende
@@ -4219,6 +4400,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         topologie = ende_a_wertung(lok, zmin, zmax)
     except Exception:  # noqa: BLE001 – Prüfung darf die Messung nie stören
         topologie = None
+    schnitt_ende = [None]      # Strahlschnitt des Körpers für ende_schnittflaeche, für beide Enden einmal geladen
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
         rund = t.profilform == "Rundrohr"
@@ -4245,6 +4427,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
                 zwei = _gegenrohre(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
                 if zwei:
                     e["gegenrohre"] = zwei
+                    e["endart"] = ENDART_KNOTEN       # nur Anzeige/Text (Patrick 16.12.2026, F5), Preis unverändert
                     t.hinweise.append(f"{name}: {ZWEI_ROHRE_HINWEIS} (Ø " + " und Ø ".join(
                         f"{g['d']:g}".replace(".", ",") for g in zwei) + ")")
             um = _umriss_uv(kt, abw, zmin)      # z. B. Ausklinkung am Ende: echter Umriss für die Darstellung
@@ -4254,8 +4437,19 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             e["schwenk"] = schwenk(fl, kt, abw)
         e["huellmass"] = _ende_huellmass(_punkte_kanten(kt)) if kt else None
         setattr(t, "ende_a_huelle" if art_ == "EA" else "ende_b_huelle", e["huellmass"] or 0.0)
+        flaeche = None
+        if e["form"] == "komplex" and kt and not e.get("fase") and not e.get("aufgebohrt"):
+            try:
+                if schnitt_ende[0] is None:
+                    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+                    schnitt_ende[0] = IntCurvesFace_ShapeIntersector()
+                    schnitt_ende[0].Load(lok, 1e-4)
+                flaeche = ende_schnittflaeche(lok, kt, abw, zmin, zmax, art_[1], schnitt_ende[0])
+            except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Ergebnis
+                flaeche = dict(ok=False, fehler=f"{type(fehler_).__name__}: {fehler_}")
         try:
-            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None)
+            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None,
+                                         flaeche)
         except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
@@ -5542,6 +5736,111 @@ def _drehfraes(solid, t, datei, koerper):
 
 
 SICKE_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen"
+LAENGSSICKE_TIEFE_MIN = 0.2      # mm: flachere Abweichungen der Außenkontur von der Seite sind keine Sicke
+LAENGSSICKE_TIEFE_MAX = 0.25    # × kleinere Seite: tiefer ist es kein geprägtes Rohr mehr (z. B. T aus Rohr+Blech)
+LAENGSSICKE_ECKE = 3.5           # × Wand: so weit von der Ecke beginnt der gerade Teil einer Seite (Eckradius)
+LAENGSSICKE_PROBEN = (0.1, 0.9)  # Anteil der Länge: weitere Querschnitte für „über die ganze Länge“
+LAENGSSICKE_WAND = 0.15          # × Wand: Wand an der Sicke höchstens so viel dicker (schräge Flanken) als die Seite
+
+
+def _laengssicken(s_aussen, x0, y0, x1, y1, wand, s_innen=None):
+    """Längssicken (Prägung über die ganze Länge, Geometrie-Katalog D04, Phase 2 H4) eines Quadrat-/Rechteckrohrs:
+    Stellen, an denen die Außenkontur im geraden Teil einer Seite mehr als LAENGSSICKE_TIEFE_MIN nach innen springt.
+    [dict(seite (0..3: unten, rechts, oben, links im Messsystem), von, bis (Lage längs der Seite [mm], an der
+    Oberfläche), breite, tiefe [mm], mitte (x, y) = tiefste Stelle)]."""
+    seiten = (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0)))
+    ecke = LAENGSSICKE_ECKE * wand
+    tief, flach = {i: [] for i in range(4)}, {i: [] for i in range(4)}
+    for x, y in {(s_[0], s_[1]) for s_ in s_aussen}:
+        ab = (y - y0, x1 - x, y1 - y, x - x0)       # Abstand von jeder Seite nach innen
+        i = min(range(4), key=lambda k: ab[k])
+        (ax, ay), (bx, by) = seiten[i]
+        lg = math.hypot(bx - ax, by - ay)
+        lage = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / lg
+        if ab[i] > LAENGSSICKE_TIEFE_MIN:
+            if ecke < lage < lg - ecke:
+                tief[i].append((lage, ab[i], x, y))
+        elif ab[i] <= 0.01:
+            flach[i].append(lage)
+    out = []
+    for i, liste in tief.items():
+        liste.sort()
+        gruppen = []
+        for q in liste:
+            if gruppen and q[0] - gruppen[-1][-1][0] <= 2.0:
+                gruppen[-1].append(q)
+            else:
+                gruppen.append([q])
+        lg = math.hypot(seiten[i][1][0] - seiten[i][0][0], seiten[i][1][1] - seiten[i][0][1])
+        for g in gruppen:
+            links = [r for r in flach[i] if r < g[0][0]]
+            rechts = [r for r in flach[i] if r > g[-1][0]]
+            if not links or not rechts or max(rechts) - min(links) < 0.6 * lg:
+                continue        # Seite nicht beiderseits eben (z. B. Anbaublech bestimmt die Hülle): keine Sicke
+            von, bis = max(links), min(rechts)
+            m = max(g, key=lambda q_: q_[1])
+            if bis - von > 0.5 * lg or m[1] > LAENGSSICKE_TIEFE_MAX * min(x1 - x0, y1 - y0):
+                continue        # mehr als die halbe Seite oder tiefer als ein Viertel des Rohrs: anderer Querschnitt
+            if s_innen and abs(min(_abst_strecke(m[2], m[3], s_) for s_ in s_innen) - wand) > \
+                    LAENGSSICKE_WAND * wand + TOL_WAND_GLEICH:
+                continue        # Innenwand folgt nicht mit Wandabstand: keine umgeformte Wand (z. B. Anbaublech)
+            out.append(dict(seite=i, von=round(von, 2), bis=round(bis, 2), breite=round(bis - von, 2),
+                            tiefe=round(m[1], 2), mitte=(m[2], m[3])))
+    return out
+
+
+def _seite_lage(x, y, x0, y0, x1, y1):
+    """Nächste Seite (0..3 wie _laengssicken) und Lage längs dieser Seite [mm] eines Punkts im Querschnitt."""
+    ab = (y - y0, x1 - x, y1 - y, x - x0)
+    i = min(range(4), key=lambda k: ab[k])
+    return i, (x - x0, y - y0, x1 - x, y1 - y)[i]
+
+
+def _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw, passend=None, schnitt=None):
+    """Quadrat-/Rechteckrohr mit Längssicke (Prägung, REF12): das Rohr bleibt Rohr, Schnitt und Schneidweg wie in der
+    STEP; je Sicke ein Hinweis (Umformen als Zusatzarbeit, kein Preis, Patrick 16.12.2026 F2). „Über die ganze
+    Länge“ nur, wenn die Sicke in jedem Querschnitt aus passend [(z, Schnitt)] an derselben Stelle liegt und diese
+    Querschnitte (dazu schnitt(Anteil der Länge) -> (z, Schnitt) bei LAENGSSICKE_PROBEN, nur wenn eine Sicke da ist) mindestens die
+    halbe Länge überspannen; sonst nennt der Hinweis, in wie vielen sie gefunden wurde.
+    Ist die Wand nur an den schrägen Flanken der Sicke etwas dicker (bis LAENGSSICKE_WAND × Wand) und überall sonst
+    gleich, ist das kein Widerspruch der Wandstärke: der Hinweis „Wandstärke nicht einheitlich“ wird zur
+    Sicken-Angabe, die Sicherheit „wahrscheinlich“ statt „unsicher“. t.laengssicken = Liste wie _laengssicken plus
+    winkel und ganze_laenge."""
+    sicken = _laengssicken(s_aussen, x0, y0, x1, y1, t.wandstaerke, s_innen)
+    if not sicken:
+        return
+    weitere = []        # (z, Sicken) je weiterem Querschnitt
+    proben = [schnitt(a_) for a_ in LAENGSSICKE_PROBEN] if schnitt else []
+    for z, ws in list(passend or ()) + [(z_, ws_) for z_, ws_ in proben if ws_]:
+        s_a = _strecken(ws[0][1])
+        s_i = [s_ for w in ws[1:] for s_ in _strecken(w[1])]
+        weitere.append((z, _laengssicken(s_a, x0, y0, x1, y1, t.wandstaerke, s_i)))
+    zs = [z for z, _ in weitere]
+    spanne = (max(zs) - min(zs)) if zs else 0.0
+    for s_ in sicken:
+        s_["winkel"] = round(abw.theta(*s_.pop("mitte")) / 90) % 4 * 90
+        treffer = sum(1 for _, liste in weitere if any(
+            w["seite"] == s_["seite"] and abs(w["von"] - s_["von"]) <= 0.5 and abs(w["bis"] - s_["bis"]) <= 0.5
+            for w in liste))
+        s_["ganze_laenge"] = bool(weitere) and treffer == len(weitere) and spanne >= 0.5 * (t.laenge or 0)
+        wo = "über die ganze Länge" if s_["ganze_laenge"] else \
+            f"in {treffer} von {len(weitere)} Querschnitten (Länge prüfen)" if weitere else "Länge nicht geprüft"
+        t.hinweise.append(f"Längssicke (Prägung) an der Seite {s_['winkel']}°: {_mm(s_['breite'])} mm breit, "
+                          f"{_mm(s_['tiefe'])} mm tief, {wo}: {SICKE_HINWEIS}")
+    t.laengssicken = sicken
+    if t.sicherheit.get("wandstaerke") != "unsicher":
+        return
+    flanke, sonst = [], [t.wandstaerke]
+    for m in t.wand_messungen:
+        i, lage = _seite_lage(m[1], m[2], x0, y0, x1, y1)
+        an_sicke = any(s_["seite"] == i and s_["von"] - 0.5 <= lage <= s_["bis"] + 0.5 for s_ in sicken)
+        (flanke if an_sicke else sonst).append(m[3])
+    if flanke and max(sonst) - min(sonst) <= TOL_WAND_GLEICH and \
+            min(flanke) >= t.wandstaerke - TOL_WAND_GLEICH and max(flanke) <= t.wandstaerke * (1 + LAENGSSICKE_WAND):
+        t.sicherheit["wandstaerke"] = "wahrscheinlich"
+        t.hinweise = [h if not h.startswith("Wandstärke nicht einheitlich") else
+                      f"Wandstärke {_mm(t.wandstaerke)} mm, an den Flanken der Längssicke bis {_mm(max(flanke))} mm"
+                      for h in t.hinweise]
 
 
 class _SickenMerker:
@@ -7431,6 +7730,24 @@ def _in_kammer(t, kern):
     return True
 
 
+def _boxen_deckungsgleich(b1, b2, anteil=0.9):
+    """True, wenn der kleinere von zwei Hüllquadern zu mindestens `anteil` je Richtung im größeren liegt (dasselbe
+    Rohr zweimal an einer Stelle). Rahmenecken, Stöße oder Kreuzungen (Rohre quer zueinander) zählen nicht."""
+    def ausdehnung(b):
+        return [b.CornerMax().Coord(n) - b.CornerMin().Coord(n) for n in (1, 2, 3)]
+
+    def inhalt(b):
+        a = ausdehnung(b)
+        return a[0] * a[1] * a[2]
+    klein, gross = (b1, b2) if inhalt(b1) <= inhalt(b2) else (b2, b1)
+    for n, d in zip((1, 2, 3), ausdehnung(klein)):
+        ueber = min(klein.CornerMax().Coord(n), gross.CornerMax().Coord(n)) - \
+            max(klein.CornerMin().Coord(n), gross.CornerMin().Coord(n))
+        if ueber < anteil * d - 0.01:
+            return False
+    return True
+
+
 def _verbund_pruefen(teile, koerper):
     """Verbundprofil (Patrick 22.10.2026, F6 a: nur melden): ein Körper, der ganz in der Kammer eines Hohlprofils
     liegt (Kern aus Kunststoff, Dämmung o. ä.), wird nicht als eigenes Teil übernommen (Profilform 'Verbundkern'),
@@ -7454,6 +7771,15 @@ def _verbund_pruefen(teile, koerper):
             bj = boxen[j]
             if abs((u.volumen or 0) - (t.volumen or 0)) <= 1e-6 * max(t.volumen or 0, 1.0):
                 continue    # gleiches Volumen: deckungsgleiche Kopie (doppelt eingefügt), kein Kern (step_qualitaet)
+            if u.kammern and abs((u.abm_a or 0) - (t.abm_a or 0)) <= 0.1 and \
+                    abs((u.abm_b or u.abm_a or 0) - (t.abm_b or t.abm_a or 0)) <= 0.1:
+                # selbst Hohlprofil mit gleichem Querschnitt: zweites Rohr an derselben Stelle (z. B. Variante links/
+                # rechts übereinander, Konturen verschieden), passt nie in die Kammer (Supportpaket 17.12.2026,
+                # 2501590-10-40Z: RE 40x15x2 als „Verbundkern“, Patrick: Rechteckrohr)
+                if j > i and _boxen_deckungsgleich(bi, bj):
+                    u.hinweise.append(f"Liegt an derselben Stelle wie Körper {t.koerper} (gleiches Profil, andere "
+                                      "Konturen): zwei Teile übereinander, Anzahl prüfen")
+                continue
             if i == j or u.verbund or bj.IsOut(bi) or not all(
                     bi.CornerMin().Coord(n) - 0.01 <= bj.CornerMin().Coord(n) and
                     bj.CornerMax().Coord(n) <= bi.CornerMax().Coord(n) + 0.01 for n in (1, 2, 3)):
@@ -7766,7 +8092,30 @@ def _zeitlimit_rohr(solid, datei, koerper, grund, fraes=None):
     return t
 
 
-def normteil_laut_name(solid, datei, koerper, name, pfad=""):
+LAGER_HUELLE = "Lager"      # Kategorie, die ohne runde Form nur per Hüllmaß übernommen wird (R2b)
+
+
+def normersatz_von(solid, liste, name):
+    """Eintrag aus info["normersatz"] (step_normersatz), wenn solid der Ersatzzylinder dieses Bauteils ist: gleicher
+    Bauteilname, drei Flächen, Hülle Durchmesser × Durchmesser × Länge. Sonst None."""
+    if not liste or not name:
+        return None
+    try:
+        import step_drehfraes as df
+        n = sum(1 for _ in _liste(solid, TopAbs_FACE))
+        gr = sorted(df._huelle(solid)) if n == 3 else None
+    except Exception:  # dann wie bisher
+        return None
+    for e in liste:
+        if e.get("bauteil") != name or not gr:
+            continue
+        soll = sorted((e["durchmesser"], e["durchmesser"], e["laenge"]))
+        if all(abs(a - b) <= 1e-6 * max(1.0, b) for a, b in zip(gr, soll)):
+            return e
+    return None
+
+
+def normteil_laut_name(solid, datei, koerper, name, pfad="", ersatz=None):
     """Sicher erkannte Normteile werden nicht gemessen (Patrick 01.12.2026; Stufe 1 seit 21.11.2026 nur für runde
     Teile): nennt der Bauteilname eine bekannte Norm eines Verbindungselements (zukaufteile.NORMEN, z. B. DIN 933,
     DIN 125, ISO 4032 – keine Rohr-/Blechnorm) oder eine Lagerbezeichnung (6204 ZZ, UCFL204) und ist das Teil
@@ -7779,13 +8128,18 @@ def normteil_laut_name(solid, datei, koerper, name, pfad=""):
     Lager …) muss der Körper als Normteil, Dreh- oder Rundteil erkennbar sein, sonst wird er voll gemessen; Ergebnis
     dann der Hinweis (Text) „… Form passt nicht …“ statt None (eine Platte „DIN 933 M8x20“ ist keine Schraube)."""
     from rohrlaser import zukaufteile
-    grund, kat = zukaufteile.sicher_laut_name(name or "", pfad)     # pfad: Baugruppe als Normteil (A-2026-007 P5)
+    if ersatz:      # Algorithmus 3.0: Gewindestange ohne Heilung als Zylinder gelesen (step_normersatz), jede Länge
+        grund = (f"Gewindestange laut Bauteilname, Gewinde nicht gelesen: als Zylinder Ø{_mm(ersatz['durchmesser'])} "
+                 f"× {_mm(ersatz['laenge'])} mm übernommen (schnelles Einlesen)")
+        kat = zukaufteile.GEWINDE
+    else:
+        grund, kat = zukaufteile.sicher_laut_name(name or "", pfad)     # pfad: Baugruppe als Normteil (A-2026-007 P5)
     if not grund:
         return None
     try:
         import step_drehfraes as df
         gr = df._huelle(solid)
-        if not gr or max(gr) > zukaufteile.KLEIN_BIS:
+        if not gr or (max(gr) > zukaufteile.KLEIN_BIS and not ersatz):
             return None
         t = _normteil(solid, datei, koerper) or _gewindeteil(solid, datei, koerper) or \
             df.pruefen(solid, None, datei, koerper, erzwingen=True)
@@ -7801,7 +8155,13 @@ def normteil_laut_name(solid, datei, koerper, name, pfad=""):
             rund = df.rundteil(fl)
         except Exception:  # dann die Hüllmaße des Quaders
             rund = None
-        if rund is None and kat in zukaufteile.FORM_RUND:
+        if rund is None and kat == LAGER_HUELLE:
+            # Lager laut Name, aber nicht rund (Flanschgehäuse UCFL, Außenring mit Deckscheiben; Algorithmus 4.0 R2b,
+            # Patrick 17.12.2026 „Ja, nur bis 150 mm“): nur die Hüllmaße als Frästeil statt voller Profilmessung
+            # (bis zu 30 s je Kopie). Die Grenze KLEIN_BIS gilt oben schon; der Hinweis bleibt sichtbar (prüfen).
+            t.hinweise.append(f"{grund}, {kat} nicht rund: {zukaufteile.NUR_HUELLE} "
+                              f"(bis {zukaufteile.KLEIN_BIS:.0f} mm), prüfen")
+        elif rund is None and kat in zukaufteile.FORM_RUND:
             return f"{grund}, aber {zukaufteile.FORM_PASST_NICHT} ({kat}: kein runder Körper) – voll gemessen, prüfen"
         if rund is not None:
             rund["volumen"] = d.get("volumen")
@@ -7975,7 +8335,10 @@ def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None)
         return t
     else:
         try:
-            t = None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, *(tuple(info["bauteile"].get(i, ("", "")))[:2]))
+            bt = tuple(info["bauteile"].get(i, ("", "")))[:2]
+            ersatz = normersatz_von(k, info.get("normersatz"), bt[0])     # Gewindestange ohne Heilung (3.0)
+            t = normteil_laut_name(k, gel.name, i, *bt, ersatz=ersatz) if ersatz else \
+                None if NORMTEILE_VOLL else normteil_laut_name(k, gel.name, i, *bt)
             form = t if isinstance(t, str) else ""      # Name nennt ein Normteil, die Form passt nicht (E2)
             if t is None or form:
                 t = analysiere(k, gel.name, i, netz, flach_bis, gel.info.get("aus_programm", False))

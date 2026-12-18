@@ -1769,7 +1769,7 @@ class PackmittelSeite(QWidget):
         hinweis = QLabel("Preis je Stück, Abrechnung (Kauf, Miete, Tausch), Sicherungsmaterial und Packzeit ergeben "
                          "die Packmittelkosten; Aufsetzrahmen: Rahmenhöhe, höchstens Rahmen und Preis je Rahmen.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {design.TEXT_GRAU};")
+        stil.textrolle(hinweis, "neben")
         oben.addWidget(hinweis, 1)
         oben.addWidget(knopf)
         lay = QVBoxLayout(self)
@@ -1818,7 +1818,7 @@ class FrachtBereich(QWidget):
         hinweis = QLabel("Zonen, Tarife, Paletten, Zuschläge, Dienstleister und Historie stehen unter "
                          "Einstellungen → Fracht.")
         hinweis.setWordWrap(True)
-        hinweis.setStyleSheet(f"color: {design.TEXT_GRAU};")
+        stil.textrolle(hinweis, "neben")
         self.pflegen_knopf = QPushButton("Frachtdaten pflegen …")
         self.pflegen_knopf.setToolTip("Einstellungen → Fracht öffnen (Frachtzonen und Postleitzahlen)")
         self.pflegen_knopf.clicked.connect(lambda: self.zeigen(self.zonen))

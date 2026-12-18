@@ -24,6 +24,7 @@ hiddenimports += ["step_schreiben"]       # STEP-Export (--export), wird erst be
 hiddenimports += ["step_qualitaet"]       # Geometrieprüfung (in Funktionen importiert, Master-Auftrag 24.11.2026)
 hiddenimports += ["step_vorschau3d", "rohrlaser.vorschau_netz"]   # Sofortige 3D-Vorschau (--vorschau), bei Bedarf
 hiddenimports += ["step_kantenkatalog"]   # Kantenkatalog je Rohr (in Funktionen importiert, NexTube-Recherche 30.11.2026)
+hiddenimports += ["step_normersatz"]      # Gewindestangen ohne Heilung (in lies_step_info importiert, Algorithmus 3.0)
 # RP-Bibliothek (rohrlaser/rp_profile.json) für die Erkennung der RP-Profile per Fingerabdruck
 datas += [(os.path.join(os.path.dirname(SPECPATH), "rohrlaser", "rp_profile.json"), "rohrlaser")]
 # Von delvewheel/auditwheel ausgelagerte DLLs (cadquery_ocp.libs) neben die .exe legen

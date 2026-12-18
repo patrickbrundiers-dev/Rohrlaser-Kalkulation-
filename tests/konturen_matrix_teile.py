@@ -62,6 +62,13 @@ def profile():
                ((25 - 6 + 6 * W, 25 - 6 + 6 * W, 0), (W, W, 0))),
         Profil("RE80", "Rechteckrohr", et.kastenrohr(80, 40, 3, L, 5), ((0, 20, 0), (0, 1, 0), (1, 0, 0), 70), 3,
                ((40 - 5 + 5 * W, 20 - 5 + 5 * W, 0), (W, W, 0))),
+        # Phase 3 J3 (Patrick 16.12.2026): scharfkantig, Radius unter der Wand, großer Radius, dünne Wand
+        Profil("QR40s", "Quadratrohr", et.kastenrohr(40, 40, 2, L, 0), ((0, 20, 0), (0, 1, 0), (1, 0, 0), 38), 2),
+        Profil("QR40r1", "Quadratrohr", et.kastenrohr(40, 40, 2, L, 1), ((0, 20, 0), (0, 1, 0), (1, 0, 0), 38), 2),
+        Profil("QR50r9", "Quadratrohr", et.kastenrohr(50, 50, 3, L, 9), ((0, 25, 0), (0, 1, 0), (1, 0, 0), 32), 3,
+               ((25 - 9 + 9 * W, 25 - 9 + 9 * W, 0), (W, W, 0))),
+        Profil("RE60d", "Rechteckrohr", et.kastenrohr(60, 40, 1.5, L, 1.5), ((0, 20, 0), (0, 1, 0), (1, 0, 0), 57),
+               1.5),
         Profil("FO60", "Flachoval", it.rohr(it.flachoval(60, 30), it.flachoval(56, 26), L),
                ((0, 15, 0), (0, 1, 0), (1, 0, 0), 30), 2, ((30, 0, 0), (1, 0, 0))),
         # offene Profile mit Walzradien innen (sonst gelten sie als Kantteil)
@@ -146,10 +153,14 @@ def konturen():
 
     def k_lochbild(pr):
         # Bild Blechrahmen: dichtes Lochbild (Ø4/6/8, Stege 2 mm) und Fenster mit Eckradius (Langloch 24 × 10)
-        f, r = pr.koerper, pr.breite / 2 - 6
+        f, r, gesetzt = pr.koerper, pr.breite / 2 - 6, []
         for i, (d, dq) in enumerate(((8, -r + 4), (6, -r + 13), (4, -r + 20), (6, r - 13), (8, r - 4))):
-            if abs(dq) + d / 2 <= pr.breite / 2 - 2:
-                f = bohrung(f, _p(pr.c, pr.n, pr.q, dq=dq, dz=120 + 3 * (i % 2)), pr.n, d, pr.tiefe)
+            z = 120 + 3 * (i % 2)
+            # schmale Fläche (QR50r9): Bohrungen, die eine andere schneiden oder berühren, auslassen (Steg ≥ 1 mm)
+            if abs(dq) + d / 2 <= pr.breite / 2 - 2 and all(math.hypot(dq - q0, z - z0) >= (d + d0) / 2 + 1
+                                                            for q0, z0, d0 in gesetzt):
+                gesetzt.append((dq, z, d))
+                f = bohrung(f, _p(pr.c, pr.n, pr.q, dq=dq, dz=z), pr.n, d, pr.tiefe)
         for z in (132, 142):
             f = bohrung(f, _p(pr.c, pr.n, pr.q, dz=z), pr.n, 8, pr.tiefe)
         return et.cut(f, _langloch_bei(pr, 160, 24, 10))

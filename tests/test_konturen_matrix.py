@@ -1,7 +1,9 @@
 """Konturen-Matrix: jede Profilart × dieselben kritischen Konturen, Editor gegen STEP (Patrick 30.11.2026: „Kann man
 solche Tests im Allgemeinen für jede Profilart einführen mit solch speziellen Konturen“).
 
-Teile: tests/konturen_matrix_teile.py (Rund-, Quadrat-, Rechteck-, Flachovalrohr, L-, U-Profil, Flachstahl ×
+Teile: tests/konturen_matrix_teile.py (Rund-, Quadrat-, Rechteck-, Flachovalrohr, seit J3 16.12.2026 auch Quadratrohr
+scharfkantig, mit Radius unter der Wand, mit großem Radius 3 × Wand und Rechteckrohr mit dünner Wand 1,5 mm, L-, U-Profil,
+Flachstahl ×
 Bohrung, versetzte Bohrung, Bohrung auf der Rundung, Langloch längs/quer, Rechteck, Stern, Schlitz bis zum Ende, Nasen
 mit Freistich am Ende, Gehrung 30°, Ausklinkung).
 
@@ -28,14 +30,16 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import konturen_matrix_teile as mt  # noqa: E402
 import step_messen  # noqa: E402
 import test_step_wie_modell as wie  # noqa: E402
-from rohrlaser import ansicht3d, rohr3d, step, step_gegenprobe  # noqa: E402
+from rohrlaser import ansicht3d, netz_daten, rohr3d, step, step_gegenprobe  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 TOL = 0.1           # mm: Netz gegen Netz (wie test_ovalrohr_editor, step_gegenprobe.GRENZE)
-# Freistich R 0,5: beide Netze nähern den kleinen Bogen mit Sehnen an (FO60 0,106 mm bei Gegenprobe 0,04 mm)
-TOL_FEIN = {"Nasen_Freistich": 0.15, "Zahnende_A": 0.15}     # Zahnende: Spitze der V-Kerbe am Rundrohr
+# Seit 0.9.775 alle Teile auf TOL: Vergleich mit den genauen Linien der STEP (vorher Freistich R 0,5 bis 0,16 mm)
+# und Spitze der V-Kerbe am Ende wie gemessen (vorher bis 0,11 mm zu kurz); Konturen-Matrix J3, 16.12.2026
+TOL_FEIN = {}
 GESCHLOSSEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachoval")
-AUSWAHL = ("Nasen_Freistich", "Schlitz_Ende", "Bohrung_Rundung", "Gehrung30", "T_Nase_Ende", "Bajonett_Stufen")
+AUSWAHL = ("Nasen_Freistich", "Schlitz_Ende", "Bohrung_Rundung", "Gehrung30", "T_Nase_Ende", "Bajonett_Stufen",
+           "Zahnende_A", "Bohrung_versetzt")
 FORM = {p.name: p.form for p in mt.profile()}
 
 
@@ -58,7 +62,7 @@ def _editor_abstand(d, m):
     """Größter Abstand Editor-Modell ↔ STEP-Linien in beiden Richtungen (Konturen um rohr3d.ABSTAND über der Wand;
     Teile eines Endes können im Modell eine Kontur am Ende sein: alle Linien zusammen)."""
     n = wie.netz_wie_konstruiert(d)
-    sn = ansicht3d.entpacken(m["_netz"])
+    sn = netz_daten.genaue_linien(ansicht3d.entpacken(m["_netz"]))     # genaue Linien wie die Gegenprobe
     st = [z for a in ("K", "EA", "EB") for z in sn["l"].get(a, [])]
     mod_k, mod_e = n["l"].get("K", []), n["l"].get("EA", []) + n["l"].get("EB", [])
     return max(_weitester(mod_k, st, []), _weitester(mod_e, [], st), _weitester(st, mod_k, mod_e))
