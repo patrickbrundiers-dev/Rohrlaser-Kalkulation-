@@ -467,9 +467,15 @@ class StepPruefDialog(QDialog):
         leiste_lay = QVBoxLayout(self.leiste)
         leiste_lay.setContentsMargins(0, 0, 0, 0)
         leiste_lay.setSpacing(4)
+        # S5: Werte für mehrere Teile in einer Auswahlleiste: erscheint ab zwei markierten Zeilen oder über den
+        # Knopf „Werte setzen …“; darin Werkstoff, Stückzahl, Zusatzarbeit, Art, Profil und Für markierte/Für alle
+        from . import bausteine
+        self.auswahl = bausteine.auswahlleiste(einzahl="Teil", mehrzahl="Teile", aufheben=self._auswahl_aufheben)
+        self.auswahl.setToolTip("Mehrere Zeilen markieren (Strg/Umschalt), Werte wählen und „Für markierte“; „Für "
+                                "alle“ gilt für alle Teile aller STEP-Dateien. Leere Auswahl = bleibt wie es ist.")
+        leiste_lay.addWidget(self.auswahl)
         alle = QHBoxLayout()
-        leiste_lay.addLayout(alle)
-        alle.addWidget(QLabel("Werte setzen:"))
+        self.auswahl.layout().insertLayout(1, alle)
         self.alle_ws = QComboBox()
         liste_fuellen(self.alle_ws, k, "werkstoff", "(Werkstoff)")
         self.alle_stk = RechenSpinGanz()
@@ -503,22 +509,37 @@ class StepPruefDialog(QDialog):
         self.alle_profil.setToolTip("Profil-ID für die markierten bzw. alle Rohre und Profile setzen (Bleche und "
                                     "Dreh-/Frästeile bleiben)")
         alle.addWidget(self.alle_profil)
-        alle.addStretch(1)
-        alle = QHBoxLayout()
-        leiste_lay.addLayout(alle)
         for text, nur, tipp in (("Für markierte", True, "Markierte Zeilen dieser Datei"),
                                 ("Für alle", False, "Alle Teile aller STEP-Dateien")):
             b = QPushButton(text)
             b.setToolTip(tipp)
             b.clicked.connect(lambda _=False, nur=nur: self.alle_setzen(nur_markierte=nur))
             alle.addWidget(b)
-        alle.addSpacing(12)
+        grund_setzen = self.auswahl.setzen
+
+        def auswahl_setzen(n):
+            grund_setzen(n)
+            if n < 2:
+                self.auswahl.text.setText("Werte setzen:")
+            self.auswahl.setVisible(n >= 2 or self.werte_knopf.isChecked())
+        self.auswahl.setzen = auswahl_setzen
+        alle = QHBoxLayout()
+        leiste_lay.addLayout(alle)
+        self.werte_knopf = QPushButton("Werte setzen …")
+        self.werte_knopf.setCheckable(True)
+        self.werte_knopf.setToolTip("Leiste zum Setzen von Werkstoff, Stückzahl, Zusatzarbeit, Art und Profil für "
+                                    "markierte oder alle Teile ein- und ausblenden (kommt auch von selbst, sobald "
+                                    "zwei Zeilen markiert sind)")
+        self.werte_knopf.toggled.connect(lambda *_: self._auswahl_zaehlen())
+        alle.addWidget(self.werte_knopf)
         for text, an in (("Alle wählen", True), ("Keine wählen", False)):
             b = QPushButton(text)
             b.setToolTip("Alle Teile aller STEP-Dateien")
             b.clicked.connect(lambda _=False, an=an: self.alle_waehlen(an))
             alle.addWidget(b)
         alle.addStretch(1)
+        self.baum.itemSelectionChanged.connect(self._auswahl_zaehlen)
+        self._auswahl_zaehlen()
         # Erkennungs-Ampel (Optimierungsplan C1, S2: als Statuschips oben): nur die gelben und roten Teile ansehen.
         # ampel_info behält die ganze Zusammenfassung als Text (Tooltip der Chips), sichtbar ist ampel_zusatz.
         from . import step_pruef_kopf
@@ -3031,6 +3052,20 @@ class StepPruefDialog(QDialog):
         if neu:
             self.baum.setCurrentItem(neu.it)
         return neu
+
+    def markierte_zeilen(self):
+        """Markierte Zeilen der Liste, die Teile sind (keine Gruppen- oder Baugruppenköpfe)."""
+        return [z for z in (self._zeile(it) for it in self.baum.selectedItems()) if z is not None]
+
+    def _auswahl_zaehlen(self):
+        """Auswahlleiste (S5): ab zwei markierten Teilen oder mit „Werte setzen …“ sichtbar, mit Zahl."""
+        if hasattr(self, "auswahl"):
+            self.auswahl.setzen(len(self.markierte_zeilen()))
+
+    def _auswahl_aufheben(self):
+        self.werte_knopf.setChecked(False)
+        self.baum.clearSelection()
+        self._auswahl_zaehlen()
 
     def alle_waehlen(self, an):
         for z in self.zeilen:
