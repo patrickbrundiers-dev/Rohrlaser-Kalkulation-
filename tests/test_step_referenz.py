@@ -37,7 +37,7 @@ GRENZEN = [
     "Rundstahl sowie nicht erkannte offene Profile (z. B. Z-Profil, 'offenes Sonderprofil') werden nur gemeldet, "
     "nicht kalkuliert. I-/H-Träger und T-Profile seit 20.10.2026 erkannt; Normname nur bei passenden Maßen.",
     "Nicht konvexe Hohlprofile (z. B. Rohre mit Sicke) werden über ihr umschließendes Rechteck gemessen; sie "
-    "erscheinen als Rechteck-/Quadratrohr mit Prüfstatus 'prüfen' (Wandstärke uneinheitlich), nicht als Sonderprofil.",
+    "erscheinen als Rechteck-/Quadratrohr mit Prüfstatus 'prüfen' (Wandstärke uneinheitlich bzw. Längssicke), nicht als Sonderprofil.",
     "Schräge Bohrungen werden über die Zylinderfläche erkannt; nicht zylindrische schräge Durchbrüche erscheinen als "
     "Ausschnitt mit Umriss.",
     "Flächenmodelle werden nur gemessen, wenn sie sich zu einem geschlossenen Körper vernähen lassen; lose Flächen "
@@ -213,11 +213,14 @@ def _(f, p):
     f.gleich("Hinweis Biegerohr", any(h.startswith("Biegerohr") for h in t.hinweise), True)
 
 
-@fall("REF12", "Grenzfall Rohr mit Sicke (nicht konvex): nicht 'plausibel'", REF / "REF12_QR40x2_Sicke.step")
+@fall("REF12", "Grenzfall Rohr mit Längssicke (nicht konvex): nicht 'plausibel', Sicke gemeldet (seit H4)",
+      REF / "REF12_QR40x2_Sicke.step")
 def _(f, p):
     (t,) = analysiere_datei(p)
     f.gleich("Prüfstatus", t.pruefstatus, "prüfen")
-    f.gleich("Hinweis Wandstärke uneinheitlich", any("nicht einheitlich" in h for h in t.hinweise), True)
+    # Phase 2 H4: statt „Wandstärke nicht einheitlich“ die Längssicke mit Umformen-Hinweis (dicke Flanken erklärt)
+    f.gleich("Hinweis Längssicke", any(h.startswith("Längssicke (Prägung)") for h in t.hinweise), True)
+    f.gleich("Hinweis Wandstärke uneinheitlich", any("nicht einheitlich" in h for h in t.hinweise), False)
 
 
 @fall("REF13", "T-Profil 40 hoch, Flansch 50 x 5, Steg 5 (seit 20.10.2026 erkannt)", REF / "REF13_T50x40x5_L600.step")

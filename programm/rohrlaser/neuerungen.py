@@ -21,12 +21,120 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.766", "<b>3D-Bild neuer STEP-Dateien vorab</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V4): Das "
+    ["0.9.784", "<b>3D-Bild neuer STEP-Dateien vorab</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V4): Das "
                 "Programm rechnet die Vorschaubilder eingehender STEP-Dateien im Hintergrund (Anfragen bei der "
                 "Vormessung, Austauschordner, Angebots- und ERP-Ablage); der erste Klick zeigt das Bild dann ohne "
                 "Wartezeit. Ein Klick hat Vorrang, der Hintergrund wartet; die Vorschaubilder einer Anfrage gehen wie "
                 "die Vormessung an alle Plätze ([[anhang_vorschau]]).",
      "Neue STEP-Dateien: 3D-Bild schon beim ersten Klick"],
+    ["0.9.783", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
+                "modernisieren, Paket S6): Unten links steht, was übernommen wird (z. B. „8 von 11 Teilen werden "
+                "übernommen · 2 Sätze“). Statt drei Übernehmen-Knöpfen gibt es einen Knopf „Übernehmen“ mit Pfeil ▾ "
+                "für „Übernehmen und Angebot (PDF)“ (weiter Strg+Eingabe) und „Übernehmen und fertigstellen“. "
+                "Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Übernehmen ▾ und Zusammenfassung im Fuß"],
+    ["0.9.782", "<b>STEP-Prüfdialog: Werte setzen als Auswahlleiste</b> (STEP-Import-Dialog modernisieren, Paket "
+                "S5): Die vier Auswahlfelder und „Für markierte“/„Für alle“ stehen nicht mehr ständig unter der Liste. "
+                "Sobald zwei oder mehr Teile markiert sind, erscheint dort „2 Teile ausgewählt“ mit Werkstoff, "
+                "Stückzahl, Zusatzarbeit, Art und Profil; ohne Markierung holt der Knopf „Werte setzen …“ die Leiste "
+                "(z. B. für „Für alle“). Die Liste hat dadurch eine Zeile mehr Platz. Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Werte setzen erscheint bei Mehrfachauswahl"],
+    ["0.9.781", "<b>2D-Abgleich für offene Profile</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5 Teil 2): "
+                "Das Prüfwerkzeug schnittweg_2d_step vergleicht jetzt auch L-, U-, C-Profile und Flachstahl mit der "
+                "STEP (Lage ausgerichtet wie die Gegenprobe, nur die Außenfläche, Flachstahl-Bohrung einmal); U/L/"
+                "Flachstahl bis 0,05 mm. Gefunden und behoben: Die Schneidfolge in 2D sprang am Flachstahl auf der "
+                "Schmalseite zurück an den Streifenanfang. Kantprofil C: Lippen und Biegeradien fehlen in der "
+                "Abwicklung (gemeldet, folgt). Rechnung und Preise unverändert ([[abwicklung_exakt]]).",
+                "2D-Abgleich auch für offene Profile, Flachstahl-Schneidfolge in 2D"],
+    ["0.9.780", "<b>Abwicklung genau wie die STEP</b> (Plan „Jede Kontur bearbeitbar“, Stufe 2 Paket S5): Abwicklung, "
+                "DXF und Stangenabwicklung legen die Enden im Eckradius an den echten Ort der Außenhaut (Gehrung 30° "
+                "am QR 40 × 3: 0,64 → 0,01 mm), zeichnen Kreise fein und legen große Rundrohr-Bohrungen mit "
+                "STEP-Umriss richtig (0,2 mm zu breit → 0,06 mm). Neues Prüfwerkzeug vergleicht 2D mit der STEP. "
+                "Skizze und Rechnung bleiben gleich ([[abwicklung_exakt]]).",
+                "Abwicklung und DXF genauer wie die STEP"],
+    ["0.9.779", "<b>Zusatzarbeiten: Vorbereitung für das gemeinsame Fenster</b> (Plan „Zusatzarbeiten, Bohrungen "
+                "prüfen und Vorschläge zusammenführen“, Z2): Suchliste, Tabelle „Bohrungen prüfen“ und die Liste der "
+                "Arbeitsgänge sind jetzt gemeinsame Bausteine. Sichtbar und an den Preisen ändert sich nichts; die "
+                "Fenster sehen genau gleich aus ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten: gemeinsame Bausteine, sichtbar unverändert"],
+    ["0.9.778", "<b>Längssicke an Quadrat- und Rechteckrohren</b> (Plan „Jede Rohrgeometrie“ Phase 2, H4): Eine über "
+                "die ganze Länge eingeprägte Rinne in einer Seite macht das Rohr nicht mehr zum Fall „Wandstärke nicht "
+                "einheitlich“. Es bleibt Quadrat- bzw. Rechteckrohr, Schnitt wie in der STEP, und der Bericht nennt die "
+                "Sicke mit Breite und Tiefe: Umformen als Zusatzarbeit prüfen (ohne Preis) ([[step]]).",
+                "Längssicke (Prägung) an Quadrat-/Rechteckrohren erkannt und gemeldet."],
+    ["0.9.777", "<b>Komplexe Rohrenden sicher eingeordnet</b> (Plan „Jede Rohrgeometrie“ Phase 2, H3): Ein Ende aus "
+                "mehreren Flächen, ein Sattel oder ein Freiform-Ende wird jetzt gegen die echte Schnittfläche der STEP "
+                "geprüft (Prüfstrahlen alle 0,5 mm längs der Außenkontur). Stimmt die Endkontur überall auf 0,02 mm, "
+                "heißt das Ende <i>sicher</i> statt <i>wahrscheinlich</i>. Ein Ende an zwei Rohren (Y- oder K-Knoten) "
+                "heißt jetzt <i>Knoten</i>. Maße, Schneidweg und Preise bleiben gleich ([[step_enden_pruefung]]).",
+                "Komplexe Rohrenden gegen die Schnittfläche geprüft, Endart Knoten."],
+    ["0.9.776", "<b>Schneidweg-Bilanz auch für offene Profile</b> (Plan „Jede Rohrgeometrie“ Phase 2, H2): Beim "
+                "Messen von U-, C-, L-, T-, I/H-Profilen, Flachstahl und RP-Profilen prüft das Programm jetzt wie bei "
+                "Rohren, dass jede geschnittene Kante zu genau einer Kontur gehört. Stimmt alles, steht unter Erkennung "
+                "„schneidweg geprüft“, sonst kommt ein Hinweis. Messwerte und Preise bleiben gleich ([[step]]).",
+                "Schneidweg-Bilanz jetzt auch für offene Profile."],
+    ["0.9.775", "<b>Spitze einer Kerbe am Rohrende wie in der STEP</b> (Konturen-Matrix): Der Grund einer V-Kerbe oder "
+                "Zahnlücke am Ende lag im Editor und im 3D bis 0,1 mm zu kurz, weil das Programm den Umriss des Endes "
+                "in einem Raster von 0,05 mm abtastet. Jetzt gilt dort die Ecke aus der STEP. Schnittlänge und Preise "
+                "bleiben gleich. Die Konturen-Matrix prüft zusätzlich Quadratrohr scharfkantig, mit kleinem und mit "
+                "großem Eckradius und Rechteckrohr mit dünner Wand ([[geometriepruefung]]).",
+                "Spitze einer Kerbe am Ende wie in der STEP"],
+    ["0.9.774", "<b>Dokumentenspiegel ohne doppelten Platz</b> (Datenhaltung, Messung 17.12.): Liegt der Spiegel der "
+                "Angebotsdokumente und Anfrage-Akten unter <i>Sicherung\\Dokumente</i> auf derselben Platte wie die "
+                "Ablage, ist jede Datei darin ein Verweis statt einer zweiten Kopie. Vorhandene Kopien werden beim "
+                "nächsten Sichern nach Inhaltsvergleich zu Verweisen, ältere Stände mit genau dem Inhalt der jetzigen "
+                "Datei fallen weg. Versehentlich gelöschte oder ersetzte Dokumente bleiben rettbar; nur ein Spiegel auf "
+                "einer anderen Platte schützt auch vor Plattenausfall. Der Spiegel am Server bleibt unverändert "
+                "([[datensicherung]])",
+     "Dokumentenspiegel auf derselben Platte als Verweis statt Kopie"],
+    ["0.9.773", "<b>Zwei gleiche Rohre an derselben Stelle</b> (Supportpaket 17.12., STEP 2501590-10-40Z): Lagen "
+                "zwei Rechteckrohre mit gleichem Querschnitt, aber verschiedenen Konturen übereinander (z. B. Variante "
+                "links/rechts), wurde das zweite als <i>Verbundkern</i> gemeldet und nicht kalkuliert. Jetzt sind beide "
+                "Rechteckrohre; das zweite hat den Hinweis „zwei Teile übereinander, Anzahl prüfen“ "
+                "([[geometriepruefung]]). Alle übrigen STEPs aus dem Supportpaket messen gleich.",
+     "Zwei gleiche Rohre an derselben Stelle: kein Verbundkern mehr, Hinweis Anzahl prüfen"],
+    ["0.9.772", "<b>Aufgeräumte Farbangaben</b> (UI 3.0, Paket U10): weitere Hinweistexte (Admin-Schutz, Fracht, "
+                "PPEASE, Normteilkatalog, Maschinen-Editor, Ausschnitt mit Tiefe) nutzen die gemeinsamen Textfarben "
+                "und folgen damit dem Dunkelmodus. Ein zurückgesetzter Hinweis verliert seine Farbe jetzt vollständig. "
+                "Berechnungen sind unverändert.",
+                "Hinweistexte mit gemeinsamen Farben"],
+    ["0.9.771", "<b>Editoren: gleiche Tasten, Menüband ohne gekürzte Texte</b> (UI 3.0, Paket U6): Rohr-, Blech-Editor, "
+                "Schweißbaugruppe und Satz in 3D bedienen sich gleich: Strg+Z/Strg+Y, Strg+1 und Strg+2 blenden die "
+                "linke bzw. rechte Seite aus und ein, F passt im 3D ein. Ist das Fenster schmal, zeigen einzelne große "
+                "Knöpfe im Menüband nur ihr Symbol (Name im Tooltip) statt gekürzter Texte wie „Rüc…gig“; zu schmal "
+                "rollt das Band. Alle Editor-Kürzel stehen unter Hilfe → Tastenkürzel. Berechnungen sind unverändert.",
+                "Gleiche Tasten in allen Editoren, Menüband ohne gekürzte Texte"],
+    ["0.9.770", "<b>Schneller finden</b> (UI 3.0, Paket U9): Die Suche oben rechts (Strg+K) findet jetzt auch "
+                "Aufträge nach Nummer, Kunde, Projekt und Status. <i>Hilfe → Tastenkürzel …</i> öffnet mit "
+                "<b>Strg+F1</b> eine Tabelle aller Kürzel mit Suchfeld. Ein Rechtsklick in Tabellen ohne eigenes Menü "
+                "bietet Kopieren und Alles markieren. Berechnungen sind unverändert.",
+                "Strg+K findet Aufträge, Kürzel mit Suche (Strg+F1)"],
+    ["0.9.769", "<b>Rechenmerker nach vollem Datenträger wieder an</b> (Supportpaket 17.12.): War die Festplatte "
+                "voll, rechnete das Programm bis zum Neustart ohne gespeicherte Zwischenergebnisse (am 17.12. über "
+                "vier Stunden). Jetzt zeigt die Statuszeile das einmal, und sobald wieder 1 GB frei ist, merkt das "
+                "Programm von selbst wieder ([[angebots_cache]]); eine Merkerdatei wird bei vollem Datenträger nicht "
+                "mehr als beschädigt gelöscht. Das <b>Programmende</b> steht mit seinen Schritten (Abgleich, "
+                "Sicherung) als eigene Messung im Tempo-Protokoll ([[zeitwaechter]]). Rechenergebnisse bleiben gleich.",
+     "Rechenmerker nach vollem Datenträger wieder an, Programmende gemessen"],
+    ["0.9.768", "<b>Dialoge in drei Größen, offene Funde behoben</b> (UI 3.0, Paket U8): Dialoge mit Tabelle, "
+                "Liste oder Text öffnen mindestens mittelgroß (etwa 720 × 480), mit Reitern oder breiten Tabellen groß "
+                "(etwa 1000 × 640), höchstens neun Zehntel des Bildschirms; selbst größer gezogene Fenster bleiben so. "
+                "Lange Hinweistexte überdecken das Bild darüber nicht mehr (Schweißnaht, Preisverlauf). Im Fenster "
+                "<i>Bauteil aus Text</i> stehen Übernehmen und Abbrechen unten rechts unter beiden Spalten, die linke "
+                "Spalte rollt auf niedrigen Bildschirmen. In der Packansicht der Frachtkosten zeigen die Auswahllisten "
+                "Variante und Packstück den ganzen Eintrag. Berechnungen sind unverändert.",
+                "Dialoge in drei Größen, Texte überdecken nichts mehr"],
+    ["0.9.767", "<b>Lager ohne runde Form schneller</b> (Algorithmus 4.0, Paket R2b): Lager mit sicherer "
+                "Bezeichnung im Namen (6204 ZZ, UCFL204), die nicht rund sind, werden bis 150 mm nur mit den "
+                "Hüllmaßen übernommen statt voll gemessen; sie bleiben sicheres Zukaufteil, ein Hinweis zeigt es.",
+     "Lager ohne runde Form nur per Hüllmaß"],
+    ["0.9.766", "<b>Gewindestangen schneller einlesen</b> (Algorithmus 3.0, Normteile vor der Heilung): Heißt ein "
+                "Bauteil Gewindestange (auch <i>threaded rod</i>, <i>Esparrago</i>, <i>varilla roscada</i>, "
+                "<i>tige filetée</i>) und ist das Gewinde als Freiformfläche gezeichnet, setzt der STEP-Import einen "
+                "glatten Zylinder in Originallage und -maßen ein, statt das Gewinde minutenlang zu reparieren. Eine "
+                "Baugruppe mit 870 Körpern liest in 22 statt 630 Sekunden; alle anderen Körper bleiben genau gleich, "
+                "die Stange ist ein sicheres Zukaufteil ([[step_messung]]).",
+                "Baugruppen mit gezeichneten Gewindestangen lesen bis 25-mal schneller"],
     ["0.9.765", "<b>STEP sofort beim Klick anzeigen</b> (Plan Patrick 17.12., Pakete V0–V3): Ein Klick auf eine "
                 "STEP in der Anhang-Vorschau (Anfragen, Austauschordner, Dokumentenablage) zeigt sofort ein 3D-Bild "
                 "(grob, dann fein) statt auf die ganze Messung zu warten; <i>Im STEP-Viewer messen</i> öffnet sie zum "

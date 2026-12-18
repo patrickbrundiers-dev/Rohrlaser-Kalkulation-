@@ -224,10 +224,10 @@ class BlechAusklinkungDialog(QDialog):
             zs = blech.zuschnitt(self.ergebnis)
             text = (f"Ausklinkung {self.breite.value():g} × {self.tiefe.value():g} mm, Schnittlänge außen jetzt "
                     f"{zs['aussen']:.1f} mm.".replace(".", ",", 1) + " " + " ".join(self.hinweise)).strip()
-            self.meldung.setStyleSheet(f"color: {design.GELB_TEXT};" if self.hinweise else f"color: {design.GRUEN};")
+            stil.textrolle(self.meldung, "warn" if self.hinweise else "ok")
         except ValueError as f:
             self.ergebnis, neu, text = None, None, str(f).replace("Ausklinkung mit Tiefe: ", "")
-            self.meldung.setStyleSheet(f"color: {design.ROT};")
+            stil.textrolle(self.meldung, "fehler")
         self.meldung.setText(text)
         self.bild.setzen(self.alt, neu)
         self.knoepfe.button(QDialogButtonBox.Ok).setEnabled(self.ergebnis is not None)

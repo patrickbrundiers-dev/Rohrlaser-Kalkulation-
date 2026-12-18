@@ -467,9 +467,15 @@ class StepPruefDialog(QDialog):
         leiste_lay = QVBoxLayout(self.leiste)
         leiste_lay.setContentsMargins(0, 0, 0, 0)
         leiste_lay.setSpacing(4)
+        # S5: Werte für mehrere Teile in einer Auswahlleiste: erscheint ab zwei markierten Zeilen oder über den
+        # Knopf „Werte setzen …“; darin Werkstoff, Stückzahl, Zusatzarbeit, Art, Profil und Für markierte/Für alle
+        from . import bausteine
+        self.auswahl = bausteine.auswahlleiste(einzahl="Teil", mehrzahl="Teile", aufheben=self._auswahl_aufheben)
+        self.auswahl.setToolTip("Mehrere Zeilen markieren (Strg/Umschalt), Werte wählen und „Für markierte“; „Für "
+                                "alle“ gilt für alle Teile aller STEP-Dateien. Leere Auswahl = bleibt wie es ist.")
+        leiste_lay.addWidget(self.auswahl)
         alle = QHBoxLayout()
-        leiste_lay.addLayout(alle)
-        alle.addWidget(QLabel("Werte setzen:"))
+        self.auswahl.layout().insertLayout(1, alle)
         self.alle_ws = QComboBox()
         liste_fuellen(self.alle_ws, k, "werkstoff", "(Werkstoff)")
         self.alle_stk = RechenSpinGanz()
@@ -503,22 +509,37 @@ class StepPruefDialog(QDialog):
         self.alle_profil.setToolTip("Profil-ID für die markierten bzw. alle Rohre und Profile setzen (Bleche und "
                                     "Dreh-/Frästeile bleiben)")
         alle.addWidget(self.alle_profil)
-        alle.addStretch(1)
-        alle = QHBoxLayout()
-        leiste_lay.addLayout(alle)
         for text, nur, tipp in (("Für markierte", True, "Markierte Zeilen dieser Datei"),
                                 ("Für alle", False, "Alle Teile aller STEP-Dateien")):
             b = QPushButton(text)
             b.setToolTip(tipp)
             b.clicked.connect(lambda _=False, nur=nur: self.alle_setzen(nur_markierte=nur))
             alle.addWidget(b)
-        alle.addSpacing(12)
+        grund_setzen = self.auswahl.setzen
+
+        def auswahl_setzen(n):
+            grund_setzen(n)
+            if n < 2:
+                self.auswahl.text.setText("Werte setzen:")
+            self.auswahl.setVisible(n >= 2 or self.werte_knopf.isChecked())
+        self.auswahl.setzen = auswahl_setzen
+        alle = QHBoxLayout()
+        leiste_lay.addLayout(alle)
+        self.werte_knopf = QPushButton("Werte setzen …")
+        self.werte_knopf.setCheckable(True)
+        self.werte_knopf.setToolTip("Leiste zum Setzen von Werkstoff, Stückzahl, Zusatzarbeit, Art und Profil für "
+                                    "markierte oder alle Teile ein- und ausblenden (kommt auch von selbst, sobald "
+                                    "zwei Zeilen markiert sind)")
+        self.werte_knopf.toggled.connect(lambda *_: self._auswahl_zaehlen())
+        alle.addWidget(self.werte_knopf)
         for text, an in (("Alle wählen", True), ("Keine wählen", False)):
             b = QPushButton(text)
             b.setToolTip("Alle Teile aller STEP-Dateien")
             b.clicked.connect(lambda _=False, an=an: self.alle_waehlen(an))
             alle.addWidget(b)
         alle.addStretch(1)
+        self.baum.itemSelectionChanged.connect(self._auswahl_zaehlen)
+        self._auswahl_zaehlen()
         # Erkennungs-Ampel (Optimierungsplan C1, S2: als Statuschips oben): nur die gelben und roten Teile ansehen.
         # ampel_info behält die ganze Zusammenfassung als Text (Tooltip der Chips), sichtbar ist ampel_zusatz.
         from . import step_pruef_kopf
@@ -723,21 +744,38 @@ class StepPruefDialog(QDialog):
                          "3D-Ansicht: Anfangsschnitt orange, Endschnitt violett, Innenkonturen rot, Gravur grün, "
                          "Anbauteile sandfarben.", schluessel="step_pruefen")    # erster Satz, Rest hinter „mehr“ (L7)
         lay.addWidget(hinweis)
-        knoepfe = QDialogButtonBox()
-        knoepfe.addButton("Übernehmen", QDialogButtonBox.AcceptRole)
-        self.pdf_knopf = knoepfe.addButton("Übernehmen und Angebot (PDF)", QDialogButtonBox.ActionRole)
+        # S6: eine Hauptaktion „Übernehmen“ mit Pfeil ▾ (mit Angebots-PDF bzw. fertigstellen) und Abbrechen;
+        # Übernehmen bleibt Standardknopf (Eingabetaste)
+        from PySide6.QtGui import QKeySequence, QShortcut
+        from PySide6.QtWidgets import QMenu, QToolButton
+        self.uebernehmen_knopf = QPushButton("Übernehmen")
+        self.uebernehmen_knopf.setObjectName("primaer")
+        self.uebernehmen_knopf.setDefault(True)
+        self.uebernehmen_knopf.setToolTip("Gewählte Teile als Positionen ins Angebot übernehmen (Pfeil daneben: mit "
+                                          "Angebots-PDF oder fertigstellen)")
+        self.uebernehmen_knopf.clicked.connect(self.accept)
+        self.mehr_knopf = QToolButton()
+        self.mehr_knopf.setText("▾")
+        self.mehr_knopf.setToolTip("Übernehmen und Angebot (PDF) bzw. Übernehmen und fertigstellen")
+        self.mehr_knopf.setPopupMode(QToolButton.InstantPopup)
+        menue = QMenu(self.mehr_knopf)
+        self.pdf_knopf = menue.addAction("Übernehmen und Angebot (PDF)")
         self.pdf_knopf.setToolTip("Übernehmen, optimieren, prüfen und gleich das Angebots-PDF schreiben (Strg+Eingabe)")
-        self.pdf_knopf.clicked.connect(self.mit_pdf)
+        self.pdf_knopf.triggered.connect(self.mit_pdf)
         # Paket D (E1): Übernehmen und das Angebot in einem Zug fertigstellen (PDF, Outlook-Antwort, Verschickt)
-        self.fertig_knopf = knoepfe.addButton("Übernehmen und fertigstellen", QDialogButtonBox.ActionRole)
+        self.fertig_knopf = menue.addAction("Übernehmen und fertigstellen")
         self.fertig_knopf.setToolTip("Übernehmen, optimieren, prüfen, Angebots-PDF, Antwort auf die Anfrage-Mail in "
                                      "Outlook, Vorgang Verschickt und Wiedervorlage. Gesendet wird nur in Outlook.")
-        self.fertig_knopf.clicked.connect(self.mit_fertigstellen)
-        knoepfe.addButton("Abbrechen", QDialogButtonBox.RejectRole)
-        from PySide6.QtGui import QKeySequence, QShortcut
+        self.fertig_knopf.triggered.connect(self.mit_fertigstellen)
+        menue.setToolTipsVisible(True)
+        self.mehr_knopf.setMenu(menue)
+        abbrechen = QPushButton("Abbrechen")
+        abbrechen.setAutoDefault(False)
+        abbrechen.clicked.connect(self.reject)
         QShortcut(QKeySequence("Ctrl+Return"), self, activated=self.mit_pdf)
-        knoepfe.accepted.connect(self.accept)
-        knoepfe.rejected.connect(self.reject)
+        # S6: Zusammenfassung links im Fuß („8 von 11 Teilen werden übernommen · 2 Sätze“)
+        self.fuss_text = QLabel()
+        stil.textrolle(self.fuss_text, "neben")
         # Ordner je Angebot (B3): STEP-Dateien in den Unterordner STEP kopieren, Vorgabe aus den Einstellungen
         self.kopieren_haken = QCheckBox("STEP-Dateien in den Ordner des Angebots kopieren")
         self.kopieren_haken.setToolTip("Beim Übernehmen werden die gewählten STEP-Dateien in den Unterordner „STEP“ "
@@ -746,9 +784,16 @@ class StepPruefDialog(QDialog):
         if step_kopieren is None:  # nur ausblenden (geister.py)
             self.kopieren_haken.hide()
         unten = QHBoxLayout()
+        unten.addWidget(self.fuss_text)
+        unten.addSpacing(12)
         unten.addWidget(self.kopieren_haken)
         unten.addStretch(1)
-        unten.addWidget(knoepfe)
+        haupt = QHBoxLayout()           # Übernehmen und ▾ als eine Einheit
+        haupt.setSpacing(1)
+        haupt.addWidget(self.uebernehmen_knopf)
+        haupt.addWidget(self.mehr_knopf)
+        unten.addLayout(haupt)
+        unten.addWidget(abbrechen)
         lay.addLayout(unten)
         for d in self.mehrteilig:       # ohne Satz: Anzahl = gemeinsame Stückzahl der Teile (z. B. aus dem Formular)
             stk = {z.werte["einzeln"] for z in self.zeilen if z.datei == d}
@@ -777,6 +822,7 @@ class StepPruefDialog(QDialog):
         self.anbau_weg.toggled.connect(lambda *_: self._vor_uhr.start())
         self.alle_ws.currentIndexChanged.connect(lambda *_: self._vor_uhr.start())
         self.werte_schreiben()
+        self.fuss_zeigen()
         self._start = [m.get("_uebernehmen") for m in self.messwerte]       # Stand beim Öffnen (B8)
         self._ws_start, self._anbau_start = self.werkstoff, self.anbau_weg.isChecked()
         for feld, cb in self.mail_haken.items():       # KI-001: ohne Häkchen gleich den Wert ohne Mail zeigen
@@ -3032,6 +3078,20 @@ class StepPruefDialog(QDialog):
             self.baum.setCurrentItem(neu.it)
         return neu
 
+    def markierte_zeilen(self):
+        """Markierte Zeilen der Liste, die Teile sind (keine Gruppen- oder Baugruppenköpfe)."""
+        return [z for z in (self._zeile(it) for it in self.baum.selectedItems()) if z is not None]
+
+    def _auswahl_zaehlen(self):
+        """Auswahlleiste (S5): ab zwei markierten Teilen oder mit „Werte setzen …“ sichtbar, mit Zahl."""
+        if hasattr(self, "auswahl"):
+            self.auswahl.setzen(len(self.markierte_zeilen()))
+
+    def _auswahl_aufheben(self):
+        self.werte_knopf.setChecked(False)
+        self.baum.clearSelection()
+        self._auswahl_zaehlen()
+
     def alle_waehlen(self, an):
         for z in self.zeilen:
             z.it.setCheckState(0, Qt.Checked if an else Qt.Unchecked)
@@ -3230,7 +3290,12 @@ class StepPruefDialog(QDialog):
         self.doppelt_haken.setText(f"{doppelt} Artikel stehen schon im Angebot – trotzdem noch einmal eintragen")
         self.doppelt_haken.setVisible(bool(doppelt))
         self.vor_zeile.setVisible(bool(fehlend or doppelt or korr))
+        self.fuss_zeigen()
         return fehlend, doppelt
+
+    def fuss_zeigen(self):
+        """Zusammenfassung im Fuß nach den eingetragenen Werten (S6)."""
+        self.fuss_text.setText(_modell.fuss_text(_modell.fuss_zahlen(self.messwerte)))
 
     def _kunde_setzen(self):
         """Kunde gewechselt: Importprofil des Kunden anwenden (Benennung, Normteile, Werkstoff-Vorgabe) und die Liste
