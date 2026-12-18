@@ -12,13 +12,13 @@ import json
 import re
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPushButton, QSplitter,
+                               QHeaderView, QLabel, QLineEdit, QPushButton, QSplitter,
                                QTableWidget, QVBoxLayout, QWidget)
 
 from . import design
-from . import hilfe, rechnen, stil, tempo, zusatz_erkennung, zusatz_mehr
+from . import hilfe, rechnen, stil, tempo, zusatz_bausteine, zusatz_erkennung, zusatz_mehr
 from .angebot import POSITIONEN
 from .stammdaten import ZUSATZ_EINHEIT, wert_aus_text, zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpinGanz
@@ -279,16 +279,12 @@ class ZusatzDialog(QDialog):
         links = QWidget()
         ll = QVBoxLayout(links)
         ll.setContentsMargins(0, 0, 0, 0)
-        self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen …")
-        self.suche.setToolTip("Sucht in Name, Kategorie und Erkennungswörtern")
-        self.suche.setClearButtonEnabled(True)
-        self.suche.textChanged.connect(self._filtern)
-        self.liste = QListWidget()
+        # Suche und Liste: Baustein (Plan Zusatzarbeiten zusammenführen, Z2), gleich wie in ZusatzWahl
+        self.suchliste = zusatz_bausteine.Suchliste(katalog=self.katalog)
+        self.suche, self.liste = self.suchliste.suche, self.suchliste.liste
         self.liste.setToolTip("Häkchen setzen = Zusatzarbeit eintragen, Häkchen weg = entfernen")
-        self.liste.itemChanged.connect(self._liste_geklickt)
-        ll.addWidget(self.suche)
-        ll.addWidget(self.liste, 1)
+        self.suchliste.umgeschaltet.connect(self._liste_geklickt)
+        ll.addWidget(self.suchliste, 1)
         self.neu_knopf = QPushButton("＋ Neue Zusatzarbeit …")
         self.neu_knopf.setToolTip("Kurzformular: Name, Abrechnung, Preis, Fremdleistung, Kategorie, Erkennungswörter. "
                                   "Gilt erst nur in diesem Angebot; ein Admin übernimmt sie in die Einstellungen.")
@@ -415,83 +411,27 @@ class ZusatzDialog(QDialog):
 
     def _gruppen(self):
         """[(Überschrift, [Name])] für die Liste: Vorschläge, häufig, bei diesem Kunden, Kategorien, nur dieses Angebot."""
-        aktive = [z for z in self.katalog.values() if z.get("aktiv") != "nein"]
-        namen = {z["name"] for z in aktive}
-        out = []
-        vs = [v["name"] for v in self.vorschlaege if v["name"] in namen]
-        if vs:
-            out.append(("Vorschläge (erkannt)", vs))
-        if len(aktive) > 5:
-            oft = sorted((n for n in namen if self.haeufig.get(n)), key=lambda n: (-self.haeufig[n], n.lower()))[:5]
-            if oft:
-                out.append(("Häufig verwendet", oft))
-            kunde = sorted((n for n in namen if self.kunde_haeufig.get(n)),
-                           key=lambda n: (-self.kunde_haeufig[n], n.lower()))[:5]
-            if kunde:
-                out.append(("Bei diesem Kunden", kunde))
-        gruppen = {}
-        for z in aktive:
-            gruppen.setdefault(z.get("kategorie") or "ohne Kategorie", []).append(z["name"])
-        for g in sorted(gruppen, key=lambda g: (g == "ohne Kategorie", g.lower())):
-            out.append((g, sorted(gruppen[g], key=str.lower)))
-        if self.eigene:
-            out.append(("Nur in diesem Angebot", list(self.eigene)))
-        return out
+        aktive = {n: z for n, z in self.katalog.items() if z.get("aktiv") != "nein"}
+        return zusatz_bausteine.gruppen(aktive, [v["name"] for v in self.vorschlaege], self.haeufig,
+                                        self.kunde_haeufig, self.eigene)
 
     def _liste_fuellen(self):
-        self._sync = True
-        self.liste.clear()
-        gewaehlt = set(self.gewaehlt())
-        vs = {v["name"] for v in self.vorschlaege}
-        for titel, namen in self._gruppen():
-            it = QListWidgetItem(titel)
-            it.setFlags(Qt.NoItemFlags)
-            f = QFont()
-            f.setBold(True)
-            it.setFont(f)
-            it.setData(Qt.UserRole, None)
-            self.liste.addItem(it)
-            for n in namen:
-                it = QListWidgetItem("   " + n)
-                it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable)
-                it.setCheckState(Qt.Checked if n in gewaehlt else Qt.Unchecked)
-                it.setData(Qt.UserRole, n)
-                kz = self.katalog.get(n) or {}
-                it.setToolTip(" · ".join(x for x in (kz.get("art") or (self.eigene.get(n) or {}).get("art"),
-                                                    kz.get("bemerkung"), "Erkennung: " + kz["erkennung"]
-                                                    if kz.get("erkennung") else None) if x))
-                if n in vs and titel.startswith("Vorschläge"):
-                    it.setBackground(QBrush(QColor(GELB_FLAECHE)))
-                self.liste.addItem(it)
-        self._sync = False
-        self._filtern()
+        tipps = {}
+        for n in self.katalog.keys() | set(self.eigene):
+            kz = self.katalog.get(n) or {}
+            tipps[n] = " · ".join(x for x in (kz.get("art") or (self.eigene.get(n) or {}).get("art"),
+                                              kz.get("bemerkung"), "Erkennung: " + kz["erkennung"]
+                                              if kz.get("erkennung") else None) if x)
+        self.suchliste.fuellen(self._gruppen(), self.gewaehlt(), tipps)
 
     def _filtern(self):
         """Suche: Name, Kategorie, Erkennungswörter (Überschriften ohne Treffer werden ausgeblendet)."""
-        such = self.suche.text().strip().lower()
-        titel = None
-        sichtbar = False
-        for i in range(self.liste.count()):
-            it = self.liste.item(i)
-            n = it.data(Qt.UserRole)
-            if n is None:
-                if titel is not None:
-                    titel.setHidden(not sichtbar)
-                titel, sichtbar = it, False
-                continue
-            kz = self.katalog.get(n) or {}
-            text = " ".join(str(x or "") for x in (n, kz.get("kategorie"), kz.get("erkennung"))).lower()
-            zeigen = not such or such in text
-            it.setHidden(not zeigen)
-            sichtbar = sichtbar or zeigen
-        if titel is not None:
-            titel.setHidden(not sichtbar)
+        self.suchliste.filtern()
 
-    def _liste_geklickt(self, it):
-        if self._sync or it.data(Qt.UserRole) is None:
+    def _liste_geklickt(self, n, an):
+        if self._sync:
             return
-        n = it.data(Qt.UserRole)
-        if it.checkState() == Qt.Checked:
+        if an:
             self.hinzufuegen(n)
         else:
             for r in reversed(range(self.tabelle.rowCount())):
@@ -502,13 +442,7 @@ class ZusatzDialog(QDialog):
 
     def _liste_abgleichen(self):
         """Häkchen links wie die Zeilen rechts."""
-        gewaehlt = set(self.gewaehlt())
-        self._sync = True
-        for i in range(self.liste.count()):
-            it = self.liste.item(i)
-            if it.data(Qt.UserRole) is not None:
-                it.setCheckState(Qt.Checked if it.data(Qt.UserRole) in gewaehlt else Qt.Unchecked)
-        self._sync = False
+        self.suchliste.abgleichen(self.gewaehlt())
 
     def hinzufuegen(self, name):
         """Zusatzarbeit name eintragen (höchstens einmal); erkannte mit Herkunft und RAL-Farbe. Ergebnis: Zeile."""
@@ -929,76 +863,22 @@ class ZusatzWahl(QDialog):
         self.setWindowTitle(titel)
         self.resize(380, 520)
         lay = QVBoxLayout(self)
-        self.suche = QLineEdit()
-        self.suche.setPlaceholderText("Suchen …")
-        self.suche.setToolTip("Sucht in Name, Kategorie und Erkennungswörtern")
-        self.suche.setClearButtonEnabled(True)
-        self.suche.textChanged.connect(self._filtern)
-        self.liste = QListWidget()
-        lay.addWidget(self.suche)
-        lay.addWidget(self.liste, 1)
-        gruppen = []
-        vs = [n for n in vorschlaege if n in katalog]
-        if vs:
-            gruppen.append(("Vorschläge (erkannt)", vs))
-        kat = {}
-        for n, z in katalog.items():
-            kat.setdefault(z.get("kategorie") or "ohne Kategorie", []).append(n)
-        for g in sorted(kat, key=lambda g: (g == "ohne Kategorie", g.lower())):
-            gruppen.append((g, sorted(kat[g], key=str.lower)))
-        for titel_, namen in gruppen:
-            it = QListWidgetItem(titel_)
-            it.setFlags(Qt.NoItemFlags)
-            f = QFont()
-            f.setBold(True)
-            it.setFont(f)
-            self.liste.addItem(it)
-            for n in namen:
-                it = QListWidgetItem("   " + n)
-                it.setFlags(Qt.ItemIsEnabled | Qt.ItemIsUserCheckable)
-                it.setCheckState(Qt.Unchecked)
-                it.setData(Qt.UserRole, n)
-                if titel_.startswith("Vorschläge"):
-                    it.setBackground(QBrush(QColor(GELB_FLAECHE)))
-                self.liste.addItem(it)
+        # Suche und Liste: Baustein (Z2), gleich wie links im Fenster Zusatzarbeiten
+        self.suchliste = zusatz_bausteine.Suchliste(katalog=katalog)
+        self.suche, self.liste = self.suchliste.suche, self.suchliste.liste
+        lay.addWidget(self.suchliste, 1)
+        self.suchliste.fuellen(zusatz_bausteine.gruppen(katalog, vorschlaege))
         knoepfe = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         knoepfe.accepted.connect(self.accept)
         knoepfe.rejected.connect(self.reject)
         lay.addWidget(knoepfe)
 
     def _filtern(self):
-        such = self.suche.text().strip().lower()
-        titel, sichtbar = None, False
-        for i in range(self.liste.count()):
-            it = self.liste.item(i)
-            n = it.data(Qt.UserRole)
-            if n is None:
-                if titel is not None:
-                    titel.setHidden(not sichtbar)
-                titel, sichtbar = it, False
-                continue
-            z = self.katalog.get(n) or {}
-            zeigen = not such or such in " ".join(str(x or "") for x in (n, z.get("kategorie"),
-                                                                       z.get("erkennung"))).lower()
-            it.setHidden(not zeigen)
-            sichtbar = sichtbar or zeigen
-        if titel is not None:
-            titel.setHidden(not sichtbar)
+        self.suchliste.filtern()
 
     def anhaken(self, name, an=True):
-        for i in range(self.liste.count()):
-            it = self.liste.item(i)
-            if it.data(Qt.UserRole) == name:
-                it.setCheckState(Qt.Checked if an else Qt.Unchecked)
-                return True
-        return False
+        return self.suchliste.anhaken(name, an)
 
     def gewaehlt(self):
         """Angehakte Namen (jeder einmal, in Listenreihenfolge)."""
-        out = []
-        for i in range(self.liste.count()):
-            it = self.liste.item(i)
-            n = it.data(Qt.UserRole)
-            if n and it.checkState() == Qt.Checked and n not in out:
-                out.append(n)
-        return out
+        return self.suchliste.gewaehlt()

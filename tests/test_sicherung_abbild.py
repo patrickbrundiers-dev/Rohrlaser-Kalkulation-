@@ -79,7 +79,10 @@ ok("Sicherung: nur die geprüfte SQLite-Datei (kein zweites Format) + Spiegel de
 
 # ------------------------------------------------------------------ Änderungen an den Dokumenten
 time.sleep(0.05)
-a_pdf.write_bytes(b"%PDF Stand 2 (laenger)")
+# neue Datei unter altem Namen (Spiegel auf derselben Platte ist ein Verweis, seit 17.12.2026: nur so bleibt der alte
+# Stand; ein Überschreiben an Ort und Stelle träfe auch den Verweis)
+(a_pdf.parent / "neu.tmp").write_bytes(b"%PDF Stand 2 (laenger)")
+os.replace(a_pdf.parent / "neu.tmp", a_pdf)
 os.utime(a_pdf, (time.time() + 10, time.time() + 10))
 a_step.unlink()
 neu = ablage / "2026-00002 Neu" / "neu.pdf"

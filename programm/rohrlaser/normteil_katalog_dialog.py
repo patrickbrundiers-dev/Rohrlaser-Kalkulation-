@@ -198,7 +198,7 @@ class NormteilKatalogDialog(QDialog):
     # ------------------------------------------------------------------ Anzeige
     def meldung(self, text, fehler=False):
         self.meldung_l.setText(text)
-        self.meldung_l.setStyleSheet(f"color: {stil.ROT};" if fehler else "")
+        stil.textrolle(self.meldung_l, "fehler" if fehler else None)
 
     def neu_laden(self, familie_k=None):
         """Familienliste nach Filter neu aufbauen; familie_k (Vorgabe: die gewählte) wieder wählen."""

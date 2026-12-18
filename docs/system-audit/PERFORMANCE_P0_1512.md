@@ -64,3 +64,13 @@ bitgleich. Optimieren 49,4 s -> 24,2 s, Maschinenvergleich 34,0 s -> 26,9 s; Fin
 Offen: Lieferlängen und Auswertung (laengen_vergleich_gruppe/mischung_planen), Hilfsprozesse (größte Gruppe 2480
 Teile), doppeltes Optimieren beim Neuladen mit Staffeln (diagnose.txt 14:49: 3× Optimieren je neu laden auf
 2026-00248), Prüfdialog aufbauen, Programmstart.
+
+## P4 (0.9.764): 3D-Gegenprobe vor dem STEP-Prüfdialog
+
+PC 16.12.: „STEP: Gegenprobe Rohr (Prüfdialog)“ 8,3 s bei 11 Teilen, 9,0 s bei 294 Teilen. Nachgemessen mit den 9
+Kunden-STEPs der Prüfsammlung (82 Teile, seriell): 11,3 s, davon drei C-Profile je ~7 s (offene Profile: Ausrichten in
+16 Lagen, Suche im 12-mm-Umkreis über alle Kandidaten). `_Raster.abstand/naechster` jetzt mit unterer Schranke je
+Zelle (Zellwürfel zu Hüllquader), Abbruch sobald keine Strecke näher sein kann, Gleichstand nach Stelle in der
+Kandidatenliste wie vorher: alle 82 Ergebnisse, Hinweise und Prüfstatus bitgleich, 11,3 s -> 5,7 s. Offene Profile
+zählen beim Verteilen auf Hilfsprozesse 4-fach (vorher erst ab 12 Teilen). Listenaufbau des Dialogs (25,9 s bei 294
+Teilen) übernimmt der Thread „STEP-Import-Dialog modernisieren“ (S3, Model/View).
