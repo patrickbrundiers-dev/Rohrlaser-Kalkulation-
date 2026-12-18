@@ -9,6 +9,8 @@ Stück). Gespeichert wird nichts.
 Für alle Plätze (Patrick 18.11.2026 „nicht erst laden“): die Einträge des Zwischenspeichers, die eine Vormessung
 benutzt oder geschrieben hat, kommen zusätzlich in die Akte (Unterordner _messung); jeder Platz übernimmt sie vor
 Kalkulieren und 3D-Vorschau in seinen eigenen Zwischenspeicher (messung_uebernehmen). So misst nur ein Platz.
+Vorab-Netz (Plan „STEP sofort beim Klick anzeigen“ V4, 17.12.2026): vor der Messung rechnet derselbe Hintergrund die
+Vorschaunetze (vorab_netz.rechnen); sie wandern mit den Messeinträgen in die Akte und zu den anderen Plätzen.
 
 Anfrage-Ampel (4a): Eingang = älteste Mail bzw. Datei der Anfrage; Frist in Arbeitstagen (Einstellung anfrage_frist,
 je Kunde Kundenvorgaben → „Anfrage beantworten in“), Feiertage des Bundeslands zählen nicht. Grün bis zum letzten
@@ -26,6 +28,7 @@ GRUEN, GELB, ROT = "grün", "gelb", "rot"
 RANG = {ROT: 0, GELB: 1, GRUEN: 2, None: 3}
 FARBE = {GRUEN: design.GRUEN, GELB: design.ORANGE, ROT: design.ROT}
 ZEITLIMIT_S = 900           # Vormessung einer Anfrage höchstens so lange
+VORSCHAU_VORSILBE = "vorschau_"     # Vorschaunetze im selben Speicher (vorschau_netz.VORSILBE): auch für alle Plätze
 MESSUNG = "_messung"        # Unterordner der Akte: Einträge des STEP-Zwischenspeichers für alle Plätze
 
 
@@ -132,7 +135,8 @@ def auftrag(db, programmordner, anfrage):
     args = step_einstellungen.mess_argumente(db)
     if "--prozesse" in args:            # im Hintergrund nur ein Prozess, damit das Programm flüssig bleibt
         args[args.index("--prozesse") + 1] = "1"
-    job = dict(befehl=befehl, args=args + ["--flachstahl-bis", str(step_einstellungen.flach_bis(db, anfrage.kunde))])
+    job = dict(befehl=befehl, args=args + ["--flachstahl-bis", str(step_einstellungen.flach_bis(db, anfrage.kunde))],
+               vorab_netz=(db.einstellung("step_3d_vorschau") or "ja") != "nein")     # wie sofort3d.an (V4)
     return job          # gemessen wird nur hier am Arbeitsplatz, auch im Serverbetrieb (Patrick 02.12.2026)
 
 
@@ -153,7 +157,8 @@ def cache_aus(args):
 def _eintraege(ordner):
     try:
         return [e for e in Path(ordner).iterdir() if e.is_dir() and not e.name.endswith(".neu")
-                and (e / "ergebnis.json").is_file()]
+                and ((e / "ergebnis.json").is_file()
+                     or (e.name.startswith(VORSCHAU_VORSILBE) and (e / "netz.bin").is_file()))]
     except OSError:
         return []
 
@@ -217,6 +222,13 @@ def messen(job, anfrage):
         dateien = step_quellen(anfrage, tmp / "step")
         if not dateien:
             return None
+        if job.get("vorab_netz"):       # Vorschaunetze zuerst (~1 s je Datei): der erste Klick zeigt sofort ein Bild (V4)
+            from . import vorab_netz
+            try:
+                vorab_netz.rechnen(job["befehl"], cache_aus(job["args"]), dateien)
+            except OSError:
+                from . import protokoll
+                protokoll.warnung("Vormessung: Vorab-Netz nicht gerechnet")
         liste, ausgabe = tmp / "liste.txt", tmp / "messwerte.txt"
         liste.write_text("\n".join(map(str, dateien)), encoding="utf-8")
         befehl = job["befehl"] + ["--liste", str(liste), "--ausgabe", str(ausgabe), "--netze", str(tmp / "netze")] \

@@ -2123,8 +2123,11 @@ def kapitel_angebote(i):
             "fein; „3D wird geladen …“ nur kurz, beim zweiten Klick aus dem Speicher ohne Wartezeit). Das Bild ist "
             "nur Darstellung, gemessen wird hier nicht: <b>Im STEP-Viewer messen</b> öffnet die Datei im STEP-Viewer "
             "([[step_viewer]]) mit Maßen, Konturen und Messwerkzeugen. Gibt es kein Bild (z. B. Datei nicht lesbar), "
-            "misst die Vorschau wie früher im Hintergrund („3D wird berechnet …“). <b>Text</b> (TXT, CSV, XML, "
-            "JSON).",
+            "misst die Vorschau wie früher im Hintergrund („3D wird berechnet …“). Seit 0.9.784 rechnet das Programm "
+            "die Vorschaubilder neuer STEP-Dateien schon vorab im Hintergrund (Anfragen bei der Vormessung, "
+            "Austauschordner, Angebots- und ERP-Ablage der letzten 14 Tage, bis 50 MB): dann ist das Bild schon "
+            "beim ersten Klick da. Ein Klick hat Vorrang, der Hintergrund wartet so lange; aus ist es mit der "
+            "3D-Vorschau (Einstellung <i>STEP-Import: 3D-Vorschau sofort zeigen</i>). <b>Text</b> (TXT, CSV, XML, JSON).",
             "Oben: <b>◀ ▶</b> (oder Bild auf/ab, Alt+← →) springen zum vorigen/nächsten Anhang, <b>−</b> und "
             "<b>+</b> (Strg+− / Strg++) zoomen, <b>Extern öffnen</b> öffnet die Datei doch im zugehörigen Programm "
             "(mit Rückfrage, weil dort Makros laufen können). Gesperrte Dateien (Virus) und ausführbare Dateien "
@@ -4906,7 +4909,9 @@ def kapitel_step(i):
            "Körperformen mit Flächen, <i>Vermutete Zukaufteile (nur aus dem Namen)</i> je Kategorie und die "
            "<i>Geschätzte Messzeit</i> (je nach Teilen halb bis doppelt so lang). Die Zahlen stammen aus dem Text "
            "der Datei; genau wird es erst beim Messen. <b>Messen</b> startet die Messung, <b>Abbrechen</b> bricht "
-           "den Import ab. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
+           "den Import ab. Seit 0.9.787 steht die Übersicht im Startfenster <b>STEP-Import starten</b> unter der "
+           "Wahl des Importmodus (ein Fenster statt zwei); ist die Frage nach dem Modus abgeschaltet, zeigt das "
+           "Startfenster nur die Übersicht. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
            "30 s Messzeit)</i> unter <i>Einstellungen → STEP-Import</i> schaltet das Fenster ab.")
     i.text("<b>Sofortige 3D-Vorschau (seit 0.9.609):</b> Während gemessen wird, zeigt das Fenster <b>STEP-Import</b> "
            "das Bauteil schon in 3D, meist nach ein bis zwei Sekunden, bei großen Baugruppen nach wenigen Sekunden "
@@ -4921,7 +4926,8 @@ def kapitel_step(i):
            "Datei ein zweites Mal: die Vorschau kommt aus dem Zwischenspeicher der Messung (erkannt am Inhalt der "
            "Datei, nicht am Namen). Für TUBX, LST und BLM gibt es keine Vorschau, das Modell kommt mit der Messung. "
            "Abschalten unter <i>Einstellungen → STEP-Import</i> mit der Einstellung <i>STEP-Import: 3D-Vorschau sofort "
-           "zeigen, während gemessen wird (nur Darstellung, Werte kommen aus der Messung)</i>.")
+           "zeigen, während gemessen wird, und Vorschaubilder neuer STEP-Dateien vorab rechnen (nur Darstellung, Werte "
+           "kommen aus der Messung)</i>; das schaltet auch das Vorab-Bild ab ([[anhang_vorschau]]).")
     i.text("<b>IGES</b> (.igs/.iges) geht überall genauso wie STEP: Feld, Dateidialog, Drag &amp; Drop, Ordner, "
            "Anfragen, E-Mails und ZIP. IGES enthält meist nur Flächen: das Programm näht sie zu Körpern (Hinweis "
            "<i>Flächenmodell: zu einem Volumen zusammengenäht</i>) und macht aus Dreh- und Freiformflächen, die "
@@ -5067,12 +5073,12 @@ def kapitel_step(i):
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
             "Rechts neben der Liste stehen die Reiter <b>3D</b>, <b>Details</b>, <b>Merkmale</b> und <b>Herkunft</b> "
-            "(seit 0.9.785). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
+            "(seit 0.9.786). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
             "Hinweistext; <b>Passt</b> bestätigt ein gelbes Teil, <b>Teil ▾</b> enthält dieselben Aktionen wie der "
             "Rechtsklick (Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen). <i>Merkmale</i> listet "
             "Enden, Bohrungen und Genauigkeit, <i>Herkunft</i> Datei, Bauteil, Artikelnummer und woher Stückzahl und "
             "Revision stammen.",
-            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.784). Ein Klick in die Zelle "
+            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.785). Ein Klick in die Zelle "
             "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
             "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "
             "<i>Einzelteile</i> (Vorgabe), <i>Als Satz</i> oder <i>Als Satz und Schweißbaugruppe</i>. Bei mehreren "

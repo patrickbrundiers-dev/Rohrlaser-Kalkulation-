@@ -218,6 +218,8 @@ class SofortBild(QObject):
         if mess_befehl is None or not vorschau_dateien([self.pfad]):
             QTimer.singleShot(0, lambda: self.fehler.emit("keine Vorschau für dieses Format"))
             return
+        from . import vorab_netz
+        vorab_netz.pause()          # der Klick geht vor: kein neuer Hintergrund-Durchgang (V4)
         # V3: Treffer im Vorschau-Speicher direkt lesen (ohne Prozess); fein bevorzugt, grob genügt fürs erste Bild
         stufen = ("grob", "fein")
         uhr = time.perf_counter()

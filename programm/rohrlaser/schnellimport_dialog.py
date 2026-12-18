@@ -1,7 +1,9 @@
 """Fenster des Schnellimports (Patrick 24.11.2026, Logik in schnellimport.py):
 
-- ModusDialog: vor dem Messen die Wahl „Vollständiger CAD-Import“ oder „Schneidweg & Zusatzarbeiten“, mit Häkchen
-  „als Vorgabe merken“ (Einstellung step_importmodus).
+- ModusDialog: Startfenster vor dem Messen (STEP-Import-Dialog modernisieren, Paket S7): die Wahl „Vollständiger
+  CAD-Import“ oder „Schneidweg & Zusatzarbeiten“ mit Häkchen „als Vorgabe merken“ (Einstellung step_importmodus) und,
+  bei größeren Importen, darunter die Übersicht vor dem Messen (vorher eine eigene Meldung). Ohne Moduswahl
+  (modus_waehlen=False) zeigt es nur die Übersicht.
 - UebersichtDialog: nach der Messung im Schnellmodus statt des Prüfdialogs die kompakte Ergebnisübersicht
   (Geometrieanalyse, Zusatzarbeiten, Kalkulationsstatus) mit Haken je Teil, „In die Kalkulation übernehmen“ und
   „Vollständig importieren (mit 3D) …“.
@@ -23,16 +25,32 @@ def _z(x, st=1):
 
 
 class ModusDialog(QDialog):
-    """Importmodus wählen. modus = gewählter Modus nach exec()."""
+    """Startfenster des Imports: Importmodus wählen (modus nach exec()) und/oder die Übersicht vor dem Messen
+    (vorschau = Textzeilen aus step_vorschau.zeilen)."""
+    TITEL = "STEP-Import starten"
 
-    def __init__(self, parent, dateien, vorgabe=si.MODUS_VOLL):
+    def __init__(self, parent, dateien, vorgabe=si.MODUS_VOLL, vorschau=None, modus_waehlen=True):
+        from . import bausteine
         super().__init__(parent)
-        self.setWindowTitle("STEP-Import: Importmodus")
+        self.setWindowTitle(self.TITEL if vorschau or not modus_waehlen else "STEP-Import: Importmodus")
         self.modus = vorgabe
         lay = QVBoxLayout(self)
-        lay.addWidget(QLabel(f"<b>{dateien} Datei{'en' if dateien != 1 else ''} importieren – wie?</b>"))
+        lay.addWidget(QLabel(f"<b>{dateien} Datei{'en' if dateien != 1 else ''} importieren"
+                             + (" – wie?</b>" if modus_waehlen else "</b>")))
         self.knoepfe = {}
-        for m in (si.MODUS_VOLL, si.MODUS_SCHNELL):
+        self.vorschau = None
+        if vorschau:            # S7: Übersicht vor dem Messen im selben Fenster (vorher eigene Meldung)
+            k = bausteine.karte("Übersicht vor dem Messen")
+            self.vorschau = QLabel("<br>".join(vorschau))
+            self.vorschau.setWordWrap(True)
+            self.vorschau.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            k.inhalt.addWidget(self.vorschau)
+            fuss = QLabel("Die Zahlen stammen aus dem Text der Datei; genau wird es erst beim Messen.")
+            stil.textrolle(fuss, "neben")
+            fuss.setWordWrap(True)
+            k.inhalt.addWidget(fuss)
+            lay.addWidget(k)
+        for m in (si.MODUS_VOLL, si.MODUS_SCHNELL) if modus_waehlen else ():
             r = QRadioButton(si.TITEL[m].replace("&", "&&"))       # & ist sonst ein Tastenkürzel
             f = r.font()
             f.setBold(True)
@@ -49,6 +67,7 @@ class ModusDialog(QDialog):
         self.vorgabe_haken.setToolTip("Einstellungen → STEP-Import: Schnellimport → Importmodus. Dort lässt sich die Frage "
                                       "auch abschalten.")
         lay.addWidget(self.vorgabe_haken)
+        self.vorgabe_haken.setVisible(modus_waehlen)
         box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         box.button(QDialogButtonBox.Ok).setText("Messen")
         box.button(QDialogButtonBox.Cancel).setText("Abbrechen")

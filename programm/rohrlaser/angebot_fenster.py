@@ -11896,12 +11896,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 bausteine.warnen(self, "STEP-Import", "Keine messbare CAD-Datei:\n\n" + text)
             return None
         dateien = [str(d) for d in vorbereitung.dateien]
+        # S7: Übersicht vor dem Messen und Moduswahl in einem Startfenster
+        vorschau = self._vorschau_zeilen(dateien) if not self.f.stumm and \
+            self.db.einstellung("step_vorschau") != "nein" else None
         if modus is None:
-            modus = self._importmodus_waehlen(dateien) if modus_waehlen else schnellimport.MODUS_VOLL
+            modus = self._importmodus_waehlen(dateien, vorschau) if modus_waehlen else schnellimport.MODUS_VOLL
             if modus is None:
                 return None
+            if getattr(self, "_vorschau_gezeigt", False):
+                vorschau = None             # stand schon im Startfenster
         self.step_modus_zuletzt = modus
-        if not self.f.stumm and self.db.einstellung("step_vorschau") != "nein" and not self._step_vorschau(dateien):
+        if vorschau and not self._step_vorschau(dateien, vorschau):
             return None
         gross = step.grosse_dateien(step.step_dateien(dateien))     # R8: Hinweis in der Fortschrittsanzeige
         step_einstellungen.anwenden(self.db)
@@ -11950,15 +11955,18 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 shutil.rmtree(tmp, ignore_errors=True)
         return (messwerte, json_ablage) if mit_ablage else messwerte
 
-    def _importmodus_waehlen(self, dateien):
+    def _importmodus_waehlen(self, dateien, vorschau=None):
         """Importmodus vor dem Messen (Schnellimport 24.11.2026): vollständiger CAD-Import oder Schneidweg &
-        Zusatzarbeiten. Ohne Frage (stumm, Einstellung step_importmodus_fragen = nein) die Vorgabe. None = abgebrochen."""
+        Zusatzarbeiten. Ohne Frage (stumm, Einstellung step_importmodus_fragen = nein) die Vorgabe. None = abgebrochen.
+        vorschau: Zeilen der Übersicht vor dem Messen, stehen im selben Startfenster (S7; _vorschau_gezeigt)."""
         from . import schnellimport
+        self._vorschau_gezeigt = False
         vorgabe = schnellimport.vorgabe(self.db)
         if self.f.stumm or not schnellimport.fragen(self.db):
             return vorgabe
         from .schnellimport_dialog import ModusDialog
-        dlg = ModusDialog(self, len(step.step_dateien(dateien)), vorgabe)
+        dlg = ModusDialog(self, len(step.step_dateien(dateien)), vorgabe, vorschau=vorschau)
+        self._vorschau_gezeigt = bool(vorschau)
         if dlg.exec() != QDialog.Accepted:
             self.f.meldung("STEP-Import abgebrochen.")
             return None
@@ -11966,24 +11974,23 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.db.einstellung_setzen("step_importmodus", schnellimport.EINSTELLUNG_TEXT[dlg.modus])
         return dlg.modus
 
-    def _step_vorschau(self, dateien):
-        """Übersicht vor dem Messen (CAD-Plan Paket 5): nur bei größeren Importen; False = abgebrochen."""
+    def _vorschau_zeilen(self, dateien):
+        """Zeilen der Übersicht vor dem Messen (CAD-Plan Paket 5), nur bei größeren Importen, sonst None."""
         from . import step_vorschau
         pfade = [p for p in step.step_dateien(dateien) if Path(p).suffix.lower() in (".step", ".stp")]
         if not pfade:
-            return True
+            return None
         u = step_vorschau.zusammen(pfade)
-        if not step_vorschau.zeigen_noetig(u):
+        return step_vorschau.zeilen(u) if step_vorschau.zeigen_noetig(u) else None
+
+    def _step_vorschau(self, dateien, zeilen=None):
+        """Übersicht vor dem Messen ohne Moduswahl (Startfenster nur mit Übersicht, S7); False = abgebrochen."""
+        zeilen = zeilen if zeilen is not None else self._vorschau_zeilen(dateien)
+        if not zeilen:
             return True
-        box = QMessageBox(QMessageBox.Information, "STEP-Import: Übersicht vor dem Messen",
-                          "\n".join(step_vorschau.zeilen(u)), parent=self)
-        box.setInformativeText("Die Zahlen stammen aus dem Text der Datei; genau wird es erst beim Messen.")
-        box.setStyleSheet("QLabel { min-width: 460px; }")
-        messen = box.addButton("Messen", QMessageBox.AcceptRole)
-        box.addButton("Abbrechen", QMessageBox.RejectRole)
-        box.setDefaultButton(messen)
-        box.exec()
-        return box.clickedButton() is messen
+        from .schnellimport_dialog import ModusDialog
+        dlg = ModusDialog(self, len(step.step_dateien(dateien)), None, vorschau=zeilen, modus_waehlen=False)
+        return dlg.exec() == QDialog.Accepted
 
     def _mail_werte(self, fundstellen, ws_mail, ws_vorgabe, wort):
         """KI-001 (Patrick 13.11.2026 „Übernahme nur mit Häkchen“): aus der Mail vorbelegte Werte für die Häkchen im

@@ -21,19 +21,29 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.785", "<b>STEP-Prüfdialog: Detailbereich rechts</b> (STEP-Import-Dialog modernisieren, Paket S4): "
+    ["0.9.787", "<b>STEP-Import: ein Startfenster</b> (STEP-Import-Dialog modernisieren, Paket S7): Bei größeren "
+                "Importen stehen die Wahl des Importmodus und die Übersicht vor dem Messen jetzt in einem Fenster "
+                "„STEP-Import starten“ statt in zwei Fenstern nacheinander. Messung, Werte und Preise wie bisher.",
+                "STEP-Import: Moduswahl und Übersicht in einem Startfenster"],
+    ["0.9.786", "<b>STEP-Prüfdialog: Detailbereich rechts</b> (STEP-Import-Dialog modernisieren, Paket S4): "
                 "Neben der Liste stehen die Reiter 3D, Details, Merkmale und Herkunft. Details zeigt zum gewählten "
                 "Teil Erkennung, Art, Maße und den ganzen Hinweis, dazu „Passt“ und „Teil ▾“ mit den Aktionen des "
                 "Rechtsklicks; Merkmale und Herkunft der Werte stehen in eigenen Reitern statt nur im Tooltip. Werte "
                 "und Preise wie bisher.",
                 "STEP-Prüfdialog: Reiter 3D, Details, Merkmale, Herkunft"],
-    ["0.9.784", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
+    ["0.9.785", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
                 "Profil, Werkstoff und Stückzahl stehen als Text in der Liste, die Auswahl öffnet sich erst beim Klick "
                 "in die Zelle oder mit F2. Die Liste baut sich dadurch deutlich schneller auf (300 Teile: 0,9 statt "
                 "3,6 s im Test). Die Kopfzeile einer Baugruppe wählt per Klick Einzelteile, Satz oder "
                 "Schweißbaugruppe; ▾ neben dem Dateinamen springt zu jeder Datei (mit offenen Punkten), „Spalten ▾“ "
                 "blendet weitere Spalten ein und merkt sich die Wahl je Arbeitsplatz. Werte und Preise wie bisher.",
                 "STEP-Prüfdialog: Werte als Text, Auswahl beim Klick, Bauart im Gruppenkopf"],
+    ["0.9.784", "<b>3D-Bild neuer STEP-Dateien vorab</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V4): Das "
+                "Programm rechnet die Vorschaubilder eingehender STEP-Dateien im Hintergrund (Anfragen bei der "
+                "Vormessung, Austauschordner, Angebots- und ERP-Ablage); der erste Klick zeigt das Bild dann ohne "
+                "Wartezeit. Ein Klick hat Vorrang, der Hintergrund wartet; die Vorschaubilder einer Anfrage gehen wie "
+                "die Vormessung an alle Plätze ([[anhang_vorschau]]).",
+     "Neue STEP-Dateien: 3D-Bild schon beim ersten Klick"],
     ["0.9.783", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S6): Unten links steht, was übernommen wird (z. B. „8 von 11 Teilen werden "
                 "übernommen · 2 Sätze“). Statt drei Übernehmen-Knöpfen gibt es einen Knopf „Übernehmen“ mit Pfeil ▾ "
