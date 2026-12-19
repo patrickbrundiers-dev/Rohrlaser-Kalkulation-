@@ -27,7 +27,7 @@ EINSTELLUNGEN, HILFE = 4, 5                       # Reiter: 0 Aufträge, 1 Ausla
 ZEITRAUM = ("alle", "letzte 30 Tage", "letzte 90 Tage", "dieses Jahr", "letztes Jahr")
 FORM_TEXT = {"hm": "1 h 30 min", "uhr": "1:30 h", "dez": "1,50 h (Dezimalstunden)", "min": "90 min (nur Minuten)"}
 OHNE_TEXT = {"min": "Minuten (90 = 90 Minuten)", "h": "Stunden (2 = 2 Stunden)"}
-RISIKO_FARBE = {einlastung.UEBER: stil.ROT_FLAECHE, einlastung.KNAPP: stil.GELB_FLAECHE}
+RISIKO_FARBE = {einlastung.UEBER: stil.ROT_FLAECHE, einlastung.KNAPP: stil.ORANGE_FLAECHE}
 # Plantafel (ab 1.6): Balkenfarben, in beiden Designs gleich, weiße Schrift darauf
 TAFEL_FARBE = ("Terminrisiko", "Kunde", "Status")
 # N4: was in der zweiten Zeile eines Balkens steht (je Platz wählbar); Vorgabe wie bisher Kunde und Restlaufzeit
@@ -39,8 +39,11 @@ MONATE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
           "Dezember")
 TAFEL_ZOOM = (("Tag", 1), ("1 Woche", 7), ("2 Wochen", 14), ("4 Wochen", 28), ("Alles", None))
 T_GRUEN, T_GELB, T_ROT, T_BLAU, T_GRAU = "#2E7D46", "#B26A00", "#B42318", "#3F6FA3", "#6B7684"
-T_RISIKO = {einlastung.OK: T_GRUEN, einlastung.KNAPP: T_GELB, einlastung.UEBER: T_ROT, einlastung.OHNE: T_BLAU}
-T_RISIKO_TEXT = ((T_GRUEN, "im Termin"), (T_GELB, "knapp"), (T_ROT, "zu spät"), (T_BLAU, "ohne Termin"))
+# Lückenplan Paket 5 (Design 17.12.2026, Patrick „So bauen“): Terminrisiko und Auslastung blau / orange / rot statt
+# grün / gelb / rot, auch bei Rot-Grün-Schwäche zu unterscheiden (die drei Farben sind auch verschieden hell)
+T_OK, T_KNAPP = "#1F5FA8", "#B86E00"
+T_RISIKO = {einlastung.OK: T_OK, einlastung.KNAPP: T_KNAPP, einlastung.UEBER: T_ROT, einlastung.OHNE: T_GRAU}
+T_RISIKO_TEXT = ((T_OK, "im Termin"), (T_KNAPP, "knapp"), (T_ROT, "zu spät"), (T_GRAU, "ohne Termin"))
 T_STATUS = (("läuft", T_GRUEN), ("gestoppt", T_GELB), ("wartet auf Material", T_GRAU), ("offen", T_BLAU))
 T_KUNDEN = ("#3F6FA3", "#B26A00", "#2E7D46", "#8E5A9B", "#2F8C8C", "#9C6B3F", "#B4456B", "#5F6B7A", "#6B8E23",
             "#C0504D")
@@ -83,6 +86,19 @@ def _zelle(text, rechts=False, daten=None, sortier=None):
         z.setData(Qt.UserRole, daten)
     z.sortier = sortier
     return z
+
+
+def ueberlast_bis(zeilen):
+    """{Maschine: 'KW n'} je Maschine, die ab dieser Woche ohne Lücke ausgebucht ist (eingelastet mindestens 99,5 % der
+    Kapazität; mehr passt nicht, der Rest rutscht in die Folgewoche): bis zu welcher Woche. Aus den Wochenbalken
+    (spalten_daten). Lückenplan Paket 5, Konfliktband."""
+    aus = {}
+    for z in zeilen or ():
+        for s in (s for s in z["spalten"] if s["art"] == "woche"):
+            if not s["kap"] or s["auftrag"] + s["angebot"] < s["kap"] * 0.995:
+                break
+            aus[z["maschine"]] = s["titel"]
+    return aus
 
 
 class _Zelle(QTableWidgetItem):
@@ -1282,7 +1298,7 @@ class KnappKnopf(QPushButton):
 
 class MonatsTafel(QWidget):
     """Monatsplan wie in der Excel-Plantafel (E2, Plan 2.3): Zeilen = Tage des Monats, Spalten = Maschinen, in jeder
-    Zelle die Aufträge des Tages mit ihrer Zeit an diesem Tag, unten die Tagesauslastung (grün, gelb, rot).
+    Zelle die Aufträge des Tages mit ihrer Zeit an diesem Tag, unten die Tagesauslastung (blau, orange, rot).
     Vergangene Tage zeigen, was tatsächlich lief. Klick wählt einen Auftrag, Doppelklick öffnet ihn."""
     gewaehlt = Signal(object)
     oeffnen = Signal(object)
@@ -1396,7 +1412,7 @@ class MonatsTafel(QWidget):
                         p.setBrush(stil.farbe(stil.BLAU_FLAECHE))
                         p.drawRect(r)
                     p.setPen(Qt.NoPen)
-                    p.setBrush(QColor(T_RISIKO.get(z["risiko"], T_BLAU)))
+                    p.setBrush(QColor(T_RISIKO.get(z["risiko"], T_GRAU)))
                     p.drawEllipse(QRectF(r.x() + 1, r.y() + zh / 2 - 3, 6, 6))
                     zeit = self.lz(z["minuten"])
                     zb = fmk.horizontalAdvance(zeit) + 4
@@ -1422,7 +1438,7 @@ class MonatsTafel(QWidget):
                 p.setPen(Qt.NoPen)
                 p.setBrush(fein)
                 p.drawRect(QRectF(x + 4, by + 2, sb - 48, 6))
-                farbe = T_ROT if voll >= 0.995 else T_GELB if voll >= 0.8 else T_GRUEN
+                farbe = T_ROT if voll >= 0.995 else T_KNAPP if voll >= 0.8 else T_OK
                 if voll > 0.004:
                     p.setBrush(QColor(farbe))
                     p.drawRect(QRectF(x + 4, by + 2, (sb - 48) * min(1.0, voll), 6))
@@ -1728,7 +1744,7 @@ class ZiehTafel(Plantafel):
             return QColor(self.kunden.get(a.get("kunde") or "", T_BLAU))
         if self.farbe_nach == "Status":
             return QColor(dict(T_STATUS)[self._status(a)])
-        return QColor(T_RISIKO.get(a["risiko"], T_BLAU))
+        return QColor(T_RISIKO.get(a["risiko"], T_GRAU))
 
     def legende(self):
         """[(Farbe, Text)] zur gewählten Farbgebung."""
@@ -1886,7 +1902,7 @@ class ZiehTafel(Plantafel):
                     p.setBrush(stil.farbe(stil.LINIE))
                     p.drawRect(QRectF(x + 2, y + 5, tb - 4, 5))
                     if voll > 0.004:
-                        p.setBrush(QColor(T_ROT if voll >= 0.995 else T_GELB if voll >= 0.8 else T_GRUEN))
+                        p.setBrush(QColor(T_ROT if voll >= 0.995 else T_KNAPP if voll >= 0.8 else T_OK))
                         p.drawRect(QRectF(x + 2, y + 5, (tb - 4) * voll, 5))
                 hinweis = self._tag_hinweis(m, tag) if tag >= heute else None
                 if hinweis is not None:                                       # Plan 2.9: Wartung, Bediener fehlt
@@ -2417,7 +2433,7 @@ EINSTELLUNG_REITER = (("Maschinen und Schichten", lambda g: (g[1], g["s"])),
                       ("Benutzer und Datenbank", lambda g: (g[6], g[5])))
 PRIO_TEXT = {"A": "A (wichtig)", "B": "B (normal)", "C": "C (kann warten)"}
 BALKEN_ZEILE = 84                         # L1: Höhe einer Maschine in den Wochenbalken (vorher 122)
-BALKEN_LEGENDE = ("Wochenbalken: Rahmen = Kapazität, gefüllt = eingelastete Aufträge (ab 80 % gelb, über 100 % rot), "
+BALKEN_LEGENDE = ("Wochenbalken: Rahmen = Kapazität, gefüllt = eingelastete Aufträge (blau, ab 80 % orange, über 100 % rot), "
                   "grau links = tatsächliche Stunden aus den Fertigmeldungen. Klick auf eine Woche zeigt rechts ihre "
                   "Aufträge und rollt die Plantafel dorthin.")
 TAFEL_HINWEIS = ("▶ läuft · ❚❚ gestoppt · schraffiert = wartet auf Material · weißer Punkt = fester Platz · Dreieck = "
@@ -5027,6 +5043,7 @@ class AuslastungArbeitsbereich(QWidget):
         self.details.itemDoubleClicked.connect(
             lambda z: self.aendern(self.details.item(z.row(), 0).data(Qt.UserRole)))
         self.details.itemSelectionChanged.connect(self._vorschlag_knopf)
+        self.details.itemSelectionChanged.connect(lambda: self._seitenfeld_aus_liste())
         rechts = QWidget()
         rl = QVBoxLayout(rechts)
         rl.setContentsMargins(0, 0, 0, 0)
@@ -5037,6 +5054,7 @@ class AuslastungArbeitsbereich(QWidget):
         self.vorschlag_zeile = QLabel("")
         self.vorschlag_zeile.setWordWrap(True)
         self.vorschlag_zeile.setVisible(False)
+        rl.addWidget(self._seitenfeld_bauen())   # Lückenplan Paket 5: Detail als Seitenfeld statt Fenster
         rl.addLayout(kopf)
         rl.addWidget(self.vorschlag_zeile)
         rl.addWidget(self.details, 1)
@@ -5074,7 +5092,7 @@ class AuslastungArbeitsbereich(QWidget):
         lay = QVBoxLayout(w)
         lay.addLayout(oben)
         lay.addWidget(self._kennzahl_zeile())
-        lay.addWidget(self.info)
+        lay.addWidget(self._konflikt_band())     # Lückenplan Paket 5: Band mit Zahl und Ausweichvorschlägen
         lay.addWidget(self.zug_zeile)
         lay.addWidget(teiler, 1)
         ini = ort.ini_lesen(self.platz)
@@ -5091,7 +5109,7 @@ class AuslastungArbeitsbereich(QWidget):
     def _kennzahl_zeile(self):
         """Plan 3.0 (Paket A): eine Zeile über der Plantafel mit Zeitraum, Gesamtauslastung, freien und geplanten
         Stunden, Aufträgen in Arbeit, offen, überfällig, mit kritischem Termin, Produktivität und je Maschine die
-        Auslastung im Zeitraum (grün frei, gelb hoch, rot Überlast)."""
+        Auslastung im Zeitraum (blau frei, orange hoch, rot Überlast)."""
         zeile = QWidget()
         z = QHBoxLayout(zeile)
         z.setContentsMargins(0, 0, 0, 0)
@@ -5185,7 +5203,7 @@ class AuslastungArbeitsbereich(QWidget):
             return
         zahl, n = self.kennzahl_zahlen()
         g = zahl["gesamt"]
-        farbe = {"ueber": stil.ROT_FLAECHE, "hoch": stil.GELB_FLAECHE, "frei": stil.GRUEN_FLAECHE, "aus": stil.FLAECHE}
+        farbe = {"ueber": stil.ROT_FLAECHE, "hoch": stil.ORANGE_FLAECHE, "frei": stil.BLAU_FLAECHE, "aus": stil.FLAECHE}
 
         def chip(k, text, stufe=None, tipp=None):
             k.setText(text)
@@ -5748,6 +5766,7 @@ class AuslastungArbeitsbereich(QWidget):
         return tag
 
     def tafel_gewaehlt(self, auftrag_id):
+        self.seitenfeld_zeigen(auftrag_id)        # Lückenplan Paket 5: Klick auf einen Balken zeigt das Seitenfeld
         for r in range(self.details.rowCount()):
             if self.details.item(r, 0).data(Qt.UserRole) == auftrag_id:
                 self.details.selectRow(r)
@@ -5758,9 +5777,19 @@ class AuslastungArbeitsbereich(QWidget):
         if self.woche:
             m, mo = self.woche
             ende = mo + datetime.timedelta(days=6)
-            liste = [a for a in self.ein["auftraege"] if a["maschine"] == m
-                     and any(mo <= tag <= ende for tag, _v, _b in a["stuecke"])]
-            return f"{m}, KW {mo.isocalendar()[1]}: {len(liste)} Aufträge auf dem Laser", liste
+            # Lückenplan Paket 5 (Maschinenansicht): Aufträge in der geplanten Reihenfolge, Titel mit Kapazität
+            liste = [a for a in rechnung.arbeitsliste(self.ein, m)
+                     if any(mo <= tag <= ende for tag, _v, _b in a["stuecke"])]
+            titel = f"{m}, KW {mo.isocalendar()[1]}: {len(liste)} Aufträge auf dem Laser"
+            if self.aus is not None:
+                auftrag, angebot, kap = einlastung.wochenwerte(self.aus, self.ein, m, mo)
+                if kap:
+                    geplant = auftrag + angebot
+                    titel += (f" · {_stunden_text(kap)} Kapazität · {_stunden_text(geplant)} geplant · "
+                              + ("nichts frei" if abs(kap - geplant) < 0.05 else
+                                 f"{_stunden_text(kap - geplant)} frei" if kap >= geplant
+                                 else f"{_stunden_text(geplant - kap)} zu viel"))
+            return titel, liste
         liste = rechnung.kritische(self.ein)
         return (f"Terminrisiko: {len(liste)} Aufträge knapp oder nicht zu halten" if liste
                 else "Kein Auftrag mit Terminrisiko"), liste
@@ -5770,23 +5799,51 @@ class AuslastungArbeitsbereich(QWidget):
             return
         titel, liste = self.auftraege_der_auswahl()
         self.details_titel.setText(titel)
-        kopf = ("Auftragsnummer", "Kunde", "Maschine", "Liefertermin", "Restlaufzeit", "Laser fertig", "Puffer [AT]",
-                "Terminrisiko", "Vorschlag")
+        woche = self.woche
+        if woche:                                 # Maschinenansicht: Reihenfolge der Woche mit Start und Ende
+            kw = woche[1].isocalendar()[1]
+            kopf = ("Auftragsnummer", "Kunde", f"Laserzeit KW {kw}", "Start", "Ende", "Liefertermin", "Puffer [AT]",
+                    "Terminrisiko", "Vorschlag")
+        else:
+            kopf = ("Auftragsnummer", "Kunde", "Maschine", "Liefertermin", "Restlaufzeit", "Laser fertig",
+                    "Puffer [AT]", "Terminrisiko", "Vorschlag")
+        self.details.blockSignals(True)          # Neuaufbau: keine Auswahl einer alten Zeilennummer melden
+        self.details.clearSelection()
         self.details.setColumnCount(len(kopf))
         self.details.setHorizontalHeaderLabels(kopf)
         self.details.setRowCount(len(liste))
+        self.details.verticalHeader().setVisible(bool(woche))     # Nummer = Reihenfolge auf der Maschine
         for r, a in enumerate(liste):
-            werte = [_zelle(a["nummer"], daten=a["id"]), _zelle(a["kunde"]), _zelle(a["maschine"] or D.FREMD_TEXT),
-                     _zelle(_tag(a.get("termin"))), _zelle(self.lz(int(a["h"] * 60 + 0.5)), True),
-                     _zelle(_tag(a.get("fertig")) or "später"), _zelle(a["puffer"], True),
-                     _zelle(RISIKO_TEXT.get(a["risiko"], "")), _zelle(self._vorschlag_text(a["id"]))]
+            if woche:
+                ende = woche[1] + datetime.timedelta(days=6)
+                im = [x for x in a["stuecke"] if woche[1] <= x[0] <= ende]
+                h = sum(b - v for _t, v, b in im)
+                werte = [_zelle(a["nummer"], daten=a["id"]), _zelle(a["kunde"]),
+                         _zelle(self.lz(int(h * 60 + 0.5)), True),
+                         _zelle(f"{WOCHENTAG[im[0][0].weekday()]} {self.tafel.uhr(a['maschine'], im[0][0], im[0][1])}"
+                                .strip(), sortier=im[0][0].toordinal() * 100 + im[0][1]),
+                         _zelle(f"{WOCHENTAG[im[-1][0].weekday()]} "
+                                f"{self.tafel.uhr(a['maschine'], im[-1][0], im[-1][2])}".strip()),
+                         _zelle(_tag(a.get("termin"))), _zelle(a["puffer"], True),
+                         _zelle(RISIKO_TEXT.get(a["risiko"], "")), _zelle(self._vorschlag_text(a["id"]))]
+            else:
+                werte = [_zelle(a["nummer"], daten=a["id"]), _zelle(a["kunde"]),
+                         _zelle(a["maschine"] or D.FREMD_TEXT),
+                         _zelle(_tag(a.get("termin"))), _zelle(self.lz(int(a["h"] * 60 + 0.5)), True),
+                         _zelle(_tag(a.get("fertig")) or "später"), _zelle(a["puffer"], True),
+                         _zelle(RISIKO_TEXT.get(a["risiko"], "")), _zelle(self._vorschlag_text(a["id"]))]
             for c, z in enumerate(werte):
                 self.details.setItem(r, c, z)
             if a["risiko"] in RISIKO_FARBE:
                 werte[7].setBackground(stil.farbe(RISIKO_FARBE[a["risiko"]]))
                 werte[7].setForeground(stil.farbe(stil.TEXT))
+        for r in range(self.details.rowCount()):  # Auftrag aus dem Seitenfeld bleibt gewählt
+            if self.seitenfeld_id is not None and self.details.item(r, 0).data(Qt.UserRole) == self.seitenfeld_id:
+                self.details.selectRow(r)
+        self.details.blockSignals(False)
         self.details.resizeColumnsToContents()
-        self.details.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.details.horizontalHeader().setSectionResizeMode(
+            1, QHeaderView.ResizeToContents if woche else QHeaderView.Stretch)
         self.details.setColumnHidden(8, not self.vorschlag)
         self.k_vorschlag.setVisible(bool(self.vorschlag))
         namen = {a["id"]: a["nummer"] for a in self.ein["auftraege"]}
@@ -5819,15 +5876,181 @@ class AuslastungArbeitsbereich(QWidget):
             self.monat_zeigen()
         if self.vollbild is not None and self.vollbild.isVisible():
             self._vollbild_fuellen()
-        r = self.ein["risiko"]
-        text = ""                                 # L4: der Rechenweg steht im Tooltip und in der Hilfe
-        if r[einlastung.UEBER] or r[einlastung.KNAPP]:
-            text = (f"<b style='color:{stil.umsetzen(stil.ROT)}'>Terminrisiko: {r[einlastung.UEBER]} nicht zu "
-                    f"halten, {r[einlastung.KNAPP]} knapp.</b>")
-        self.info.setText(text)
-        self.info.setVisible(bool(text))
+        self.konflikt_band_setzen()               # L4: der Rechenweg steht im Tooltip und in der Hilfe
         self.kennzahl_zeile_zeigen()
         self.details_zeigen()
+        if self.seitenfeld_id is not None:        # Seitenfeld nach dem Neurechnen auffrischen
+            self.seitenfeld_zeigen(self.seitenfeld_id)
+
+    # ------------------------------------------------------------------ Lückenplan Paket 5 (Design 17.12.2026)
+    def _konflikt_band(self):
+        """Band über der Plantafel: Zahl der Aufträge, die nicht zu halten oder knapp sind, die überlasteten Maschinen
+        und ein Knopf zur Liste mit den Ausweichvorschlägen (statt nur roter Text). Unsichtbar ohne Konflikt."""
+        self.konflikt = QFrame()
+        self.konflikt.setObjectName("konflikt_band")
+        z = QHBoxLayout(self.konflikt)
+        z.setContentsMargins(10, 2, 4, 2)         # flach: bei 1366 x 768 bleibt die dritte Maschine sichtbar (L1)
+        z.setSpacing(8)
+        z.addWidget(self.info, 1)
+        self.k_konflikt = KnappKnopf("Liste ansehen")
+        self.k_konflikt.setFixedHeight(24)
+        self.k_konflikt.setToolTip("Zeigt rechts die Aufträge mit Terminrisiko und, wo es eine gibt, die "
+                                   "Ausweichmaschine. „Vorschlag übernehmen“ oder das Seitenfeld legen ihn um.")
+        self.k_konflikt.clicked.connect(lambda _=False: self.konflikt_zeigen())
+        z.addWidget(self.k_konflikt)
+        self.konflikt.setVisible(False)
+        return self.konflikt
+
+    def konflikt_zeigen(self):
+        """Knopf im Konfliktband: Liste rechts mit dem Terminrisiko (und den Vorschlägen) zeigen."""
+        if not self.rechts.isVisible():
+            self.liste_rechts(True)
+        self.woche_waehlen(None, None)
+
+    def konflikt_band_setzen(self):
+        r = self.ein["risiko"]
+        ueber, knapp = r[einlastung.UEBER], r[einlastung.KNAPP]
+        voll = ueberlast_bis(self.balken.zeilen)
+        if not (ueber or knapp or voll):
+            self.info.setText("")
+            self.konflikt.setVisible(False)
+            return
+        teile = []
+        if ueber or knapp:
+            teile.append(f"Terminrisiko: {ueber} {'Auftrag' if ueber == 1 else 'Aufträge'} nicht zu halten, "
+                         f"{knapp} knapp")
+        if voll:
+            teile.append("ausgebucht: " + ", ".join(f"{m} bis {kw}" for m, kw in voll.items()))
+        rot = bool(ueber or voll)
+        schrift, flaeche = (stil.ROT, stil.ROT_FLAECHE) if rot else (stil.ORANGE, stil.ORANGE_FLAECHE)
+        self.info.setText(f"<b style='color:{stil.umsetzen(schrift)}'>{html.escape(' · '.join(teile))}</b>")
+        self.konflikt.setStyleSheet(f"QFrame#konflikt_band {{ background: {stil.umsetzen(flaeche)}; border: 1px "
+                                    f"solid {stil.umsetzen(schrift)}; border-radius: 6px; }}")
+        n = len(self.vorschlag)
+        self.k_konflikt.setText(f"{n} {'Ausweichvorschlag' if n == 1 else 'Ausweichvorschläge'} ansehen" if n
+                                else "Liste ansehen")
+        self.konflikt.setVisible(True)
+
+    def _seitenfeld_bauen(self):
+        """Detail eines Planungseintrags rechts neben der Plantafel (kein eigenes Fenster): Maschine, Laufzeit, Plan,
+        Liefertermin mit Terminrisiko, Quelle; Knöpfe Ausweichen, Start/Stopp, Fertig melden, Bearbeiten."""
+        self.seitenfeld = QFrame()
+        self.seitenfeld.setObjectName("karte")
+        self.seitenfeld_id = None
+        lay = QVBoxLayout(self.seitenfeld)
+        lay.setContentsMargins(12, 8, 8, 10)
+        lay.setSpacing(6)
+        kopf = QHBoxLayout()
+        self.sf_titel = QLabel("")
+        self.sf_titel.setObjectName("kartentitel")
+        self.sf_titel.setWordWrap(True)
+        self.k_sf_zu = QPushButton("✕")
+        self.k_sf_zu.setToolTip("Seitenfeld schließen")
+        self.k_sf_zu.setAccessibleName("Seitenfeld schließen")
+        self.k_sf_zu.setFixedWidth(32)
+        self.k_sf_zu.clicked.connect(lambda _=False: self.seitenfeld_zeigen(None))
+        kopf.addWidget(self.sf_titel, 1)
+        kopf.addWidget(self.k_sf_zu)
+        lay.addLayout(kopf)
+        self.sf_text = QLabel("")
+        self.sf_text.setTextFormat(Qt.RichText)
+        self.sf_text.setWordWrap(True)
+        lay.addWidget(self.sf_text)
+        knoepfe = QHBoxLayout()
+        knoepfe.setSpacing(6)
+        self.k_sf_ausweichen = QPushButton("Verschieben")
+        self.k_sf_ausweichen.setObjectName("primaer")
+        self.k_sf_ausweichen.clicked.connect(lambda _=False: self._sf_ausweichen())
+        self.k_sf_uhr = QPushButton("Start / Stopp")
+        self.k_sf_uhr.setToolTip("Startet oder hält die Uhr dieses Auftrags an (wie im Reiter Aufträge).")
+        self.k_sf_uhr.clicked.connect(lambda _=False: self._sf_aktion("uhr"))
+        self.k_sf_fertig = QPushButton("Fertig melden …")
+        self.k_sf_fertig.clicked.connect(lambda _=False: self._sf_aktion("fertig"))
+        self.k_sf_aendern = QPushButton("Bearbeiten …")
+        self.k_sf_aendern.setToolTip("Öffnet den Auftrag mit allen Angaben (wie Doppelklick).")
+        self.k_sf_aendern.clicked.connect(lambda _=False: self.aendern(self.seitenfeld_id))
+        for k in (self.k_sf_ausweichen, self.k_sf_uhr, self.k_sf_fertig, self.k_sf_aendern):
+            knoepfe.addWidget(k)
+        knoepfe.addStretch(1)
+        lay.addLayout(knoepfe)
+        self.seitenfeld.setVisible(False)
+        return self.seitenfeld
+
+    def _sf_eintrag(self, auftrag_id):
+        return next((a for a in (self.ein or {}).get("auftraege", ()) if a["id"] == auftrag_id), None)
+
+    def seitenfeld_zeigen(self, auftrag_id):
+        """Seitenfeld für diesen Auftrag füllen (None oder nicht eingeplant: ausblenden). Ergebnis: sichtbar ja/nein."""
+        a = self._sf_eintrag(auftrag_id) if auftrag_id is not None else None
+        voll = self.db.auftrag(auftrag_id) if a is not None else None
+        if a is None or voll is None:
+            self.seitenfeld_id = None
+            self.seitenfeld.setVisible(False)
+            return False
+        self.seitenfeld_id = auftrag_id
+        self.sf_titel.setText(" · ".join(x for x in (a["nummer"], a.get("kunde") or "") if x))
+        v = self.vorschlag.get(auftrag_id)
+        maschine = a["maschine"] or D.FREMD_TEXT
+        if v is not None:
+            maschine += f" (ausweichen: {v['maschine']} möglich, fertig {_wtag(v['fertig'])})"
+        gelaufen = int(voll.get("gelaufen_min") or 0)
+        lauf = f"{self.lz(int(a['h'] * 60 + 0.5))} offen" + (f" · {self.lz(gelaufen)} gelaufen" if gelaufen else "")
+        st = a.get("stuecke") or []
+        if st:
+            von = f"{_wtag(st[0][0])} {self.tafel.uhr(a['maschine'], st[0][0], st[0][1])}".strip()
+            bis = f"{_wtag(st[-1][0])} {self.tafel.uhr(a['maschine'], st[-1][0], st[-1][2])}".strip()
+            plan = f"{von} bis {bis}"
+        else:
+            plan = "noch nicht eingeplant" if a.get("fertig") is None else f"fertig {_wtag(a.get('fertig'))}"
+        termin = _wtag(a.get("termin_datum")) or "ohne Liefertermin"
+        farbe = T_RISIKO.get(a.get("risiko"))
+        if a.get("risiko") in (einlastung.UEBER, einlastung.KNAPP):
+            puffer = a.get("puffer")
+            zusatz = (f"{_arbeitstage(-puffer)} zu spät" if isinstance(puffer, (int, float)) and puffer < 0
+                      else RISIKO_TEXT.get(a["risiko"], ""))
+            termin = f"<b style='color:{farbe}'>{html.escape(termin)} · {html.escape(zusatz)}</b>"
+        else:
+            termin = html.escape(termin)
+        frei = schnittstelle.freigaben(self.db).get(a["nummer"])
+        quelle = (f"aus der Kalkulation (Freigabe {frei[0]})" if isinstance(frei, list) and frei
+                  else "in der Auslastung angelegt")
+        zeilen = (("Maschine", html.escape(maschine)), ("Laserzeit", html.escape(lauf)),
+                  ("Geplant", html.escape(plan)), ("Liefertermin", termin), ("Quelle", html.escape(quelle)))
+        grau = stil.umsetzen(stil.TEXT_GRAU)
+        self.sf_text.setText("<table cellspacing='0' cellpadding='2'>" + "".join(
+            f"<tr><td style='color:{grau}; padding-right:10px'>{k}</td><td>{w}</td></tr>" for k, w in zeilen)
+            + "</table>")
+        self.k_sf_ausweichen.setVisible(v is not None)
+        if v is not None:
+            self.k_sf_ausweichen.setText(f"Auf {v['maschine']} verschieben")
+        self.k_sf_ausweichen.setEnabled(self.db.darf("auftraege"))
+        offen = voll.get("status") != D.FERTIG
+        self.k_sf_uhr.setEnabled(offen and self.db.darf("melden"))
+        self.k_sf_fertig.setEnabled(offen and self.db.darf("melden"))
+        self.k_sf_aendern.setEnabled(self.db.darf("auftraege"))
+        self.seitenfeld.setVisible(True)
+        return True
+
+    def _seitenfeld_aus_liste(self):
+        r = self.details.currentRow()
+        z = self.details.item(r, 0) if r >= 0 else None
+        if z is not None and z.data(Qt.UserRole) is not None:
+            self.seitenfeld_zeigen(z.data(Qt.UserRole))
+
+    def _sf_ausweichen(self):
+        if self.seitenfeld_id is not None and self.vorschlag_uebernehmen(self.seitenfeld_id):
+            self.seitenfeld_zeigen(self.seitenfeld_id)
+
+    def _sf_aktion(self, was):
+        """Start/Stopp bzw. Fertig melden für den Auftrag im Seitenfeld: wie im Reiter Aufträge (dort gewählt)."""
+        if self.seitenfeld_id is None:
+            return None
+        if not self.waehlen(self.seitenfeld_id):
+            self.filter.setCurrentIndex(2)        # alle Aufträge, damit er in der Liste steht
+            self.waehlen(self.seitenfeld_id)
+        erg = self.uhr_schalten() if was == "uhr" else self.fertig_melden()
+        self.seitenfeld_zeigen(self.seitenfeld_id)
+        return erg
 
     def tag_pdf(self, pfad=None, tag=None):
         """Tagesansicht als PDF (A4 quer): ein Tag mit Stundenraster, darunter die Aufträge des Tages mit Uhrzeit

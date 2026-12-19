@@ -2,7 +2,7 @@
 Analyse → Maschinenauslastung.
 
 Oben je Maschine die Wochenbalken (WochenBalken): grauer Rahmen = Kapazität der Woche, gefüllt = Laserzeit der
-Aufträge (grün, ab 80 % gelb, über 100 % rot), schraffiert = verschickte Angebote gewichtet mit der Trefferquote,
+Aufträge (blau, ab 80 % orange, über 100 % rot), schraffiert = verschickte Angebote gewichtet mit der Trefferquote,
 links grau die gemessenen Stunden vergangener Wochen (Scans „Laser Start/Ende“). Zwei Sichten: „eingelastet“
 (einlastung.py: Überlast rutscht in die Folgewoche) und „Terminwoche“ (auslastung.py: Laserzeit in der Woche des
 Liefertermins minus Vorlauf). Darunter die Plantafel (lesend): je Maschine die Aufträge als Balken auf der Zeitachse
@@ -20,7 +20,7 @@ from . import design
 from . import auslastung, einlastung, spaltenbreite, stil
 from .auslastung_grafik import BALKEN, RISIKO_TEXT, Plantafel, WochenBalken, _datum, _h, spalten_daten, stufe  # noqa: F401
 
-FARBEN = {"gruen": design.GRUEN_FLAECHE, "gelb": design.GELB_FLAECHE, "rot": "#F8D7DA", "grau": design.NEUTRAL_FLAECHE}      # Zellen der Zahlentabelle
+FARBEN = {"gruen": design.BLAU_FLAECHE, "gelb": design.ORANGE_FLAECHE, "rot": "#F8D7DA", "grau": design.NEUTRAL_FLAECHE}      # Zellen der Zahlentabelle
 SICHT_EIN, SICHT_TERMIN = "eingelastet (Überlast rutscht weiter)", "Terminwoche (Liefertermin minus Vorlauf)"
 IST_WOCHEN = 4
 MERKER = {}                    # Laserzeit je Angebot über mehrere Aufrufe (auslastung.berechnen, merker)

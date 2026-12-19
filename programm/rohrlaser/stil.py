@@ -8,7 +8,7 @@ import re as _re
 # Grundfarben aus design.py (gemeinsam mit den PDF-Ausgaben, UI-Modernisierung U7): Dunkelblau AKZENT für aktiven
 # Reiter, Titel und Hauptknöpfe; ROT Fehler, GELB Warnung, ORANGE Abweichung, GRUEN in Ordnung
 from .design import (  # noqa: E402,F401
-    ARBEITSFLAECHE, CHIPS, AKZENT, AKZENT_DUNKEL, BLAU_FLAECHE, FLAECHE, GELB_FLAECHE, GELB_TEXT, GRUEN, GRUEN_FLAECHE, LINIE, ORANGE, RAHMEN,
+    ARBEITSFLAECHE, CHIPS, AKZENT, AKZENT_DUNKEL, BLAU_FLAECHE, FLAECHE, GELB_FLAECHE, GELB_TEXT, GRUEN, GRUEN_FLAECHE, LINIE, ORANGE, ORANGE_FLAECHE, RAHMEN,
     ROT, ROT_FLAECHE, TEXT, TEXT_GRAU,
 )
 # Abschnitte in Balken (kostenbalken.py) der Reihe nach: gut unterscheidbar, auch in Graustufen
