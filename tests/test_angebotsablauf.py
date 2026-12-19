@@ -140,12 +140,13 @@ punkte = seite.freigabe_punkte()
 assert any(p.ziel == "bohrungen" for p in punkte), [(p.text, p.ziel) for p in punkte]
 
 
-def alle(d):
+def alle(f):
+    d = f.bohr                  # gemeinsames Fenster, Reiter Bohrungen (Plan Zusatzarbeiten zusammenführen, Z3)
     assert isinstance(d, BohrbildSammelDialog) and len({r for r, *_ in d.zeilen}) == 2
     assert "noch offen" in d.info.text()
     d.alle_bestaetigen()
     assert d.info.text() == "Alle Zeilen geprüft."
-    d.accept()
+    f._ok()
 
 
 assert seite.bohrungen_alle_pruefen(dialog=alle)

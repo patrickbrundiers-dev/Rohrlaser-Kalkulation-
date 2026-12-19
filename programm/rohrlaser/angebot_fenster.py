@@ -34,7 +34,6 @@ from .anfrage_ohne_step_dialog import OhneStepMixin
 from .nachkalk_seite import NachkalkulationSeite
 from .staffel_seite import StaffelSeite
 from . import masstext, plausibel, satz_flaeche, satz_menge, zusatz_dialog, zusatz_erkennung
-from .zusatz_dialog import ZusatzDialog
 from .schneidweg_dialog import SchneidwegDialog, gewinde_liste
 from .naht_dialog import NahtDialog
 from .baugruppe_dialog import BaugruppeDialog
@@ -7840,51 +7839,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return zeilen, None
 
     def zusatzarbeiten(self, zeilen=None, werte=None, satz=None):
-        """Gewinde und Zusatzarbeiten der markierten Positionen wählen (Dialog). werte = (Gewinde, JSON) setzt
-        sie ohne Dialog (Tests, Bildschirmfotos); satz = Name, wenn zeilen alle Positionen eines Satzes sind (das
+        """Gewinde und Zusatzarbeiten der markierten Positionen wählen (gemeinsames Fenster, zusatz_fenster).
+        werte = (Gewinde, JSON) setzt sie ohne Fenster (Tests, Bildschirmfotos); satz = Name, wenn zeilen alle Positionen eines Satzes sind (das
         Fenster zeigt dann Fläche, Gewicht und € je Satz). Ergebnis: True = gespeichert."""
         if zeilen is None:
             zeilen, satz = self._zusatz_zeilen()
         if not zeilen:
             self.f.meldung("Bitte zuerst die Position(en) markieren.", fehler=True)
             return False
+        if werte is None:           # gemeinsames Fenster für Position, Markierte oder Satz (Plan Z3)
+            return self.zusatz_fenster(zeilen, satz=satz)
         # Mehrere Positionen (Plan Angebotsablauf V0): nur das Gemeinsame zeigen und ändern, eigene Werte bleiben
         vorher = zusatz_dialog.gemeinsam([self.positionen[r] for r in zeilen]) if len(zeilen) > 1 else None
         # Stand beim Öffnen je Position (Plan Zusatzarbeiten zusammenführen, Z0): ändert „Bohrungen prüfen …“ aus dem
         # offenen Fenster die Position, darf das OK des Fensters das nicht mit seinem alten Stand überschreiben
         beim_oeffnen = {self.positionen[r]["id"]: zusatz_dialog.stand_merken(self.positionen[r]) for r in zeilen}
-        if werte is None and len(zeilen) == 1 and not satz:        # gemeinsames Fenster (Plan Z3)
-            return self.zusatz_fenster(zeilen[0])
-        if werte is None:
-            weitere = {}
-            if len(zeilen) == 1 and not kein_laserteil(self.positionen[zeilen[0]]):
-                weitere = {"Schweißnaht …": lambda: self.schweissnaht(list(zeilen)),
-                           "Bohrungen prüfen …": lambda: self.bohrungen_pruefen(list(zeilen))}
-            p = self.positionen[zeilen[0]]
-            if vorher is not None:
-                p = dict(p, gewinde=vorher[0] or "", zusatz=json.dumps(vorher[1], ensure_ascii=False))
-            # Abschnitte im tempo.log (Supportpaket 11.12.2026: Fenster öffnete nach 9–20 s ohne Abschnitt)
-            with tempo.abschnitt("Zusatzarbeiten: Häufigkeit lesen"):
-                haeufig = self.db.zusatz_haeufigkeit()
-                kunde = (self.db.zusatz_haeufigkeit((self.kopf or {}).get("kundennr"))
-                         if (self.kopf or {}).get("kundennr") else None)
-            with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
-                d = ZusatzDialog(self, p, len(zeilen), self.k, self.tabellen, haeufig, weitere,
-                                 gewinde_verschieden=vorher is not None and vorher[0] is None, kopf=self.kopf,
-                                 kunde_haeufig=kunde, positionen=self.positionen,
-                                 neu=None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p),
-                                 satz=self._satz_info(satz, zeilen) if satz else None)
-            if d.exec() != QDialog.Accepted:
-                return False
-            werte = d.ergebnis
-            if d.gewinde_tabelle is not None and len(zeilen) == 1:     # Gewindeliste mit Verfahren/Zeit (16.12.2026)
-                pid = next(iter(beim_oeffnen), None) or self.positionen[zeilen[0]]["id"]
-                p0 = next((x for x in self.positionen if x["id"] == pid), self.positionen[zeilen[0]])
-                g_alt = (beim_oeffnen.get(pid) or (None, None))[0]
-                # Z0: hat „Bohrungen prüfen …“ das Gewinde inzwischen gespeichert und blieb es im Fenster unverändert,
-                # gilt der gespeicherte Stand (wie beim Gewinde-Text, zusatz_dialog.nachgezogen)
-                if zusatz_dialog.stand_merken(p0) == beim_oeffnen.get(pid) or (werte[0] or None) != (g_alt or None):
-                    self.db.position_aendern(pid, "gewinde_liste", d.gewinde_liste)
         ids = list(beim_oeffnen)        # IDs in Reihenfolge der Zeilen beim Öffnen
         for i, r in enumerate(zeilen):
             p = next((x for x in self.positionen if x["id"] == ids[i]), None) if i < len(ids) else None
@@ -7901,35 +7870,73 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self.neu_laden()
         return True
 
-    def zusatz_fenster(self, r, reiter=None, dialog=None):
-        """Gemeinsames Fenster „Zusatzarbeiten“ für die Position in Zeile r (Plan „Zusatzarbeiten, Bohrungen prüfen
-        und Vorschläge zusammenführen“, Z3): Reiter Offen, Bohrungen und Gewinde, Zusatzarbeiten auf einem Entwurf;
-        OK speichert nur die geänderten Felder. dialog(d) bedient das Fenster statt exec (Tests).
-        Ergebnis: True = gespeichert."""
+    def _zusatz_bereiche(self, zeilen, satz=None, titel=None):
+        """Geltungsbereiche zur Wahl im Fenster „Zusatzarbeiten“ (Plan Z3): [(Text, Zeilen, Satz)], zuerst der aus
+        dem Einsprung, dann diese Position, ihr Satz und das ganze Angebot (doppelte fallen weg)."""
+        def text(z, sname):
+            if sname:
+                art = "Baugruppe" if any(ist_baugruppe(q) and satz_menge.name(q) == sname
+                                         for q in self.positionen) else "Satz"
+                return f"{art} {sname} ({len(z)} Positionen)"
+            if len(z) == 1:
+                q = self.positionen[z[0]]
+                return "Diese Position" + (f" (Pos. {q['pos']})" if q.get("pos") else "")
+            if len(z) == len(self.positionen):
+                return f"Ganzes Angebot ({len(z)} Positionen)"
+            return f"Markierte ({len(z)} Positionen)"
+        out = []
+
+        def dazu(t, z, sname):
+            if z and not any(sorted(x[1]) == sorted(z) for x in out):
+                out.append((t or text(z, sname), list(z), sname))
+        dazu(titel, zeilen, satz)
+        dazu(None, zeilen[:1], None)
+        sname = satz_menge.von(self.positionen[zeilen[0]], self.positionen)
+        if sname:
+            dazu(None, [i for i, _ in satz_menge.zusatz_positionen(self.positionen, sname)], sname)
+        dazu(None, list(range(len(self.positionen))), None)
+        return out
+
+    def zusatz_fenster(self, zeilen, reiter=None, dialog=None, satz=None, titel=None):
+        """Gemeinsames Fenster „Zusatzarbeiten“ (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge
+        zusammenführen“, Z3) für die Position in Zeile zeilen bzw. die Positionen in zeilen (satz = ganzer Satz,
+        titel = Text des Geltungsbereichs): Reiter Offen, Bohrungen und Gewinde, Zusatzarbeiten auf Entwürfen; OK
+        speichert nur die geänderten Felder. dialog(d) bedient das Fenster statt exec (Tests).
+        Ergebnis: True = mit OK geschlossen."""
         from .zusatz_fenster import ZusatzFenster
-        if r >= len(self.positionen):
+        zeilen = [zeilen] if isinstance(zeilen, int) else list(zeilen)
+        zeilen = [r for r in zeilen if r < len(self.positionen)]
+        if not zeilen:
             return False
-        p = self.positionen[r]
-        weitere = {} if kein_laserteil(p) else {"Schweißnaht …": lambda: self.schweissnaht([r])}
+        p = self.positionen[zeilen[0]]
+        weitere = {} if kein_laserteil(p) else {"Schweißnaht …": lambda: self.schweissnaht(zeilen[:1])}
         neu = None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p)
         with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
-            d = ZusatzFenster(self, r, reiter, weitere, neu)
+            d = ZusatzFenster(self, zeilen, reiter, weitere, neu, satz=satz,
+                              bereiche=self._zusatz_bereiche(zeilen, satz, titel))
         if dialog is not None:
             dialog(d)
         elif d.exec() != QDialog.Accepted:
             return False
         if d.ergebnis is None:
             return False
-        for name, wert in d.ergebnis.items():
-            self.db.position_aendern(p["id"], name, wert)
+        for pid, felder in d.ergebnis.items():
+            for name, wert in felder.items():
+                self.db.position_aendern(pid, name, wert)
         fehlt = sorted(d.fehlt)
-        self.f.meldung((f"Zusatzarbeiten von Pos. {p.get('pos') or ''} gespeichert." if d.ergebnis else
-                        f"Pos. {p.get('pos') or ''}: nichts geändert.")
-                       + (f" Zusatzarbeit {', '.join(fehlt)} fehlt in den Stammdaten (Einstellungen › "
-                          "Zusatzarbeiten)." if fehlt else ""), fehler=bool(fehlt))
+        nach = {q["id"]: q for q in self.positionen}
+        if len(d.ergebnis) == 1:
+            q = nach.get(next(iter(d.ergebnis))) or {}
+            text = f"Zusatzarbeiten von Pos. {q.get('pos') or ''} gespeichert."
+        elif d.ergebnis:
+            text = f"Zusatzarbeiten für {len(d.ergebnis)} Positionen gespeichert."
+        else:
+            text = "Nichts geändert."
+        self.f.meldung(text + (f" Zusatzarbeit {', '.join(fehlt)} fehlt in den Stammdaten (Einstellungen › "
+                               "Zusatzarbeiten)." if fehlt else ""), fehler=bool(fehlt))
         if d.ergebnis:
             self.neu_laden()
-        return bool(d.ergebnis)
+        return True                 # OK gedrückt (wie bisher auch ohne Änderung)
 
     # ------------------------------------------------------- Vorschläge und Schnellmenü (Plan 03.11.2026)
     def _vorschlag_zeilen(self, zeilen):
@@ -8142,9 +8149,21 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if out:
             out.append(None)
         out += [("Alle Vorschläge übernehmen", lambda: self.alle_vorschlaege(True)),
-                ("Einzeln prüfen …", lambda: self.arbeitsgaenge_vorschlagen()),
+                ("Einzeln prüfen …", lambda: self.offene_pruefen()),
                 ("Alle Vorschläge ablehnen", lambda: self.alle_vorschlaege(False))]
         return out
+
+    def offene_pruefen(self, dialog=None):
+        """Gelber Knopf „Einzeln prüfen …“: gemeinsames Fenster „Zusatzarbeiten“ (Plan Z3) für alle Positionen mit
+        offenen Vorschlägen oder Bohrungen aus STEP, Reiter Offen. dialog(d) bedient das Fenster (Tests)."""
+        from . import zusatz_fenster
+        zeilen = sorted({r for r, vs in enumerate(getattr(self.pos_modell, "vorschlaege", ())) if vs}
+                        | {r for ix in self.bohr_vorschlaege().values() for r, _ in ix})
+        if not zeilen:
+            self.f.meldung("Keine offenen Vorschläge.")
+            return False
+        return self.zusatz_fenster(zeilen, zusatz_fenster.OFFEN, dialog=dialog,
+                                   titel=f"Mit offenen Punkten ({len(zeilen)} Positionen)" if len(zeilen) > 1 else None)
 
     def alle_vorschlaege(self, ja):
         """Alle offenen Vorschläge übernehmen bzw. ablehnen: Zusatzarbeiten und Bohrungen aus STEP. Ergebnis: Anzahl."""
@@ -9682,8 +9701,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if werte is None and len(zeilen) > 1:       # mehrere markiert: ein Fenster für alle (Plan Angebotsablauf V3)
             mit = [r for r in zeilen if bohrbild_moeglich(self.positionen[r]) and bohrbild.aus_position(
                 self.positionen[r], gewinde, rechnen.wand_position(self.positionen[r], self.k))]
-            if len(mit) > 1:
-                return self.bohrungen_alle_pruefen(mit)
+            if len(mit) > 1:            # gemeinsames Fenster, Reiter Bohrungen (Plan Z3 zweite Stufe)
+                from . import zusatz_fenster
+                return self.zusatz_fenster(mit, zusatz_fenster.BOHRUNGEN)
             zeilen = mit or zeilen[:1]
         p = self.positionen[zeilen[0]]
         katalog = self.tabellen.get("zusatzarbeiten") or []
@@ -9737,19 +9757,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.f.meldung("Keine Position mit offenen Bohrungen oder Gewinde-Vorschlägen.")
             return False
         katalog = self.tabellen.get("zusatzarbeiten") or []
-        if werte is None:
-            from .bohrbild_dialog import BohrbildSammelDialog
-            gewinde = [(g["gewinde"], g.get("kernloch")) for g in self.tabellen["gewinde"] if g.get("gewinde")]
-            d = BohrbildSammelDialog(self, [(r, self.positionen[r], rechnen.wand_position(self.positionen[r], self.k))
-                                            for r in zeilen], gewinde, self.db.einstellung("bohren_laser"),
-                                      bohrbild.grenzen_aus(self.db.einstellung))
-            if dialog is not None:
-                dialog(d)
-            elif d.exec() != QDialog.Accepted:
-                return False
-            if d.ergebnis is None:
-                return False
-            werte = d.ergebnis
+        if werte is None:           # gemeinsames Fenster, Reiter Bohrungen (Plan Z3 zweite Stufe)
+            from . import zusatz_fenster
+            return self.zusatz_fenster(zeilen, zusatz_fenster.BOHRUNGEN, dialog=dialog,
+                                       titel=f"Offene Bohrungen ({len(zeilen)} Positionen)" if len(zeilen) > 1 else None)
         fehlt, offen = set(), 0
         for r, liste in werte.items():
             p = self.positionen[r]

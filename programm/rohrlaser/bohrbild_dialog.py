@@ -27,7 +27,7 @@ class _Zeile:
     Bestätigen/Ablehnen. geaendert() ruft das Fenster nach jeder Änderung."""
 
     def __init__(self, z, gewinde, wand, werkstoff, grenzen, laser, geaendert, stamm_arbeit=None, mit_preisen=True,
-                 stamm_gewinde=None):
+                 stamm_gewinde=None, kompakt=False):
         self.z, self.tab, self.wand, self.werkstoff, self.grenzen = z, gewinde, wand, werkstoff, grenzen
         self.stamm_gewinde = stamm_gewinde      # CALC-027: Preis je Option in der Auswahl (None = ohne)
         self.vorgabe_laser, self.geaendert, self.stamm_arbeit = laser, geaendert, stamm_arbeit or {}
@@ -37,7 +37,15 @@ class _Zeile:
         self.aus.setMinimumWidth(230)
         self.vorschlag = QLabel()
         self.vorschlag.setWordWrap(True)
-        self.vorschlag.setMinimumWidth(240)
+        self.vorschlag.setMinimumWidth(0 if kompakt else 240)
+        self.zelle = self.aus           # Zelle Ausführung; kompakt: Auswahl mit dem Vorschlag als zweiter Zeile
+        if kompakt:
+            self.zelle = QWidget()
+            zl = QVBoxLayout(self.zelle)
+            zl.setContentsMargins(2, 1, 2, 1)
+            zl.setSpacing(0)
+            zl.addWidget(self.aus)
+            zl.addWidget(self.vorschlag)
         self.gewinde = QComboBox()
         self.gewinde.addItem(KEIN_GEWINDE)
         namen = {g for g, _ in gewinde} | ({z["gewinde"]} if z.get("gewinde") else set())
@@ -57,7 +65,10 @@ class _Zeile:
         self.gruppe = QButtonGroup(self.knoepfe)
         for text, status, farbe in (("✓ Bestätigen", bohrbild.BESTAETIGT, "#C6EFCE"),
                                     ("✗ Ablehnen", bohrbild.ABGELEHNT, "#FFC7CE")):
-            b = QPushButton(text)
+            b = QPushButton(text[0] if kompakt else text)      # kompakt: nur das Zeichen, Wort im Tooltip
+            if kompakt:
+                b.setToolTip(text[2:])
+                b.setFixedWidth(36)
             b.setCheckable(True)
             b.setProperty("status", status)
             b.setStyleSheet(f"QPushButton:checked {{ background: {farbe}; font-weight: bold; }}")
@@ -302,7 +313,7 @@ class BohrbildDialog(QDialog):
     AUS, VORSCHLAG, GEW, G_PREIS, A_PREIS, LASER_SP, PRUEF = 3, 4, 5, 6, 7, 8, 9
 
     def __init__(self, parent, p, gewinde, wand=None, laser=None, katalog=None, saetze=None, gewinde_preise=None,
-                 werkstoff=None, grenzen=None):
+                 werkstoff=None, grenzen=None, kompakt=False):
         """gewinde = [(Gewinde, Kernloch)] der Stammdaten, wand = Wandstärke (Bohren < 0,7 × Wand, Vorschläge), laser
         = Vorgabe für Bohren (Einstellung bohren_laser), katalog = Zeilen der Zusatzarbeiten (None: Zusatzarbeiten
         nicht anzeigen), gewinde_preise = {Gewinde: € je Stück} der Einstellungen, werkstoff = Werkstoff der Position
@@ -321,7 +332,8 @@ class BohrbildDialog(QDialog):
         self.resize(1500, 420)
         lay = QVBoxLayout(self)
         info = hilfe.Hinweis("Je Zeile „Bestätigen“ oder „Ablehnen“, die Ausführung lässt sich ändern (★ = Vorschlag "
-                      "nach Gewindegröße, Wandstärke und Werkstoff, Grund in der Spalte Vorschlag). Gewinde werden "
+                      "nach Gewindegröße, Wandstärke und Werkstoff, Grund " + ("unter der Ausführung" if kompakt else
+                      "in der Spalte Vorschlag") + "). Gewinde werden "
                       "erst nach dem Bestätigen gerechnet. Ausführungen: Gewinde schneiden (Laser schneidet das "
                       "Kernloch), Flowdrill + Gewinde formen (Laser markiert nur), Einnietmutter (Laser schneidet "
                       "das Loch für die Mutter), Senkung (Bohrung, auf Wunsch Senk-Ø graviert), Bohren (markieren, "
@@ -358,9 +370,12 @@ class BohrbildDialog(QDialog):
                 if tipp:
                     it.setToolTip("\n".join(filter(None, [gelb, tipp])))
             zl = _Zeile(z, gewinde, wand, werkstoff or p.get("werkstoff_id"), grenzen, laser, self._auswirkung,
-                        self.stamm_arbeit, stamm_gewinde=self.stamm_gewinde if katalog is not None else None)
+                        self.stamm_arbeit, stamm_gewinde=self.stamm_gewinde if katalog is not None else None,
+                        kompakt=kompakt)
             zl.gewinde.currentTextChanged.connect(lambda _=None, r=r: self._gewinde_platzhalter(r))
-            self.tabelle.elemente(r, {self.AUS: zl.aus, self.VORSCHLAG: zl.vorschlag, self.GEW: zl.gewinde,
+            if not kompakt:
+                self.tabelle.elemente(r, {self.VORSCHLAG: zl.vorschlag})
+            self.tabelle.elemente(r, {self.AUS: zl.zelle, self.GEW: zl.gewinde,
                                       self.G_PREIS: zl.g_preis, self.A_PREIS: zl.a_preis, self.LASER_SP: zl.laser,
                                       self.PRUEF: zl.knoepfe})
             self.zeilen.append(zl)
@@ -371,6 +386,8 @@ class BohrbildDialog(QDialog):
         self.preise = [(zl.g_preis, zl.a_preis) for zl in self.zeilen]
         self.ausfuehrung = [zl.aus for zl in self.zeilen]
         self.tabelle.kopf_setzen()
+        if kompakt:
+            self.tabelle.verdichten(self.VORSCHLAG, {2: "Anzahl", 6: "Gewinde €", 7: "Arbeit €"})
         lay.addWidget(self.tabelle, 1)
         if not self.liste:
             lay.addWidget(QLabel("Diese Position hat keine Gewinde-Vorschläge, Senkungen, Fließlochbohrungen oder "
@@ -493,7 +510,7 @@ class BohrbildSammelDialog(QDialog):
                "Gewinde", "Laser", "Prüfung")
     PRUEF = 9
 
-    def __init__(self, parent, positionen, gewinde, laser=None, grenzen=None):
+    def __init__(self, parent, positionen, gewinde, laser=None, grenzen=None, kompakt=False):
         super().__init__(parent)
         self.ergebnis = None
         self.zeilen = []        # (Zeile der Position, Index im Bohrbild, Auswahl Gewinde, Laser, Knopfgruppe)
@@ -533,13 +550,17 @@ class BohrbildSammelDialog(QDialog):
                                                    z.get("gelernt") if z.get("gelernt_wert") != "nein" else None]))
                     if tipp and c == 2:
                         it.setToolTip("\n".join(filter(None, [warn, tipp])))
-                zl = _Zeile(z, gewinde, wand, p.get("werkstoff_id"), grenzen, laser, self._stand, mit_preisen=False)
-                self.tabelle.elemente(zeile, {5: zl.aus, 6: zl.vorschlag, 7: zl.gewinde, 8: zl.laser,
-                                              self.PRUEF: zl.knoepfe})
+                zl = _Zeile(z, gewinde, wand, p.get("werkstoff_id"), grenzen, laser, self._stand, mit_preisen=False,
+                            kompakt=kompakt)
+                if not kompakt:
+                    self.tabelle.elemente(zeile, {6: zl.vorschlag})
+                self.tabelle.elemente(zeile, {5: zl.zelle, 7: zl.gewinde, 8: zl.laser, self.PRUEF: zl.knoepfe})
                 self.zeilen.append((r, i, zl.gewinde, zl.laser, zl.gruppe))
                 self._zeilen.append(zl)
                 zeile += 1
-        self.tabelle.kopf_setzen({1: 200})
+        self.tabelle.kopf_setzen({1: 200 if not kompakt else 130})
+        if kompakt:
+            self.tabelle.verdichten(6, {1: "Artikel", 4: "Anzahl"})
         lay.addWidget(self.tabelle, 1)
         self.umstellen = _Umstellen(self._zeilen, gewinde, self._stand)
         lay.addWidget(self.umstellen)

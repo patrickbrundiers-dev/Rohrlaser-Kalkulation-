@@ -74,17 +74,20 @@ assert name_bg and satz_menge.von(pos[i_bg], pos) == name_bg, (name_bg, pos[i_bg
 gesehen = []
 
 
-def fenster_pruefen(d):
+def fenster_pruefen(f):
+    # gemeinsames Fenster (Plan Zusatzarbeiten zusammenführen, Z3): Reiter Zusatzarbeiten mit dem Satz
+    f.reiter.setCurrentIndex(zf.ZUSATZ)
+    d = f.zusatz
     gesehen.append(dict(titel=d.windowTitle(), pos=[p["id"] for p in d.satz["positionen"]], je=d.satz["je"],
                         info=d.satz_info.text()))
     r = d.hinzufuegen("Pulverbeschichten")
     assert r is not None
-    d._ok()
-    return d.result()
+    f._ok()
+    return f.result()
 
 
-import rohrlaser.angebot_fenster as af  # noqa: E402
-af.ZusatzDialog.exec = fenster_pruefen
+from rohrlaser import zusatz_fenster as zf  # noqa: E402
+zf.ZusatzFenster.exec = fenster_pruefen
 for zeile in (i_bg, teile[0]):
     s.pos_ansicht.selectionModel().clearSelection()
     s.pos_ansicht.selectRow(zeile)
