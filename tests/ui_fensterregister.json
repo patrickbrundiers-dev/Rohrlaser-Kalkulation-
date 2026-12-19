@@ -139,6 +139,7 @@
   "Klasse:Frage": {"paket": "P8", "stand": "offen"},
   "Klasse:GegenrohrDialog": {"paket": "P8", "stand": "geprüft"},
   "Klasse:Hauptfenster": {"paket": "P8", "stand": "offen"},
+  "Klasse:HeuteDialog": {"paket": "P8", "stand": "offen"},
   "Klasse:ImportFenster": {"paket": "P6", "stand": "offen"},
   "Klasse:ImportanalyseDialog": {"paket": "P8", "stand": "geprüft"},
   "Klasse:IstZeitenDialog": {"paket": "Nachkalkulation 2.0", "stand": "bleibt"},
