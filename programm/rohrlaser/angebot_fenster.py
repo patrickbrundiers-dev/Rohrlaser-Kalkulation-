@@ -7334,13 +7334,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         d.p = p                 # STEP speichern: Netz der Position für die Prüfung gegen die Mutter-STEP
         self._blaettern_einbauen(d, zeile, lambda: (d.eingaben(), d.kopf_werte()))
         self._art_knopf_einbauen(d, [zeile])
+        self._zusatz_knopf_einbauen(d, [zeile])
         if (dialog(d) if dialog else teile_editor.ausfuehren(d)) != QDialog.Accepted or not d.ergebnis.get("richtpreis"):
             return False
         e, erg, kopf = d.eingaben(), d.ergebnis, d.kopf_werte()
         self._blech_uebernehmen(p, e, erg, kopf["lieferant"], kopf["stueck"])
         if kopf.get("muster") != (p.get("muster") or None):     # Häkchen Muster (wie in allen Editoren)
             self.db.position_aendern(p["id"], "muster", kopf.get("muster"))
-        zusatz_text = self.zusatz_3d_anwenden(p["id"], getattr(d, "zusatz_neu", None))     # CAD-009
+        zusatz_text = self._zusatz_editor_anwenden(d)          # Fenster „Zusatzarbeiten“ im Editor (Z4)
+        zusatz_text += self.zusatz_3d_anwenden(p["id"], getattr(d, "zusatz_neu", None))     # CAD-009
         self.neu_laden()
         zusatz_text += self.familie_aus_editor(d, next((x for x in self.positionen if x.get("id") == p["id"]), None))
         st = blech_preis.stand(self.positionen[zeile]) if zeile < len(self.positionen) else None
@@ -7615,6 +7617,74 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         if step_knopf:
             self._step_neu_knopf_einbauen(d, zeilen, boxen[0])
         return b
+
+    def _zusatz_knopf_einbauen(self, d, zeilen, dialog=None):
+        """Knopf „Zusatzarbeiten …“ im Editor (Plan Zusatzarbeiten zusammenführen, Z4; Regel 24.10.: in Rohr-,
+        Blech-, Baugruppen-Editor und Satz in 3D gleich). Öffnet das Fenster „Zusatzarbeiten“ für die Position bzw.
+        die Teile (Geltungsbereich: alle Teile oder ein Teil) auf dem Zwischenstand des Editors; geschrieben wird erst
+        mit dem OK des Editors (_zusatz_editor_anwenden). dialog(f) bedient das Fenster statt exec (Tests)."""
+        zeilen = [r for r in zeilen if 0 <= r < len(self.positionen) and not ist_baugruppe(self.positionen[r])]
+        boxen = d.findChildren(QDialogButtonBox)
+        if not zeilen or not boxen or self.fremd() or self.db.nur_lesen:
+            return None
+        b = QPushButton("Zusatzarbeiten …")
+        b.setToolTip("Vorschläge, Gewinde und Zusatzarbeiten " + ("der Teile" if len(zeilen) > 1 else "der Position")
+                     + " im gemeinsamen Fenster; gespeichert mit OK dieses Editors")
+        d.zusatz_entwuerfe = {}
+        ids = [self.positionen[r]["id"] for r in zeilen]
+
+        def los(_=False, reiter=None, bedienen=None):
+            from .zusatz_fenster import ZusatzFenster
+            z = [i for pid in ids for i, q in enumerate(self.positionen) if q["id"] == pid]
+            if not z:
+                return False
+            bereiche = []
+            if len(z) > 1:
+                bereiche.append((f"Alle Teile ({len(z)} Positionen)", z, None))
+            for r in z:
+                q = self.positionen[r]
+                bereiche.append((" ".join(str(x) for x in ("Pos.", q.get("pos"), q.get("artikel") or
+                                                           q.get("bezeichnung")) if x), [r], None))
+            f = ZusatzFenster(self, z, reiter, None, None if self.fremd() or self.db.nur_lesen else
+                              (lambda: self._zusatz_neu_eintrag(self.positionen[z[0]])),
+                              bereiche=bereiche, editor=True, vorlage=d.zusatz_entwuerfe)
+            f.setParent(d, f.windowFlags())
+            bedienen = bedienen or dialog
+            if bedienen is not None:
+                bedienen(f)
+            elif f.exec() != QDialog.Accepted:
+                return False
+            if f.ergebnis is None:
+                return False
+            d.zusatz_entwuerfe = {**d.zusatz_entwuerfe, **f.zwischenstand()}
+            for pid in f.entwuerfe:         # zurückgenommen: wieder wie beim Öffnen
+                if pid not in f.ergebnis:
+                    d.zusatz_entwuerfe.pop(pid, None)
+            n = len(d.zusatz_entwuerfe)
+            b.setText("Zusatzarbeiten … ●" if n else "Zusatzarbeiten …")
+            b.setToolTip((f"Geändert für {n} Position{'en' if n != 1 else ''}, gespeichert mit OK dieses Editors. "
+                          if n else "") + "Vorschläge, Gewinde und Zusatzarbeiten im gemeinsamen Fenster")
+            return True
+        b.clicked.connect(los)
+        boxen[0].addButton(b, QDialogButtonBox.ResetRole)
+        d.zusatz_knopf, d.zusatz_oeffnen = b, los
+        return b
+
+    def _zusatz_editor_anwenden(self, d):
+        """Im Editor im Fenster „Zusatzarbeiten“ Geändertes nach dem OK des Editors schreiben (Z4): je Position
+        frisch aus der Datenbank, zusammengeführt mit dem, was der Editor selbst gespeichert hat (editor_felder).
+        Ergebnis: Text für die Meldung ("" = nichts)."""
+        from .zusatz_fenster import editor_felder
+        n = 0
+        for pid, (original, entwurf, _b) in (getattr(d, "zusatz_entwuerfe", None) or {}).items():
+            q = self._position_frisch(pid)
+            if q is None:
+                continue
+            felder = editor_felder(q, original, entwurf)
+            for name, wert in felder.items():
+                self.db.position_aendern(pid, name, wert)
+            n += bool(felder)
+        return f" Zusatzarbeiten für {n} Position{'en' if n != 1 else ''} gespeichert." if n else ""
 
     def _step_neu_knopf_einbauen(self, d, zeilen, box):
         """Knopf „STEP neu einlesen …“ in Blech-, Dreh-/Frästeil-, Baugruppen- und Satz-Editor (Plan Teil C, A1;
@@ -8483,7 +8553,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             if not 0 <= i + schritt < len(reihe):
                 return
             self._blaettern_ziel = reihe[i + schritt]
-            if zustand is not None and zustand() == start and not getattr(d, "zusatz_neu", None):
+            if zustand is not None and zustand() == start and not getattr(d, "zusatz_neu", None) and \
+                    not getattr(d, "zusatz_entwuerfe", None):
                 d.reject()                  # nichts geändert: nicht speichern (keine Rückfrage zu STEP-Werten)
             else:
                 getattr(d, "_ok", d.accept)()           # wie OK: prüfen und Ergebnis setzen (Baugruppe, Schneidweg)
@@ -9090,6 +9161,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._art_knopf_einbauen(d, [r for r, q in enumerate(self.positionen)
                                      if not ist_baugruppe(q) and baugruppe.zuordnung(q)[0] == baugruppe.zuordnung(p)[0]
                                      and baugruppe.zuordnung(q)[0]])
+        self._zusatz_knopf_einbauen(d, [r for r, q in enumerate(self.positionen)
+                                        if not ist_baugruppe(q) and baugruppe.zuordnung(q)[0] ==
+                                        baugruppe.zuordnung(p)[0] and baugruppe.zuordnung(q)[0]])
         if (dialog(d) if dialog else teile_editor.ausfuehren(d)) != QDialog.Accepted or not d.ergebnis or d.nur_lesen:
             return False
         alt_name = baugruppe.name(p)
@@ -9103,6 +9177,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         hinweise += self.stecken_anwenden(d.ergebnis.get("stecken"))
         hinweise += self.knicke_anwenden(d.ergebnis.get("knicke"))
         hinweise += self.familien_aus_baugruppe(d.ergebnis.get("familien"))
+        hinweise += [t.strip() for t in (self._zusatz_editor_anwenden(d),) if t]      # Fenster im Editor (Z4)
         hinweise += [t.strip() for t in (self.zusatz_3d_anwenden(pid, z) for pid, z in
                                          (d.ergebnis.get("zusatz_neu") or {}).items()) if t]      # CAD-009
         self.neu_laden()
@@ -10060,6 +10135,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                  step_lesen=lambda enden=None: self.step_neu_lesen(p, enden=enden))
             self._blaettern_einbauen(d, zeile, lambda: (d.eingaben(), d.naht_geaendert(), d.muster_geaendert()))
             self._art_knopf_einbauen(d, [zeile], step_knopf=False)     # Rohr-Editor: eigener Knopf mit Vorschau
+            self._zusatz_knopf_einbauen(d, [zeile])
             try:
                 vorher = d.eingaben()
             except Exception:       # noqa: BLE001 – nur für die Kennzeichnung (V5)
@@ -10094,6 +10170,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 f"{erg['einstiche']} Einstiche aus dem Schneidweg-Rechner übernommen"
                 + (" (statt der Werte aus dem STEP-Import)." if step_werte else ".")
                 + (f" Außenradius auch für {weitere} weitere Position(en) neu gerechnet." if weitere else ""))
+        if d is not None:
+            text += self._zusatz_editor_anwenden(d)            # Fenster „Zusatzarbeiten“ im Editor (Z4)
         text += self.zusatz_3d_anwenden(p["id"], zusatz_neu)
         if laden or d is not None:
             self.neu_laden()
@@ -12858,6 +12936,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         d = Satz3dDialog(self, satz, self.positionen, self.k.profile, self._vk_einstellungen(), self.db.netze(self.id),
                          self.db.satz_daten(self.id).get(satz), nur_lesen=bool(self.fremd() or self.db.nur_lesen))
         self._art_knopf_einbauen(d, satz_teile(self.positionen, satz))
+        self._zusatz_knopf_einbauen(d, satz_teile(self.positionen, satz))
         if (dialog(d) if dialog else teile_editor.ausfuehren(d)) != QDialog.Accepted or not d.ergebnis or d.nur_lesen:
             return False
         vorab = self.teilen_anwenden(d.ergebnis)
@@ -12879,6 +12958,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 hinweise.append(f"Anzahl Sätze: {n}, Stückzahlen angepasst.")
         self.neu_laden()
         hinweise += self.einkauf_anwenden(d.ergebnis.get("einkauf"), satz=satz)
+        hinweise += [t.strip() for t in (self._zusatz_editor_anwenden(d),) if t]      # Fenster im Editor (Z4)
         hinweise += [t.strip() for t in (self.zusatz_3d_anwenden(pid, z) for pid, z in
                                          (d.ergebnis.get("zusatz_neu") or {}).items()) if t]      # CAD-009
         n = len(d.ergebnis["naehte"])

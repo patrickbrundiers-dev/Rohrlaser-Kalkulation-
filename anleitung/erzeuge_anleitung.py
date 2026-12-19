@@ -7549,6 +7549,13 @@ def kapitel_optimieren(i):
            "<i>aus 3D: …</i> und dem Preisstand der Stammdaten; Abbrechen verwirft sie. In <b>Satz in 3D</b> und der "
            "<b>Schweißbaugruppe</b> legt der Rechtsklick auf ein Teil → <b>Zusatzarbeit für dieses Teil …</b> die "
            "Arbeit für diese Position an. Gewinde, Senken, Flowdrill und Bohren bleiben €/Stück.", kurz=True)
+    i.text("<b>Knopf „Zusatzarbeiten …“</b> unten im Rohr-, Blech-, Baugruppen-Editor und in Satz in 3D öffnet das "
+           "gemeinsame Fenster <i>Zusatzarbeiten</i> (Reiter Offen und Zusatzarbeiten) für diese Position. In der "
+           "Baugruppe und im Satz wählst du oben im Geltungsbereich <i>Alle Teile</i> oder ein Teil. Das Fenster "
+           "arbeitet auf dem Zwischenstand des Editors: Geändertes zeigt der Knopf mit ●, gespeichert wird es mit OK "
+           "des Editors (oder beim Blättern), Abbrechen verwirft es. Bohrungen und Gewinde aus STEP stellst du im "
+           "Editor selbst ein (Ausführung je Kontur in den Eigenschaften), darum fehlen offene Bohrungen hier im "
+           "Reiter Offen.", kurz=True)
     i.abschnitt("Flächen markieren: Sichtfläche, Abkleben, Schweißfläche", marke="flaechen_markieren")
     i.text("Flächen im 3D wählen (Auswahl, Filter <i>Fläche</i>, Strg+Klick für mehrere), dann Rechtsklick → "
            "<b>Fläche markieren als</b> → <b>Sichtfläche</b>, <b>Abkleben</b> oder <b>Schweißfläche</b>. Daraus wird "

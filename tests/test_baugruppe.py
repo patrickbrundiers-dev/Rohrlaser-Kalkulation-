@@ -375,6 +375,7 @@ seite.neu_laden()
 
 def bearbeiten(d):
     nah(d.erg["schweiss_min"], 1.5, "gemerkter Kennwert")          # Stammdaten jetzt 3,0 min/m
+    assert (getattr(d, "zusatz_knopf", None) is None) == (getattr(d, "art_knopf", None) is None), "Z4 wie Art ändern"
     d.anzahl.setValue(5)
     d.teil_setzen(r2, False)
     d._ok()

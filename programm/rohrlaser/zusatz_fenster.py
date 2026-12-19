@@ -14,6 +14,12 @@ Bereich ergibt sich aus dem Einsprung und lässt sich oben im Fenster wechseln. 
 bei mehreren Positionen zeigt der Reiter Offen die Vorschläge nach Zusatzarbeit gruppiert mit „für alle“, der Reiter
 Bohrungen die Sammeltabelle und der Reiter Zusatzarbeiten nur das Gemeinsame (zusatz_dialog.gemeinsam/zusammenfuehren
 wie bisher bei Mehrfachauswahl).
+
+Im Editor (Z4, Regel 24.10.: in allen Editoren gleich): Knopf „Zusatzarbeiten …“ in Rohr-, Blech-, Baugruppen-Editor
+und Satz in 3D öffnet das Fenster mit editor=True. Es wirkt dann auf den Zwischenstand des Editors und wird erst mit
+dessen OK geschrieben (editor_felder führt den Entwurf mit dem Stand nach dem Editor zusammen). Bohrungen und Gewinde
+aus STEP stellt man im Editor ein (Ausführung je Kontur in den Eigenschaften, eine Quelle): der Reiter zeigt dann nur
+den Hinweis, und offene Bohrungen stehen nicht im Reiter Offen.
 """
 import json
 
@@ -35,6 +41,39 @@ def _eingebettet(d):
     return d
 
 
+EDITOR_FELDER = ("gewinde", "zusatz", "arbeitsgaenge", "gewinde_liste")
+
+
+def editor_felder(frisch, original, entwurf):
+    """{Feld: Wert} zum Schreiben nach dem OK eines Editors (Z4): frisch = Position nach dem Speichern des Editors,
+    original = Stand beim ersten Öffnen des Fensters, entwurf = Entwurf des Fensters. Gewinde und Zusatzarbeiten wie
+    beim Fenster im Angebot (zusatz_dialog.nachgezogen: hat der Editor die Position inzwischen geändert, zählt nur,
+    was im Fenster geändert wurde); abgelehnte Vorschläge werden auf den frischen Stand übertragen; die Gewindeliste
+    gilt aus dem Fenster, wenn sie dort geändert wurde. Nur geänderte Felder."""
+    out = {}
+    alt = zusatz_dialog.stand_merken(original)
+    neu = zusatz_dialog.stand_merken(entwurf)
+    if neu != alt:
+        g, z = zusatz_dialog.nachgezogen(frisch, alt, neu)
+        if (g or None) != (frisch.get("gewinde") or None):
+            out["gewinde"] = g
+        if (z or None) != (frisch.get("zusatz") or None):
+            out["zusatz"] = z
+    a_alt, a_neu = set(arbeitsgaenge.lesen(original)["abgelehnt"]), set(arbeitsgaenge.lesen(entwurf)["abgelehnt"])
+    if a_alt != a_neu:
+        q = dict(frisch)
+        for name in sorted(a_neu - a_alt):
+            q["arbeitsgaenge"] = arbeitsgaenge.ablehnen(q, name)
+        for name in sorted(a_alt - a_neu):
+            q["arbeitsgaenge"] = arbeitsgaenge.ablehnen(q, name, zurueck=True)
+        if (q.get("arbeitsgaenge") or None) != (frisch.get("arbeitsgaenge") or None):
+            out["arbeitsgaenge"] = q.get("arbeitsgaenge")
+    if (entwurf.get("gewinde_liste") or None) != (original.get("gewinde_liste") or None) and \
+            (entwurf.get("gewinde_liste") or None) != (frisch.get("gewinde_liste") or None):
+        out["gewinde_liste"] = entwurf.get("gewinde_liste")
+    return out
+
+
 def _pos_text(p):
     return "Pos. " + " ".join(str(x) for x in (p.get("pos"), p.get("artikel")) if x)
 
@@ -43,9 +82,12 @@ class ZusatzFenster(QDialog):
     """seite: Angebotsseite (positionen, k, kopf, tabellen, db); zeilen: Zeile oder Zeilen der Positionen; reiter: OFFEN,
     BOHRUNGEN oder ZUSATZ (None: Offen, wenn etwas offen ist, sonst Zusatzarbeiten); satz: Name, wenn zeilen ein ganzer
     Satz sind; bereiche: [(Text, Zeilen, Satz)] zur Wahl oben (der erste mit diesen Zeilen ist eingestellt).
-    Nach OK: ergebnis = {Positions-ID: {Feld: Wert}} der geänderten Positionen."""
+    Nach OK: ergebnis = {Positions-ID: {Feld: Wert}} der geänderten Positionen.
+    editor=True: Fenster aus einem Editor (Z4, siehe oben); vorlage = {Positions-ID: (Original, Entwurf, berührte
+    Felder)} vom letzten Öffnen im selben Editor, damit der Zwischenstand beim erneuten Öffnen erhalten bleibt."""
 
-    def __init__(self, seite, zeilen, reiter=None, weitere=None, neu=None, satz=None, bereiche=None):
+    def __init__(self, seite, zeilen, reiter=None, weitere=None, neu=None, satz=None, bereiche=None, editor=False,
+                 vorlage=None):
         super().__init__(seite)
         self.seite = seite
         zeilen = [zeilen] if isinstance(zeilen, int) else list(zeilen)
@@ -53,6 +95,7 @@ class ZusatzFenster(QDialog):
         self.weitere, self.neu = weitere or {}, neu
         self.fehlt = set()
         self.ergebnis = None
+        self.editor, self.vorlage = editor, dict(vorlage or {})
         self.bereiche = list(bereiche or [(None, zeilen, satz)])
         self.resize(1240, 720)
         lay = QVBoxLayout(self)
@@ -112,7 +155,10 @@ class ZusatzFenster(QDialog):
         self.ids = []
         for r in self.zeilen:
             q = self.seite.positionen[r]
-            if q["id"] not in self.entwuerfe:
+            if q["id"] not in self.entwuerfe and q["id"] in self.vorlage:     # Zwischenstand im Editor (Z4)
+                o, e, b = self.vorlage[q["id"]]
+                self.originale[q["id"]], self.entwuerfe[q["id"]], self.beruehrt_je[q["id"]] = dict(o), dict(e), set(b)
+            elif q["id"] not in self.entwuerfe:
                 self.originale[q["id"]] = dict(q)
                 self.entwuerfe[q["id"]] = dict(q)
                 self.beruehrt_je[q["id"]] = set()
@@ -200,6 +246,8 @@ class ZusatzFenster(QDialog):
             if bohrbild.doppelt(z):         # Gewindeerkennung F1a: einzeln entscheiden, nicht in „Alle übernehmen“
                 text += " · doppeldeutig" + (f": {z['doppelsinn']}" if z.get("doppelsinn") else "")
             out.append(("bohr", text, i, None))
+        if self.editor:             # Bohrungen stellt man im Editor ein (eine Quelle, Z4)
+            out = [o for o in out if o[0] != "bohr"]
         return out
 
     def offene(self):
@@ -233,6 +281,13 @@ class ZusatzFenster(QDialog):
             w.layout().addWidget(self._offen_liste())
         elif i == BOHRUNGEN:
             self.bohr = None
+            if self.editor:
+                hinweis = QLabel("Bohrungen und Gewinde aus STEP stellst du hier im Editor ein: Ausführung je Kontur in "
+                                 "den Eigenschaften. Gewinde und Zusatzarbeiten von Hand im Reiter Zusatzarbeiten.")
+                hinweis.setWordWrap(True)
+                w.layout().addWidget(hinweis)
+                w.layout().addStretch(1)
+                return
             mit = [pid for pid in self.ids if self._bohrbild(self.entwuerfe[pid])]
             if not mit:
                 w.layout().addWidget(QLabel(("Keine der Positionen hat" if self.mehrere else "Diese Position hat")
@@ -292,11 +347,13 @@ class ZusatzFenster(QDialog):
             n = sum(1 for a, _t, k in offen if not self._doppelt(a, k))
             alle = QPushButton(f"Alle {n} übernehmen")
             alle.setEnabled(bool(n))
-            alle.setToolTip("Vorschläge eintragen und Bohrungen bestätigen (wie ✓ in jeder Zeile)")
+            alle.setToolTip("Vorschläge eintragen" + ("" if self.editor else " und Bohrungen bestätigen")
+                            + " (wie ✓ in jeder Zeile)")
             alle.clicked.connect(self.alle_uebernehmen)
             lay.addWidget(alle, 0, Qt.AlignLeft)
         else:
-            lay.addWidget(QLabel("Nichts offen: alle Vorschläge und Bohrungen sind entschieden."))
+            lay.addWidget(QLabel("Nichts offen: alle Vorschläge sind entschieden." if self.editor else
+                                 "Nichts offen: alle Vorschläge und Bohrungen sind entschieden."))
         if self.mehrere:
             # nach Zusatzarbeit gruppiert mit „für alle“ (Plan Z3), Bohrungen je Position
             gruppen = {}
@@ -445,3 +502,9 @@ class ZusatzFenster(QDialog):
             return
         self.ergebnis = {pid: f for pid in self.entwuerfe if (f := self.geaendert(pid))}
         self.accept()
+
+    def zwischenstand(self):
+        """{Positions-ID: (Original, Entwurf, berührte Felder)} der geänderten Positionen nach OK (für vorlage und
+        editor_felder im Editor, Z4)."""
+        return {pid: (self.originale[pid], self.entwuerfe[pid], set(self.beruehrt_je[pid]))
+                for pid in (self.ergebnis or {})}
