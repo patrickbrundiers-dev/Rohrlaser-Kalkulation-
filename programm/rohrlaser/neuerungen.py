@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.807", "<b>Eine Auslastung: die Rohrlaser Auslastung als Seite der Kalkulation</b> (Lückenplan Paket 5, "
+                "Teil 2): Fertigung → Auslastung hat den Knopf <i>Mit Rohrlaser Auslastung verbinden …</i>. "
+                "Verbunden zeigt die Seite die Auslastung selbst mit allen Reitern, denselben Aufträgen, derselben "
+                "Plantafel und denselben Zahlen wie im eigenen Programm; geladen wird sie erst beim Öffnen. Die "
+                "bisherige Prognose aus Angeboten bleibt zuschaltbar, ohne Verbindung ändert sich nichts "
+                "([[auslastung]]).",
+     "Fertigung → Auslastung zeigt verbunden die Rohrlaser Auslastung selbst"],
     ["0.9.806", "<b>Ein Fenster für Zusatzarbeiten, Bohrungen und Arbeitsgänge</b> (Plan „Zusatzarbeiten, Bohrungen "
                 "prüfen und Vorschläge zusammenführen“, Z6, Abschluss): <i>Arbeitsgänge vorschlagen …</i> öffnet jetzt "
                 "das Fenster Zusatzarbeiten für das ganze Angebot, Reiter Offen mit dem Haken <i>Alle Arbeitsgänge "

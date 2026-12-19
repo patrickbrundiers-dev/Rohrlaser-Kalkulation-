@@ -26,7 +26,9 @@ a = Analysis([os.path.join(SPECPATH, "start.py")], pathex=[SPECPATH],
                                  (os.path.join(SPECPATH, "rohrlaser", "Lizenzbedingungen.txt"), "rohrlaser"),
                                  (os.path.join(SPECPATH, "rohrlaser", "plz_geo.json"), "rohrlaser"),
                                  (os.path.join(SPECPATH, "rohrlaser", "schriften"), "rohrlaser/schriften"),
-                                 (os.path.join(SPECPATH, "rohrlaser", "bilder"), "rohrlaser/bilder")], hiddenimports=BARCODE + ["_rl_accel", "rohrlaser.ansicht3d_gl", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets", "PySide6.QtSvg", "pypdfium2", "pypdfium2_raw", "olefile", "psycopg", "psycopg_binary"], excludes=["tkinter", "matplotlib", "numpy", "PySide6.QtWebEngineCore",
+                                 (os.path.join(SPECPATH, "rohrlaser", "bilder"), "rohrlaser/bilder")], hiddenimports=BARCODE + ["_rl_accel", "rohrlaser.ansicht3d_gl", "PySide6.QtOpenGL", "PySide6.QtOpenGLWidgets", "PySide6.QtSvg", "pypdfium2", "pypdfium2_raw", "olefile", "psycopg", "psycopg_binary",
+                                 # Lückenplan Paket 5 Teil 2: gemeinsamer Auslastungskern, nur über auslastung_modul geladen
+                                 "rl_auslastung", "rl_auslastung.daten", "rl_auslastung.fenster"], excludes=["tkinter", "matplotlib", "numpy", "PySide6.QtWebEngineCore",
                                          "PySide6.QtQml", "PySide6.QtQuick", "PySide6.Qt3DCore"],
              noarchive=False)
 # Plan „Quellcode schützen“ Q3: eigene Module als übersetzte Erweiterungsmodule statt Bytecode (kompilieren.py)
