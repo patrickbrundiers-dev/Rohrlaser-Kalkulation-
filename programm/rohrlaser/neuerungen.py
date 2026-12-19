@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.792", "<b>Zusatzarbeiten-Fenster für mehrere Positionen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z3 zweite Stufe): Auch für markierte Positionen, einen Satz und das "
+                "ganze Angebot öffnet jetzt das gemeinsame Fenster. Oben rechts lässt sich der Geltungsbereich "
+                "wechseln (diese Position, Markierte, Satz, ganzes Angebot). Im Reiter <b>Offen</b> stehen die "
+                "Vorschläge nach Zusatzarbeit gruppiert mit „✓ für alle“; der Reiter <b>Bohrungen und Gewinde</b> "
+                "passt jetzt in 1240 px (Grund des Vorschlags unter der Ausführung, ✓/✗ als Symbole). Gespeichert "
+                "wird mit einem OK. <i>Einzeln prüfen …</i> am gelben Knopf öffnet dieses Fenster für alle "
+                "Positionen mit offenen Punkten. Gerechnet wird wie bisher ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten-Fenster auch für Markierte, Satz und ganzes Angebot"],
     ["0.9.791", "<b>Zusatzarbeiten in einem Fenster</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
                 "zusammenführen“, Z3): Für eine Position haben <i>Zusatzarbeiten …</i> und <i>Bohrungen prüfen …</i> "
                 "jetzt ein gemeinsames Fenster mit den Reitern <b>Offen</b> (jeder Vorschlag und jede offene Bohrung "

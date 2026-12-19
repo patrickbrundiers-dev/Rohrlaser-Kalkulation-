@@ -3286,7 +3286,7 @@ def kapitel_angebot(i):
     i.text("Oben die Gewinde, darunter beliebig viele Zusatzarbeiten aus den Stammdaten. Gewinde lassen sich tippen "
            "oder mit Anzahl, Gewinde aus der Liste und <b>Gewinde hinzufügen</b> anhängen. Eine Angabe, die das "
            "Programm nicht erkennt (z. B. „4xM7“ ohne Stammdaten), steht rot darunter, weil sie mit 0 € rechnen würde. "
-           "Bei einer einzelnen Position hat das Fenster drei Reiter: <b>Offen</b> (jeder Vorschlag und jede offene "
+           "Das Fenster hat drei Reiter: <b>Offen</b> (jeder Vorschlag und jede offene "
            "Bohrung aus STEP mit ✓ übernehmen bzw. bestätigen oder ✗ ablehnen, oben <b>Alle übernehmen</b>; eine "
            "Senkung, aus der auch Einnietmuttern erkannt wurden, ist eine Entscheidung), <b>Bohrungen und Gewinde</b> "
            "(die Tabelle aus <i>Bohrungen prüfen</i>) und <b>Zusatzarbeiten</b> (diese Liste). Was ein Reiter ändert, "
@@ -3294,6 +3294,13 @@ def kapitel_angebot(i):
            "<b>OK</b>, <b>Abbrechen</b> verwirft alles. Es öffnet auf dem Reiter Offen, wenn etwas offen ist; "
            "<i>Bohrungen prüfen …</i> einer Position öffnet es auf dem Reiter Bohrungen und Gewinde. "
            "<b>Schweißnaht …</b> unten rechts führt zur Schweißnaht derselben Position.")
+    i.text("Oben rechts steht der <b>Geltungsbereich</b>: <i>Diese Position</i>, <i>Markierte</i>, der <i>Satz</i> "
+           "der Position oder das <i>Ganze Angebot</i>. Er ergibt sich daraus, wie das Fenster geöffnet wurde, und "
+           "lässt sich im Fenster wechseln; was schon entschieden ist, bleibt dabei erhalten und wird mit einem OK "
+           "gespeichert. Bei mehreren Positionen steht im Reiter Offen jede Zeile mit ihrer Position, nach "
+           "Zusatzarbeit gruppiert, mit <b>✓ für alle</b> bzw. <b>✗ für alle</b> je Gruppe; der Reiter Bohrungen "
+           "und Gewinde zeigt die Bohrungen aller Positionen in einer Tabelle (Grund des Vorschlags unter der "
+           "Ausführung).")
     i.liste("Sind mehrere Positionen markiert, zeigt das Fenster nur, was alle gemeinsam haben, und ändert auch "
             "nur das: eine neue Zusatzarbeit kommt zu jeder Position dazu, eine entfernte fällt überall weg. Eigene "
             "Gewinde und Arbeiten einzelner Positionen (z. B. Senken und Flowdrill aus <i>Bohrungen prüfen</i>) "
@@ -3404,8 +3411,10 @@ def kapitel_angebot(i):
             "(übernehmen) und <b>✗</b> (ablehnen) für die Vorschläge dieser Position. Links daneben steht, was "
             "vorgeschlagen ist (z. B. <i>＋ Feuerverzinken ?</i>); die Spalte wird dafür breit genug eingepasst, "
             "sonst zeigt der Tooltip alle Vorschläge mit Herkunft.",
-            "<i>Einzeln prüfen …</i> zeigt zuerst nur die offenen Punkte (Vorschläge, automatische, abgelehnte), "
-            "gleiche Arbeitsgänge untereinander; <i>Alle Arbeitsgänge zeigen</i> blendet die gerechneten dazu. Mehrere "
+            "<i>Einzeln prüfen …</i> öffnet das Fenster Zusatzarbeiten für alle Positionen mit offenen Punkten auf "
+            "dem Reiter <b>Offen</b> (jede Zeile mit ✓/✗, je Zusatzarbeit „für alle“; gespeichert wird mit OK).",
+            "<i>Arbeitsgänge vorschlagen …</i> im Menü zeigt zuerst nur die offenen Punkte (Vorschläge, automatische, "
+            "abgelehnte), gleiche Arbeitsgänge untereinander; <i>Alle Arbeitsgänge zeigen</i> blendet die gerechneten dazu. Mehrere "
             "Zeilen lassen sich markieren, die Knöpfe wirken auf alle markierten. <b>Alle N „Name“ annehmen</b> bzw. "
             "<b>ablehnen</b> erledigt denselben Vorschlag in allen Positionen.",
             "Übernommen wird mit heutigem Preisstand und der Herkunft „Erkannt: Bezeichnung „verzinkt““; eine "
@@ -5262,8 +5271,8 @@ def kapitel_step(i):
            "<i>Vorschlag Flowdrill: bis Wandstärke = Faktor × Gewinde-Nenn-Ø</i>.")
     i.text("<b>Mehrere auf einmal:</b> unten <b>Alle [M8] → [Ausführung] Umstellen</b> stellt alle Bohrungen dieser "
            "Größe um, <b>★ Vorschläge übernehmen</b> setzt jede Zeile auf ihren Vorschlag und bestätigt sie. Im "
-           "Fenster für mehrere Positionen (alle Positionen markieren, Rechtsklick <i>Bohrungen prüfen …</i>) gilt "
-           "das für das ganze Angebot. Eine selbst gewählte Ausführung gilt als bestätigt.")
+           "Fenster für mehrere Positionen (Positionen markieren, Rechtsklick <i>Bohrungen prüfen …</i>; öffnet das "
+           "Fenster Zusatzarbeiten auf dem Reiter Bohrungen und Gewinde) gilt das für alle Positionen darin. Eine selbst gewählte Ausführung gilt als bestätigt.")
     i.text("<b>STEP bleibt:</b> Die Kontur im STEP-Export und in der Zeichnung bleibt, wie sie im STEP steht; nur "
            "Schneidweg, Einstiche, Konturklassen, Gewinde und Zusatzarbeiten folgen der Ausführung. Die Spalte "
            "<i>Bohrungen</i>, die Meldung nach dem Übernehmen und das Fenster zeigen dann <i>weicht von STEP ab</i>, "

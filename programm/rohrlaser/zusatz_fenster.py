@@ -9,14 +9,19 @@ ZusatzDialog.werte), der nächste Reiter wird aus dem Entwurf neu aufgebaut. Dar
 die Folgen der Bohrungsprüfung sofort, und erst OK speichert, und zwar nur die geänderten Felder. Befund B3 (OK
 schreibt alten Stand zurück) kann so nicht auftreten. Gerechnet wird nichts anders als mit den alten Fenstern.
 
-Geltungsbereich in diesem Schritt: eine Position (Doppelklick, „Zusatzarbeiten …“, „Bohrungen prüfen …“ bei einer
-Position). Mehrere Positionen, ein Satz und das ganze Angebot öffnen weiter die bisherigen Fenster.
+Geltungsbereich (Z3 zweite Stufe): diese Position, die markierten Positionen, ein Satz oder das ganze Angebot; der
+Bereich ergibt sich aus dem Einsprung und lässt sich oben im Fenster wechseln. Jede Position hat ihren eigenen Entwurf;
+bei mehreren Positionen zeigt der Reiter Offen die Vorschläge nach Zusatzarbeit gruppiert mit „für alle“, der Reiter
+Bohrungen die Sammeltabelle und der Reiter Zusatzarbeiten nur das Gemeinsame (zusatz_dialog.gemeinsam/zusammenfuehren
+wie bisher bei Mehrfachauswahl).
 """
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QScrollArea, QTabWidget,
-                               QVBoxLayout, QWidget)
+import json
 
-from . import arbeitsgaenge, bausteine, bohrbild, rechnen, zusatz_erkennung, zusatz_offen
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QPushButton, QScrollArea,
+                               QTabWidget, QVBoxLayout, QWidget)
+
+from . import arbeitsgaenge, bausteine, bohrbild, rechnen, zusatz_dialog, zusatz_erkennung, zusatz_offen
 
 OFFEN, BOHRUNGEN, ZUSATZ = range(3)
 REITER = ("Offen", "Bohrungen und Gewinde", "Zusatzarbeiten")
@@ -30,29 +35,37 @@ def _eingebettet(d):
     return d
 
 
-class ZusatzFenster(QDialog):
-    """seite: Angebotsseite (positionen, k, kopf, tabellen, db); r: Zeile der Position; reiter: OFFEN, BOHRUNGEN oder
-    ZUSATZ (None: Offen, wenn etwas offen ist, sonst Zusatzarbeiten). Nach OK: geaendert() = {Feld: Wert}."""
+def _pos_text(p):
+    return "Pos. " + " ".join(str(x) for x in (p.get("pos"), p.get("artikel")) if x)
 
-    def __init__(self, seite, r, reiter=None, weitere=None, neu=None):
+
+class ZusatzFenster(QDialog):
+    """seite: Angebotsseite (positionen, k, kopf, tabellen, db); zeilen: Zeile oder Zeilen der Positionen; reiter: OFFEN,
+    BOHRUNGEN oder ZUSATZ (None: Offen, wenn etwas offen ist, sonst Zusatzarbeiten); satz: Name, wenn zeilen ein ganzer
+    Satz sind; bereiche: [(Text, Zeilen, Satz)] zur Wahl oben (der erste mit diesen Zeilen ist eingestellt).
+    Nach OK: ergebnis = {Positions-ID: {Feld: Wert}} der geänderten Positionen."""
+
+    def __init__(self, seite, zeilen, reiter=None, weitere=None, neu=None, satz=None, bereiche=None):
         super().__init__(seite)
         self.seite = seite
-        self.original = dict(seite.positionen[r])
-        self.p = dict(self.original)            # Entwurf
-        self.beruehrt = set()                   # Felder, die ein Reiter in den Entwurf geschrieben hat
+        zeilen = [zeilen] if isinstance(zeilen, int) else list(zeilen)
+        self.entwuerfe, self.originale, self.beruehrt_je = {}, {}, {}     # je Positions-ID
         self.weitere, self.neu = weitere or {}, neu
         self.fehlt = set()
         self.ergebnis = None
-        titel = " ".join(str(x) for x in (self.p.get("pos"), self.p.get("artikel")) if x)
-        self.setWindowTitle(f"Zusatzarbeiten – Pos. {titel}")
+        self.bereiche = list(bereiche or [(None, zeilen, satz)])
         self.resize(1240, 720)
         lay = QVBoxLayout(self)
         kopf = QHBoxLayout()
-        self.titel = QLabel(f"<b>Pos. {titel}</b>" + (f" · {self.p['bezeichnung']}" if self.p.get("bezeichnung")
-                                                       else ""))
+        self.titel = QLabel()
         kopf.addWidget(self.titel, 1)
-        self.bereich = QLabel("Geltungsbereich: diese Position")
-        self.bereich.setObjectName("nebentext")
+        kopf.addWidget(QLabel("Geltungsbereich"))
+        self.bereich = QComboBox()
+        for text, z, _s in self.bereiche:
+            self.bereich.addItem(text or self._bereich_text(z, _s))
+        self.bereich.setEnabled(len(self.bereiche) > 1)
+        self.bereich.setToolTip("Für welche Positionen das Fenster gilt. Was schon geändert ist, bleibt beim Wechsel "
+                                "erhalten; gespeichert wird alles mit OK.")
         kopf.addWidget(self.bereich)
         lay.addLayout(kopf)
         self.reiter = QTabWidget()
@@ -71,14 +84,77 @@ class ZusatzFenster(QDialog):
         knoepfe.rejected.connect(self.reject)
         lay.addWidget(knoepfe)
         self.bohr = self.zusatz = None
+        self._vorher = None                     # Gemeinsames beim Aufbau des Reiters Zusatzarbeiten (mehrere)
         self._jetzt = None
+        self._bereich_setzen(zeilen, satz)
         if reiter is None:
             reiter = OFFEN if self.offene() else ZUSATZ
         self._aufbauen(reiter)
         self._jetzt = reiter
         self.reiter.setCurrentIndex(reiter)
         self.reiter.currentChanged.connect(self._gewechselt)
+        self.bereich.currentIndexChanged.connect(self._bereich_gewechselt)
         self._reiter_texte()
+
+    # -------------------------------------------------------------- Geltungsbereich und Entwürfe
+    def _bereich_text(self, zeilen, satz):
+        if satz:
+            return f"Satz {satz} ({len(zeilen)} Positionen)"
+        if len(zeilen) == 1:
+            return "Diese Position"
+        if len(zeilen) == len(self.seite.positionen):
+            return f"Ganzes Angebot ({len(zeilen)} Positionen)"
+        return f"Markierte ({len(zeilen)} Positionen)"
+
+    def _bereich_setzen(self, zeilen, satz):
+        self.zeilen = [r for r in zeilen if r < len(self.seite.positionen)]
+        self.satz = satz
+        self.ids = []
+        for r in self.zeilen:
+            q = self.seite.positionen[r]
+            if q["id"] not in self.entwuerfe:
+                self.originale[q["id"]] = dict(q)
+                self.entwuerfe[q["id"]] = dict(q)
+                self.beruehrt_je[q["id"]] = set()
+            self.ids.append(q["id"])
+        if len(self.ids) == 1:
+            titel = _pos_text(self.p)
+            self.setWindowTitle(f"Zusatzarbeiten – {titel}")
+            self.titel.setText(f"<b>{titel}</b>" + (f" · {self.p['bezeichnung']}" if self.p.get("bezeichnung")
+                                                     else ""))
+        else:
+            titel = self._bereich_text(self.zeilen, satz)
+            self.setWindowTitle(f"Zusatzarbeiten – {titel}")
+            self.titel.setText(f"<b>{titel}</b>")
+
+    def _bereich_gewechselt(self, i):
+        if not self._sichern(self._jetzt):
+            self.bereich.blockSignals(True)
+            self.bereich.setCurrentIndex(next((j for j, (_t, z, _s) in enumerate(self.bereiche)
+                                               if list(z) == self.zeilen), 0))
+            self.bereich.blockSignals(False)
+            return
+        _t, zeilen, satz = self.bereiche[i]
+        self._bereich_setzen(list(zeilen), satz)
+        self._aufbauen(self._jetzt)
+        self._reiter_texte()
+
+    @property
+    def mehrere(self):
+        return len(self.ids) > 1
+
+    @property
+    def p(self):
+        """Entwurf der (ersten) Position im Bereich."""
+        return self.entwuerfe[self.ids[0]]
+
+    @property
+    def original(self):
+        return self.originale[self.ids[0]]
+
+    @property
+    def beruehrt(self):
+        return self.beruehrt_je[self.ids[0]]
 
     # -------------------------------------------------------------- Daten der Angebotsseite
     def _gewinde(self):
@@ -87,39 +163,53 @@ class ZusatzFenster(QDialog):
     def _katalog(self):
         return self.seite.tabellen.get("zusatzarbeiten") or []
 
-    def _bohrbild(self):
+    def _bohrbild(self, p=None):
         from .angebot_fenster import bohrbild_moeglich
-        if not bohrbild_moeglich(self.p):
+        p = self.p if p is None else p
+        if not bohrbild_moeglich(p):
             return []
-        return bohrbild.aus_position(self.p, self._gewinde(), rechnen.wand_position(self.p, self.seite.k))
+        return bohrbild.aus_position(p, self._gewinde(), rechnen.wand_position(p, self.seite.k))
 
-    def vorschlaege(self):
+    def vorschlaege(self, p=None):
         """Offene Vorschläge des Entwurfs (Erkennung, Regeln, Folge)."""
-        return zusatz_erkennung.offen(self.p, self.seite.kopf, self.seite.k, self.seite.tabellen)
+        return zusatz_erkennung.offen(self.p if p is None else p, self.seite.kopf, self.seite.k, self.seite.tabellen)
 
-    def offene(self):
-        """[(Art, Text, Schlüssel)] offener Entscheidungen; Art 'vorschlag' (Schlüssel Name) oder 'bohr' (Index).
-        Einnietmuttern nur aus Senkungen und eine offene Senkung sind eine Entscheidung (Z1, F6a)."""
-        liste = self._bohrbild()
-        senkung = any(z.get("status", bohrbild.OFFEN) == bohrbild.OFFEN and bohrbild.ausfuehrung(z) == bohrbild.SENKEN for z in liste)
+    def _offene_von(self, p):
+        """[(Art, Text, Schlüssel, Vorschlagsname oder None)] einer Position; Art 'vorschlag' (Schlüssel Name) oder
+        'bohr' (Index). Einnietmuttern nur aus Senkungen und eine offene Senkung sind eine Entscheidung (Z1, F6a)."""
+        liste = self._bohrbild(p)
+        vs = self.vorschlaege(p)
+        senkung = any(z.get("status", bohrbild.OFFEN) == bohrbild.OFFEN and bohrbild.ausfuehrung(z) == bohrbild.SENKEN
+                      for z in liste)
         out = []
-        for v in self.vorschlaege():
-            if senkung and zusatz_offen.ist_niet_statt_senkung(self.p, v):
+        for v in vs:
+            if senkung and zusatz_offen.ist_niet_statt_senkung(p, v):
                 continue
             out.append(("vorschlag", v["name"] + (f" {v['text']}" if v.get("text") else "") + f" ({v['herkunft']})",
-                        v["name"]))
+                        v["name"], v["name"]))
         for i, z in enumerate(liste):
             if z.get("status", bohrbild.OFFEN) != bohrbild.OFFEN:
                 continue
             aus = bohrbild.KURZ.get(bohrbild.ausfuehrung(z), bohrbild.ausfuehrung(z) or "")
             text = f"{z.get('anzahl') or ''}× {aus}" + (f" {z['gewinde']}" if z.get("gewinde") else "") + \
                    f" Ø {bohrbild.dez(z.get('d'))} (aus STEP)"
-            if bohrbild.ausfuehrung(z) == bohrbild.SENKEN and any(zusatz_offen.ist_niet_statt_senkung(self.p, v)
-                                                                  for v in self.vorschlaege()):
+            if bohrbild.ausfuehrung(z) == bohrbild.SENKEN and any(zusatz_offen.ist_niet_statt_senkung(p, v)
+                                                                  for v in vs):
                 text += " – oder stattdessen Einnietmuttern"
             if bohrbild.doppelt(z):         # Gewindeerkennung F1a: einzeln entscheiden, nicht in „Alle übernehmen“
                 text += " · doppeldeutig" + (f": {z['doppelsinn']}" if z.get("doppelsinn") else "")
-            out.append(("bohr", text, i))
+            out.append(("bohr", text, i, None))
+        return out
+
+    def offene(self):
+        """[(Art, Text, Schlüssel)] offener Entscheidungen im Bereich. Eine Position: Schlüssel = Name bzw. Index;
+        mehrere: (Positions-ID, Name bzw. Index) und der Text beginnt mit der Position."""
+        if not self.mehrere:
+            return [(a, t, s) for a, t, s, _n in self._offene_von(self.p)]
+        out = []
+        for pid in self.ids:
+            p = self.entwuerfe[pid]
+            out += [(a, f"{_pos_text(p)}: {t}", (pid, s)) for a, t, s, _n in self._offene_von(p)]
         return out
 
     # -------------------------------------------------------------- Reiter
@@ -137,32 +227,59 @@ class ZusatzFenster(QDialog):
     def _aufbauen(self, i):
         w = self.seiten[i]
         self._leeren(w)
+        s = self.seite
         if i == OFFEN:
             w.layout().addWidget(self._offen_liste())
         elif i == BOHRUNGEN:
             self.bohr = None
-            if not self._bohrbild():
-                w.layout().addWidget(QLabel("Diese Position hat keine Gewinde-Vorschläge, Senkungen, "
-                                            "Fließlochbohrungen oder kleinen Bohrungen aus STEP."))
+            mit = [pid for pid in self.ids if self._bohrbild(self.entwuerfe[pid])]
+            if not mit:
+                w.layout().addWidget(QLabel(("Keine der Positionen hat" if self.mehrere else "Diese Position hat")
+                                            + " Gewinde-Vorschläge, Senkungen, Fließlochbohrungen oder kleine "
+                                              "Bohrungen aus STEP."))
                 w.layout().addStretch(1)
                 return
-            from .bohrbild_dialog import BohrbildDialog
-            s = self.seite
-            self.bohr = _eingebettet(BohrbildDialog(
-                None, self.p, self._gewinde(), rechnen.wand_position(self.p, s.k), s.db.einstellung("bohren_laser"),
-                self._katalog(), rechnen.stundensaetze(s.tabellen),
-                {g["gewinde"]: g.get("preis") for g in s.tabellen.get("gewinde") or () if g.get("gewinde")},
-                grenzen=bohrbild.grenzen_aus(s.db.einstellung)))
+            from .bohrbild_dialog import BohrbildDialog, BohrbildSammelDialog
+            if self.mehrere:
+                self.bohr = _eingebettet(BohrbildSammelDialog(
+                    None, [(pid, self.entwuerfe[pid], rechnen.wand_position(self.entwuerfe[pid], s.k)) for pid in mit],
+                    self._gewinde(), s.db.einstellung("bohren_laser"), bohrbild.grenzen_aus(s.db.einstellung),
+                    kompakt=True))
+            else:
+                self.bohr = _eingebettet(BohrbildDialog(
+                    None, self.p, self._gewinde(), rechnen.wand_position(self.p, s.k),
+                    s.db.einstellung("bohren_laser"), self._katalog(), rechnen.stundensaetze(s.tabellen),
+                    {g["gewinde"]: g.get("preis") for g in s.tabellen.get("gewinde") or () if g.get("gewinde")},
+                    grenzen=bohrbild.grenzen_aus(s.db.einstellung), kompakt=True))
             w.layout().addWidget(self.bohr)
         else:
             from .zusatz_dialog import ZusatzDialog
-            s = self.seite
+            p, n, verschieden = self.p, 1, False
+            self._vorher = None
+            if self.mehrere:            # nur das Gemeinsame zeigen und ändern (wie bisher bei Mehrfachauswahl)
+                self._vorher = zusatz_dialog.gemeinsam([self.entwuerfe[pid] for pid in self.ids])
+                p = dict(self.p, gewinde=self._vorher[0] or "",
+                         zusatz=json.dumps(self._vorher[1], ensure_ascii=False))
+                n, verschieden = len(self.ids), self._vorher[0] is None
+            satz = None
+            if self.satz and hasattr(s, "_satz_info"):
+                satz = s._satz_info(self.satz, self.zeilen)
             self.zusatz = _eingebettet(ZusatzDialog(
-                None, self.p, 1, s.k, s.tabellen, s.db.zusatz_haeufigkeit(), self.weitere, kopf=s.kopf,
+                None, p, n, s.k, s.tabellen, s.db.zusatz_haeufigkeit(), {} if self.mehrere else self.weitere,
+                gewinde_verschieden=verschieden, kopf=s.kopf,
                 kunde_haeufig=(s.db.zusatz_haeufigkeit((s.kopf or {}).get("kundennr"))
                                if (s.kopf or {}).get("kundennr") else None),
-                positionen=s.positionen, neu=self.neu))
+                positionen=s.positionen, neu=self.neu, satz=satz))
             w.layout().addWidget(self.zusatz)
+
+    def _knoepfe(self, zl, art, schluessel, nur_zeichen=True, wort=""):
+        for ja, zeichen, tipp in ((True, "✓", "übernehmen bzw. bestätigen"), (False, "✗", "ablehnen")):
+            b = QPushButton(zeichen + (f" {wort}" if wort else ""))
+            b.setToolTip(tipp + (f" {wort}" if wort else ""))
+            if nur_zeichen:
+                b.setFixedWidth(36)
+            b.clicked.connect(lambda _=False, a=art, s=schluessel, j=ja: self.entscheiden(a, s, j))
+            zl.addWidget(b)
 
     def _offen_liste(self):
         rahmen = QScrollArea()
@@ -179,16 +296,33 @@ class ZusatzFenster(QDialog):
             lay.addWidget(alle, 0, Qt.AlignLeft)
         else:
             lay.addWidget(QLabel("Nichts offen: alle Vorschläge und Bohrungen sind entschieden."))
-        for art, text, schluessel in offen:
-            zeile = bausteine.hinweisband(text, "warnung")          # gelb wie Vorschläge in der Positionsliste
-            zl = zeile.layout()
-            for ja, zeichen, tipp in ((True, "✓", "übernehmen bzw. bestätigen"), (False, "✗", "ablehnen")):
-                b = QPushButton(zeichen)
-                b.setToolTip(tipp)
-                b.setFixedWidth(36)
-                b.clicked.connect(lambda _=False, a=art, s=schluessel, j=ja: self.entscheiden(a, s, j))
-                zl.addWidget(b)
-            lay.addWidget(zeile)
+        if self.mehrere:
+            # nach Zusatzarbeit gruppiert mit „für alle“ (Plan Z3), Bohrungen je Position
+            gruppen = {}
+            for pid in self.ids:
+                p = self.entwuerfe[pid]
+                for a, t, s, name in self._offene_von(p):
+                    gruppen.setdefault(name or "Bohrungen und Gewinde aus STEP", []).append(
+                        (a, f"{_pos_text(p)}: {t}", (pid, s)))
+            for name, eintraege in gruppen.items():
+                kopf = QHBoxLayout()
+                kopf.addWidget(QLabel(f"<b>{name}</b> · {len(eintraege)} offen"), 1)
+                eindeutig = [e for e in eintraege if not self._doppelt(e[0], e[2])]
+                if len(eindeutig) > 1:
+                    for ja, zeichen in ((True, "✓"), (False, "✗")):
+                        b = QPushButton(f"{zeichen} für alle {len(eindeutig)}")
+                        b.clicked.connect(lambda _=False, e=eintraege, j=ja: self.fuer_alle(e, j))
+                        kopf.addWidget(b)
+                lay.addLayout(kopf)
+                for art, text, schluessel in eintraege:
+                    zeile = bausteine.hinweisband(text, "warnung")
+                    self._knoepfe(zeile.layout(), art, schluessel)
+                    lay.addWidget(zeile)
+        else:
+            for art, text, schluessel in offen:
+                zeile = bausteine.hinweisband(text, "warnung")          # gelb wie Vorschläge in der Positionsliste
+                self._knoepfe(zeile.layout(), art, schluessel)
+                lay.addWidget(zeile)
         lay.addStretch(1)
         rahmen.setWidget(innen)
         return rahmen
@@ -207,76 +341,106 @@ class ZusatzFenster(QDialog):
         self._reiter_texte()
 
     def _sichern(self, i):
-        """Stand des Reiters i in den Entwurf. False bei falscher Eingabe (Meldung unten)."""
+        """Stand des Reiters i in die Entwürfe. False bei falscher Eingabe (Meldung unten)."""
         self.fehler.setText("")
         if i == BOHRUNGEN and self.bohr is not None:
-            felder = bohrbild.anwenden(self.p, self.bohr.werte(), self.bohr.hand.text(), self._katalog(),
-                                       rechnen.stundensaetze(self.seite.tabellen))
-            self.fehlt |= set(felder.pop("_fehlt", None) or ())
-            self._setzen(felder)
+            if self.mehrere:
+                for pid, liste in self.bohr.werte().items():
+                    self._anwenden(pid, liste, None)
+            else:
+                self._anwenden(self.ids[0], self.bohr.werte(), self.bohr.hand.text())
         elif i == ZUSATZ and self.zusatz is not None:
             try:
-                g, z = self.zusatz.werte()
+                werte = self.zusatz.werte()
             except ValueError as e:
                 self.fehler.setText(str(e))
                 return False
-            felder = dict(gewinde=g, zusatz=z)
-            if getattr(self.zusatz, "gewinde_tabelle", None) is not None:
-                felder["gewinde_liste"] = self.zusatz.gewinde_tabelle.json()
-            self._setzen(felder)
+            if self.mehrere:
+                for pid in self.ids:
+                    g, z = zusatz_dialog.zusammenfuehren(self.entwuerfe[pid], self._vorher, werte)
+                    self._setzen(dict(gewinde=g, zusatz=z), pid)
+            else:
+                felder = dict(gewinde=werte[0], zusatz=werte[1])
+                if getattr(self.zusatz, "gewinde_tabelle", None) is not None:
+                    felder["gewinde_liste"] = self.zusatz.gewinde_tabelle.json()
+                self._setzen(felder)
         return True
+
+    def _anwenden(self, pid, liste, hand):
+        felder = bohrbild.anwenden(self.entwuerfe[pid], liste, hand, self._katalog(),
+                                   rechnen.stundensaetze(self.seite.tabellen))
+        self.fehlt |= set(felder.pop("_fehlt", None) or ())
+        self._setzen(felder, pid)
 
     # -------------------------------------------------------------- Entscheidungen (Reiter Offen)
     def entscheiden(self, art, schluessel, ja, neu_aufbauen=True):
-        """✓/✗ einer offenen Entscheidung auf dem Entwurf."""
+        """✓/✗ einer offenen Entscheidung auf dem Entwurf; schluessel wie in offene()."""
+        pid = self.ids[0]
+        if isinstance(schluessel, tuple):
+            pid, schluessel = schluessel
+        p = self.entwuerfe[pid]
         tabellen = self.seite.tabellen
         if art == "vorschlag":
-            v = next((x for x in self.vorschlaege() if x["name"] == schluessel), None)
+            v = next((x for x in self.vorschlaege(p) if x["name"] == schluessel), None)
             if v is not None:
                 if ja:
-                    self._setzen(dict(zusatz=zusatz_erkennung.uebernehmen(self.p, [v], tabellen)))
+                    self._setzen(dict(zusatz=zusatz_erkennung.uebernehmen(p, [v], tabellen)), pid)
                 else:
-                    self._setzen(dict(arbeitsgaenge=arbeitsgaenge.ablehnen(self.p, v["name"])))
+                    self._setzen(dict(arbeitsgaenge=arbeitsgaenge.ablehnen(p, v["name"])), pid)
         else:
-            liste = self._bohrbild()
+            liste = self._bohrbild(p)
             if isinstance(schluessel, int) and schluessel < len(liste):
                 z = liste[schluessel]
                 if ja and bohrbild.ausfuehrung(z) == bohrbild.SENKEN:     # Senken statt Einnietmuttern (F6a)
-                    for v in self.vorschlaege():
-                        if zusatz_offen.ist_niet_statt_senkung(self.p, v):
-                            self._setzen(dict(arbeitsgaenge=arbeitsgaenge.ablehnen(self.p, v["name"])))
+                    for v in self.vorschlaege(p):
+                        if zusatz_offen.ist_niet_statt_senkung(p, v):
+                            self._setzen(dict(arbeitsgaenge=arbeitsgaenge.ablehnen(p, v["name"])), pid)
                 liste[schluessel] = dict(z, status=bohrbild.BESTAETIGT if ja else bohrbild.ABGELEHNT)
-                felder = bohrbild.anwenden(self.p, liste, None, self._katalog(), rechnen.stundensaetze(tabellen))
-                self.fehlt |= set(felder.pop("_fehlt", None) or ())
-                self._setzen(felder)
+                self._anwenden(pid, liste, None)
         if neu_aufbauen:
             self._aufbauen(OFFEN)
             self._reiter_texte()
 
     def _doppelt(self, art, schluessel):
-        liste = self._bohrbild() if art == "bohr" else []
+        """Doppeldeutige offene Bohrung (bohrbild.doppelt, Gewindeerkennung F1a): nicht in „Alle“/„für alle“."""
+        if art != "bohr":
+            return False
+        pid = self.ids[0]
+        if isinstance(schluessel, tuple):
+            pid, schluessel = schluessel
+        liste = self._bohrbild(self.entwuerfe[pid])
         return isinstance(schluessel, int) and schluessel < len(liste) and bohrbild.doppelt(liste[schluessel])
 
-    def alle_uebernehmen(self):
-        """Alle offenen übernehmen, außer doppeldeutigen Bohrungen (bohrbild.doppelt, Gewindeerkennung F1a)."""
-        for art, _text, schluessel in [e for e in self.offene() if not self._doppelt(e[0], e[2])]:
-            self.entscheiden(art, schluessel, True, neu_aufbauen=False)
+    def _alle(self, eintraege, ja):
+        # Bohrbild-Indizes bleiben gleich (Status ändert sich, die Liste nicht); Vorschläge über den Namen;
+        # doppeldeutige Bohrungen werden einzeln entschieden
+        for art, _text, schluessel in [e for e in eintraege if not self._doppelt(e[0], e[2])]:
+            self.entscheiden(art, schluessel, ja, neu_aufbauen=False)
         self._aufbauen(OFFEN)
         self._reiter_texte()
 
-    # -------------------------------------------------------------- Speichern
-    def _setzen(self, felder):
-        self.p.update(felder)
-        self.beruehrt |= set(felder)
+    def alle_uebernehmen(self):
+        self._alle(self.offene(), True)
 
-    def geaendert(self):
+    def fuer_alle(self, eintraege, ja):
+        """✓/✗ „für alle“ einer Gruppe im Reiter Offen (mehrere Positionen)."""
+        self._alle(eintraege, ja)
+
+    # -------------------------------------------------------------- Speichern
+    def _setzen(self, felder, pid=None):
+        pid = self.ids[0] if pid is None else pid
+        self.entwuerfe[pid].update(felder)
+        self.beruehrt_je[pid] |= set(felder)
+
+    def geaendert(self, pid=None):
         """{Feld: Wert} des Entwurfs, die sich gegenüber dem Öffnen geändert haben (nur von diesem Fenster
         geschriebene Felder; was „Schweißnaht …“ inzwischen gespeichert hat, bleibt unberührt)."""
-        return {f: self.p.get(f) for f in sorted(self.beruehrt)
-                if (self.p.get(f) or None) != (self.original.get(f) or None)}
+        pid = self.ids[0] if pid is None else pid
+        p, o = self.entwuerfe[pid], self.originale[pid]
+        return {f: p.get(f) for f in sorted(self.beruehrt_je[pid]) if (p.get(f) or None) != (o.get(f) or None)}
 
     def _ok(self):
         if not self._sichern(self.reiter.currentIndex()):
             return
-        self.ergebnis = self.geaendert()
+        self.ergebnis = {pid: f for pid in self.entwuerfe if (f := self.geaendert(pid))}
         self.accept()
