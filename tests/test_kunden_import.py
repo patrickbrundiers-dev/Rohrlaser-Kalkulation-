@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 
 from rohrlaser import csv_import, kunden_csv as K, kunden_daten as kd  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 app = QApplication.instance() or QApplication([])
 tmp = Path(tempfile.mkdtemp())
@@ -210,6 +211,6 @@ gross = K.lesen("\n".join(zeilen).encode(), "gross.csv")
 t0 = time.perf_counter()
 vg = K.analysieren(db, gross, csv_import.zuordnung(K.spalten_erkennen(gross)))
 dauer = time.perf_counter() - t0
-assert len(vg) == 10000 and dauer < 60, dauer
+assert len(vg) == 10000 and unter(dauer, 60), dauer
 ok(f"10.000 Zeilen gegen 3.000 Kunden geprüft in {dauer:.1f} s ({K.zaehlen_import(vg)})")
 print("Alle Prüfungen bestanden.")

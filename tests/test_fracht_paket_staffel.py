@@ -21,6 +21,7 @@ sys.path.insert(0, str(HIER))
 import beispiel_angebot  # noqa: E402
 from rohrlaser import fracht, fracht_angebot, paletten, rechnen, staffeln  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(text):
@@ -132,7 +133,7 @@ t = time.time()
 e = paletten.packen([dict(id=1, pos=10, stueck=40000, laenge=300.0), dict(id=2, pos=20, stueck=40000, laenge=200.0)],
                     werte_k * 2, lht, "K-M", None, {})
 dauer = time.time() - t
-assert e["gesamt_stueck"] == 80000 and dauer < 10, dauer
+assert e["gesamt_stueck"] == 80000 and unter(dauer, 10), dauer
 ok(f"Packen: gleiche Kartonzahl wie vorher, 80.000 Teile in {e['anzahl']} Kartons in {dauer:.1f} s")
 
 db.schliessen()

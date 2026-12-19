@@ -34,11 +34,18 @@ und darum oben fehlen, schreiben ihre Dauer immer als Zeile „Messung <Art> N s
 bereit, STEP-Messung (Unterprozess: Dateien, MB, Körper, Lesen, Abschluss, langsamste Körper), Prüfdialog. Sie
 zählen nicht als langsame Schritte; auswerten() fasst sie im Abschnitt „Messungen“ zusammen.
 
+Speicherbereinigung (Performance-Plan 17.12.2026, P2): Pythons Speicherbereinigung (gc) hält bei großem
+Arbeitsspeicher alle Abläufe an, auch den Hilfsfaden; solche Blockaden hatten bisher keinen Abschnitt und keine
+Funktion (PC 16.12.: „Positionen gruppieren“ 12 s bei 2 GB, im Testsystem 0,2 s). Der Wächter zählt jede Bereinigung
+(gc.callbacks) und nennt sie im Eintrag als „Speicherbereinigung: N× X s (längste Y s)“, sobald sie zusammen
+ABSCHNITT_MIN_S erreicht. Nur Zeitmessung, an der Bereinigung selbst ändert sich nichts.
+
 Ein Eintrag: Zeit, Dauer, Ort (Reiter › Unterreiter, beim Angebot Positionen und Teile), letzte Bedienung, häufigste
 Funktionen. auswerten() fasst die Datei für Menschen zusammen (Support, Tests).
 """
 import collections
 import contextlib
+import gc
 import logging
 import logging.handlers
 import re
@@ -60,6 +67,40 @@ HAENGER_S = 10.0          # so lange ohne Reaktion: sofort eine Zeile „Hänger
 haenger_anzahl = 0        # gemeldete Hänger seit dem Start (Diagnose, 21.11.2026)
 _abschnitte = []          # (Name, Dauer) seit dem letzten Takt, nur auf dem Oberflächen-Ablauf
 _offen = []               # gerade laufende Abschnitte (außen zuerst), nur auf dem Oberflächen-Ablauf
+
+_gc = {"start": 0.0, "n": 0, "s": 0.0, "max": 0.0,     # Speicherbereinigung seit dem letzten Takt (alle Fäden)
+       "n_ges": 0, "s_ges": 0.0}                         # seit dem Start (Hintergrund-Abläufe: Unterschied)
+
+
+def _gc_melden(phase, info):
+    """gc.callbacks: Dauer jeder Speicherbereinigung (läuft im auslösenden Faden, alle anderen stehen)."""
+    if phase == "start":
+        _gc["start"] = time.perf_counter()
+        return
+    if _gc["start"]:
+        d = time.perf_counter() - _gc["start"]
+        _gc["start"] = 0.0
+        _gc["n"] += 1
+        _gc["s"] += d
+        _gc["n_ges"] += 1
+        _gc["s_ges"] += d
+        if d > _gc["max"]:
+            _gc["max"] = d
+
+
+def gc_abholen():
+    """(Anzahl, Sekunden, längste) der Speicherbereinigungen seit dem letzten Abholen; setzt zurück."""
+    n, s_, m = _gc["n"], _gc["s"], _gc["max"]
+    _gc["n"], _gc["s"], _gc["max"] = 0, 0.0, 0.0
+    return n, s_, m
+
+
+def gc_text(n, s_, m):
+    """'Speicherbereinigung: 3× 2.1 s (längste 1.2 s)' ab ABSCHNITT_MIN_S, sonst ''."""
+    if not n or s_ < ABSCHNITT_MIN_S:
+        return ""
+    return f"Speicherbereinigung: {n}× {s_:.1f} s (längste {m:.1f} s)"
+
 
 _log = logging.getLogger("rohrlaser.tempo")
 _log.propagate = False
@@ -127,6 +168,7 @@ def _hintergrund_abschnitt(name, min_s=None):
     if aussen:
         liste = _faden.liste = []
     t0 = time.perf_counter()
+    gc0 = (_gc["n_ges"], _gc["s_ges"])
     try:
         yield
     finally:
@@ -134,7 +176,11 @@ def _hintergrund_abschnitt(name, min_s=None):
         if aussen:
             _faden.liste = None
             if d >= HINTERGRUND_MIN_S:
-                messung(f"Hintergrund {name}", d, ("Abschnitte: " + _abschnitte_text(liste)) if liste else "")
+                teile = ["Abschnitte: " + _abschnitte_text(liste)] if liste else []
+                gc_t = gc_text(_gc["n_ges"] - gc0[0], _gc["s_ges"] - gc0[1], 0.0)
+                if gc_t:
+                    teile.append(gc_t.split(" (")[0])
+                messung(f"Hintergrund {name}", d, " | ".join(teile))
         elif d >= (ABSCHNITT_MIN_S if min_s is None else min_s):
             liste.append((name, d))
             del liste[:-200]
@@ -243,6 +289,9 @@ class Waechter:
         self._filter = Filter()
         ereignis_verteiler.anmelden(self._filter, _BEDIENUNG, app)
         self._haupt_id = _HAUPT[0] = threading.get_ident()
+        if _gc_melden not in gc.callbacks:
+            gc.callbacks.append(_gc_melden)
+        gc_abholen()
         self._zuletzt = time.perf_counter()
         self._timer = QTimer()
         self._timer.setInterval(int(self.takt_s * 1000))
@@ -256,6 +305,8 @@ class Waechter:
     def stoppen(self):
         from PySide6.QtWidgets import QApplication
         self._laeuft = False
+        if _gc_melden in gc.callbacks:
+            gc.callbacks.remove(_gc_melden)
         if self._timer is not None:
             self._timer.stop()
         app = QApplication.instance()
@@ -276,10 +327,11 @@ class Waechter:
             proben, self._proben = self._proben, collections.Counter()
         abschnitte = list(_abschnitte)
         _abschnitte.clear()
+        bereinigung = gc_abholen()
         if self._haenger_gemeldet is not None:      # Hänger vorbei: Ende mit Dauer (Eintrag unten)
             self._haenger_gemeldet = None
         if blockiert >= self.grenze_s:
-            self.eintragen(blockiert, proben, abschnitte)
+            self.eintragen(blockiert, proben, abschnitte, bereinigung)
             self._zuletzt = time.perf_counter()     # Schreiben selbst zählt nicht mit
         if jetzt - getattr(self, "_ort_zeit", 0.0) >= 1.0:     # Ort für den Hänger-Schutz (Hilfsfaden) frisch halten
             self._ort_zeit = jetzt
@@ -372,7 +424,7 @@ class Waechter:
         """Ort ohne Qt-Aufrufe aus dem Hilfsfaden: der zuletzt auf dem Oberflächen-Ablauf ermittelte Ort."""
         return getattr(self, "_ort_zuletzt", "") or ""
 
-    def eintragen(self, dauer, proben=None, abschnitte=None):
+    def eintragen(self, dauer, proben=None, abschnitte=None, bereinigung=None):
         ort = self._ort()
         teile = [f"{dauer:.1f} s"]
         if ort:
@@ -381,6 +433,8 @@ class Waechter:
             teile.append(f"zuletzt: {self.letzte_bedienung}")
         if abschnitte:
             teile.append("Abschnitte: " + _abschnitte_text(abschnitte))
+        if bereinigung and gc_text(*bereinigung):
+            teile.append(gc_text(*bereinigung))
         if proben:
             teile.append("in: " + "; ".join(f"{n} ({z})" for n, z in proben.most_common(MAX_FUNKTIONEN)))
         mb = speicher_mb()

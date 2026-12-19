@@ -117,6 +117,8 @@ class ZusatzFenster(QDialog):
             if bohrbild.ausfuehrung(z) == bohrbild.SENKEN and any(zusatz_offen.ist_niet_statt_senkung(self.p, v)
                                                                   for v in self.vorschlaege()):
                 text += " – oder stattdessen Einnietmuttern"
+            if bohrbild.doppelt(z):         # Gewindeerkennung F1a: einzeln entscheiden, nicht in „Alle übernehmen“
+                text += " · doppeldeutig" + (f": {z['doppelsinn']}" if z.get("doppelsinn") else "")
             out.append(("bohr", text, i))
         return out
 
@@ -169,7 +171,9 @@ class ZusatzFenster(QDialog):
         lay = QVBoxLayout(innen)
         offen = self.offene()
         if offen:
-            alle = QPushButton(f"Alle {len(offen)} übernehmen")
+            n = sum(1 for a, _t, k in offen if not self._doppelt(a, k))
+            alle = QPushButton(f"Alle {n} übernehmen")
+            alle.setEnabled(bool(n))
             alle.setToolTip("Vorschläge eintragen und Bohrungen bestätigen (wie ✓ in jeder Zeile)")
             alle.clicked.connect(self.alle_uebernehmen)
             lay.addWidget(alle, 0, Qt.AlignLeft)
@@ -249,8 +253,13 @@ class ZusatzFenster(QDialog):
             self._aufbauen(OFFEN)
             self._reiter_texte()
 
+    def _doppelt(self, art, schluessel):
+        liste = self._bohrbild() if art == "bohr" else []
+        return isinstance(schluessel, int) and schluessel < len(liste) and bohrbild.doppelt(liste[schluessel])
+
     def alle_uebernehmen(self):
-        for art, _text, schluessel in self.offene():
+        """Alle offenen übernehmen, außer doppeldeutigen Bohrungen (bohrbild.doppelt, Gewindeerkennung F1a)."""
+        for art, _text, schluessel in [e for e in self.offene() if not self._doppelt(e[0], e[2])]:
             self.entscheiden(art, schluessel, True, neu_aufbauen=False)
         self._aufbauen(OFFEN)
         self._reiter_texte()

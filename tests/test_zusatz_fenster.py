@@ -223,6 +223,24 @@ assert [z["status"] for z in bb.lesen(q["bohrbild"]) if z["art"] == "Senkung"] =
 ok("Z3 Reiter Offen: Senkung oder Einnietmuttern als eine Karte; ✓ Senkung = Senken, Einnietmuttern abgelehnt; "
    "Abbrechen speichert nichts")
 
+# doppeldeutige Bohrung (Gewindeerkennung F1a): einzeln entscheiden, „Alle übernehmen“ lässt sie aus
+vorbereiten()
+db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([dict(m8, doppelsinn="Kernloch M8 oder Durchgang M6")]))
+s.neu_laden()
+r = zeile(pos[2])
+
+
+def doppelt_offen(d):
+    texte = [t for a, t, _k in d.offene() if a == "bohr"]
+    assert len(texte) == 1 and "doppeldeutig" in texte[0], texte
+    d.alle_uebernehmen()
+    assert [t for a, t, _k in d.offene() if a == "bohr"] == texte, d.offene()
+    d.reject()
+
+
+assert not s.zusatz_fenster(r, dialog=doppelt_offen)
+ok("Z3 doppeldeutige Bohrung: als doppeldeutig gezeigt, „Alle übernehmen“ lässt sie offen")
+
 # Bohrungen prüfen einer Position öffnet das Fenster auf dem Reiter Bohrungen und Gewinde (F5a)
 gesehen = []
 assert not s.zusatz_fenster(r, zf.BOHRUNGEN, dialog=lambda d: gesehen.append(d.reiter.currentIndex()) or d.reject())
