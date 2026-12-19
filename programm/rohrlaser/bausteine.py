@@ -793,6 +793,7 @@ class DetailPanel(QFrame):
         while self._chips.count():
             w = self._chips.takeAt(0).widget()
             if w is not None:
+                w.hide()            # sofort weg (deleteLater erst im nächsten Durchlauf der Ereignisschleife)
                 w.deleteLater()
         for text, stufe in chips:
             self._chips.addWidget(chip(text, stufe))
@@ -819,6 +820,7 @@ class DetailPanel(QFrame):
         while self.inhalt.count() > 1:
             w = self.inhalt.takeAt(0).widget()
             if w is not None:
+                w.hide()
                 w.deleteLater()
 
     def abschnitt(self, widget):

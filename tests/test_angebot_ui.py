@@ -113,4 +113,5 @@ assert s.zukauf_info.parentWidget().objectName() == "hinweis_info" and "Zukaufte
 ok("Zukaufteile: Hinweis als Band")
 print("Alle Tests OK", flush=True)
 sys.stdout.flush()
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

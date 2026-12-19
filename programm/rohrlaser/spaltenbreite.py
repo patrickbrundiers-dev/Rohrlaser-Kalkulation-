@@ -90,6 +90,16 @@ def _spalten_setzen(schluessel, daten):
         protokoll.warnung("Gewählte Spalten nicht gemerkt")
 
 
+def gemerkte_wahl(schluessel):
+    """Gemerkte Spaltenwahl einer Liste ohne Spaltenansicht (z. B. STEP-Prüfdialog): {"an": [...], ...}."""
+    return dict(_spalten_gemerkt().get(schluessel) or {})
+
+
+def wahl_merken(schluessel, daten):
+    """Spaltenwahl einer Liste ohne Spaltenansicht merken (nur dieser Arbeitsplatz)."""
+    _spalten_setzen(schluessel, daten)
+
+
 def schluessel_umziehen(alt, neu, behalten=False):
     """Gemerkte Breiten und Spaltenwahl einer Tabelle von Schlüssel alt nach neu übernehmen (einmalig, wenn eine
     Tabelle einen festen Namen bekommt); vorhandene Einträge unter neu bleiben. behalten: alt nicht löschen (der

@@ -7,7 +7,7 @@ from PySide6.QtGui import QBrush, QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
                                QLineEdit, QMessageBox, QSizePolicy,
                                QMenu, QPushButton, QSplitter, QStyledItemDelegate, QTableWidget, QTableWidgetItem,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                               QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from . import design
 from . import einblendung, funktionen, step_pruefung, stil
@@ -16,6 +16,7 @@ from .ansicht3d import ARTEN, TEILFARBEN, Ansicht3DMitKnoepfen
 from .fenster import liste_fuellen
 from .stammdaten import zahl_als_text
 from .eingabe import RechenSpinGanz
+from .step_pruef_zellen import ROLLE_KOPF, ZellAuswahl, ZellBaum, ZellZahl
 from . import step_pruef_modell as _modell
 from .step_pruef_modell import (WEG_HILFE, WEG_TEXT, ZK_FILTER, SATZ_WOERTER, SCHWEISS_WOERTER,  # noqa: F401
                                 grund, hat_huelle, satz_aus_namen, stichwort, zk_sichtbar)
@@ -420,8 +421,28 @@ class StepPruefDialog(QDialog):
         kl.addWidget(self.zurueck)
         kl.addWidget(self.vor)
         kl.addSpacing(6)
+        # S3: Datei-Sprung „▾“ (alle Dateien mit Status) direkt neben dem Dateinamen
+        from PySide6.QtWidgets import QToolButton
+        self.datei_sprung = QToolButton()
+        self.datei_sprung.setText("▾")
+        self.datei_sprung.setToolTip("Zu einer anderen STEP-Datei springen (mit Status je Datei)")
+        self.datei_sprung.setPopupMode(QToolButton.InstantPopup)
+        self.datei_sprung.setAutoRaise(True)
+        self.datei_sprung.setMenu(QMenu(self.datei_sprung))
+        self.datei_sprung.menu().aboutToShow.connect(self._datei_menue_fuellen)
         kl.addWidget(self.datei_text, 1)
+        kl.addWidget(self.datei_sprung)
         kl.addWidget(self.dateien_info)
+        # S3: weitere Spalten über „Spalten ▾“ (wie Rechtsklick auf die Kopfzeile), Wahl je Arbeitsplatz gemerkt
+        self.spalten_knopf = QToolButton()
+        self.spalten_knopf.setText("Spalten ▾")
+        self.spalten_knopf.setToolTip("Weitere Spalten der Teileliste ein- oder ausblenden (gilt für diesen "
+                                      "Arbeitsplatz)")
+        self.spalten_knopf.setPopupMode(QToolButton.InstantPopup)
+        self.spalten_knopf.setAutoRaise(True)
+        self.spalten_knopf.setMenu(QMenu(self.spalten_knopf))
+        self.spalten_knopf.menu().aboutToShow.connect(lambda: self._spalten_menue_fuellen(self.spalten_knopf.menu()))
+        kl.addWidget(self.spalten_knopf)
         satz_zeile = QHBoxLayout()      # Baugruppe: Anzahl, Als Satz, Schweißbaugruppe in eigener Zeile
         satz_zeile.addWidget(self.satz_feld)
         self.satz_info.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)    # macht das Fenster nicht breiter
@@ -429,7 +450,7 @@ class StepPruefDialog(QDialog):
         satz_zeile.addStretch(1)
         kopf_lay.addLayout(satz_zeile)
 
-        self.baum = QTreeWidget()
+        self.baum = ZellBaum()        # S3: Zellen ohne eingebettete Auswahlfelder
         self.baum.setColumnCount(len(self.SPALTEN))
         self.baum.setHeaderLabels(self.SPALTEN)
         self.baum.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -441,10 +462,12 @@ class StepPruefDialog(QDialog):
         self.baum.currentItemChanged.connect(lambda it, *_: self._markiert_datei(it))
         self.baum.currentItemChanged.connect(lambda *_: self._ampel_zeigen())      # M3: „Passt“ nur bei gelb
         self.baum.itemDoubleClicked.connect(self._doppelklick)
+        self.baum.itemClicked.connect(self._kopf_geklickt)       # S3: Gruppenkopf Baugruppe wählt die Bauart
         self.baum.setContextMenuPolicy(Qt.CustomContextMenu)
         self.baum.customContextMenuRequested.connect(self._kontextmenue)
         from PySide6.QtGui import QKeySequence, QShortcut
-        QShortcut(QKeySequence("F2"), self.baum, activated=lambda: self.artikel_bearbeiten(self.baum.currentItem()),
+        QShortcut(QKeySequence("F2"), self.baum, activated=lambda: self.baum.zelle_bearbeiten()
+                  or self.artikel_bearbeiten(self.baum.currentItem()),
                   context=Qt.WidgetShortcut)
         self._baum_fuellen()
         for c, b in enumerate((220, 50, 150, 175, 150, 110, 70, 120, 80, 95, 65, 130, 60, 100)):
@@ -455,7 +478,7 @@ class StepPruefDialog(QDialog):
         # gibt; die übrigen Spalten passen sich der Breite an
         self.baum.setItemDelegateForColumn(self.SP_HINWEIS, _HinweisDelegat(self.baum))
         self.baum.setColumnWidth(self.SP_HINWEIS, 130)
-        self.spalten_gezeigt = set()
+        self.spalten_gezeigt = self._spalten_gemerkt()      # S3: je Arbeitsplatz gemerkt
         self._spalten_sichtbar()
         kopf = self.baum.header()
         kopf.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -727,7 +750,10 @@ class StepPruefDialog(QDialog):
         wahl.geaendert.connect(self._wahl_aus_3d)
         teil = QSplitter(Qt.Horizontal)
         teil.addWidget(links)
-        teil.addWidget(self.ansicht)
+        # S4: rechts Reiter 3D · Details · Merkmale · Herkunft (step_pruef_detail), 3D bleibt die Ansicht von bisher
+        from .step_pruef_detail import DetailBereich
+        self.detail = DetailBereich(self.ansicht)
+        teil.addWidget(self.detail)
         teil.setSizes([880, 470])           # M1: etwas mehr Platz für die Liste
         lay = QVBoxLayout(self)
         lay.addWidget(teil, 1)
@@ -747,7 +773,7 @@ class StepPruefDialog(QDialog):
         # S6: eine Hauptaktion „Übernehmen“ mit Pfeil ▾ (mit Angebots-PDF bzw. fertigstellen) und Abbrechen;
         # Übernehmen bleibt Standardknopf (Eingabetaste)
         from PySide6.QtGui import QKeySequence, QShortcut
-        from PySide6.QtWidgets import QMenu, QToolButton
+        from PySide6.QtWidgets import QToolButton
         self.uebernehmen_knopf = QPushButton("Übernehmen")
         self.uebernehmen_knopf.setObjectName("primaer")
         self.uebernehmen_knopf.setDefault(True)
@@ -972,8 +998,8 @@ class StepPruefDialog(QDialog):
                 it.setBackground(self.SP_HINWEIS, QBrush(stil.farbe("#FFEB9C")))
             for c in (1, self.SP_STUECK, self.SP_LAENGE, self.SP_SCHNEIDWEG, self.SP_KONTUREN):
                 it.setTextAlignment(c, int(Qt.AlignRight | Qt.AlignVCenter))
-            pr = QComboBox()
-            ws = QComboBox()
+            pr = ZellAuswahl()       # S3: Wert als Text, Auswahlfeld erst beim Klick (step_pruef_zellen)
+            ws = ZellAuswahl()
             if ist_blech and self.blech_werkstoffe:
                 self._blech_werkstoffe_fuellen(ws)
             else:
@@ -1051,7 +1077,7 @@ class StepPruefDialog(QDialog):
                 pr.currentTextChanged.connect(lambda t, it=it, m=m, h="; ".join(hinweis), v=vorschlag:
                                               self._profil_warnung(it, m, t, h, v))
                 self._profil_warnung(it, m, pr.currentText(), "; ".join(hinweis), vorschlag)
-            sp = RechenSpinGanz()
+            sp = ZellZahl()
             sp.setRange(0, 100000)
             sp.setSpecialValueText("leer")
             for c, w in ((self.SP_PROFIL, pr), (self.SP_WERKSTOFF, ws), (self.SP_STUECK, sp)):
@@ -1059,7 +1085,7 @@ class StepPruefDialog(QDialog):
             alt = step.alternative(m)
             # Art bei jeder Zeile wählbar (Patrick 22.10.2026): die andere Messung (Flachstahl/Blech, Profil/
             # Kantteil, ohne Trennung), bei Rohren und Profilen jede andere Profilform, bei Nachträgen zurücknehmen
-            art = QComboBox()
+            art = ZellAuswahl()
             art.addItem(step.art_text(m, alt) + (f" – {step.VON_HAND}" if m.get("_original") else ""), None)
             zu = step.geschlossen(m)
             # Flachstahl bei Blechen nur, wenn die Größe passt (Patrick 03.11.2026: Bleche immer als Blech)
@@ -1253,20 +1279,32 @@ class StepPruefDialog(QDialog):
         z.it.setToolTip(self.SP_ERKENNUNG, "\n".join(tipp))
         z.it.setBackground(self.SP_ERKENNUNG, QBrush(stil.farbe(farbe)) if farbe else QBrush())
 
-    def _spalten_menue(self, pos):
-        menue = QMenu(self)
-        for c in [getattr(self, n) for n in self.NEBENSPALTEN] + [self.SP_ANBAU, self.SP_REVISION,
-                                                                  self.SP_ERKENNUNG]:
+    WAHL_SPALTEN = ("SP_LAENGE", "SP_SCHNEIDWEG", "SP_KONTUREN", "SP_ANBAU", "SP_REVISION", "SP_ERKENNUNG")
+    SPALTEN_MERKEN = "step_pruefdialog"     # Schlüssel der gemerkten Spaltenwahl (spaltenbreite, je Arbeitsplatz)
+
+    def _spalten_menue_fuellen(self, menue):
+        menue.clear()
+        for c in [getattr(self, n) for n in self.WAHL_SPALTEN]:
             a = menue.addAction(self.SPALTEN[c])
             a.setCheckable(True)
             a.setChecked(not self.baum.isColumnHidden(c))
             a.toggled.connect(lambda an, c=c: self.spalte_zeigen(c, an))
-        menue.exec(self.baum.header().mapToGlobal(pos))
+        return menue
+
+    def _spalten_menue(self, pos):
+        self._spalten_menue_fuellen(QMenu(self)).exec(self.baum.header().mapToGlobal(pos))
 
     def spalte_zeigen(self, c, an=True):
         (self.spalten_gezeigt.add if an else self.spalten_gezeigt.discard)(c)
         self.baum.setColumnHidden(c, not an)
         self.spalten_einpassen()
+        from . import spaltenbreite         # S3: Wahl je Arbeitsplatz merken (Spaltentitel)
+        spaltenbreite.wahl_merken(self.SPALTEN_MERKEN, {"an": sorted(self.SPALTEN[c] for c in self.spalten_gezeigt)})
+
+    def _spalten_gemerkt(self):
+        from . import spaltenbreite
+        an = set(spaltenbreite.gemerkte_wahl(self.SPALTEN_MERKEN).get("an") or ())
+        return {c for c in (getattr(self, n) for n in self.WAHL_SPALTEN) if self.SPALTEN[c] in an}
 
     def spalten_einpassen(self):
         """Sichtbare Spalten in die Breite der Liste bringen (M1): zu breit = die schmälerbaren Spalten anteilig bis
@@ -1300,14 +1338,14 @@ class StepPruefDialog(QDialog):
         while it.value() is not None:
             for c in (self.SP_ART, self.SP_PROFIL):
                 w = self.baum.itemWidget(it.value(), c)
-                if isinstance(w, QComboBox):
-                    breit[c] = max(breit.get(c, 0), w.fontMetrics().horizontalAdvance(w.currentText()) + 34)
+                if isinstance(w, (QComboBox, ZellAuswahl)):
+                    breit[c] = max(breit.get(c, 0), self.baum.fontMetrics().horizontalAdvance(w.currentText()) + 34)
             it += 1
         it = QTreeWidgetItemIterator(self.baum)
         while it.value() is not None:      # Spalte zu schmal (kein Querscrollen, M1): ganzer Text im Tooltip
             for c in (self.SP_ART, self.SP_PROFIL):
                 w = self.baum.itemWidget(it.value(), c)
-                if isinstance(w, QComboBox) and not getattr(w, "gekuerzt_mit_tooltip", False):
+                if isinstance(w, (QComboBox, ZellAuswahl)) and not getattr(w, "gekuerzt_mit_tooltip", False):
                     self._tipp_mit_text(w)
                     w.currentTextChanged.connect(lambda _t, w=w: self._tipp_mit_text(w))
             it += 1
@@ -2155,6 +2193,7 @@ class StepPruefDialog(QDialog):
         self.vor.setEnabled(self.datei_nr < n - 1)
         self.zurueck.setVisible(n > 1)
         self.vor.setVisible(n > 1)
+        self.datei_sprung.setVisible(n > 1)
         for (datei, vorschlag), g in self.gruppen.items():
             anz = g.childCount()
             vorn = "" if datei in self.baugruppen or n == 1 else f"{Path(str(datei)).stem} · "
@@ -2218,6 +2257,71 @@ class StepPruefDialog(QDialog):
         for datei in self.mehrteilig:       # Kopfzeile jeder Baugruppe, auch der nicht gezeigten Dateien
             self.baugruppen[datei].setText(0, self.modell.kopfzeile(datei, satzname(datei),
                                                                     self.satz_grund.get(datei)))
+            self.baugruppen[datei].setData(0, ROLLE_KOPF, True)      # Delegat zeichnet ▾ hinter den Text
+            self.baugruppen[datei].setToolTip(0, "Klick: als Einzelteile, als Satz oder als Schweißbaugruppe "
+                                                 "anlegen (Vorgabe Einzelteile; ein Satz entsteht nur auf Wunsch)")
+
+    BAUARTEN = (("einzeln", "Einzelteile (je Teil eine Position)"), ("satz", "Als Satz"),
+                ("schweiss", "Als Satz und Schweißbaugruppe"))
+
+    def bauart(self, datei):
+        """„einzeln“, „satz“ oder „schweiss“ einer Datei mit mehreren Teilen."""
+        return "schweiss" if self.saetze.get(datei) and self.baugruppe.get(datei) else \
+            "satz" if self.saetze.get(datei) else "einzeln"
+
+    def bauart_setzen(self, datei, art):
+        """Gruppenkopf (S3): Datei als Einzelteile, Satz oder Schweißbaugruppe; wie Als Satz und „als
+        Schweißbaugruppe“ im Kopf (die Datei wird dafür die gezeigte)."""
+        if datei not in self.mehrteilig:
+            return False
+        if datei != self.datei:
+            self.datei_waehlen(self.dateien.index(datei), springen=False)
+        if art != "schweiss":
+            self.bg_haken.setChecked(False)
+        self.satz_knopf.setChecked(art != "einzeln")
+        if art == "schweiss":
+            self.bg_haken.setChecked(True)
+        return True
+
+    def bauart_menue(self, datei):
+        """Auswahl der Bauart einer Baugruppe (Klick auf ihren Gruppenkopf)."""
+        menue = QMenu(self)
+        jetzt = self.bauart(datei)
+        for art, text in self.BAUARTEN:
+            a = menue.addAction(text)
+            a.setCheckable(True)
+            a.setChecked(art == jetzt)
+            a.triggered.connect(lambda _=False, art=art: self.bauart_setzen(datei, art))
+        return menue
+
+    def _kopf_geklickt(self, it, _spalte=0):
+        from PySide6.QtGui import QCursor
+        from PySide6.QtWidgets import QApplication
+        datei = next((d for d, b in self.baugruppen.items() if b is it), None)
+        if datei is None or QApplication.keyboardModifiers() & (Qt.ShiftModifier | Qt.ControlModifier):
+            return
+        self.bauart_menue(datei).exec(QCursor.pos())
+
+    def _datei_menue_fuellen(self):
+        """Menü des Datei-Sprungs: jede Datei mit Teilen und offenen Punkten (S3)."""
+        menue = self.datei_sprung.menu()
+        menue.clear()
+        for nr, d in enumerate(self.dateien):
+            a = menue.addAction(self.datei_status(d))
+            a.setCheckable(True)
+            a.setChecked(nr == self.datei_nr)
+            a.triggered.connect(lambda _=False, nr=nr: self.datei_waehlen(nr))
+
+    def datei_status(self, d):
+        """Zeile einer Datei im Datei-Sprung: „3 · Name – 5 Teile · 2 prüfen · 1 nicht übernehmbar“."""
+        zeilen = [z for z in self.zeilen if z.datei == d]
+        teile = sum(len(z.liste) for z in zeilen)
+        pruefen = sum(1 for z in zeilen if getattr(z, "ampel", "gruen") == "gelb")
+        fg = self.fehler_gruppen.get(d)
+        fehlt = fg.childCount() if fg is not None else 0
+        return (f"{self.dateien.index(d) + 1} · {Path(str(d)).name} – {teile} Teil{'e' if teile != 1 else ''}"
+                + (f" · {pruefen} prüfen" if pruefen else "") + (f" · {fehlt} nicht übernehmbar" if fehlt else "")
+                + ("" if pruefen or fehlt else " · ✓"))
 
     def _ziel_setzen(self, ziel, datei=None):
         """Datei als Unterbaugruppe in die Schweißbaugruppe der Datei ziel einhängen (None = eigene Baugruppe, P8).
@@ -2447,6 +2551,12 @@ class StepPruefDialog(QDialog):
         self.baum.blockSignals(False)
 
     def _zeigen(self, it):
+        z = self._zeile(it)
+        if hasattr(self, "detail"):         # S4: Details, Merkmale, Herkunft des Teils (sonst leer)
+            if z:
+                self._detail_zeigen(z)
+            else:
+                self.detail.leeren()
         if it is not None and it in self.baugruppen.values():
             self.baugruppe_zeigen(next(d for d, b in self.baugruppen.items() if b is it))
             return
@@ -2479,6 +2589,60 @@ class StepPruefDialog(QDialog):
             else:
                 self.ansicht.setzen(m.get("_netz"), m.get("artikel") or m.get("datei") or "",
                                     vorn + ("" if m.get("_netz") else "<br>Für dieses Teil gibt es keine 3D-Daten."))
+
+    def _detail_zeigen(self, z):
+        """Detailbereich (S4) für die Zeile z: Kopf mit Erkennung/Art und Aktionen (Passt, Teil ▾ wie Rechtsklick),
+        Maße, ganze Hinweise, Merkmale und Herkunft der Werte."""
+        from PySide6.QtWidgets import QToolButton
+        from . import anfrage_befund, step
+        m = self.messwerte[z.liste[0]]
+        aktionen = []
+        if getattr(z, "ampel", "") == "gelb":
+            passt = QPushButton("Passt")
+            passt.setToolTip("Erkennung bestätigen (Leertaste)")
+            passt.clicked.connect(lambda _=False, z=z: self.passt(z))
+            aktionen.append(passt)
+        mehr = QToolButton()
+        mehr.setText("Teil ▾")
+        mehr.setToolTip("Aktionen zum Teil: Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen")
+        mehr.setPopupMode(QToolButton.InstantPopup)
+        menue = QMenu(mehr)
+        menue.aboutToShow.connect(lambda z=z, menue=menue: (menue.clear(), self._kontext_teil(menue, z)))
+        mehr.setMenu(menue)
+        aktionen.append(mehr)
+        z_ = lambda name, st=1: zahl_als_text(_f(m, name), st)     # noqa: E731
+        masse = []
+        if step.blech(m) is not None:
+            masse.append(step.blech_text(m))
+        else:
+            masse.append(f"{m.get('profilform') or ''} {m.get('_profil') or m.get('profil_id_vorschlag') or ''}".strip())
+            masse.append(f"Länge {zahl_als_text(m.get('_knick_laenge') or _f(m, 'laenge'), 1)} mm")
+            masse.append(f"Schneidweg {z_('schneidweg')} mm (Anfang {z_('ende_a')}, Ende {z_('ende_b')}, innen "
+                         f"{z_('innen')} mm in {m.get('innen_konturen') or 0} Konturen)")
+            masse.append(f"Gravur {z_('gravur')} mm · Einstiche {m.get('konturen') or 0}")
+        masse.append(f"{len(z.liste)} gleiche Teile in der Datei")
+        hinweise = [html.escape(h) for h in z.it.text(self.SP_HINWEIS).split("; ") if h]
+        hinweise.append(f"Erkennung: {step.AMPEL_TEXT.get(getattr(z, 'ampel', 'gruen'), '')} – "
+                        + html.escape("; ".join(getattr(z, "ampel_gruende", ()) or ())))
+        try:
+            merkmale = step_pruefung.html(step_pruefung.merkmale(m, step.gewinde_vorschlag(m.get("bohrungen"),
+                                                                                         step.KERNLOCH)))
+        except Exception:       # noqa: BLE001 – Blech o. Ä. ohne Rohrmerkmale
+            merkmale = ""
+        merkmale += _genauigkeit_zeile(m) + _analyse_zeile(m)
+        herkunft = [f"<b>Datei:</b> {html.escape(str(m.get('datei') or ''))}",
+                    f"<b>Bauteil in der STEP:</b> {html.escape(str(m.get('bauteil') or '–'))}",
+                    f"<b>Artikelnummer:</b> {html.escape(str(m.get('artikel') or ''))}"
+                    + (" (von Hand)" if m.get("_artikel_hand") else "")]
+        if z.it.text(self.SP_REVISION):
+            herkunft.append(f"<b>Revision:</b> {html.escape(z.it.text(self.SP_REVISION))}")
+        if z.it.text(self.SP_ERKENNUNG):
+            herkunft.append(f"<b>Stückzahl:</b> {html.escape(z.it.text(self.SP_ERKENNUNG))}")
+            herkunft += [html.escape(t) for t in z.it.toolTip(self.SP_ERKENNUNG).split("\n") if t]
+        else:
+            herkunft += [html.escape(t) for t in anfrage_befund.zeilen(anfrage_befund.aus_messwerte(m)) if t]
+        self.detail.teil_zeigen(m.get("artikel") or m.get("datei") or "", getattr(z, "ampel", None),
+                                step.klasse_text(m), masse, hinweise, merkmale, herkunft, aktionen)
 
     def _markiert(self):
         z = [self._zeile(it) for it in self.baum.selectedItems()
@@ -2842,9 +3006,10 @@ class StepPruefDialog(QDialog):
         """Artikelnummer der Zeile it in der Liste bearbeiten (Doppelklick, F2, Rechtsklick)."""
         if self._zeile(it) is None:
             return False
-        it.setFlags(it.flags() | Qt.ItemIsEditable)
+        alt = it.flags()        # S3: Zeilen mit Auswahlzellen sind schon bearbeitbar (nur über ZellDelegat)
+        it.setFlags(alt | Qt.ItemIsEditable)
         self.baum.editItem(it, 0)
-        it.setFlags(it.flags() & ~Qt.ItemIsEditable)
+        it.setFlags(alt)
         return True
 
     def _zukauf_haken(self, datei, an):

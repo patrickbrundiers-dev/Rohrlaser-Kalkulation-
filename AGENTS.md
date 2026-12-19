@@ -65,6 +65,10 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
 - Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
 - Laufzeit zählt: Optimierungen müssen bitgleiche Ergebnisse liefern, sonst Patrick fragen.
+- Zeitgrenzen in Tests immer über `zeitgrenzen.unter(dauer, grenze)` prüfen, nie nackt `assert dauer < 30`: unter
+  coverage (wöchentlicher Lauf) gelten sie nicht, sonst wird der Lauf ohne echten Rückschritt rot
+  (`tests/test_zeitgrenzen_regel.py`, Lückenplan 17.12.2026). Qt-Tests, die mit `os._exit` enden, rufen stattdessen
+  `qt_beenden.beenden()` auf (speichert vorher die coverage-Daten).
 - Keine neuen verschluckten Ausnahmen (`except Exception: pass`, `suppress(Exception)`): bewusst abgefangene Fehler
   mindestens mit `protokoll.warnung(...)` festhalten. `tests/test_ausnahmen_zaehler.py` zählt beide Muster; sinkt die
   Zahl, die Grenze im selben PR senken (C-2026-008, C8-10).
@@ -82,6 +86,8 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Änderungen an Server-Teilen passen das IT-Handbuch an (`anleitung/erzeuge_it_handbuch.py`) oder begründen
   mit `IT-Handbuch: unverändert, weil …`.
 - Sichtbare Änderungen bekommen Vorher-Nachher-Bilder (Vergleichsseite), bevor sie als fertig gelten.
+- Offene Punkte des ganzen Programms stehen im [Lückenregister](docs/system-audit/LUECKENREGISTER.md): wer eine
+  Lücke schließt oder findet, trägt das im selben PR dort ein (Patrick 17.12.2026, Lückenplan).
 
 ## 5. Fachliche Grundregeln (nie ohne Patrick ändern)
 

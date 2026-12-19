@@ -86,7 +86,8 @@ def nach_import(seite, werkstoff_text=None, heute=None):
     # Gelerntes (Plan „Programm soll lernen“, 08.11.2026): Zusatzarbeit-Vorschläge wie gelernt, Werte von Hand der
     # Wiederholteile; nie am Import scheitern
     for fn, name in ((gelernte_zusatzarbeiten, "Automatik: gelernte Zusatzarbeiten"),
-                     (wiederholwerte, "Automatik: Wiederholteile")):
+                     (wiederholwerte, "Automatik: Wiederholteile"),
+                     (gelernte_gewinde, "Automatik: Gewinde wie beim Kunden")):
         try:
             with tempo.abschnitt(name):
                 fn(seite, out)
@@ -167,6 +168,33 @@ def gelernte_zusatzarbeiten(seite, out):
     _protokoll(seite, "gelernt", "Zusatzarbeit-Vorschläge " + text,
                dict(art="positionsfelder", angebot_id=seite.id, alt=alt,
                     gelernt=dict(art=lernen.ZUSATZ, kundennr=seite.kopf.get("kundennr"), schluessel=namen)))
+    seite.neu_laden()
+
+
+def gelernte_gewinde(seite, out):
+    """Gewindeerkennung G5: offene Gewindezeilen im Bohrbild bekommen den Hinweis, wie dieser Kunde sie zuletzt
+    entschieden hat (gewinde_lernen); zuletzt bestätigte Gewinde ohne Vorschlag kommen als offene Zeile dazu. Nie
+    bestätigt oder abgelehnt, Preise unverändert; ein Eintrag im Automatik-Protokoll mit Rückgängig."""
+    from . import bohrbild, gewinde_lernen
+    gelernt = gewinde_lernen.stand(seite.db, seite.kopf.get("kundennr"))
+    if not gelernt:
+        return
+    alt, n = [], 0
+    for p in seite.positionen:
+        liste = bohrbild.lesen(p.get("bohrbild"))
+        if not liste and not p.get("bohrungen"):
+            continue
+        k = gewinde_lernen.anwenden(liste, gelernt, bohrbild.bohrungen_lesen(p.get("bohrungen")))
+        if not k:
+            continue
+        alt.append((p["id"], "bohrbild", p.get("bohrbild")))
+        seite.db.position_aendern(p["id"], "bohrbild", bohrbild.schreiben(liste))
+        n += k
+    if not alt:
+        return
+    text = f"Gewinde: {n} Hinweis(e) aus früheren Angeboten des Kunden in „Bohrungen prüfen“ (nicht bestätigt)"
+    out["texte"].append(text)
+    _protokoll(seite, "gelernt", text, dict(art="positionsfelder", angebot_id=seite.id, alt=alt))
     seite.neu_laden()
 
 

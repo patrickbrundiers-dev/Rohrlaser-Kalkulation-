@@ -142,6 +142,7 @@ class StepViewer(QMainWindow):
         self._abbruch = False
         self._hintergrund_vorher = None
         self.stelle = stelle               # Klickstelle für den Messpunkt STEP-Bild (V0)
+        self.geschlossen = False           # nach closeEvent: oeffnen() nimmt ein neues Fenster (V6)
         self._bauen()
         self._warten = QTimer(self)
         self._warten.setInterval(120)
@@ -170,6 +171,8 @@ class StepViewer(QMainWindow):
             return a
         aktion("oeffnen", "Öffnen …", lambda: self.oeffnen(), QKeySequence.Open, "STEP-, IGES-, TUBX- oder BLM-Datei "
                "öffnen (auch per Ziehen ins Fenster)")
+        aktion("neues_fenster", "In neuem Fenster öffnen …", self.in_neuem_fenster, None, "Weitere Datei in einem "
+               "zweiten STEP-Viewer öffnen (sonst zeigt dieses Fenster jede neue Datei)")
         aktion("schliessen", "Schließen", self.schliessen_datei, "Ctrl+W", "Datei schließen")
         aktion("neu", "Neu messen", lambda: self.oeffnen(self.pfad, neu=True), "F5", "Datei mit der gewählten "
                "Analysestufe neu messen")
@@ -903,6 +906,16 @@ class StepViewer(QMainWindow):
         self.balken.setVisible(False)
         self._leer()
 
+    def in_neuem_fenster(self, pfad=None):
+        """Datei in einem zweiten STEP-Viewer öffnen (ohne pfad: Dateidialog). Ergebnis: das neue Fenster oder None."""
+        from . import step
+        if pfad is None:
+            pfad, _ = QFileDialog.getOpenFileName(self, "STEP-Datei in neuem Fenster öffnen", str(self.pfad or ""),
+                                                  step.CAD_FILTER)
+            if not pfad:
+                return None
+        return oeffnen(self.f, pfad, self.parent(), stelle="STEP-Viewer › neues Fenster", neu=True)
+
     def _aufraeumen(self):
         self._vorschau_beenden()
         if self.mes is not None:
@@ -910,6 +923,7 @@ class StepViewer(QMainWindow):
         self.mes, self.zeilen, self.gezeigt, self.anzeige = None, [], None, {}
 
     def closeEvent(self, e):
+        self.geschlossen = True         # nicht wiederverwenden (oeffnen, V6): der Messfaden ist danach beendet
         self._abbruch = True
         self._warten.stop()
         self._aufraeumen()
@@ -931,10 +945,13 @@ class StepViewer(QMainWindow):
                 break
 
 
-def oeffnen(f=None, pfad=None, parent=None, stelle="STEP-Viewer"):
+def oeffnen(f=None, pfad=None, parent=None, stelle="STEP-Viewer", neu=False):
     """STEP-Viewer zeigen (nicht modal); bleibt am Hauptfenster hängen (f._step_viewer), damit er offen bleibt.
-    stelle: Klickstelle für den Messpunkt „STEP-Bild“ (Plan „STEP sofort beim Klick anzeigen“ V0)."""
-    v = StepViewer(f, pfad, parent, stelle=stelle, start=time.perf_counter())
+    stelle: Klickstelle für den Messpunkt „STEP-Bild“ (Plan „STEP sofort beim Klick anzeigen“ V0).
+    Ein Fenster für alle Klicks (V6, Entscheidung E4): ist schon ein STEP-Viewer offen, zeigt er die neue Datei (kein
+    neues Fenster, kein neuer 3D-Aufbau); ein zweites Fenster nur mit neu=True („In neuem Fenster öffnen …“)."""
+    start = time.perf_counter()
+    liste = None
     if f is not None:
         liste = getattr(f, "_step_viewer", None)
         if not isinstance(liste, list):
@@ -943,7 +960,23 @@ def oeffnen(f=None, pfad=None, parent=None, stelle="STEP-Viewer"):
                 f._step_viewer = liste
             except AttributeError:
                 pass
-        liste.append(v)
+        liste[:] = [x for x in liste if not x.geschlossen]
+    offen = liste[-1] if liste and not neu else None
+    if offen is not None:
+        offen.stelle, offen._klick_start = stelle, start
+        gleich = offen.pfad is not None and pfad and Path(pfad) == offen.pfad \
+            and (offen.mes is not None or offen._lauf is not None)
+        if pfad and not gleich:         # dieselbe Datei (gemessen oder in Messung): nur nach vorn holen
+            offen.oeffnen(pfad)
+        v = offen
+    else:
+        v = StepViewer(f, pfad, parent, stelle=stelle, start=start)
+        if liste is not None:
+            liste.append(v)
     if not getattr(f, "stumm", False):
+        if v.isMinimized():
+            v.showNormal()
         v.show()
+        v.raise_()
+        v.activateWindow()
     return v

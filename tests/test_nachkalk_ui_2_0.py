@@ -181,4 +181,5 @@ assert d.tabelle.property("angebot_einheitlich") and d.info.objectName() == "neb
 ok("D2 Auswertungsdialog im Designsystem")
 print("test_nachkalk_ui_2_0 OK", flush=True)
 sys.stdout.flush()
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

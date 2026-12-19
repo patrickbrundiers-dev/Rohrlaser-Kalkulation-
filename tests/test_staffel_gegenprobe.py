@@ -4,8 +4,9 @@ tests/test_staffel_wie_angebot.py prüft Rabatt, Verpackung, Finanzierung, Runde
 Eilzuschlag, Zuschläge, Programmierung, Aufschlag, Mindestwert, feste Fracht, Preiseinheit, Neuteil und Baugruppe.
 Hier dieselbe Gegenprobe (Menge des Angebots × f als normales Angebot gegen dieselbe Menge als Staffelstufe, Preis je
 Einheit auf den Cent) für die Kopfwerte aus Befund A9-01: Werkszeugnis 3.1, Wiederholteil mit Programm, Radien und
-Rohrart je Abmessung, ERP-Einkaufspreis, Gewinn auf Material und Rüsten als fester Betrag. Aufschläge auf Blech/Zukauf
-sind nicht abgedeckt, weil das Beispielangebot nur Rohre enthält (offener Punkt im Befundregister).
+Rohrart je Abmessung, ERP-Einkaufspreis, Gewinn auf Material und Rüsten als fester Betrag. Dazu (Lückenplan 17.12.2026,
+L03, offener Punkt aus dem Befundregister A-2026-010): Aufschläge auf Bleche und Zukaufteile, mit einem Blech-Kaufteil und
+einem Normteil an zwei Positionen, einmal mit den Aufschlägen des Angebots und einmal mit eigenem Positionsaufschlag.
 
 Aufruf: python tests/test_staffel_gegenprobe.py
 """
@@ -18,7 +19,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 import beispiel_angebot  # noqa: E402
-from rohrlaser import ausgabe, rechnen, staffeln  # noqa: E402
+from rohrlaser import ausgabe, rechnen, staffeln, zukauf  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 CENT = 0.005 + 1e-9
@@ -65,13 +66,50 @@ FAELLE = {
     "Gewinn auf Material": dict(gewinn_material=4.0),
     "Rüsten als fester Betrag": dict(ruesten_abmessung_eur=40.0, ruesten_angebot_eur=25.0),
 }
+# L03: Blech-Kaufteil und Normteil als Zukauf an zwei Positionen (Aufschlag Bleche / Zukaufteile des Angebots,
+# einmal mit eigenem Positionsaufschlag, der vorgeht)
+IND = dict(aufschlag_quelle=zukauf.INDIVIDUELL, aufschlag_methode=zukauf.PROZENT)
+schraube = db.zukauf_speichern(None, dict(artikelnr="Z-1", bezeichnung="Schraube M8", kategorie="Normteile",
+                                          einheit="Stück", aufschlag_wert=25, **IND),
+                               [dict(lieferant="L", preiseinheit=1, preise=[dict(ab=1, preis=0.37)])])
+lasche = db.zukauf_speichern(None, dict(artikelnr="B-1", bezeichnung="Lasche 3 mm", kategorie="Kaufteile",
+                                        einheit="Stück", artikeltyp=zukauf.BLECH, aufschlag_wert=40, **IND),
+                             [dict(lieferant="L", preiseinheit=1, preise=[dict(ab=1, preis=4.85)])])
+
+
+def mit_zukauf(pos, aufschlag_pos=None):
+    erste, zweite = sorted(pos, key=lambda p: p["pos"])[:2]
+    neu = []
+    for p in pos:
+        q = dict(p)
+        if p is erste:
+            q["zukauf"] = json.dumps([dict(artikel_id=schraube, menge=4, aufschlag=None, stand=db.zukauf_stand(schraube)),
+                                      dict(artikel_id=lasche, menge=2, aufschlag=None, stand=db.zukauf_stand(lasche))])
+        elif p is zweite:
+            q["zukauf"] = json.dumps([dict(artikel_id=lasche, menge=1, aufschlag=aufschlag_pos,
+                                           stand=db.zukauf_stand(lasche))])
+        neu.append(q)
+    return neu
+
+
+ZUKAUF = {
+    "Aufschläge Bleche 30 % und Zukaufteile 15 %": (dict(aufschlag_blech=30, aufschlag_zukauf=15), None),
+    "Positionsaufschlag 50 % vor dem Angebot": (dict(aufschlag_blech=30, aufschlag_zukauf=15), 50),
+}
+FAELLE.update({name: werte for name, (werte, _) in ZUKAUF.items()})
+
 n = 0
 for name, werte in FAELLE.items():
     kopf = dict(kopf0, **werte)
     e = rechnen.einstellungen_angebot(kopf, E0)
+    pos_fall = mit_zukauf(pos, ZUKAUF[name][1]) if name in ZUKAUF else pos
+    if name in ZUKAUF:      # Probe: die Zukaufteile kommen wirklich in die Kalkulation (sonst prüfte der Fall nichts)
+        erg = rechnen.optimieren(dict(kopf), pos_fall, k, tab, e)
+        _, summe = rechnen.kalkulation(dict(kopf, ergebnis=erg), pos_fall, erg, k, tab, e)
+        assert {g["stand"]["artikelnr"] for g in summe["zukauf"]} == {"Z-1", "B-1"}, summe["zukauf"]
     for f in (1, 3):
-        ang = angebotspreise(kopf, skaliert(pos, f), k, tab, e)
-        st = staffelpreise(kopf, pos, f, k, tab, e)
+        ang = angebotspreise(kopf, skaliert(pos_fall, f), k, tab, e)
+        st = staffelpreise(kopf, pos_fall, f, k, tab, e)
         for schl, preis in ang.items():
             z = st.get(schl)
             assert z is not None and z.get("preis_einheit") is not None, (name, f, schl, z and z.get("hinweis"))

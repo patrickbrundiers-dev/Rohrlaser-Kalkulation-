@@ -16,6 +16,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 
 from rohrlaser import nesting as ne, nesting_vergleich as nv, optimierung as opt  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 L6 = [ne.Laenge(6000, 60.0)]
 L612 = [ne.Laenge(6000, 60.0), ne.Laenge(12000, 114.0)]
@@ -59,7 +60,7 @@ for laengen in (L6, L612):
     assert ne._wert(a.stangen, kw) <= ne._wert(st, kw) + 1e-6
     assert abdruck(p) == abdruck(a) or [(x, [(t.zeile, t.nr) for t, _ in f]) for x, f, _ in p.stangen] == \
         [(x, [(t.zeile, t.nr) for t, _ in f]) for x, f, _ in a.stangen], "P weicht von A ab"
-    assert dauer < 0.5, f"P ohne Wirkung soll nicht neu rechnen ({dauer:.2f} s)"
+    assert unter(dauer, 0.5), f"P ohne Wirkung soll nicht neu rechnen ({dauer:.2f} s)"
 with opt.offen_zaehlen() as z:
     ne.merker_leeren()
     ne.planen(g, ne.A, L6)
@@ -179,6 +180,6 @@ for s_ in (ne.A, ne.N, ne.S, ne.X):
     if p is not None:
         einmal(gross, p)
 dauer = time.perf_counter() - t
-assert dauer < 60, f"{dauer:.1f} s"
+assert unter(dauer, 60), f"{dauer:.1f} s"
 print(f"OK     großer Auftrag ({len(gross.teile)} Teile): A, N, S, X in {dauer:.1f} s geprüft")
 print("Alle Tests Nesting-Kern OK")
