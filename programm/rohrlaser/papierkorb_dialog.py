@@ -25,6 +25,7 @@ class PapierkorbDialog(QDialog):
         self.eintraege = []
         self.setWindowTitle("Papierkorb (gelöschte Angebote)")
         self.setProperty("groesse", "mittel")       # UI 3.0 U8: Tabelle = mittel
+        self.resize(760, 480)
         lay = QVBoxLayout(self)
         kopf = QLabel(f"Gelöschte Angebote bleiben {angebot_papierkorb.TAGE} Tage hier und lassen sich mit allen "
                       "Positionen und Staffeln wiederherstellen. Danach löscht das Programm sie endgültig."

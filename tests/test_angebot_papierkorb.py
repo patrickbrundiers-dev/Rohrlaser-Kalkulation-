@@ -4,7 +4,8 @@ P1 Angebotsliste „Löschen“: Angebot weg, Eintrag im Papierkorb, Meldung mit
 P2 Rückgängig: gleiche ID und Nummer, Kopf, Positionen, Staffeln, Stufen, Protokoll und Netz bitgleich, Preis gleich
 P3 Fenster Papierkorb: Liste, Wiederherstellen; ohne Admin kein „Endgültig löschen“, mit Admin nach Rückfrage;
    Größenklasse mittel, nichts abgeschnitten
-P4 Nummer inzwischen vergeben: neue Nummer und Hinweis; ID belegt: neue IDs, Netz folgt der Position
+P4 Nummer im Papierkorb vergibt der Nummernkreis nicht neu; von Hand vergeben: neue Nummer und Hinweis;
+   ID belegt: neue IDs, Netz folgt der Position
 P5 Aufräumen: älter als 30 Tage weg, jüngere bleiben; Resttage in der Liste
 P6 Verworfene neue Angebote (Datenbank.angebot_loeschen) und Archiv gehen nicht in den Papierkorb
 P7 Rechte: neue Methoden haben ein Einzelrecht, Lesemodus verhindert Wiederherstellen
@@ -27,7 +28,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 import beispiel_angebot  # noqa: E402
 from qt_beenden import beenden  # noqa: E402
 from rohrlaser import angebot_papierkorb as pk  # noqa: E402
-from rohrlaser import db_verbindung, zugang_rechte  # noqa: E402
+from rohrlaser import db_verbindung, nummern, zugang_rechte  # noqa: E402
 from rohrlaser.datenbank import Datenbank, Lesemodus  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 from rohrlaser.papierkorb_dialog import PapierkorbDialog  # noqa: E402
@@ -150,6 +151,7 @@ b = beispiel_angebot.anlegen(db)
 nr_b = db.angebot(b)["nummer"]
 vorher_b = stand(b)
 eintrag = db.angebot_in_papierkorb(b)
+assert nummern._vergeben(db, nr_b), "Nummer im Papierkorb gilt für neue Nummern als frei"
 c = db.angebot_neu({"nummer": nr_b, "kunde": "Andere GmbH"})        # Nummer von Hand wieder vergeben
 neu_b, nr_neu, hinweis = db.angebot_wiederherstellen(eintrag)
 assert nr_neu != nr_b and nr_b in hinweis and db.angebot(neu_b)["nummer"] == nr_neu, (nr_neu, hinweis)

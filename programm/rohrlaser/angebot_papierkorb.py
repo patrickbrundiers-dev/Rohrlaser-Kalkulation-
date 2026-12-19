@@ -119,6 +119,18 @@ def liste(db):
     return erg
 
 
+def nummer_im_papierkorb(db, nr):
+    """Liegt ein Angebot mit dieser Nummer im Papierkorb? (False, wenn die Datenbank noch keinen Papierkorb hat)"""
+    da = getattr(db, "_papierkorb_da", None)
+    if da is None:
+        da = TABELLE in db_verbindung.tabellen(db.con)
+        if da:
+            db._papierkorb_da = True        # einmal angelegt, bleibt die Tabelle
+    if not da:
+        return False
+    return db.con.execute(f"SELECT 1 FROM {TABELLE} WHERE nummer=?", (nr,)).fetchone() is not None
+
+
 def anzahl(db):
     return db.con.execute(f"SELECT COUNT(*) FROM {TABELLE}").fetchone()[0]
 
