@@ -210,7 +210,8 @@ def senkung_ja(d):
     d.entscheiden("bohr", i, True)
     assert d.reiter.tabText(zf.OFFEN) == "Offen (1)" and not any(NIET in t for _a, t, _s in d.offene())
     d._ok()
-    assert set(d.ergebnis) <= {"arbeitsgaenge", "bohrbild", "gewinde", "zusatz", "schneidweg", "innen", "einstiche",
+    assert list(d.ergebnis) == [pos[2]["id"]], d.ergebnis
+    assert set(d.ergebnis[pos[2]["id"]]) <= {"arbeitsgaenge", "bohrbild", "gewinde", "zusatz", "schneidweg", "innen", "einstiche",
                                "gravur", "konturen", "kontur_grenzen", "konturklassen", "gewinde_vorschlag"}, d.ergebnis
 
 
@@ -247,6 +248,129 @@ assert not s.zusatz_fenster(r, zf.BOHRUNGEN, dialog=lambda d: gesehen.append(d.r
 assert gesehen == [zf.BOHRUNGEN]
 quelle = (HIER.parent / "programm" / "rohrlaser" / "angebot_fenster.py").read_text(encoding="utf-8")
 assert "return self.zusatz_fenster(zeilen[0], zusatz_fenster.BOHRUNGEN)" in quelle
-assert "return self.zusatz_fenster(zeilen[0])" in quelle
-ok("Z3 Einsprünge: „Zusatzarbeiten …“ und „Bohrungen prüfen …“ einer Position öffnen das gemeinsame Fenster")
+assert "return self.zusatz_fenster(zeilen, satz=satz)" in quelle
+assert "return self.zusatz_fenster(mit, zusatz_fenster.BOHRUNGEN)" in quelle
+assert "BohrbildSammelDialog(" not in quelle and "ZusatzDialog(" not in quelle, "alte Fenster nur noch eingebettet"
+ok("Z3 Einsprünge: „Zusatzarbeiten …“ und „Bohrungen prüfen …“ öffnen das gemeinsame Fenster")
+
+# ------------------------------------------------------------------ Z3 zweite Stufe: mehrere Positionen
+vorbereiten()
+r2, r3 = zeile(pos[2]), zeile(pos[3])
+db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([dict(sk)]))
+db.position_aendern(pos[3]["id"], "bohrbild", bb.schreiben([dict(sk, anzahl=4)]))
+db.position_aendern(pos[3]["id"], "zusatz", json.dumps([ENT]))
+db.position_aendern(pos[2]["id"], "zusatz", json.dumps([ENT]))
+s.neu_laden()
+vorher_andere = {q["id"]: (q.get("zusatz"), q.get("bohrbild")) for q in s.positionen if q["id"] not in
+                 (pos[2]["id"], pos[3]["id"])}
+bereiche = s._zusatz_bereiche([r2, r3])
+assert [t for t, _z, _s in bereiche][:2] == ["Markierte (2 Positionen)", f"Diese Position (Pos. {pos[2]['pos']})"] \
+    and bereiche[-1][0].startswith("Ganzes Angebot"), bereiche
+
+
+def zwei_offen(d):
+    assert d.mehrere and d.bereich.currentText() == "Markierte (2 Positionen)", d.bereich.currentText()
+    offen = d.offene()
+    senk = [(a, t, k) for a, t, k in offen if a == "bohr" and "Senkung" in t]
+    assert len(senk) == 2 and {k[0] for _a, _t, k in senk} == {pos[2]["id"], pos[3]["id"]}, offen
+    assert all(t.startswith("Pos. ") for _a, t, _k in offen), offen
+    d.fuer_alle(senk, True)                     # „✓ für alle 2“ der Gruppe Bohrungen
+    assert not any(a == "bohr" for a, _t, _k in d.offene()), d.offene()
+    d.reiter.setCurrentIndex(zf.ZUSATZ)         # nur das Gemeinsame: Senken hat je Position eine andere Menge
+    assert d.zusatz.anzahl == 2 and d.zusatz.gewaehlt() == ["Entgraten"], d.zusatz.gewaehlt()
+    d.zusatz.hinzufuegen("Strahlen")
+    d._ok()
+    assert set(d.ergebnis) == {pos[2]["id"], pos[3]["id"]}, d.ergebnis
+
+
+assert s.zusatz_fenster([r2, r3], dialog=zwei_offen)
+for q, n in ((pos[2], 2), (pos[3], 4)):
+    q = s._position_frisch(q["id"])
+    liste = rechnen.zusatz_liste(q)
+    assert {"Entgraten", "Senken", "Strahlen"} <= {e["name"] for e in liste}, liste
+    assert NIET not in {e["name"] for e in liste}
+    assert next(e for e in liste if e["name"] == "Senken")["menge"] == n, liste      # eigene Menge je Position
+    assert [z["status"] for z in bb.lesen(q["bohrbild"])] == [bb.BESTAETIGT]
+assert {q["id"]: (q.get("zusatz"), q.get("bohrbild")) for q in s.positionen if q["id"] in vorher_andere} \
+    == vorher_andere, "andere Positionen bleiben unberührt"
+ok("Z3b Markierte: Offen nach Gruppe mit „✓ für alle“, Senken mit eigener Menge, Zusatzarbeit für beide, Rest unberührt")
+
+# Bereich wechseln: was in „Markierte“ entschieden ist, bleibt beim Wechsel auf „Diese Position“ erhalten
+vorbereiten()
+db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([dict(sk)]))
+db.position_aendern(pos[3]["id"], "bohrbild", bb.schreiben([dict(sk, anzahl=4)]))
+s.neu_laden()
+
+
+def wechseln(d):
+    k3 = next(k for a, _t, k in d.offene() if a == "bohr" and k[0] == pos[3]["id"])
+    d.entscheiden("bohr", k3, False)                    # Senkung an pos[3] abgelehnt
+    d.bereich.setCurrentIndex(1)                        # Diese Position (pos[2])
+    assert not d.mehrere and d.windowTitle().startswith("Zusatzarbeiten – Pos.")
+    i = next(k for a, _t, k in d.offene() if a == "bohr")
+    d.entscheiden("bohr", i, True)
+    d._ok()
+    assert set(d.ergebnis) == {pos[2]["id"], pos[3]["id"]}, d.ergebnis
+
+
+assert s.zusatz_fenster([r2, r3], dialog=wechseln)
+assert [z["status"] for z in bb.lesen(s._position_frisch(pos[3]["id"])["bohrbild"])] == [bb.ABGELEHNT]
+assert [z["status"] for z in bb.lesen(s._position_frisch(pos[2]["id"])["bohrbild"])] == [bb.BESTAETIGT]
+ok("Z3b Geltungsbereich wechseln: Entscheidungen beider Bereiche werden mit einem OK gespeichert")
+
+# Bohrungen prüfen mit mehreren Positionen: Reiter Bohrungen mit der Sammeltabelle
+vorbereiten()
+db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([dict(sk)]))
+db.position_aendern(pos[3]["id"], "bohrbild", bb.schreiben([dict(sk, anzahl=4)]))
+s.neu_laden()
+
+
+def sammel(d):
+    from rohrlaser.bohrbild_dialog import BohrbildSammelDialog
+    assert d.reiter.currentIndex() == zf.BOHRUNGEN and isinstance(d.bohr, BohrbildSammelDialog)
+    d.bohr.alle_bestaetigen()
+    d._ok()
+
+
+assert s.bohrungen_alle_pruefen([r2, r3], dialog=sammel)
+for q in (pos[2], pos[3]):
+    q = s._position_frisch(q["id"])
+    assert "Senken" in {e["name"] for e in rechnen.zusatz_liste(q)}
+ok("Z3b Bohrungen mehrerer Positionen: gemeinsames Fenster, Reiter Bohrungen mit Sammeltabelle")
+
+# „für alle“ lässt doppeldeutige Bohrungen aus (Gewindeerkennung F1a)
+vorbereiten()
+db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([dict(sk)]))
+db.position_aendern(pos[3]["id"], "bohrbild", bb.schreiben([dict(sk), dict(m8, doppelsinn="Kernloch M8 oder Durchgang M6")]))
+s.neu_laden()
+
+
+def fuer_alle_doppelt(d):
+    bohr = [(a, t, k) for a, t, k in d.offene() if a == "bohr"]
+    assert len(bohr) == 3 and sum("doppeldeutig" in t for _a, t, _k in bohr) == 1, bohr
+    d.fuer_alle(bohr, True)
+    rest = [t for a, t, _k in d.offene() if a == "bohr"]
+    assert len(rest) == 1 and "doppeldeutig" in rest[0], rest
+    d.reject()
+
+
+assert not s.zusatz_fenster([zeile(pos[2]), zeile(pos[3])], dialog=fuer_alle_doppelt)
+ok("Z3b „für alle“ bestätigt eindeutige Bohrungen, die doppeldeutige bleibt offen")
+
+# gelber Knopf „Einzeln prüfen …“: Fenster für alle Positionen mit offenen Punkten, Reiter Offen
+rr = vorbereiten()
+assert ("Einzeln prüfen …" in [e[0] for e in s.vorschlag_menue_aktionen() if e])
+gesehen = []
+
+
+def gelb(d):
+    gesehen.append((d.reiter.currentIndex(), sorted(d.ids), len(d.offene())))
+    d.reject()
+
+
+assert not s.offene_pruefen(dialog=gelb)
+idx, ids, n = gesehen[0]
+assert idx == zf.OFFEN and {pos[0]["id"], pos[2]["id"], pos[3]["id"]} <= set(ids), gesehen
+assert n == s.offen_anzahl() == 5, (n, s.offen_anzahl())
+ok("Z3b gelber Knopf „Einzeln prüfen …“: Fenster mit allen offenen Positionen, gleiche Zählung wie der Knopf")
 print("OK: Zusatzarbeiten-Fenster")

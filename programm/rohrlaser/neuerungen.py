@@ -21,12 +21,21 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.799", "<b>Papierkorb für Angebote</b> (Lückenplan): <b>Löschen</b> in der Angebotsliste legt das Angebot "
+    ["0.9.800", "<b>Papierkorb für Angebote</b> (Lückenplan): <b>Löschen</b> in der Angebotsliste legt das Angebot "
                 "mit allen Positionen und Staffeln 30 Tage in den Papierkorb, die Meldung bietet <b>Rückgängig</b>. "
                 "<i>Vorgang → Papierkorb (gelöschte Angebote) …</i> holt es mit derselben Nummer zurück; endgültig "
                 "löschen vor Ablauf nur mit Admin-Rechten ([[angebote]]). Bisher ging ein gelöschtes Angebot nur über "
                 "die ganze Datensicherung zurück.",
                 "Gelöschte Angebote 30 Tage im Papierkorb, Rückgängig und Wiederherstellen"],
+    ["0.9.799", "<b>Zusatzarbeiten-Fenster für mehrere Positionen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z3 zweite Stufe): Auch für markierte Positionen, einen Satz und das "
+                "ganze Angebot öffnet jetzt das gemeinsame Fenster. Oben rechts lässt sich der Geltungsbereich "
+                "wechseln (diese Position, Markierte, Satz, ganzes Angebot). Im Reiter <b>Offen</b> stehen die "
+                "Vorschläge nach Zusatzarbeit gruppiert mit „✓ für alle“; der Reiter <b>Bohrungen und Gewinde</b> "
+                "passt jetzt in 1240 px (Grund des Vorschlags unter der Ausführung, ✓/✗ als Symbole). Gespeichert "
+                "wird mit einem OK. <i>Einzeln prüfen …</i> am gelben Knopf öffnet dieses Fenster für alle "
+                "Positionen mit offenen Punkten. Gerechnet wird wie bisher ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten-Fenster auch für Markierte, Satz und ganzes Angebot"],
     ["0.9.798", "<b>Auftrag: stornierte Lieferung lässt sich neu erfassen</b>: Wurde die einzige Lieferung eines "
                 "Auftrags storniert, blieb er auf „Ausgeliefert“ stehen, und „Liefern …“ ging nicht mehr. Jetzt steht "
                 "er danach wieder auf „Fertiggestellt“ (mit Grund in der Historie) und die richtige Lieferung lässt "

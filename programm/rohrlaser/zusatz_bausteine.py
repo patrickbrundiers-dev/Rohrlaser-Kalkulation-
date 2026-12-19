@@ -191,6 +191,18 @@ class Bohrungstafel(QTableWidget):
         kopf.setStretchLastSection(True)
         self.verticalHeader().setDefaultSectionSize(46)
 
+    def verdichten(self, vorschlag_spalte, kurz=None):
+        """Schmale Fassung im Fenster „Zusatzarbeiten“ (1240 px, Plan Z3): die Spalte Vorschlag entfällt (der Grund
+        steht als zweite Zeile unter der Ausführung, die Spalte davor, und die bekommt den freien Platz), kurz =
+        {Spalte: kürzere Überschrift}, Zeilen höher."""
+        self.setColumnHidden(vorschlag_spalte, True)
+        kopf = self.horizontalHeader()
+        kopf.setStretchLastSection(False)
+        kopf.setSectionResizeMode(vorschlag_spalte - 1, QHeaderView.Stretch)
+        for c, text in (kurz or {}).items():
+            self.horizontalHeaderItem(c).setText(text)
+        self.verticalHeader().setDefaultSectionSize(72)
+
 
 class Pruefliste(QTableWidget):
     """Tabelle offener Punkte mit Statusfarbe je Zeile (Arbeitsgänge je Position): Zeilen markierbar (mehrere),

@@ -39,7 +39,10 @@ class PapierkorbDialog(QDialog):
         self.liste.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.liste.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.liste.setSelectionMode(QAbstractItemView.SingleSelection)
-        self.liste.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        kopf_leiste = self.liste.horizontalHeader()
+        kopf_leiste.setSectionResizeMode(QHeaderView.ResizeToContents)     # Spalten nie schmaler als ihr Inhalt
+        kopf_leiste.setSectionResizeMode(1, QHeaderView.Stretch)            # Kunde nimmt den Rest
+        kopf_leiste.setMinimumSectionSize(100)      # fette Spaltenköpfe ganz lesbar (dialog_rundgang)
         self.liste.itemSelectionChanged.connect(self._knoepfe)
         self.liste.itemDoubleClicked.connect(lambda _: self.zurueckholen())
         lay.addWidget(self.liste, 1)
@@ -70,7 +73,6 @@ class PapierkorbDialog(QDialog):
                      str(e["rest_tage"]))
             for s, w in enumerate(werte):
                 self.liste.setItem(z, s, QTableWidgetItem("" if w is None else str(w)))
-        self.liste.resizeColumnsToContents()
         self.leer.setVisible(not self.eintraege)
         if self.eintraege:
             self.liste.setCurrentCell(0, 0)
