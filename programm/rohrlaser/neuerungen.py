@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.797", "<b>STEP-Import-Dialog: Abschluss</b> (STEP-Import-Dialog modernisieren, Paket S10): Hinterlegungen "
+                "und Farben in Prüfdialog und Importanalyse nutzen die Farben des Designs (auch im Dunkelmodus "
+                "lesbar). Werte und Preise wie bisher.",
+                "STEP-Import: Farben wie im übrigen Programm"],
     ["0.9.796", "<b>STEP-Import: Bericht als Fenster</b> (STEP-Import-Dialog modernisieren, Paket S9): „Bericht …“ "
                 "nach dem Import öffnet ein Fenster mit Kennzahlen, den neuen Positionen mit offenem Status, einer "
                 "Zeile je Datei und den Hinweisen; ein Klick springt zur Position. „Text kopieren“ liefert den Bericht "

@@ -49,7 +49,7 @@ def _messinfo(m):
         return f"<b style='color:{design.ROT}'>FEHLER: {m['fehler']}</b>"
     z = lambda name, st=1: zahl_als_text(_f(m, name), st)
     status = m.get("pruefstatus") or ""
-    farbe = {"plausibel": design.GRUEN, "prüfen": design.GELB_TEXT, "nicht messbar": design.ROT}.get(status, "#000000")
+    farbe = {"plausibel": design.GRUEN, "prüfen": design.GELB_TEXT, "nicht messbar": design.ROT}.get(status, design.TEXT)
     unsicher = step.unsicher(m)
     b = step.blech(m)
     if b is not None:
@@ -624,7 +624,7 @@ class StepPruefDialog(QDialog):
                               f"Enden, {bohr} schräge Bohrung{'en' if bohr != 1 else ''}" +
                               (f", {sonder} schräge Kontur{'en' if sonder != 1 else ''}" if sonder else "") +
                               (" – 3D prüfen" if bohr else ""))
-        self.d3_info.setStyleSheet(f"color: {design.GELB_TEXT};" if bohr else "color: #595959;")
+        self.d3_info.setStyleSheet(f"color: {design.GELB_TEXT};" if bohr else f"color: {stil.farbe(design.TEXT_GRAU).name()};")
         zeile_3d.addWidget(self.d3)
         zeile_3d.addWidget(self.d3_info, 1)
         self.anbau_weg = QCheckBox("Anbauteile nicht ins Angebot übernehmen")
@@ -917,7 +917,7 @@ class StepPruefDialog(QDialog):
                 f = g.font(0)
                 f.setBold(True)
                 g.setFont(0, f)
-                g.setBackground(0, QBrush(stil.farbe("#FCE4D6" if fehlt else "#E2EFDA" if ist_zk else design.BLAU_FLAECHE)))
+                g.setBackground(0, QBrush(stil.farbe(design.ROT_FLAECHE if fehlt else design.GRUEN_FLAECHE if ist_zk else design.BLAU_FLAECHE)))
                 g.setExpanded(True)
             it = QTreeWidgetItem(g)
             it.setText(0, m.get("artikel") or m.get("datei") or "")
@@ -946,7 +946,7 @@ class StepPruefDialog(QDialog):
                 it.setText(self.SP_ANBAU, anbau.kurz(anbauteile))
                 it.setToolTip(self.SP_ANBAU, "Doppelklick: Anbauteile prüfen (nicht gelasert, nur Gravur)")
                 if anbau.offen(anbauteile):
-                    it.setBackground(self.SP_ANBAU, QBrush(stil.farbe("#FFEB9C")))
+                    it.setBackground(self.SP_ANBAU, QBrush(stil.farbe(design.GELB_FLAECHE)))
             hinweis = ["Profil fehlt in den Stammdaten"] if fehlt else []
             if step.kant_grund(m):
                 hinweis.append(step.kant_grund(m))
@@ -1002,7 +1002,7 @@ class StepPruefDialog(QDialog):
             hinweis += [h for h in [m.get("hinweise")] if h]
             it.setText(self.SP_HINWEIS, "; ".join(hinweis))
             if m.get("pruefstatus") == "prüfen":
-                it.setBackground(self.SP_HINWEIS, QBrush(stil.farbe("#FFEB9C")))
+                it.setBackground(self.SP_HINWEIS, QBrush(stil.farbe(design.GELB_FLAECHE)))
             for c in (1, self.SP_STUECK, self.SP_LAENGE, self.SP_SCHNEIDWEG, self.SP_KONTUREN):
                 it.setTextAlignment(c, int(Qt.AlignRight | Qt.AlignVCenter))
             pr = ZellAuswahl()       # S3: Wert als Text, Auswahlfeld erst beim Klick (step_pruef_zellen)
@@ -2066,7 +2066,7 @@ class StepPruefDialog(QDialog):
                              f"{n['nicht']} nicht verwendet" if n["nicht"] else "") if t]
         self.pdf_info.setText(f"📄 {len(self._pdf_formulare)} PDF-Dateien: " + ", ".join(teile))
         self.pdf_info.setStyleSheet(f"color: {stil.farbe(stil.GELB_TEXT).name()};" if n["unklar"]
-                                    else "color: #595959;")
+                                    else f"color: {stil.farbe(design.TEXT_GRAU).name()};")
         self.pdf_info.setToolTip("Formular: Stückzahlen, Anfrage-Nr. und Termin daraus lesen. Zeichnung: nur das "
                                  "Schriftfeld für das passende Teil. „Einzeln anzeigen“ zeigt jede PDF.")
         return bool(n["unklar"])
@@ -2093,7 +2093,7 @@ class StepPruefDialog(QDialog):
             text.setText("📄 " + (f"{g.get('datei')}: nicht verwendet" if w == pdf_art.NICHT
                                  else pdf_art.beschreibung(dict(g, wahl=w))))
             text.setStyleSheet(f"color: {stil.farbe(stil.GELB_TEXT).name()};" if unklar and w == pdf_art.AUTO
-                               else "color: #595959;")
+                               else f"color: {stil.farbe(design.TEXT_GRAU).name()};")
 
         def geaendert():
             zeigen()
