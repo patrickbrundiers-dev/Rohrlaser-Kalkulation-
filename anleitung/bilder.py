@@ -545,15 +545,19 @@ def main(ziel):
     #     Pos. 2 mit manueller Schneidzeit
     s.zusatzarbeiten(list(range(len(s.positionen))), (None, json.dumps([dict(name="Feuerverzinken")])))
 
-    def zusatz_ausfuellen(d):
+    def zusatz_ausfuellen(fenster):
+        from rohrlaser import zusatz_fenster
         from rohrlaser.zusatz_dialog import TEXT
+        fenster.reiter.setCurrentIndex(zusatz_fenster.ZUSATZ)      # gemeinsames Fenster (Z3), Reiter Zusatzarbeiten
+        QApplication.processEvents()
+        d = fenster.zusatz
         d.gewinde.setText("2xM8")
         r = d.hinzufuegen("Gravur extra")
         d.tabelle.cellWidget(r, TEXT).setText("Logo")
         QApplication.processEvents()
-        foto.foto("zusatz_dialog", d, [(d.gewinde, 1), (d.liste, 2), (d.tabelle.cellWidget(0, 2), 3),
-                                       (d.tabelle.cellWidget(r, TEXT), 4), (d.neu_knopf, 5), (d.summe, 6)])
-        d._ok()
+        foto.foto("zusatz_dialog", fenster, [(d.gewinde, 1), (d.liste, 2), (d.tabelle.cellWidget(0, 2), 3),
+                                             (d.tabelle.cellWidget(r, TEXT), 4), (d.neu_knopf, 5), (d.summe, 6)])
+        fenster._ok()
     QTimer.singleShot(100, lambda: _warte_modal(zusatz_ausfuellen))
     s.zusatzarbeiten([0])
     db.position_aendern(s.positionen[1]["id"], "zeit_manuell", 45.0)
@@ -1370,24 +1374,24 @@ def main(ziel):
     d.reject()
 
     # 11b) Bohrungen prüfen: Rechteckrohr mit Senkungen und Flowdrill (K04), Dialog per Doppelklick
-    from rohrlaser.bohrbild_dialog import BohrbildDialog
+    from rohrlaser.zusatz_fenster import ZusatzFenster
     senk = db.angebot_neu(dict(kunde="Stahlbau Ostermann", kundennr="10588", bemerkung="Senkungen und Flowdrill"))
     s4 = f.angebot_oeffnen(senk)
     s4.step_importieren([str(SENKUNG)], werkstoff="S235-10219")
     bereit()
 
     def bohrbild_ausfuellen():
-        d = QApplication.activeModalWidget()
-        if not isinstance(d, BohrbildDialog):
+        fenster = QApplication.activeModalWidget()
+        if not isinstance(fenster, ZusatzFenster) or fenster.bohr is None:      # Reiter Bohrungen und Gewinde (Z3)
             QTimer.singleShot(50, bohrbild_ausfuellen)
             return
-        d.resize(1500, 400)
+        d = fenster.bohr
         d.setzen(0, "bestätigt", gravur=True)            # Senkung bestätigt, Senk-Ø gravieren
         d.setzen(1, "bestätigt")                         # Flowdrill M8 bestätigt
         bereit()
-        foto.foto("bohrbild_dialog", d, [(d.tabelle, 1), (knopf(d, "Alle bestätigen"), 2), (d.hand, 3),
-                                         (d.auswirkung, 4)])
-        d.reject()
+        foto.foto("bohrbild_dialog", fenster, [(d.tabelle, 1), (knopf(d, "Alle bestätigen"), 2), (d.hand, 3),
+                                               (d.auswirkung, 4)])
+        fenster.reject()
     QTimer.singleShot(100, bohrbild_ausfuellen)
     s4.bohrungen_pruefen([0])
 

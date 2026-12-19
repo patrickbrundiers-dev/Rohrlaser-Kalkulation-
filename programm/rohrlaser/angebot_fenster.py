@@ -7853,6 +7853,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Stand beim Öffnen je Position (Plan Zusatzarbeiten zusammenführen, Z0): ändert „Bohrungen prüfen …“ aus dem
         # offenen Fenster die Position, darf das OK des Fensters das nicht mit seinem alten Stand überschreiben
         beim_oeffnen = {self.positionen[r]["id"]: zusatz_dialog.stand_merken(self.positionen[r]) for r in zeilen}
+        if werte is None and len(zeilen) == 1 and not satz:        # gemeinsames Fenster (Plan Z3)
+            return self.zusatz_fenster(zeilen[0])
         if werte is None:
             weitere = {}
             if len(zeilen) == 1 and not kein_laserteil(self.positionen[zeilen[0]]):
@@ -7898,6 +7900,36 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                        f"Zusatzarbeiten für {len(zeilen)} Position(en) gespeichert.")
         self.neu_laden()
         return True
+
+    def zusatz_fenster(self, r, reiter=None, dialog=None):
+        """Gemeinsames Fenster „Zusatzarbeiten“ für die Position in Zeile r (Plan „Zusatzarbeiten, Bohrungen prüfen
+        und Vorschläge zusammenführen“, Z3): Reiter Offen, Bohrungen und Gewinde, Zusatzarbeiten auf einem Entwurf;
+        OK speichert nur die geänderten Felder. dialog(d) bedient das Fenster statt exec (Tests).
+        Ergebnis: True = gespeichert."""
+        from .zusatz_fenster import ZusatzFenster
+        if r >= len(self.positionen):
+            return False
+        p = self.positionen[r]
+        weitere = {} if kein_laserteil(p) else {"Schweißnaht …": lambda: self.schweissnaht([r])}
+        neu = None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p)
+        with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
+            d = ZusatzFenster(self, r, reiter, weitere, neu)
+        if dialog is not None:
+            dialog(d)
+        elif d.exec() != QDialog.Accepted:
+            return False
+        if d.ergebnis is None:
+            return False
+        for name, wert in d.ergebnis.items():
+            self.db.position_aendern(p["id"], name, wert)
+        fehlt = sorted(d.fehlt)
+        self.f.meldung((f"Zusatzarbeiten von Pos. {p.get('pos') or ''} gespeichert." if d.ergebnis else
+                        f"Pos. {p.get('pos') or ''}: nichts geändert.")
+                       + (f" Zusatzarbeit {', '.join(fehlt)} fehlt in den Stammdaten (Einstellungen › "
+                          "Zusatzarbeiten)." if fehlt else ""), fehler=bool(fehlt))
+        if d.ergebnis:
+            self.neu_laden()
+        return bool(d.ergebnis)
 
     # ------------------------------------------------------- Vorschläge und Schnellmenü (Plan 03.11.2026)
     def _vorschlag_zeilen(self, zeilen):
@@ -9655,15 +9687,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             zeilen = mit or zeilen[:1]
         p = self.positionen[zeilen[0]]
         katalog = self.tabellen.get("zusatzarbeiten") or []
-        if werte is None:
-            from .bohrbild_dialog import BohrbildDialog
-            d = BohrbildDialog(self, p, gewinde, rechnen.wand_position(p, self.k),
-                               self.db.einstellung("bohren_laser"), katalog, rechnen.stundensaetze(self.tabellen),
-                               {g["gewinde"]: g.get("preis") for g in self.tabellen["gewinde"] if g.get("gewinde")},
-                               grenzen=bohrbild.grenzen_aus(self.db.einstellung))
-            if d.exec() != QDialog.Accepted:
-                return False
-            werte = d.ergebnis
+        if werte is None:                   # gemeinsames Fenster, Reiter Bohrungen und Gewinde (Plan Z3, F5a)
+            from . import zusatz_fenster
+            return self.zusatz_fenster(zeilen[0], zusatz_fenster.BOHRUNGEN)
         liste, hand = werte
         felder = bohrbild.anwenden(p, liste, hand, katalog, rechnen.stundensaetze(self.tabellen))
         fehlt = felder.pop("_fehlt", None)
