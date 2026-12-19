@@ -14,7 +14,16 @@ arbeiten: Speichern prüft wie zwischen zwei Plätzen der Auslastung auf Änderu
 
 Rechte (Entscheidung D-3): die Rollen der Auslastung für den Windows-Benutzer, wie in der eigenständigen
 Auslastung; ist das Zugangssystem der Kalkulation aktiv und kennt es das Einzelrecht (auslastung_planen …), gilt
-dessen Antwort. Es werden keine Rechte erweitert."""
+dessen Antwort. Es werden keine Rechte erweitert.
+
+Ein Schichtplan (Lückenplan Paket 5 Teil 3, Entscheidung D-6 a), Befund 19.12.2026): Ist eine Auslastungs-Datenbank
+verbunden, nimmt die Kalkulation die Stunden je Maschine und Tag aus deren Schichtplan (tageskapazitaet, dieselbe
+Rechnung wie in der Auslastung: Schichten, Pausen, Wochenwechsel, Samstag, Ausnahmen, Feiertage, Sperrtage,
+Nutzungsgrad, Bediener, Wartung). Maschinen, die die Auslastung nicht kennt, und alles ohne Verbindung rechnen wie
+bisher mit dem Schichtkalender der Kalkulation. Der Maschinenstundensatz (stundensatz.py) bleibt bei den Stunden je
+Arbeitstag der Kalkulation, damit sich kein Preis ändert."""
+import datetime
+import time
 from pathlib import Path
 
 EINSTELLUNG = "auslastung_datenbank"
@@ -66,6 +75,44 @@ def oeffnen(pfad, wer=None):
     d = daten.Daten(Path(pfad), wer=wer)
     d.rechte_quelle = rechte_quelle
     return d
+
+
+_MERKER = {}                    # {(Pfad, Tag, Tage): (Zeitpunkt, Ergebnis)}
+MERKER_S = 30                   # so lange gilt eine gelesene Tageskapazität (Startseite, Angebot, Seite rechnen oft)
+
+
+def tageskapazitaet(db, ab, tage):
+    """Stunden je Maschine und Tag aus dem Schichtplan der verbundenen Auslastung: dict(stunden={(Maschine, Tag): h},
+    maschinen=set, anteil=Nutzungsgrad 0..1, quelle=Text) oder None (nicht verbunden, Datei fehlt, Fehler beim
+    Lesen: dann rechnet die Kalkulation wie bisher mit ihrem eigenen Schichtkalender)."""
+    p = ort(db)
+    if p is None or not p.exists():
+        return None
+    schluessel = (str(p), ab, int(tage))
+    jetzt = time.monotonic()
+    alt = _MERKER.get(schluessel)
+    if alt is not None and jetzt - alt[0] < MERKER_S:
+        return alt[1]
+    try:
+        from rl_auslastung import rechnung
+        adb = oeffnen(p)
+        try:
+            aus = rechnung.grundlage(adb, ab, 1)
+            namen = [m["name"] for m in adb.maschinen()]
+            stunden = {}
+            for i in range(int(tage)):
+                d = ab + datetime.timedelta(days=i)
+                for m in namen:
+                    stunden[(m, d)] = rechnung.tagesstunden(aus, m, d)
+            erg = dict(stunden=stunden, maschinen=set(namen), anteil=aus.get("anteil", 1.0),
+                       quelle=f"Schichtplan der Rohrlaser Auslastung ({p.name})")
+        finally:
+            adb.schliessen()
+    except Exception:                             # noqa: BLE001 – Auslastung nicht lesbar: eigener Kalender
+        erg = None
+    _MERKER.clear()
+    _MERKER[schluessel] = (jetzt, erg)
+    return erg
 
 
 def version():

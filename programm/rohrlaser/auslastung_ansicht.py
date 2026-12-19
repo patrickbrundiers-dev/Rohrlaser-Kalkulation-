@@ -229,6 +229,8 @@ class AuslastungAnsicht(QWidget):
             text = ("Bedarf / Kapazität je Maschine und Woche: Laserzeit der beauftragten Aufträge in der Woche des "
                     "Liefertermins minus Vorlauf, Kapazität aus dem Schichtkalender (Einstellungen → Lager und "
                     "Fertigung, Maschinen).")
+        if d.get("kalender_quelle"):
+            text += f" Stunden je Maschine aus dem {d['kalender_quelle']}."
         if d["gewicht"] is not None:
             text += f" Verschickte Angebote zählen mit {d['gewicht'] * 100:.0f} %."
         rot = stil.umsetzen(stil.ROT)
