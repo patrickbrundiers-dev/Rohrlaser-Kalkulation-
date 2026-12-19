@@ -7999,7 +7999,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         dazu(None, list(range(len(self.positionen))), None)
         return out
 
-    def zusatz_fenster(self, zeilen, reiter=None, dialog=None, satz=None, titel=None):
+    def zusatz_fenster(self, zeilen, reiter=None, dialog=None, satz=None, titel=None, alle_arbeitsgaenge=False):
         """Gemeinsames Fenster „Zusatzarbeiten“ (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge
         zusammenführen“, Z3) für die Position in Zeile zeilen bzw. die Positionen in zeilen (satz = ganzer Satz,
         titel = Text des Geltungsbereichs): Reiter Offen, Bohrungen und Gewinde, Zusatzarbeiten auf Entwürfen; OK
@@ -8015,7 +8015,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         neu = None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p)
         with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
             d = ZusatzFenster(self, zeilen, reiter, weitere, neu, satz=satz,
-                              bereiche=self._zusatz_bereiche(zeilen, satz, titel))
+                              bereiche=self._zusatz_bereiche(zeilen, satz, titel),
+                              alle_arbeitsgaenge=alle_arbeitsgaenge)
         if dialog is not None:
             dialog(d)
         elif d.exec() != QDialog.Accepted:
@@ -9964,12 +9965,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         return r
 
     def arbeitsgaenge_vorschlagen(self, dialog=None):
-        """Fenster „Arbeitsgänge je Position“: Vorschläge annehmen oder ablehnen. dialog(d) bedient das Fenster statt
-        exec (Tests). Ergebnis: Dialog."""
-        from .arbeitsgaenge_dialog import ArbeitsgaengeDialog
-        d = ArbeitsgaengeDialog(self, self)
-        (dialog(d) if dialog else d.exec())
-        return d
+        """Menü „Arbeitsgänge vorschlagen …“: Fenster „Zusatzarbeiten“ für das ganze Angebot, Reiter Offen mit Haken
+        „Alle Arbeitsgänge zeigen“ (Plan Zusatzarbeiten zusammenführen, Z6; vorher eigenes Fenster „Arbeitsgänge je
+        Position“). dialog(d) bedient das Fenster statt exec (Tests). Ergebnis: True = mit OK geschlossen."""
+        from . import zusatz_fenster
+        if not self.positionen:
+            self.f.meldung("Das Angebot hat noch keine Positionen.")
+            return False
+        return self.zusatz_fenster(list(range(len(self.positionen))), zusatz_fenster.OFFEN, dialog=dialog,
+                                   alle_arbeitsgaenge=True)
 
     def _position_frisch(self, position_id):
         return next((x for x in self.db.positionen(self.id) if x["id"] == position_id), None)
@@ -12637,12 +12641,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             aktion = auto["aktion"]
         # ruhige Meldung statt Fenster (B1/B2); Einzelheiten hinter „Bericht …“ und im Meldungsverlauf. Offene
         # Bohrungen (Gewinde, Senkungen, Flowdrill): Knopf führt gleich zum Prüfen aller (Plan Angebotsablauf V3)
-        with tempo.abschnitt("STEP: offene Bohrungen suchen"):
-            offen = self.bohrungen_offen()
-        if offen and not pdf_danach and not fertig_danach:
-            text += f" {len(offen)} Position(en) mit Bohrungen/Gewinde zu prüfen."
-            aktion = ("Bohrungen prüfen …", lambda: self.bohrungen_alle_pruefen() if len(self.bohrungen_offen()) > 1
-                      else self.bohrungen_pruefen(self.bohrungen_offen()[:1] or None))
+        # Z6 (Plan Zusatzarbeiten zusammenführen): alle offenen Punkte (Vorschläge und Bohrungen) im Fenster
+        # „Zusatzarbeiten“, Reiter Offen, dieselbe Zählung wie der gelbe Knopf
+        with tempo.abschnitt("STEP: offene Punkte suchen"):
+            n_offen = self.offen_anzahl()
+        if n_offen and not pdf_danach and not fertig_danach:
+            text += f" {n_offen} offene{'r' if n_offen == 1 else ''} Punkt{'e' if n_offen != 1 else ''} " \
+                    "(Vorschläge, Bohrungen) zu prüfen."
+            aktion = ("Offene Punkte prüfen …", lambda: self.offene_pruefen())
         dateien, hinweise = list(erg.get("importbericht") or []), list(erg["bericht"])
         neu_ids = {(p.get("pos"), p.get("artikel")) for p in erg["positionen"]}
         self.f.meldung(text, aktion=aktion, bericht=(

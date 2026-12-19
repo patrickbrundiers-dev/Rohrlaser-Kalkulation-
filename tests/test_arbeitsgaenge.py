@@ -62,10 +62,26 @@ fvz = [x for x in z if x["position_id"] == rohr["id"] and x["arbeitsgang"] == "F
 assert len(fvz) == 1 and len(fvz[0]["regeln"]) == 2, fvz
 
 # ------------------------------------------------------------------ Annehmen: genau einmal gerechnet
-dlg = s.arbeitsgaenge_vorschlagen(dialog=lambda d: None)
-dlg.waehlen(rohr["id"], "Feuerverzinken")
-assert dlg.annehmen_knopf.isEnabled()
-assert dlg.ausfuehren("annehmen")
+def im_fenster(aktion):
+    """Menü „Arbeitsgänge vorschlagen …“ = Fenster Zusatzarbeiten, Reiter Offen, Haken „Alle Arbeitsgänge zeigen“
+    (Z6); aktion(Tabelle) auf den Entwürfen, dann OK."""
+    erg = {}
+
+    def bedienen(f):
+        assert f.arbeit is not None and f.windowTitle().startswith("Zusatzarbeiten – Ganzes Angebot"), f.windowTitle()
+        erg["r"] = aktion(f.arbeit)
+        f._ok()
+    assert s.arbeitsgaenge_vorschlagen(dialog=bedienen)
+    return erg["r"]
+
+
+def annehmen_fvz(dlg):
+    dlg.waehlen(rohr["id"], "Feuerverzinken")
+    assert dlg.annehmen_knopf.isEnabled()
+    return dlg.ausfuehren("annehmen")
+
+
+assert im_fenster(annehmen_fvz)
 p = next(x for x in db.positionen(aid) if x["id"] == rohr["id"])
 liste = rechnen.zusatz_liste(p)
 assert [e["name"] for e in liste].count("Feuerverzinken") == 1 and liste[-1]["quelle"].startswith("Regel: ")
@@ -88,12 +104,18 @@ assert abs(sum(x["betrag"] for x in z if x["position_id"] == rohr["id"] and x["a
 # ------------------------------------------------------------------ Ablehnen und zurücknehmen
 db.position_aendern(rohr["id"], "bezeichnung", "Riegel verzinkt pulverbeschichtet RAL 7016")
 s.neu_laden()
-dlg.laden()
-dlg.waehlen(rohr["id"], "Pulverbeschichten")
-assert dlg.ausfuehren("ablehnen")
+
+
+def ablehnen_pulver(dlg):
+    dlg.waehlen(rohr["id"], "Pulverbeschichten")
+    assert dlg.ausfuehren("ablehnen")
+    assert next(x for x in dlg.zeilen if x["arbeitsgang"] == "Pulverbeschichten")["status"] == ag.ABGELEHNT
+    return True
+
+
+assert im_fenster(ablehnen_pulver)
 p = next(x for x in db.positionen(aid) if x["id"] == rohr["id"])
 assert ag.lesen(p)["abgelehnt"] == ["Pulverbeschichten"]
-assert next(x for x in dlg.zeilen if x["arbeitsgang"] == "Pulverbeschichten")["status"] == ag.ABGELEHNT
 assert s._rechnung() == kosten_nach                                       # abgelehnt kostet nichts
 db.schliessen()
 db = Datenbank(tmp / "rohrlaser.db")                                      # bleibt nach erneutem Öffnen
