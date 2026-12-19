@@ -2,7 +2,7 @@
 
 - K1 Versionsmanifest kommt aus dem Quellstand: Produkt-/Auslastungsversion, Schemastände, Commit, Build
 - K2 Manifest schreiben, lesen, vergleichen (Release-Lauf), Kurzanzeige
-- K3 die Kalkulation lädt den Auslastungskern nur über den einen Einstieg (bis Paket 5: gar nicht)
+- K3 die Kalkulation lädt den Auslastungskern nur über den Einstieg (rohrlaser/auslastung_modul.py, auslastung_modul_seite.py)
 - K4 keine Kopie der Auslastungslogik außerhalb von programm/rl_auslastung
 - K5 beide Pakete schreiben das Manifest beim Build, der Release-Lauf vergleicht beide
 
@@ -25,7 +25,7 @@ from rohrlaser import versionsmanifest as vm  # noqa: E402
 
 # Module der Kalkulation, die rl_auslastung importieren dürfen. Paket 5 trägt hier den Modul-Einstieg ein
 # (rohrlaser/auslastung_modul.py); jeder andere Import des Kerns aus der Kalkulation ist ein Fehler.
-EINSTIEG = set()
+EINSTIEG = {"rohrlaser/auslastung_modul.py", "rohrlaser/auslastung_modul_seite.py"}      # Lückenplan Paket 5 Teil 2
 # Starthülle der eigenständigen Auslastung (nicht Kern): Start, Ort der Datei, Lizenz, Update
 HUELLE = {"__main__.py", "ort.py", "lizenzen.py", "aktualisierung.py", "aktualisierung_fenster.py"}
 MIN_ANWEISUNGEN = 6             # kürzere Funktionen dürfen zufällig gleich aussehen

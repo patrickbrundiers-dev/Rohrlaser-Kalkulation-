@@ -5629,6 +5629,9 @@ class Hauptfenster(QMainWindow):
             self.tempo.stoppen()
         from . import anfragen_anzeige          # kleine Anzeige über der Taskleiste mit dem Programm schließen
         anfragen_anzeige.schliessen(self)
+        modul = getattr(getattr(self, "fertigung", None), "auslastung_modul", None)
+        if modul is not None:                   # eingebettete Rohrlaser Auslastung: Takt aus, Datenbank zu
+            modul.schliessen()
         if self.sperr_waechter is not None:
             self.sperr_waechter.beenden()
         if self._anmeldung is not None and self._anmeldung.angemeldet():

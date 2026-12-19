@@ -135,9 +135,13 @@ class FertigungSeite(QWidget):
         rollen.setWidgetResizable(True)
         rollen.setFrameShape(QFrame.NoFrame)
         rollen.setWidget(self.auslastung)
-        self.seiten.addTab(rollen, "Auslastung")
+        # Lückenplan Paket 5 Teil 2: mit einer Auslastungs-Datenbank verbunden zeigt die Seite die Rohrlaser
+        # Auslastung selbst (auslastung_modul_seite), sonst wie bisher die Prognose
+        from .auslastung_modul_seite import AuslastungModulSeite
+        self.auslastung_modul = AuslastungModulSeite(fenster, self.auslastung, rollen)
+        self.seiten.addTab(self.auslastung_modul, "Auslastung")
         self.seiten.setTabVisible(1, funktionen.an("funktion_auslastung", self.db))
-        self.seiten.currentChanged.connect(lambda i: self.auslastung.laden() if i == 1 else None)
+        self.seiten.currentChanged.connect(lambda i: self.auslastung_modul.laden() if i == 1 else None)
         aussen = QVBoxLayout(self)
         aussen.setContentsMargins(0, 0, 0, 0)
         aussen.addWidget(self.seiten)
@@ -214,14 +218,14 @@ class FertigungSeite(QWidget):
     def auslastung_zeigen(self):
         """Unterseite Auslastung nach vorn (Knopf „Auslastung …“, Kachel der Startseite)."""
         if self.seiten.currentIndex() == 1:
-            self.auslastung.laden()
+            self.auslastung_modul.laden()
         self.seiten.setCurrentIndex(1)
 
     def neu_laden(self):
         from . import funktionen
         self.seiten.setTabVisible(1, funktionen.an("funktion_auslastung", self.db))
-        if self.seiten.currentIndex() == 1 and self.auslastung.geladen:
-            self.auslastung.laden()
+        if self.seiten.currentIndex() == 1 and (self.auslastung.geladen or self.auslastung_modul.bereich is not None):
+            self.auslastung_modul.laden()
         self.status.clear()
         self.status.addItems(fertigung.status_liste(self.db))
         self.zeilen = fertigung.uebersicht(self.db)

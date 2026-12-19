@@ -3295,12 +3295,16 @@ class AuslastungArbeitsbereich(QWidget):
     Die Statuszeile ist ein eigenes QStatusBar unten im Bereich; statusBar() liefert sie wie bei einem QMainWindow.
     Vollbild und „Fenster nach vorn“ gelten dem Fenster, in dem der Bereich steckt (self.window())."""
 
-    def __init__(self, db, heute=None, platz=None, werkstatt=None, programmordner=None, lizenz=None, parent=None):
+    def __init__(self, db, heute=None, platz=None, werkstatt=None, programmordner=None, lizenz=None, parent=None,
+                 eingebettet=False, db_merken=None):
         """platz: Ordner der Auslastung.ini dieses Platzes (Vorgabe neben dem Programm); werkstatt: True startet in
         der Werkstatt-Ansicht (Vorgabe: wie an diesem Platz gemerkt); programmordner: Ordner des fertigen Programms
         für das Online-Update (None beim Start aus dem Quelltext: kein Update); lizenz: lizenzen.Stelle (Plan 2.4,
-        None = voller Zugriff ohne Hinweise, z. B. in Tests)."""
+        None = voller Zugriff ohne Hinweise, z. B. in Tests). eingebettet: als Seite der Kalkulation (Lückenplan
+        Paket 5 Teil 2): ohne Update der eigenständigen Auslastung und ohne Umstellen des Datenspeichers;
+        db_merken(pfad) merkt einen neuen Ort der Datenbank dort statt in der Auslastung.ini."""
         super().__init__(parent)
+        self.eingebettet, self.db_merken = bool(eingebettet), db_merken
         self._status = QStatusBar()               # Statuszeile des Bereichs (statusBar(), wie im QMainWindow)
         self.db, self.heute_fest, self.platz = db, heute, platz
         self.lizenz = lizenz
@@ -6823,6 +6827,8 @@ class AuslastungArbeitsbereich(QWidget):
                                    "oder zurück in die SQLite-Datei. Liegt die Datenbank im gemeinsamen Ordner für "
                                    "mehrere Plätze, bleibt sie eine SQLite-Datei.")
         self.k_speicher.clicked.connect(lambda _=False: self.datenspeicher_wechseln())
+        if self.eingebettet:                      # umstellen nur in der eigenständigen Auslastung
+            self.k_speicher.setVisible(False)
         g5 = QGroupBox("Datenbank")
         l5 = QVBoxLayout(g5)
         l5.addWidget(self.e_pfad)
@@ -7996,8 +8002,12 @@ class AuslastungArbeitsbereich(QWidget):
             self.meldung(f"Die Datenbank lässt sich nicht öffnen: {e}")
             return False
         self.db.schliessen()
+        neu.rechte_quelle = self.db.rechte_quelle  # eingebettet: Rechteprüfung der Kalkulation bleibt
         self.db = neu
-        ort.datenbank_merken(pfad)
+        if self.db_merken is not None:
+            self.db_merken(pfad)
+        else:
+            ort.datenbank_merken(pfad)
         self.stand = self.db.stand()
         self.statusBar().showMessage(f"Datenbank: {pfad}")
         self.laden()
@@ -8022,6 +8032,8 @@ class AuslastungArbeitsbereich(QWidget):
                                  "Kalkulation gilt hier mit.")
         self.k_lizenz.clicked.connect(lambda _=False: self.lizenz_zeigen())
         self.k_lizenz.setVisible(self.lizenz is not None)
+        if self.eingebettet:                      # in der Kalkulation kommt der Kern mit deren Update
+            self.k_update.setVisible(False)
         zeile.addWidget(self.update_stand)
         zeile.addStretch(1)
         zeile.addWidget(self.k_lizenz)

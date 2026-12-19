@@ -26,7 +26,7 @@ for f in sorted((PROGRAMM / "rohrlaser").rglob("*.py")):
         namen = [a.name for a in n.names] if isinstance(n, ast.Import) else \
             [n.module] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module else []
         for m in namen:
-            if m.split(".")[0] not in sys.stdlib_module_names and m.split(".")[0] != "rohrlaser":
+            if m.split(".")[0] not in sys.stdlib_module_names and m.split(".")[0] not in ("rohrlaser", "rl_auslastung"):
                 fremd.setdefault(m, f.name)
 falsch = {m: d for m, d in fremd.items() if m.split(".")[0] not in ERLAUBT}
 assert not falsch, f"Import fehlt im Windows-Paket (requirements/spec): {falsch}"
@@ -37,6 +37,8 @@ for p in ERLAUBT - {"PIL", "pypdfium2_raw"}:
     assert p.lower() in req, p
 print(f"OK: P1 {len(fremd)} Fremd-Importe, alle im Paket")
 
+# Lückenplan Paket 5 Teil 2: der Auslastungskern (eigener Code, programm/rl_auslastung) kommt mit ins Paket
+assert '"rl_auslastung.fenster"' in spec and '"rl_auslastung.daten"' in spec
 assert 'collect_submodules("reportlab.graphics.barcode")' in spec and "hiddenimports=BARCODE" in spec
 print("OK: P2 reportlab-Barcodes als hiddenimports")
 assert "rl_accel==" in req and '"_rl_accel"' in spec

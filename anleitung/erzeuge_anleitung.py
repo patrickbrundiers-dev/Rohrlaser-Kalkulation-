@@ -14445,6 +14445,15 @@ def kapitel_fertigung(i):
            "Maschinenauslastung …</i> und ein Klick auf die Kachel <i>Auslastung</i> der Startseite) zeigt je Maschine "
            "und Woche, wie viele Laserstunden die Aufträge brauchen und wie viele der Schichtkalender hergibt, als "
            "Balken und als Plantafel.", kurz=True)
+    i.text("<b>Mit der Rohrlaser Auslastung verbinden</b> (Lückenplan Paket 5): Oben auf der Seite steht der Knopf "
+           "<i>Mit Rohrlaser Auslastung verbinden …</i>. Dort die Datenbank der Auslastung wählen (<i>Auslastung.db</i>, "
+           "auch im gemeinsamen Ordner, oder den Ordner der Auslastung). Danach zeigt diese Seite die Rohrlaser "
+           "Auslastung selbst, mit allen Reitern (Aufträge, Auslastung, Soll und Ist, Kennzahlen, Einstellungen, "
+           "Hilfe), denselben Aufträgen und Zahlen und derselben Bedienung wie im eigenen Programm; beide dürfen "
+           "gleichzeitig offen sein. Der Ort gilt für diesen Arbeitsplatz. <i>Prognose aus Angeboten</i> schaltet "
+           "die bisherige Sicht der Kalkulation (unten beschrieben) zu, <i>Verbindung lösen</i> kehrt zu ihr zurück. "
+           "Lässt sich die Datenbank nicht öffnen, steht der Grund mit einer Diagnose auf der Seite; die übrige "
+           "Kalkulation läuft weiter. Ohne Verbindung bleibt alles wie bisher.", kurz=True)
     i.liste("<b>Wochenbalken</b>: der graue Rahmen ist die Kapazität der Woche, gefüllt die Laserzeit der Aufträge "
             "(blau, ab 80 % orange, über 100 % rot, Prozentzahl darüber), schraffiert die verschickten Angebote. Ein "
             "Klick auf einen Balken zeigt rechts die Aufträge dieser Woche; Doppelklick dort öffnet das Angebot.",
