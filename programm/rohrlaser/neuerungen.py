@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.796", "<b>STEP-Import: Bericht als Fenster</b> (STEP-Import-Dialog modernisieren, Paket S9): „Bericht …“ "
+                "nach dem Import öffnet ein Fenster mit Kennzahlen, den neuen Positionen mit offenem Status, einer "
+                "Zeile je Datei und den Hinweisen; ein Klick springt zur Position. „Text kopieren“ liefert den Bericht "
+                "wie bisher als Text. Import, Werte und Preise wie bisher.",
+                "STEP-Import: Bericht mit Kennzahlen, Klick springt zur Position"],
     ["0.9.795", "<b>STEP-Import: Nebenfenster wie der Prüfdialog</b> (STEP-Import-Dialog modernisieren, Paket S8): "
                 "Zukaufteile, Importanalyse, Klassifizierung, 3D-Ansicht der Positionen und Schnellkalkulation haben "
                 "oben Titel und Stand, unten eine Knopfleiste (Aktionen links, Schließen rechts) und statt leerer "

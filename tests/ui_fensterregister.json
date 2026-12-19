@@ -332,6 +332,7 @@
   "Menü:rohrlaser/startseite_karten.py:neu_laden": {"paket": "P3", "stand": "offen"},
   "Menü:rohrlaser/step_dialog.py:__init__": {"paket": "P6", "stand": "geprüft"},
   "Menü:rohrlaser/step_dialog.py:bauart_menue": {"paket": "P6", "stand": "geprüft"},
+  "Klasse:ImportberichtFenster": {"paket": "P6", "stand": "geprüft"},
   "Menü:rohrlaser/step_dialog.py:_detail_zeigen": {"paket": "P6", "stand": "geprüft"},
   "Menü:rohrlaser/step_dialog.py:_kontextmenue": {"paket": "P6", "stand": "offen"},
   "Menü:rohrlaser/step_dialog.py:_spalten_menue": {"paket": "P6", "stand": "offen"},
