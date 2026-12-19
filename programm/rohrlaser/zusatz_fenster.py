@@ -123,7 +123,8 @@ class ZusatzFenster(QDialog):
             self.titel.setText(f"<b>{titel}</b>" + (f" · {self.p['bezeichnung']}" if self.p.get("bezeichnung")
                                                      else ""))
         else:
-            titel = self._bereich_text(self.zeilen, satz)
+            titel = next((t for t, z, sn in self.bereiche if t and list(z) == self.zeilen and sn == satz), None) \
+                or self._bereich_text(self.zeilen, satz)
             self.setWindowTitle(f"Zusatzarbeiten – {titel}")
             self.titel.setText(f"<b>{titel}</b>")
 

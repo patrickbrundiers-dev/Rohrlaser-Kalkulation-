@@ -20357,7 +20357,9 @@ def kapitel_einfacher_modus(i):
             "<i>Zusatzarbeiten hinzufügen …</i>, <i>Vorgeschlagene Arbeiten übernehmen</i> (übernimmt alle erkannten "
             "Arbeitsschritte wie im Pro-Modus, auch Gewinde und Senkungen aus STEP, mit derselben Zahl wie der gelbe "
             "Knopf; daneben steht, was vorgeschlagen ist, z. B. "
-            "<i>Vorschläge: Feuerverzinken (2 Teile)</i>), <i>Neu berechnen</i> und <i>Fracht berechnen …</i>.",
+            "<i>Vorschläge: Feuerverzinken (2 Teile)</i>), <i>Einzeln prüfen …</i> (dasselbe Fenster Zusatzarbeiten wie "
+            "am gelben Knopf, Reiter Offen: jeden Vorschlag mit ✓/✗ entscheiden), <i>Neu berechnen</i> und "
+            "<i>Fracht berechnen …</i>.",
             "Schritt 4: <i>Marge übernehmen</i>, <i>Zielmarge …</i> und <i>Mindestmarge …</i>.",
             "Schritt 5: <i>Angebot erstellen (PDF)</i>, <i>Vorschau aktualisieren</i>, <i>PDF öffnen</i>, <i>Per "
             "E-Mail senden …</i> (nur wenn die Funktion Angebot per Mail eingeschaltet ist), <i>Angebot "

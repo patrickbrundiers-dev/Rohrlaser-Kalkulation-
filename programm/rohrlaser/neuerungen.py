@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.800", "<b>Einfacher Modus: Vorschläge einzeln prüfen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z5): Neben <i>Vorgeschlagene Arbeiten übernehmen</i> steht jetzt "
+                "<i>Einzeln prüfen …</i>. Es öffnet dasselbe Fenster Zusatzarbeiten wie der gelbe Knopf im "
+                "Pro-Modus, auf dem Reiter Offen mit ✓/✗ je Vorschlag und „für alle“. Der Fenstertitel nennt den "
+                "gewählten Geltungsbereich ([[zusatzarbeiten_angebot]]).",
+                "Einfacher Modus: Vorschläge einzeln im Zusatzarbeiten-Fenster prüfen"],
     ["0.9.799", "<b>Zusatzarbeiten-Fenster für mehrere Positionen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z3 zweite Stufe): Auch für markierte Positionen, einen Satz und das "
                 "ganze Angebot öffnet jetzt das gemeinsame Fenster. Oben rechts lässt sich der Geltungsbereich "
