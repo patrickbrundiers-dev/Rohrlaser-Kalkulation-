@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.804", "<b>Zusatzarbeiten-Fenster in allen Editoren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z4): Rohr-, Blech-, Baugruppen-Editor und Satz in 3D haben unten den Knopf "
+                "<i>Zusatzarbeiten …</i>. Er öffnet das gemeinsame Fenster (Offen, Zusatzarbeiten) auf dem "
+                "Zwischenstand des Editors, in Baugruppe und Satz für alle Teile oder ein Teil. Gespeichert wird mit "
+                "OK des Editors, Abbrechen verwirft es; Bohrungen bleiben in den Eigenschaften des Editors "
+                "([[zusatz_3d]]).",
+                "Zusatzarbeiten-Fenster auch im Editor (Knopf unten)"],
     ["0.9.803", "<b>Zusatzarbeit im 3D mit Suche</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
                 "zusammenführen“, Z4): Im Fenster <i>Zusatzarbeit hier anlegen …</i> (Rechtsklick im 3D von Rohr-, "
                 "Blech-, Baugruppen- und Satz-Editor) lässt sich die Arbeit jetzt suchen: tippen filtert die Liste, "
