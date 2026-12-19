@@ -5,7 +5,12 @@ Arbeitsgang-Regeln annehmen oder ablehnen; automatische Zusatzarbeiten (Regel mi
 Seit 04.11.2026 (Patrick: Zusatzarbeiten bei allen Teilen bestätigen oder ablehnen): zuerst nur die offenen Punkte
 (Vorschläge, automatische, abgelehnte, zu prüfende), nach Arbeitsgang sortiert; „Alle Arbeitsgänge zeigen“ blendet die
 gerechneten dazu. Mehrere Zeilen markierbar, die Knöpfe wirken auf alle markierten; „Alle … annehmen/ablehnen“ wirkt
-auf jede Position mit demselben Vorschlag."""
+auf jede Position mit demselben Vorschlag.
+
+Seit Z6 (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge zusammenführen“) ist das kein eigenes Fenster mehr: der
+Inhalt steht im Fenster „Zusatzarbeiten“ im Reiter Offen hinter dem Haken „Alle Arbeitsgänge zeigen“ (eingebettet=True,
+seite = Entwurfsquelle des Fensters, zusatz_fenster._Arbeitsgaenge). Annehmen und Ablehnen wirken dort auf die Entwürfe
+und werden mit OK gespeichert."""
 from PySide6.QtWidgets import (QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton,
                                QVBoxLayout)
 
@@ -21,7 +26,7 @@ SPALTEN = ("Pos.", "Artikel", "Arbeitsgang", "Menge je Teil", "Zeit je Teil [s]"
 class ArbeitsgaengeDialog(QDialog):
     """seite: Angebotsseite mit arbeitsgang_annehmen/arbeitsgang_ablehnen und arbeitsgaenge_zeilen()."""
 
-    def __init__(self, parent, seite):
+    def __init__(self, parent, seite, eingebettet=False):
         super().__init__(parent)
         self.seite = seite
         self.setWindowTitle("Arbeitsgänge je Position")
@@ -45,13 +50,19 @@ class ArbeitsgaengeDialog(QDialog):
         self.annehmen_knopf.clicked.connect(lambda: self.ausfuehren("annehmen"))
         self.ablehnen_knopf.clicked.connect(lambda: self.ausfuehren("ablehnen"))
         self.zurueck_knopf.clicked.connect(lambda: self.ausfuehren("zurueck"))
-        zu = QPushButton("Schließen")
-        zu.clicked.connect(self.accept)
         for b in (self.annehmen_knopf, self.ablehnen_knopf, self.zurueck_knopf, self.alle_ja_knopf,
                   self.alle_nein_knopf):
             kn.addWidget(b)
         kn.addStretch(1)
-        kn.addWidget(zu)
+        if not eingebettet:
+            zu = QPushButton("Schließen")
+            zu.clicked.connect(self.accept)
+            kn.addWidget(zu)
+        else:               # im Fenster Zusatzarbeiten: alle Arbeitsgänge, der Haken steht im Fenster
+            self.alle_zeigen.blockSignals(True)
+            self.alle_zeigen.setChecked(True)
+            self.alle_zeigen.blockSignals(False)
+            self.alle_zeigen.hide()
         lay = QVBoxLayout(self)
         lay.addWidget(self.info)
         lay.addWidget(self.alle_zeigen)

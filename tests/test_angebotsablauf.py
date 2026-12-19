@@ -135,7 +135,7 @@ ok("V4: Kundenwechsel im Prüfdialog ersetzt die Zusatzarbeiten des Importprofil
 # V3: Einblendung nach dem Import führt zum Prüfen aller offenen Bohrungen
 offen = seite.bohrungen_offen()
 assert len(offen) == 2, offen
-assert f.letzte_aktion and f.letzte_aktion[0] == "Bohrungen prüfen …"
+assert f.letzte_aktion and f.letzte_aktion[0] == "Offene Punkte prüfen …"     # Fenster, Reiter Offen (Z6)
 punkte = seite.freigabe_punkte()
 assert any(p.ziel == "bohrungen" for p in punkte), [(p.text, p.ziel) for p in punkte]
 

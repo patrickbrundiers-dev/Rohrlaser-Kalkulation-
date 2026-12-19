@@ -150,22 +150,33 @@ for p in s.positionen:
     if p.get("arbeitsgaenge"):
         db.position_aendern(p["id"], "arbeitsgaenge", None)
 s.neu_laden()
-dlg = s.arbeitsgaenge_vorschlagen(dialog=lambda d: None)
-assert dlg.zeilen and all(z["status"] != ag.IM_ANGEBOT for z in dlg.zeilen)       # nur offene Punkte
-namen = [z["arbeitsgang"] for z in dlg.zeilen]
-assert namen == sorted(namen, key=namen.index), namen                              # gleiche untereinander
-dlg.alle_zeigen.setChecked(True)
-assert any(z["status"] == ag.IM_ANGEBOT for z in dlg.zeilen)
-dlg.alle_zeigen.setChecked(False)
-offen = [z for z in dlg.zeilen if z["status"] == ag.VORSCHLAG]
-name = offen[0]["arbeitsgang"]
-gleiche = [z for z in offen if z["arbeitsgang"] == name]
-dlg.waehlen(offen[0]["position_id"], name)
-assert len(dlg.gleiche()) == len(gleiche)
-if len(gleiche) > 1:
-    assert not dlg.alle_ja_knopf.isHidden() and dlg.alle_ja_knopf.text().startswith(f"Alle {len(gleiche)} „{name}“")
-assert dlg.alle_gleichen(True) == len(gleiche)
-assert not any(z["arbeitsgang"] == name and z["status"] == ag.VORSCHLAG for z in dlg.alle_zeilen)
+gesehen_e5 = {}
+
+
+def pruefen_e5(f):          # Menü „Arbeitsgänge vorschlagen …“ = Fenster Zusatzarbeiten, alle Arbeitsgänge (Z6)
+    dlg = f.arbeit
+    assert any(z["status"] == ag.IM_ANGEBOT for z in dlg.zeilen)                  # Haken: alle Arbeitsgänge
+    dlg.alle_zeigen.setChecked(False)
+    assert dlg.zeilen and all(z["status"] != ag.IM_ANGEBOT for z in dlg.zeilen)   # nur offene Punkte
+    namen = [z["arbeitsgang"] for z in dlg.zeilen]
+    assert namen == sorted(namen, key=namen.index), namen                          # gleiche untereinander
+    offen = [z for z in dlg.zeilen if z["status"] == ag.VORSCHLAG]
+    name = offen[0]["arbeitsgang"]
+    gleiche = [z for z in offen if z["arbeitsgang"] == name]
+    dlg.waehlen(offen[0]["position_id"], name)
+    assert len(dlg.gleiche()) == len(gleiche)
+    if len(gleiche) > 1:
+        assert not dlg.alle_ja_knopf.isHidden() and dlg.alle_ja_knopf.text().startswith(
+            f"Alle {len(gleiche)} „{name}“")
+    assert dlg.alle_gleichen(True) == len(gleiche)
+    assert not any(z["arbeitsgang"] == name and z["status"] == ag.VORSCHLAG for z in dlg.alle_zeilen)
+    gesehen_e5["name"] = name
+    f._ok()
+
+
+assert s.arbeitsgaenge_vorschlagen(dialog=pruefen_e5)
+assert not any(z["arbeitsgang"] == gesehen_e5["name"] and z["status"] == ag.VORSCHLAG
+               for z in s.arbeitsgaenge_zeilen()), "mit OK gespeichert"
 ok("E5 Prüffenster: nur offene Punkte, nach Arbeitsgang, „Alle … annehmen“ für alle Positionen")
 
 # ------------------------------------------------------------------ E6 ✓/✗ je Zusatzarbeit, Gewinde, Bohrung

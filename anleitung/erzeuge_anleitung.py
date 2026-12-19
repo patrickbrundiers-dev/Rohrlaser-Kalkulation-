@@ -3439,9 +3439,12 @@ def kapitel_angebot(i):
             "vorgeschlagen ist (z. B. <i>＋ Feuerverzinken ?</i>); die Spalte wird dafür breit genug eingepasst, "
             "sonst zeigt der Tooltip alle Vorschläge mit Herkunft.",
             "<i>Einzeln prüfen …</i> öffnet das Fenster Zusatzarbeiten für alle Positionen mit offenen Punkten auf "
-            "dem Reiter <b>Offen</b> (jede Zeile mit ✓/✗, je Zusatzarbeit „für alle“; gespeichert wird mit OK).",
-            "<i>Arbeitsgänge vorschlagen …</i> im Menü zeigt zuerst nur die offenen Punkte (Vorschläge, automatische, "
-            "abgelehnte), gleiche Arbeitsgänge untereinander; <i>Alle Arbeitsgänge zeigen</i> blendet die gerechneten dazu. Mehrere "
+            "dem Reiter <b>Offen</b> (jede Zeile mit ✓/✗, je Zusatzarbeit „für alle“; gespeichert wird mit OK). "
+            "Dasselbe öffnet nach dem STEP-Import der Knopf <i>Offene Punkte prüfen …</i> in der Meldung, mit "
+            "derselben Zahl wie der gelbe Knopf.",
+            "<i>Arbeitsgänge vorschlagen …</i> im Menü öffnet dasselbe Fenster Zusatzarbeiten für das ganze Angebot, "
+            "Reiter Offen mit Haken <i>Alle Arbeitsgänge zeigen</i>: die Tabelle aller Arbeitsgänge, gleiche "
+            "untereinander. Mehrere "
             "Zeilen lassen sich markieren, die Knöpfe wirken auf alle markierten. <b>Alle N „Name“ annehmen</b> bzw. "
             "<b>ablehnen</b> erledigt denselben Vorschlag in allen Positionen.",
             "Übernommen wird mit heutigem Preisstand und der Herkunft „Erkannt: Bezeichnung „verzinkt““; eine "
@@ -3662,8 +3665,11 @@ def kapitel_angebot(i):
             "Kalkulation und die Angebotsakte bleiben immer vollständig.")
     i.abschnitt("Arbeitsgänge vorschlagen", marke="arbeitsgaenge")
     i.text("<i>Ausgaben ▾</i> → <b>Arbeitsgänge vorschlagen …</b> (oder Strg+K) öffnet das Fenster "
-           "<b>Arbeitsgänge je Position</b>: was das Angebot schon rechnet und was Ihre Regeln zusätzlich "
-           "vorschlagen. Ein Vorschlag kostet nichts, bis er angenommen ist.", kurz=True)
+           "<b>Zusatzarbeiten</b> für das ganze Angebot auf dem Reiter <b>Offen</b> mit dem Haken <b>Alle "
+           "Arbeitsgänge zeigen</b> (früher eigenes Fenster „Arbeitsgänge je Position“): was das Angebot schon "
+           "rechnet und was Ihre Regeln zusätzlich vorschlagen. Ein Vorschlag kostet nichts, bis er angenommen ist. "
+           "Annehmen, Ablehnen und Abwählen gelten erst mit <b>OK</b> des Fensters, Abbrechen verwirft sie; ohne "
+           "Haken zeigt der Reiter die offenen Punkte als Karten mit ✓/✗.", kurz=True)
     i.liste("Je Zeile Arbeitsgang, Menge je Teil, Zeit je Teil, € je Teil, Kostenart (Fertigung, Fremdleistung, "
             "Zukauf), Status und Herkunft. Status <b>im Angebot</b>: Laser schneiden, Gewinde aus „Gewinde geprüft“, "
             "die Zusatzarbeiten der Position, Zukaufteil bzw. Zukaufartikel – das wird gerechnet. <b>Vorschlag</b> "
