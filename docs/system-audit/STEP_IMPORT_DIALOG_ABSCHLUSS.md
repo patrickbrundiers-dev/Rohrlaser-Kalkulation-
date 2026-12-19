@@ -17,12 +17,12 @@ bitgleich. STEP-Dateien mit mehreren Teilen werden weiterhin nie automatisch ein
 | S2 Kopf | 969 (gemergt 0.9.758) | Statuschips der Erkennung, Aufgabenband „Offene Punkte“ |
 | S5 Mehrfachauswahl | 972 (gemergt 0.9.782) | Auswahlleiste ab zwei markierten Teilen |
 | S6 Fuß | 975 (gemergt 0.9.783) | Zusammenfassung, ein Knopf „Übernehmen ▾“ |
-| S3 Ruhige Teileliste | 994 | Werte als Text, Auswahl erst beim Klick/F2, Bauart im Gruppenkopf, Datei-Sprung, Spalten ▾ |
-| S4 Detailbereich | 996 | Reiter 3D, Details, Merkmale, Herkunft |
-| S7 Startfenster | 997 | Moduswahl und Übersicht vor dem Messen in einem Fenster |
-| S8 Nebenfenster | 999 | Zukaufteile, Positionen in 3D, Importanalyse, Klassifizierung, Schnellkalkulation wie der Prüfdialog |
-| S9 Importbericht | 1000 | Ergebnisfenster mit Kennzahlen, Sprung zur Position, „Text kopieren“ |
-| S10 Abschluss | dieser PR | Grenzen gesenkt, Register nachgezogen, Farben auf Designwerte, Bericht |
+| S3 Ruhige Teileliste | 994 (gemergt 0.9.792) | Werte als Text, Auswahl erst beim Klick/F2, Bauart im Gruppenkopf, Datei-Sprung, Spalten ▾ |
+| S4 Detailbereich | 996 (gemergt 0.9.793) | Reiter 3D, Details, Merkmale, Herkunft |
+| S7 Startfenster | 997 (0.9.794) | Moduswahl und Übersicht vor dem Messen in einem Fenster |
+| S8 Nebenfenster | 999 (0.9.795) | Zukaufteile, Positionen in 3D, Importanalyse, Klassifizierung, Schnellkalkulation wie der Prüfdialog |
+| S9 Importbericht | 1000 (0.9.796) | Ergebnisfenster mit Kennzahlen, Sprung zur Position, „Text kopieren“ |
+| S10 Abschluss | 1001 (0.9.797) | Grenzen gesenkt, Register nachgezogen, Farben auf Designwerte, Bericht |
 
 ## Kennzahlen
 
