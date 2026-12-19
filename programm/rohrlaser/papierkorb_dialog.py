@@ -54,7 +54,7 @@ class PapierkorbDialog(QDialog):
         self.zurueck_knopf.clicked.connect(self.zurueckholen)
         self.endgueltig_knopf = QPushButton("Endgültig löschen …")
         self.endgueltig_knopf.setObjectName("gefaehrlich")
-        self.endgueltig_knopf.clicked.connect(self.endgueltig)
+        self.endgueltig_knopf.clicked.connect(lambda: self.endgueltig())     # nie checked an bestaetigt
         schliessen = QPushButton("Schließen")
         schliessen.clicked.connect(self.reject)
         unten.addWidget(self.zurueck_knopf)
