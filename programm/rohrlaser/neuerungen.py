@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.803", "<b>Auslastung nach dem neuen Design</b> (Lückenplan Paket 5, Teil 1): Terminrisiko und Auslastung "
+                "in <b>blau / orange / rot</b> statt grün / gelb / rot (auch bei Rot-Grün-Schwäche lesbar), in der "
+                "Seite Auslastung der Kalkulation ([[auslastung]]) und in der Rohrlaser Auslastung 3.19. Dort neu: "
+                "ein <b>Band</b> über der Plantafel mit Terminrisiko, ausgebuchten Maschinen und dem Weg zu den "
+                "Ausweichvorschlägen, ein <b>Seitenfeld</b> rechts statt eines Fensters beim Klick auf einen Balken "
+                "(verschieben, Start / Stopp, fertig melden, bearbeiten) und die <b>Woche einer Maschine</b> in der "
+                "geplanten Reihenfolge mit Start und Ende ([[schnittstelle_auslastung]]).",
+     "Auslastung blau/orange/rot, Band mit Terminrisiko, Seitenfeld und Maschinenwoche in der Rohrlaser Auslastung"],
     ["0.9.802", "<b>Anfragen: Vertriebskarte und „Heute zu erledigen“</b> (Lückenplan): Die Übersicht einer Anfrage "
                 "hat die Karte <b>Vertrieb / Angebotsentscheidung</b> mit jedem verknüpften Angebot und seinen "
                 "Fassungen: Betrag, Stand beim Kunden (wartet, gewonnen, verloren mit Grund …), gültig bis, "

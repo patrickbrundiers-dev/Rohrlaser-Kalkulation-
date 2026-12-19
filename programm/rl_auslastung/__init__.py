@@ -6,11 +6,15 @@ Laufzeit; dazu frei anlegbare Zusatzfelder. Eigene Datenbankdatei (daten.py), Re
 wochen, feiertage, stil (mit design), auslastung_grafik und mausrad gebraucht, für das Update aus der .rlupdate-Datei
 (aktualisierung.py) zusätzlich update, update_verteilen, zahlen und update_schluessel, für den Datenspeicher je PC (speicher.py: SQLite-Datei oder PostgreSQL auf
 diesem PC) db_verbindung, datenspeicher, pg_lokal und db_kopie."""
-VERSION = "3.18.0"
+VERSION = "3.19.0"
 from rohrlaser.marke import NAME_AUSLASTUNG as NAME  # noqa: E402,F401  (Marke NexTube, B-1)
 from rohrlaser.marke import PROGRAMM_ID_AUSLASTUNG as PROGRAMM_ID  # noqa: E402,F401  Update.json, nie ändern
 # Kurztext „Neu darin“ für den Hinweis des Online-Updates (steht in der Dateiliste Update.json)
-NEU = ("Mannloser Betrieb: mannlose Minuten aus der Kalkulation, ein Bediener betreut eine zweite Maschine mit, "
+NEU = ("Neues Aussehen nach dem Design „Eine Auslastung“: blau im Termin, orange knapp, rot zu spät; ein Band über "
+       "der Plantafel nennt Terminrisiko und ausgebuchte Maschinen und führt zu den Ausweichvorschlägen; Klick auf "
+       "einen Balken zeigt rechts ein Seitenfeld statt eines Fensters; Klick auf eine Maschine zeigt ihre Woche in "
+       "der geplanten Reihenfolge. "
+       "Mannloser Betrieb: mannlose Minuten aus der Kalkulation, ein Bediener betreut eine zweite Maschine mit, "
        "wenn die Zeiten mit Bediener zusammen in seine Schicht passen, sonst Warnung; ohne Bediener läuft nur der "
        "mannlose Teil weiter. "
        "Vorbereitet für das Modul in der Kalkulation: dieselbe Oberfläche als ein Arbeitsbereich, Bedienung unverändert. "
@@ -49,7 +53,7 @@ NEU = ("Mannloser Betrieb: mannlose Minuten aus der Kalkulation, ein Bediener be
        "Übernehmen speichert. Beim Ziehen in der Plantafel steht die Wirkung schon am Mauszeiger. "
        "Auslastung als Zahlen: über der Plantafel stehen für Heute, diese Woche, nächste Woche, den Monat "
        "oder einen eigenen Zeitraum die Auslastung, freie und geplante Stunden, Aufträge in Arbeit, offen, "
-       "überfällig und kritisch, die Produktivität und je Maschine die Auslastung (grün, gelb, rot). Maschine: "
+       "überfällig und kritisch, die Produktivität und je Maschine die Auslastung (blau, orange, rot). Maschine: "
        "Bezeichnung, Typ, Leistung in Prozent und Arbeitstage. "
        "Wartung im Kalender (einmalig, alle X Wochen oder alle X Laufstunden) und Bediener mit Urlaub und "
        "Krankheit: Einstellungen → Wartung und Bediener. Die Plantafel zeigt Wartung grau und fehlende Bediener "

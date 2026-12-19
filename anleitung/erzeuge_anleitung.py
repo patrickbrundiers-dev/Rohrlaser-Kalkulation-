@@ -14439,7 +14439,7 @@ def kapitel_fertigung(i):
            "und Woche, wie viele Laserstunden die Aufträge brauchen und wie viele der Schichtkalender hergibt, als "
            "Balken und als Plantafel.", kurz=True)
     i.liste("<b>Wochenbalken</b>: der graue Rahmen ist die Kapazität der Woche, gefüllt die Laserzeit der Aufträge "
-            "(grün, ab 80 % gelb, über 100 % rot, Prozentzahl darüber), schraffiert die verschickten Angebote. Ein "
+            "(blau, ab 80 % orange, über 100 % rot, Prozentzahl darüber), schraffiert die verschickten Angebote. Ein "
             "Klick auf einen Balken zeigt rechts die Aufträge dieser Woche; Doppelklick dort öffnet das Angebot.",
             "Sicht <b>eingelastet</b> (Vorgabe): Die Aufträge einer Maschine laufen ab heute nacheinander durch die "
             "freien Stunden, in der Reihenfolge der Liefertermine (ohne Termin zuletzt, Angebote nach allen "
@@ -14689,9 +14689,19 @@ def kapitel_fertigung(i):
             "sind Fremdarbeit mit 5 Arbeitstagen, abgeholt und angeliefert montags und mittwochs. Die Richtzeiten "
             "(Startwerte geschätzt) stehen unter Termine und Abläufe → Zusatzschritte; aus Fertigmeldungen kommen "
             "Vorschläge, die erst mit ✓ gelten. Schnelleingabe und Excel: „50 Stk 4xM8 2xNiete verzinken“.",
+            "<b>Konfliktband, Seitenfeld, Maschinenwoche</b> (ab Version 3.19): Farben blau = im Termin, orange = "
+            "knapp, rot = zu spät, grau = ohne Termin. Über der Plantafel steht bei Terminrisiko ein Band mit der "
+            "Zahl der Aufträge, die nicht zu halten oder knapp sind, und den Maschinen, die ohne Lücke ausgebucht "
+            "sind (bis zu welcher Woche); <i>Ausweichvorschläge ansehen</i> zeigt rechts die Liste mit der "
+            "Ausweichmaschine. Ein Klick auf einen Balken der Plantafel öffnet rechts das <i>Seitenfeld</i> statt "
+            "eines Fensters: Maschine (mit Ausweichmöglichkeit), Laserzeit, geplant von bis, Liefertermin mit "
+            "Verspätung und Quelle (aus der Kalkulation oder in der Auslastung angelegt), dazu die Knöpfe <i>Auf … "
+            "verschieben</i>, <i>Start / Stopp</i>, <i>Fertig melden …</i> und <i>Bearbeiten …</i>. Ein Klick auf "
+            "den Namen einer Maschine links an den Wochenbalken zeigt rechts ihre Woche: die Aufträge in der "
+            "geplanten Reihenfolge mit Start, Ende und Laserzeit der Woche, im Titel Kapazität, geplant und frei.",
             "<b>Monatsplan wie in Excel</b> (ab Version 2.5): Über der Plantafel der Knopf <i>Monat</i>: Zeilen = "
             "Tage, Spalten = Maschinen, in jeder Zelle die Aufträge des Tages mit ihrer Zeit an diesem Tag, unten die "
-            "Tagesauslastung in Prozent (grün, gelb ab 80 %, rot voll). ◀ ▶ blättern nach Monat, <i>Heute</i> springt "
+            "Tagesauslastung in Prozent (blau, orange ab 80 %, rot voll). ◀ ▶ blättern nach Monat, <i>Heute</i> springt "
             "zum heutigen Tag. Vergangene Tage zeigen, was tatsächlich lief; unten steht die Summe des Monats je "
             "Maschine. PDF → <i>Monatsplan A3 quer</i> druckt den Monat auf eine Seite zum Aushängen.",
             "<b>Lizenz</b> (ab Version 2.4): Die Lizenz der Kalkulation gilt auch für die Auslastung (dieselbe "
@@ -14720,7 +14730,7 @@ def kapitel_fertigung(i):
             "einmal von Hand: ZIP in denselben Ordner entpacken, der Ordner <i>Daten</i> bleibt.")
     i.text("<b>Zahlen (Terminwoche)</b>: der zweite Reiter über den Balken zeigt dieselbe Rechnung als Tabelle.",
            kurz=True)
-    i.liste("Je Zelle <b>Bedarf / Kapazität</b> in Stunden und die Auslastung in %: grün, ab 80 % gelb, über 100 % "
+    i.liste("Je Zelle <b>Bedarf / Kapazität</b> in Stunden und die Auslastung in %: blau, ab 80 % orange, über 100 % "
             "rot. Spalten: <i>überfällig</i>, die Wochen ab dieser (Zeitraum 2 bis 26 Wochen, Vorgabe 8), "
             "<i>später</i> und <i>ohne Termin</i>. Eine Zelle wählen zeigt unten ihre Aufträge, Doppelklick öffnet "
             "das Angebot.",
