@@ -153,6 +153,12 @@ k = fenster.einfach.vorschlag_knopf if hasattr(fenster.einfach, "vorschlag_knopf
 k = k or next(w for w in fenster.einfach.findChildren(type(s.vorschlag_knopf))
               if w.text().startswith("Vorgeschlagene Arbeiten"))
 assert k.text() == "Vorgeschlagene Arbeiten übernehmen (5)", k.text()
+# Z5: „Einzeln prüfen …“ im einfachen Modus öffnet das gemeinsame Fenster auf dem Reiter Offen
+assert not fenster.einfach.pruef_knopf.isHidden()
+gesehen5 = []
+assert not fenster.einfach.einzeln_pruefen(dialog=lambda d: gesehen5.append((d.reiter.currentIndex(), len(d.offene())))
+                                           or d.reject())
+assert gesehen5 == [(zf.OFFEN, 5)], gesehen5
 einfach_seite.umschalten(fenster, bm.EXPERTE)
 ok("Z1 eine Zählung: gelber Knopf und einfacher Modus 5 (Senkung und Einnietmuttern derselben Position einmal)")
 
@@ -364,6 +370,7 @@ gesehen = []
 
 
 def gelb(d):
+    assert d.windowTitle().startswith("Zusatzarbeiten – Mit offenen Punkten"), d.windowTitle()
     gesehen.append((d.reiter.currentIndex(), sorted(d.ids), len(d.offene())))
     d.reject()
 

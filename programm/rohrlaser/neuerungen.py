@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.801", "<b>Einfacher Modus: Vorschläge einzeln prüfen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z5): Neben <i>Vorgeschlagene Arbeiten übernehmen</i> steht jetzt "
+                "<i>Einzeln prüfen …</i>. Es öffnet dasselbe Fenster Zusatzarbeiten wie der gelbe Knopf im "
+                "Pro-Modus, auf dem Reiter Offen mit ✓/✗ je Vorschlag und „für alle“. Der Fenstertitel nennt den "
+                "gewählten Geltungsbereich ([[zusatzarbeiten_angebot]]).",
+                "Einfacher Modus: Vorschläge einzeln im Zusatzarbeiten-Fenster prüfen"],
     ["0.9.800", "<b>Papierkorb für Angebote</b> (Lückenplan): <b>Löschen</b> in der Angebotsliste legt das Angebot "
                 "mit allen Positionen und Staffeln 30 Tage in den Papierkorb, die Meldung bietet <b>Rückgängig</b>. "
                 "<i>Vorgang → Papierkorb (gelöschte Angebote) …</i> holt es mit derselben Nummer zurück; endgültig "

@@ -1500,6 +1500,11 @@ class EinfachBereich(QWidget):
         self.vorschlag_knopf = _knopf("Vorgeschlagene Arbeiten übernehmen", self.vorschlaege,
                                       "Vom Programm erkannte Zusatzarbeiten (z. B. Gewinde aus Bohrungen) übernehmen")
         zeile.addWidget(self.vorschlag_knopf)
+        # Plan Zusatzarbeiten zusammenführen Z5: dasselbe Fenster wie „Einzeln prüfen …“ am gelben Knopf
+        self.pruef_knopf = _knopf("Einzeln prüfen …", self.einzeln_pruefen,
+                                  "Jeden Vorschlag und jede Bohrung aus STEP im Fenster Zusatzarbeiten mit ✓/✗ "
+                                  "entscheiden")
+        zeile.addWidget(self.pruef_knopf)
         self.vorschlag_info = QLabel()
         self.vorschlag_info.setWordWrap(True)
         zeile.addWidget(self.vorschlag_info, 1)
@@ -1607,6 +1612,8 @@ class EinfachBereich(QWidget):
         self.vorschlag_knopf.setText(f"Vorgeschlagene Arbeiten übernehmen ({vorschl})" if vorschl else
                                      "Keine offenen Vorschläge")
         self.vorschlag_knopf.setEnabled(bool(vorschl) and self._darf_aendern())
+        self.pruef_knopf.setVisible(bool(vorschl))
+        self.pruef_knopf.setEnabled(self._darf_aendern())
         # Was vorgeschlagen ist, steht daneben (Patrick 30.11.2026: „nicht was es ist“): je Zusatzarbeit die Teile
         je = {n: len(z) for n, z in s.vorschlaege_je_name().items()} if hasattr(s, "vorschlaege_je_name") else {}
         for (aus, gew), ix in (s.bohr_vorschlaege().items() if hasattr(s, "bohr_vorschlaege") else ()):
@@ -1651,6 +1658,14 @@ class EinfachBereich(QWidget):
             return None
         r = self._bt_zeile() if hasattr(self, "bt") else None
         erg = s.zusatzarbeiten([r] if r is not None else list(range(len(s.positionen))))
+        self.aktualisieren()
+        return erg
+
+    def einzeln_pruefen(self, dialog=None):
+        """Offene Vorschläge und Bohrungen einzeln im Fenster Zusatzarbeiten (Reiter Offen) entscheiden (Z5)."""
+        if self.seite is None or not hasattr(self.seite, "offene_pruefen"):
+            return None
+        erg = self.seite.offene_pruefen(dialog=dialog)
         self.aktualisieren()
         return erg
 
