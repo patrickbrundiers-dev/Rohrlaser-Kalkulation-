@@ -39,7 +39,12 @@ def _jahr(datum=None):
 
 
 def _vergeben(db, nr):
-    return db.con.execute("SELECT 1 FROM angebote WHERE nummer=?", (nr,)).fetchone() is not None
+    """Nummer belegt: ein Angebot hat sie oder ein Angebot im Papierkorb (Lückenplan L04: Wiederherstellen behält die
+    Nummer, eine neue Nummer darf sie deshalb 30 Tage nicht bekommen)."""
+    if db.con.execute("SELECT 1 FROM angebote WHERE nummer=?", (nr,)).fetchone() is not None:
+        return True
+    from . import angebot_papierkorb
+    return angebot_papierkorb.nummer_im_papierkorb(db, nr)
 
 
 def hoechster_lokal(db):

@@ -1379,6 +1379,15 @@ def kapitel_angebote(i):
            "(Post, ERP, eigene Mail; auch im Menü bzw. in der Befehlssuche); verschickt ist das Angebot außerdem "
            "nach der bestätigten Angebots-E-Mail und nach <i>Fertigstellen</i>. Ältere Angaben bleiben unverändert. "
            "Gelöschte Angebote enthält die tägliche Sicherung weiter.",
+           "<b>Papierkorb</b>: <b>Löschen</b> legt das Angebot mit allen Positionen, Staffeln und Netzen in den "
+           "Papierkorb; die Meldung danach bietet <b>Rückgängig</b>. <i>Vorgang → Papierkorb (gelöschte Angebote) …</i> "
+           "zeigt alle gelöschten Angebote der letzten 30 Tage mit Löschzeit, wer gelöscht hat und den Resttagen; "
+           "<b>Wiederherstellen</b> holt das markierte Angebot mit derselben Nummer zurück (ist die Nummer inzwischen "
+           "vergeben, bekommt es eine neue und die Meldung nennt sie). Nach 30 Tagen löscht das Programm beim Start "
+           "endgültig; vorher geht <b>Endgültig löschen …</b> nur mit Admin-Rechten ([[lizenz]]). Im Serverbetrieb "
+           "sehen alle Plätze denselben Papierkorb; beim Abgleich über den gemeinsamen Ordner liegt er an dem Platz, an "
+           "dem gelöscht wurde, und ein wiederhergestelltes Angebot gleicht sich wie ein neues ab. Eben angelegte und "
+           "verworfene Angebote und das Jahresarchiv gehen nicht in den Papierkorb.",
            "<b>Löschschutz</b>: Mit der Einstellung <i>Angebot → Löschschutz: optimierte Angebote nicht löschbar</i> "
            "([[vorgaben]]) lässt sich ein Angebot, das einmal optimiert wurde, nicht mehr löschen. <i>immer</i> "
            "zählt auch das automatische Optimieren der Entwürfe, <i>nur von Hand</i> nur F9, "
