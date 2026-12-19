@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.791", "<b>Auftrag: stornierte Lieferung lässt sich neu erfassen</b>: Wurde die einzige Lieferung eines "
+    ["0.9.798", "<b>Auftrag: stornierte Lieferung lässt sich neu erfassen</b>: Wurde die einzige Lieferung eines "
                 "Auftrags storniert, blieb er auf „Ausgeliefert“ stehen, und „Liefern …“ ging nicht mehr. Jetzt steht "
                 "er danach wieder auf „Fertiggestellt“ (mit Grund in der Historie) und die richtige Lieferung lässt "
                 "sich erfassen ([[auftraege]]). Gefunden durch neue Klickweg-Tests für Qualität, Auslieferung, Versand "
@@ -29,6 +29,45 @@ NEUERUNGEN = [
                 "Serverprotokoll (Datenbankereignisse) mit Kürzel, Nummer und Grund; wer am Programm vorbei direkt in "
                 "der Datenbank löscht, erscheint dort mit „ohne Programm“ ([[admin_server]]).",
                 "Storno der Lieferung wieder lieferbar; Serverprotokoll zeigt gelöschte Angebote"],
+    ["0.9.797", "<b>STEP-Import-Dialog: Abschluss</b> (STEP-Import-Dialog modernisieren, Paket S10): Hinterlegungen "
+                "und Farben in Prüfdialog und Importanalyse nutzen die Farben des Designs (auch im Dunkelmodus "
+                "lesbar). Werte und Preise wie bisher.",
+                "STEP-Import: Farben wie im übrigen Programm"],
+    ["0.9.796", "<b>STEP-Import: Bericht als Fenster</b> (STEP-Import-Dialog modernisieren, Paket S9): „Bericht …“ "
+                "nach dem Import öffnet ein Fenster mit Kennzahlen, den neuen Positionen mit offenem Status, einer "
+                "Zeile je Datei und den Hinweisen; ein Klick springt zur Position. „Text kopieren“ liefert den Bericht "
+                "wie bisher als Text. Import, Werte und Preise wie bisher.",
+                "STEP-Import: Bericht mit Kennzahlen, Klick springt zur Position"],
+    ["0.9.795", "<b>STEP-Import: Nebenfenster wie der Prüfdialog</b> (STEP-Import-Dialog modernisieren, Paket S8): "
+                "Zukaufteile, Importanalyse, Klassifizierung, 3D-Ansicht der Positionen und Schnellkalkulation haben "
+                "oben Titel und Stand, unten eine Knopfleiste (Aktionen links, Schließen rechts) und statt leerer "
+                "Tabellen einen Hinweis. Zukaufteile filtern über Chips mit Zahl, die Schnellkalkulation über dieselben "
+                "Chips wie der Prüfdialog. Erkennung, Werte und Preise wie bisher.",
+                "STEP-Import: Nebenfenster einheitlich, Chips und Leerhinweise"],
+    ["0.9.794", "<b>STEP-Import: ein Startfenster</b> (STEP-Import-Dialog modernisieren, Paket S7): Bei größeren "
+                "Importen stehen die Wahl des Importmodus und die Übersicht vor dem Messen jetzt in einem Fenster "
+                "„STEP-Import starten“ statt in zwei Fenstern nacheinander. Messung, Werte und Preise wie bisher.",
+                "STEP-Import: Moduswahl und Übersicht in einem Startfenster"],
+    ["0.9.793", "<b>STEP-Prüfdialog: Detailbereich rechts</b> (STEP-Import-Dialog modernisieren, Paket S4): "
+                "Neben der Liste stehen die Reiter 3D, Details, Merkmale und Herkunft. Details zeigt zum gewählten "
+                "Teil Erkennung, Art, Maße und den ganzen Hinweis, dazu „Passt“ und „Teil ▾“ mit den Aktionen des "
+                "Rechtsklicks; Merkmale und Herkunft der Werte stehen in eigenen Reitern statt nur im Tooltip. Werte "
+                "und Preise wie bisher.",
+                "STEP-Prüfdialog: Reiter 3D, Details, Merkmale, Herkunft"],
+    ["0.9.792", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
+                "Profil, Werkstoff und Stückzahl stehen als Text in der Liste, die Auswahl öffnet sich erst beim Klick "
+                "in die Zelle oder mit F2. Die Liste baut sich dadurch deutlich schneller auf (300 Teile: 0,9 statt "
+                "3,6 s im Test). Die Kopfzeile einer Baugruppe wählt per Klick Einzelteile, Satz oder "
+                "Schweißbaugruppe; ▾ neben dem Dateinamen springt zu jeder Datei (mit offenen Punkten), „Spalten ▾“ "
+                "blendet weitere Spalten ein und merkt sich die Wahl je Arbeitsplatz. Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Werte als Text, Auswahl beim Klick, Bauart im Gruppenkopf"],
+    ["0.9.791", "<b>Zusatzarbeiten in einem Fenster</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
+                "zusammenführen“, Z3): Für eine Position haben <i>Zusatzarbeiten …</i> und <i>Bohrungen prüfen …</i> "
+                "jetzt ein gemeinsames Fenster mit den Reitern <b>Offen</b> (jeder Vorschlag und jede offene Bohrung "
+                "mit ✓/✗, „Alle übernehmen“), <b>Bohrungen und Gewinde</b> und <b>Zusatzarbeiten</b>. Was ein Reiter "
+                "ändert, sieht der nächste sofort; gespeichert wird erst mit OK, Abbrechen verwirft alles. Gerechnet "
+                "wird wie bisher ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten, Bohrungen und Vorschläge einer Position in einem Fenster"],
     ["0.9.790", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
                 "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
                 "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "

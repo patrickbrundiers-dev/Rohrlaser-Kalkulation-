@@ -7853,6 +7853,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Stand beim Öffnen je Position (Plan Zusatzarbeiten zusammenführen, Z0): ändert „Bohrungen prüfen …“ aus dem
         # offenen Fenster die Position, darf das OK des Fensters das nicht mit seinem alten Stand überschreiben
         beim_oeffnen = {self.positionen[r]["id"]: zusatz_dialog.stand_merken(self.positionen[r]) for r in zeilen}
+        if werte is None and len(zeilen) == 1 and not satz:        # gemeinsames Fenster (Plan Z3)
+            return self.zusatz_fenster(zeilen[0])
         if werte is None:
             weitere = {}
             if len(zeilen) == 1 and not kein_laserteil(self.positionen[zeilen[0]]):
@@ -7898,6 +7900,36 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                        f"Zusatzarbeiten für {len(zeilen)} Position(en) gespeichert.")
         self.neu_laden()
         return True
+
+    def zusatz_fenster(self, r, reiter=None, dialog=None):
+        """Gemeinsames Fenster „Zusatzarbeiten“ für die Position in Zeile r (Plan „Zusatzarbeiten, Bohrungen prüfen
+        und Vorschläge zusammenführen“, Z3): Reiter Offen, Bohrungen und Gewinde, Zusatzarbeiten auf einem Entwurf;
+        OK speichert nur die geänderten Felder. dialog(d) bedient das Fenster statt exec (Tests).
+        Ergebnis: True = gespeichert."""
+        from .zusatz_fenster import ZusatzFenster
+        if r >= len(self.positionen):
+            return False
+        p = self.positionen[r]
+        weitere = {} if kein_laserteil(p) else {"Schweißnaht …": lambda: self.schweissnaht([r])}
+        neu = None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p)
+        with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
+            d = ZusatzFenster(self, r, reiter, weitere, neu)
+        if dialog is not None:
+            dialog(d)
+        elif d.exec() != QDialog.Accepted:
+            return False
+        if d.ergebnis is None:
+            return False
+        for name, wert in d.ergebnis.items():
+            self.db.position_aendern(p["id"], name, wert)
+        fehlt = sorted(d.fehlt)
+        self.f.meldung((f"Zusatzarbeiten von Pos. {p.get('pos') or ''} gespeichert." if d.ergebnis else
+                        f"Pos. {p.get('pos') or ''}: nichts geändert.")
+                       + (f" Zusatzarbeit {', '.join(fehlt)} fehlt in den Stammdaten (Einstellungen › "
+                          "Zusatzarbeiten)." if fehlt else ""), fehler=bool(fehlt))
+        if d.ergebnis:
+            self.neu_laden()
+        return bool(d.ergebnis)
 
     # ------------------------------------------------------- Vorschläge und Schnellmenü (Plan 03.11.2026)
     def _vorschlag_zeilen(self, zeilen):
@@ -9655,15 +9687,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             zeilen = mit or zeilen[:1]
         p = self.positionen[zeilen[0]]
         katalog = self.tabellen.get("zusatzarbeiten") or []
-        if werte is None:
-            from .bohrbild_dialog import BohrbildDialog
-            d = BohrbildDialog(self, p, gewinde, rechnen.wand_position(p, self.k),
-                               self.db.einstellung("bohren_laser"), katalog, rechnen.stundensaetze(self.tabellen),
-                               {g["gewinde"]: g.get("preis") for g in self.tabellen["gewinde"] if g.get("gewinde")},
-                               grenzen=bohrbild.grenzen_aus(self.db.einstellung))
-            if d.exec() != QDialog.Accepted:
-                return False
-            werte = d.ergebnis
+        if werte is None:                   # gemeinsames Fenster, Reiter Bohrungen und Gewinde (Plan Z3, F5a)
+            from . import zusatz_fenster
+            return self.zusatz_fenster(zeilen[0], zusatz_fenster.BOHRUNGEN)
         liste, hand = werte
         felder = bohrbild.anwenden(p, liste, hand, katalog, rechnen.stundensaetze(self.tabellen))
         fehlt = felder.pop("_fehlt", None)
@@ -11911,12 +11937,17 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 bausteine.warnen(self, "STEP-Import", "Keine messbare CAD-Datei:\n\n" + text)
             return None
         dateien = [str(d) for d in vorbereitung.dateien]
+        # S7: Übersicht vor dem Messen und Moduswahl in einem Startfenster
+        vorschau = self._vorschau_zeilen(dateien) if not self.f.stumm and \
+            self.db.einstellung("step_vorschau") != "nein" else None
         if modus is None:
-            modus = self._importmodus_waehlen(dateien) if modus_waehlen else schnellimport.MODUS_VOLL
+            modus = self._importmodus_waehlen(dateien, vorschau) if modus_waehlen else schnellimport.MODUS_VOLL
             if modus is None:
                 return None
+            if getattr(self, "_vorschau_gezeigt", False):
+                vorschau = None             # stand schon im Startfenster
         self.step_modus_zuletzt = modus
-        if not self.f.stumm and self.db.einstellung("step_vorschau") != "nein" and not self._step_vorschau(dateien):
+        if vorschau and not self._step_vorschau(dateien, vorschau):
             return None
         gross = step.grosse_dateien(step.step_dateien(dateien))     # R8: Hinweis in der Fortschrittsanzeige
         step_einstellungen.anwenden(self.db)
@@ -11965,15 +11996,18 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 shutil.rmtree(tmp, ignore_errors=True)
         return (messwerte, json_ablage) if mit_ablage else messwerte
 
-    def _importmodus_waehlen(self, dateien):
+    def _importmodus_waehlen(self, dateien, vorschau=None):
         """Importmodus vor dem Messen (Schnellimport 24.11.2026): vollständiger CAD-Import oder Schneidweg &
-        Zusatzarbeiten. Ohne Frage (stumm, Einstellung step_importmodus_fragen = nein) die Vorgabe. None = abgebrochen."""
+        Zusatzarbeiten. Ohne Frage (stumm, Einstellung step_importmodus_fragen = nein) die Vorgabe. None = abgebrochen.
+        vorschau: Zeilen der Übersicht vor dem Messen, stehen im selben Startfenster (S7; _vorschau_gezeigt)."""
         from . import schnellimport
+        self._vorschau_gezeigt = False
         vorgabe = schnellimport.vorgabe(self.db)
         if self.f.stumm or not schnellimport.fragen(self.db):
             return vorgabe
         from .schnellimport_dialog import ModusDialog
-        dlg = ModusDialog(self, len(step.step_dateien(dateien)), vorgabe)
+        dlg = ModusDialog(self, len(step.step_dateien(dateien)), vorgabe, vorschau=vorschau)
+        self._vorschau_gezeigt = bool(vorschau)
         if dlg.exec() != QDialog.Accepted:
             self.f.meldung("STEP-Import abgebrochen.")
             return None
@@ -11981,24 +12015,23 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.db.einstellung_setzen("step_importmodus", schnellimport.EINSTELLUNG_TEXT[dlg.modus])
         return dlg.modus
 
-    def _step_vorschau(self, dateien):
-        """Übersicht vor dem Messen (CAD-Plan Paket 5): nur bei größeren Importen; False = abgebrochen."""
+    def _vorschau_zeilen(self, dateien):
+        """Zeilen der Übersicht vor dem Messen (CAD-Plan Paket 5), nur bei größeren Importen, sonst None."""
         from . import step_vorschau
         pfade = [p for p in step.step_dateien(dateien) if Path(p).suffix.lower() in (".step", ".stp")]
         if not pfade:
-            return True
+            return None
         u = step_vorschau.zusammen(pfade)
-        if not step_vorschau.zeigen_noetig(u):
+        return step_vorschau.zeilen(u) if step_vorschau.zeigen_noetig(u) else None
+
+    def _step_vorschau(self, dateien, zeilen=None):
+        """Übersicht vor dem Messen ohne Moduswahl (Startfenster nur mit Übersicht, S7); False = abgebrochen."""
+        zeilen = zeilen if zeilen is not None else self._vorschau_zeilen(dateien)
+        if not zeilen:
             return True
-        box = QMessageBox(QMessageBox.Information, "STEP-Import: Übersicht vor dem Messen",
-                          "\n".join(step_vorschau.zeilen(u)), parent=self)
-        box.setInformativeText("Die Zahlen stammen aus dem Text der Datei; genau wird es erst beim Messen.")
-        box.setStyleSheet("QLabel { min-width: 460px; }")
-        messen = box.addButton("Messen", QMessageBox.AcceptRole)
-        box.addButton("Abbrechen", QMessageBox.RejectRole)
-        box.setDefaultButton(messen)
-        box.exec()
-        return box.clickedButton() is messen
+        from .schnellimport_dialog import ModusDialog
+        dlg = ModusDialog(self, len(step.step_dateien(dateien)), None, vorschau=zeilen, modus_waehlen=False)
+        return dlg.exec() == QDialog.Accepted
 
     def _mail_werte(self, fundstellen, ws_mail, ws_vorgabe, wort):
         """KI-001 (Patrick 13.11.2026 „Übernahme nur mit Häkchen“): aus der Mail vorbelegte Werte für die Häkchen im
@@ -12489,13 +12522,32 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             text += f" {len(offen)} Position(en) mit Bohrungen/Gewinde zu prüfen."
             aktion = ("Bohrungen prüfen …", lambda: self.bohrungen_alle_pruefen() if len(self.bohrungen_offen()) > 1
                       else self.bohrungen_pruefen(self.bohrungen_offen()[:1] or None))
-        self.f.meldung(text, aktion=aktion, bericht=("STEP-Import", "\n".join((erg.get("importbericht") or []) + erg["bericht"])))
+        dateien, hinweise = list(erg.get("importbericht") or []), list(erg["bericht"])
+        neu_ids = {(p.get("pos"), p.get("artikel")) for p in erg["positionen"]}
+        self.f.meldung(text, aktion=aktion, bericht=(
+            "STEP-Import", "\n".join(dateien + hinweise),
+            lambda eltern, t, d=dateien, h=hinweise, n=neu_ids: self.importbericht_zeigen(t, d, h, n, eltern)))
         if fertig_danach:           # E1: Übernehmen und fertigstellen
             from . import angebot_automatik
             angebot_automatik.fertigstellen(self)
         elif pdf_danach:
             self.angebot_pdf()
         return erg
+
+    def importbericht_zeigen(self, text, dateien, hinweise, neu_ids=(), eltern=None, dialog=True):
+        """Bericht des STEP-Imports als Fenster (Paket S9): Kennzahlen, offene Punkte der neuen Positionen, Dateien
+        und Hinweise; Klick springt zur Position, „Text kopieren“ wie bisher. dialog=False: nur bauen (Tests)."""
+        from .step_importbericht import ImportberichtFenster
+        neu = [r for r, p in enumerate(self.positionen) if (p.get("pos"), p.get("artikel")) in set(neu_ids)]
+        m = self.pos_modell
+
+        def status(r):
+            return m.status[r] if r < len(m.status) else ""
+        w = ImportberichtFenster(eltern or self, text, dateien, hinweise, self.positionen, neu, status,
+                                 lambda r: self.zur_position(zeile=r))
+        if dialog:
+            w.show()
+        return w
 
     def _schnell_uebersicht(self, messwerte, fehlend=(), doppelt=0):
         """Ergebnisübersicht des Schnellimports (schnellimport_dialog.UebersichtDialog): "uebernehmen", "voll"

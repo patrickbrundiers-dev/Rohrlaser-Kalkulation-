@@ -25,6 +25,14 @@ def bericht_zeigen(parent, titel, text, details):
     box.exec()
 
 
+def bericht_oeffnen(parent, bericht, text):
+    """bericht = (Titel, Einzelheiten) oder (Titel, Einzelheiten, zeigen): mit zeigen(parent, text) ein eigenes
+    Fenster (z. B. Importbericht, STEP-Import Paket S9), sonst das Textfenster bericht_zeigen."""
+    if len(bericht) > 2 and callable(bericht[2]):
+        return bericht[2](parent, text)
+    return bericht_zeigen(parent, bericht[0], text, bericht[1])
+
+
 class Einblendung(QFrame):
     """Kleine Karte unten rechts über dem Fensterinhalt; Klick schließt sie."""
 
@@ -131,7 +139,7 @@ class Verlauf(QToolButton):
             a = self.menue.addAction(f"{zeit:%H:%M}  {text}" + ("  (Bericht …)" if bericht else ""))
             a.setIcon(stil.status_symbol("FEHLER" if fehler else "OK"))
             if bericht:
-                a.triggered.connect(lambda _=False, t=text, b=bericht: bericht_zeigen(self.window(), b[0], t, b[1]))
+                a.triggered.connect(lambda _=False, t=text, b=bericht: bericht_oeffnen(self.window(), b, t))
 
 
 def melden(widget, text, fehler=False, aktion=None, bericht=None):
@@ -158,7 +166,7 @@ def melden(widget, text, fehler=False, aktion=None, bericht=None):
     if stumm:
         return
     if aktion is None and bericht:
-        aktion = ("Bericht …", lambda: bericht_zeigen(fenster, bericht[0], text, bericht[1]))
+        aktion = ("Bericht …", lambda: bericht_oeffnen(fenster, bericht, text))
     karte = getattr(fenster, "_einblendung", None)
     if karte is None:
         karte = fenster._einblendung = Einblendung(fenster)

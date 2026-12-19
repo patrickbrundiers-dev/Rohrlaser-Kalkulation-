@@ -3286,10 +3286,14 @@ def kapitel_angebot(i):
     i.text("Oben die Gewinde, darunter beliebig viele Zusatzarbeiten aus den Stammdaten. Gewinde lassen sich tippen "
            "oder mit Anzahl, Gewinde aus der Liste und <b>Gewinde hinzufügen</b> anhängen. Eine Angabe, die das "
            "Programm nicht erkennt (z. B. „4xM7“ ohne Stammdaten), steht rot darunter, weil sie mit 0 € rechnen würde. "
-           "Bei einer einzelnen Position führen <b>Schweißnaht …</b> und <b>Bohrungen prüfen …</b> unten rechts zur "
-           "übrigen Bearbeitung derselben Position. Was dort bestätigt wird (z. B. Senken, Flowdrill, Gewinde), "
-           "ist sofort gespeichert und bleibt auch beim <b>OK</b> dieses Fensters erhalten; es zählt nur, was Sie "
-           "hier selbst ändern.")
+           "Bei einer einzelnen Position hat das Fenster drei Reiter: <b>Offen</b> (jeder Vorschlag und jede offene "
+           "Bohrung aus STEP mit ✓ übernehmen bzw. bestätigen oder ✗ ablehnen, oben <b>Alle übernehmen</b>; eine "
+           "Senkung, aus der auch Einnietmuttern erkannt wurden, ist eine Entscheidung), <b>Bohrungen und Gewinde</b> "
+           "(die Tabelle aus <i>Bohrungen prüfen</i>) und <b>Zusatzarbeiten</b> (diese Liste). Was ein Reiter ändert, "
+           "sieht der nächste sofort, z. B. Senken nach dem Bestätigen der Senkung. Gespeichert wird erst mit "
+           "<b>OK</b>, <b>Abbrechen</b> verwirft alles. Es öffnet auf dem Reiter Offen, wenn etwas offen ist; "
+           "<i>Bohrungen prüfen …</i> einer Position öffnet es auf dem Reiter Bohrungen und Gewinde. "
+           "<b>Schweißnaht …</b> unten rechts führt zur Schweißnaht derselben Position.")
     i.liste("Sind mehrere Positionen markiert, zeigt das Fenster nur, was alle gemeinsam haben, und ändert auch "
             "nur das: eine neue Zusatzarbeit kommt zu jeder Position dazu, eine entfernte fällt überall weg. Eigene "
             "Gewinde und Arbeiten einzelner Positionen (z. B. Senken und Flowdrill aus <i>Bohrungen prüfen</i>) "
@@ -4922,7 +4926,9 @@ def kapitel_step(i):
            "Körperformen mit Flächen, <i>Vermutete Zukaufteile (nur aus dem Namen)</i> je Kategorie und die "
            "<i>Geschätzte Messzeit</i> (je nach Teilen halb bis doppelt so lang). Die Zahlen stammen aus dem Text "
            "der Datei; genau wird es erst beim Messen. <b>Messen</b> startet die Messung, <b>Abbrechen</b> bricht "
-           "den Import ab. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
+           "den Import ab. Seit 0.9.794 steht die Übersicht im Startfenster <b>STEP-Import starten</b> unter der "
+           "Wahl des Importmodus (ein Fenster statt zwei); ist die Frage nach dem Modus abgeschaltet, zeigt das "
+           "Startfenster nur die Übersicht. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
            "30 s Messzeit)</i> unter <i>Einstellungen → STEP-Import</i> schaltet das Fenster ab.")
     i.text("<b>Sofortige 3D-Vorschau (seit 0.9.609):</b> Während gemessen wird, zeigt das Fenster <b>STEP-Import</b> "
            "das Bauteil schon in 3D, meist nach ein bis zwei Sekunden, bei großen Baugruppen nach wenigen Sekunden "
@@ -5054,8 +5060,12 @@ def kapitel_step(i):
             "Schweißbaugruppe</i> (seit 0.9.783). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
             "daneben bietet <b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe: übernimmt, optimiert, prüft "
             "([[angebots_check]]) und schreibt gleich das Angebots-PDF) und <b>Übernehmen und fertigstellen</b>.",
-            "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> zeigt den "
-            "Bericht je Datei, auch später noch über <i>Meldungen</i> in der Statusleiste ([[meldungen]]).",
+            "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> öffnet "
+            "(seit 0.9.796) das Fenster <i>STEP-Import: Bericht</i>, auch später noch über <i>Meldungen</i> in der "
+            "Statusleiste ([[meldungen]]): oben Kennzahlen (Positionen neu, Dateien, offene Punkte, Hinweise), "
+            "darunter die neuen Positionen mit offenem Status, eine Zeile je Datei und die Hinweise. Ein Klick auf "
+            "eine Zeile mit ➜ zeigt die Position im Angebot; das Fenster bleibt dabei offen. <b>Text kopieren</b> "
+            "legt den ganzen Bericht wie bisher als Text in die Zwischenablage.",
             nummeriert=True)
     i.abschnitt("Rohrliste prüfen")
     i.bild("step_pruefen", "STEP-Import prüfen: alle Dateien in einer Liste, Eingaben je Teil und 3D-Ansicht",
@@ -5083,6 +5093,26 @@ def kapitel_step(i):
             "(Vorgabe S235-10219 = S235 EN10219) und bei Einzelteilen die Stückzahl 1. Bleche bekommen keinen Werkstoff "
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
+            "Rechts neben der Liste stehen die Reiter <b>3D</b>, <b>Details</b>, <b>Merkmale</b> und <b>Herkunft</b> "
+            "(seit 0.9.793). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
+            "Hinweistext; <b>Passt</b> bestätigt ein gelbes Teil, <b>Teil ▾</b> enthält dieselben Aktionen wie der "
+            "Rechtsklick (Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen). <i>Merkmale</i> listet "
+            "Enden, Bohrungen und Genauigkeit, <i>Herkunft</i> Datei, Bauteil, Artikelnummer und woher Stückzahl und "
+            "Revision stammen.",
+            "Die Nebenfenster des Imports (<i>Zukaufteile</i>, <i>Importanalyse</i>, <i>Klassifizierung</i>, "
+            "<i>3D-Ansicht der Positionen</i> und die <i>Schnellkalkulation</i>) sind seit 0.9.795 gleich aufgebaut: "
+            "oben Titel und eine Zeile Stand, darunter die Liste, unten links die Aktionen und rechts "
+            "<b>Schließen</b> bzw. die Hauptaktion. Statt einer leeren Tabelle steht ein Hinweis (z. B. <i>In diesem "
+            "Import gibt es keine Zukaufteile</i>, bei einem Filter ohne Treffer mit <b>Filter zurücksetzen</b>). Die "
+            "Zukaufteile filtern über Chips mit Zahl (Alle, Ins Angebot, Nicht übernommen, Vorschlag), die "
+            "Schnellkalkulation über dieselben Chips wie der Prüfdialog (Zu prüfen, Nicht übernehmbar, Sicher).",
+            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.792). Ein Klick in die Zelle "
+            "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
+            "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "
+            "<i>Einzelteile</i> (Vorgabe), <i>Als Satz</i> oder <i>Als Satz und Schweißbaugruppe</i>. Bei mehreren "
+            "Dateien springt der Pfeil <b>▾</b> neben dem Dateinamen zu jeder Datei und zeigt je Datei Teile und offene "
+            "Punkte. <b>Spalten ▾</b> blendet Länge, Schneidweg, Konturen, Anbauteile, Revision und Erkennung "
+            "Stückzahl ein; die Wahl gilt für diesen Arbeitsplatz.",
             "Für viele Teile auf einmal: Zeilen markieren (Strg/Umschalt); ab zwei markierten Teilen erscheint unter "
             "der Liste die Leiste <i>2 Teile ausgewählt</i> (seit 0.9.782, sonst über den Knopf <b>Werte setzen …</b>). "
             "Darin Werkstoff, Stückzahl und/oder eine <b>Zusatzarbeit</b> (z. B. Feuerverzinken) wählen und <b>Für "

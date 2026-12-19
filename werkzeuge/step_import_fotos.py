@@ -100,4 +100,7 @@ box.setInformativeText("Die Zahlen stammen aus dem Text der Datei; genau wird es
 box.setStyleSheet("QLabel { min-width: 460px; }")
 box.addButton("Messen", QMessageBox.AcceptRole); box.addButton("Abbrechen", QMessageBox.RejectRole)
 box.show(); app.processEvents(); box.grab().save(str(OUT / f"{thema}_vorschau.png"))
+import inspect  # noqa: E402
+if "vorschau" in inspect.signature(ModusDialog).parameters:     # S7: Startfenster mit Moduswahl und Übersicht
+    st = ModusDialog(None, 1, vorschau=step_vorschau.zeilen(u)); st.adjustSize(); foto(st, "start", st.width(), st.height())
 print("fertig")
