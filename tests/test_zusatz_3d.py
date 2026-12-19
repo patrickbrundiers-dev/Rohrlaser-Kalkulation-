@@ -156,4 +156,13 @@ leer = z3.ZusatzDialog(None, [], "x")
 assert leer.findChild(type(leer.leer)) is not None and not leer.katalog
 assert QDialog.Accepted
 ok("Fenster: Menge nur bei €/Stück, Arbeiten je Angebot nicht wählbar")
+# Suche (Plan Zusatzarbeiten zusammenführen, Z4): getippter Text wählt den ersten passenden Eintrag, ohne Treffer kein OK
+from PySide6.QtWidgets import QDialogButtonBox  # noqa: E402
+ziel = next(z for z in dlg.katalog if z["art"] == "€/Stück")
+dlg.arbeit.setEditText(ziel["name"][1:5].lower())
+assert dlg.arbeit.isEditable() and dlg.gewaehlt()["name"] == next(
+    z["name"] for z in dlg.katalog if ziel["name"][1:5].lower() in f"{z['name']} ({z.get('art') or ''})".lower())
+dlg.arbeit.setEditText("gibt es nicht xyz")
+assert dlg.gewaehlt() is None and not dlg.findChild(QDialogButtonBox).button(QDialogButtonBox.Ok).isEnabled()
+ok("Fenster: Suche filtert die Arbeiten, ohne Treffer kein OK")
 print("alle Prüfungen bestanden")

@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.803", "<b>Auslastung nach dem neuen Design</b> (Lückenplan Paket 5, Teil 1): Terminrisiko und Auslastung "
+    ["0.9.805", "<b>Auslastung nach dem neuen Design</b> (Lückenplan Paket 5, Teil 1): Terminrisiko und Auslastung "
                 "in <b>blau / orange / rot</b> statt grün / gelb / rot (auch bei Rot-Grün-Schwäche lesbar), in der "
                 "Seite Auslastung der Kalkulation ([[auslastung]]) und in der Rohrlaser Auslastung 3.19. Dort neu: "
                 "ein <b>Band</b> über der Plantafel mit Terminrisiko, ausgebuchten Maschinen und dem Weg zu den "
@@ -29,6 +29,18 @@ NEUERUNGEN = [
                 "(verschieben, Start / Stopp, fertig melden, bearbeiten) und die <b>Woche einer Maschine</b> in der "
                 "geplanten Reihenfolge mit Start und Ende ([[schnittstelle_auslastung]]).",
      "Auslastung blau/orange/rot, Band mit Terminrisiko, Seitenfeld und Maschinenwoche in der Rohrlaser Auslastung"],
+    ["0.9.804", "<b>Zusatzarbeiten-Fenster in allen Editoren</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
+                "Vorschläge zusammenführen“, Z4): Rohr-, Blech-, Baugruppen-Editor und Satz in 3D haben unten den Knopf "
+                "<i>Zusatzarbeiten …</i>. Er öffnet das gemeinsame Fenster (Offen, Zusatzarbeiten) auf dem "
+                "Zwischenstand des Editors, in Baugruppe und Satz für alle Teile oder ein Teil. Gespeichert wird mit "
+                "OK des Editors, Abbrechen verwirft es; Bohrungen bleiben in den Eigenschaften des Editors "
+                "([[zusatz_3d]]).",
+                "Zusatzarbeiten-Fenster auch im Editor (Knopf unten)"],
+    ["0.9.803", "<b>Zusatzarbeit im 3D mit Suche</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
+                "zusammenführen“, Z4): Im Fenster <i>Zusatzarbeit hier anlegen …</i> (Rechtsklick im 3D von Rohr-, "
+                "Blech-, Baugruppen- und Satz-Editor) lässt sich die Arbeit jetzt suchen: tippen filtert die Liste, "
+                "ohne Treffer bleibt OK gesperrt ([[zusatz_3d]]).",
+                "Zusatzarbeit im 3D-Editor mit Suche wählen"],
     ["0.9.802", "<b>Anfragen: Vertriebskarte und „Heute zu erledigen“</b> (Lückenplan): Die Übersicht einer Anfrage "
                 "hat die Karte <b>Vertrieb / Angebotsentscheidung</b> mit jedem verknüpften Angebot und seinen "
                 "Fassungen: Betrag, Stand beim Kunden (wartet, gewonnen, verloren mit Grund …), gültig bis, "

@@ -172,6 +172,7 @@ ablauf = []
 
 def im_editor(dlg):
     assert dlg.step_neu_knopf.text() == "STEP neu einlesen …" and dlg.art_knopf is not None
+    assert dlg.zusatz_knopf.text() == "Zusatzarbeiten …"          # Fenster Zusatzarbeiten im Editor (Z4)
     ablauf.append(dlg.step_neu_los(wahl="gemerkt"))
     return QDialog.Rejected
 

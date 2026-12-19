@@ -7543,12 +7543,19 @@ def kapitel_optimieren(i):
     i.abschnitt("Zusatzarbeit per Rechtsklick im 3D", marke="zusatz_3d")
     i.text("Rechtsklick auf eine Bohrung, Kontur oder ein Ende im 3D (oder im Merkmalsbaum) des Rohr- oder Blech-"
            "Editors → <b>Zusatzarbeit hier anlegen …</b>: Arbeit aus den Stammdaten wählen (z. B. Senken, Entgraten, "
-           "Gewinde), die Menge ist bei €/Stück die Anzahl der Konturzeile (Bohrbild × 8 = 8), sonst rechnet die "
+           "Gewinde; ins Feld tippen sucht, z. B. „senk“), die Menge ist bei €/Stück die Anzahl der Konturzeile (Bohrbild × 8 = 8), sonst rechnet die "
            "Arbeit wie gewohnt automatisch. Die Arbeit steht im Merkmalsbaum unter <i>Zusatzarbeiten neu (mit OK)</i> "
            "und kommt mit OK (oder beim Blättern zur nächsten Position) in die Spalte Zusatzarbeiten, mit der Herkunft "
            "<i>aus 3D: …</i> und dem Preisstand der Stammdaten; Abbrechen verwirft sie. In <b>Satz in 3D</b> und der "
            "<b>Schweißbaugruppe</b> legt der Rechtsklick auf ein Teil → <b>Zusatzarbeit für dieses Teil …</b> die "
            "Arbeit für diese Position an. Gewinde, Senken, Flowdrill und Bohren bleiben €/Stück.", kurz=True)
+    i.text("<b>Knopf „Zusatzarbeiten …“</b> unten im Rohr-, Blech-, Baugruppen-Editor und in Satz in 3D öffnet das "
+           "gemeinsame Fenster <i>Zusatzarbeiten</i> (Reiter Offen und Zusatzarbeiten) für diese Position. In der "
+           "Baugruppe und im Satz wählst du oben im Geltungsbereich <i>Alle Teile</i> oder ein Teil. Das Fenster "
+           "arbeitet auf dem Zwischenstand des Editors: Geändertes zeigt der Knopf mit ●, gespeichert wird es mit OK "
+           "des Editors (oder beim Blättern), Abbrechen verwirft es. Bohrungen und Gewinde aus STEP stellst du im "
+           "Editor selbst ein (Ausführung je Kontur in den Eigenschaften), darum fehlen offene Bohrungen hier im "
+           "Reiter Offen.", kurz=True)
     i.abschnitt("Flächen markieren: Sichtfläche, Abkleben, Schweißfläche", marke="flaechen_markieren")
     i.text("Flächen im 3D wählen (Auswahl, Filter <i>Fläche</i>, Strg+Klick für mehrere), dann Rechtsklick → "
            "<b>Fläche markieren als</b> → <b>Sichtfläche</b>, <b>Abkleben</b> oder <b>Schweißfläche</b>. Daraus wird "
