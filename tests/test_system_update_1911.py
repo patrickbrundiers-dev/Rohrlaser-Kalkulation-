@@ -298,4 +298,5 @@ ok("Anfragen-Takt: ohne Änderung keine Datei gelesen, geänderte Akte (anderer 
 
 db.con.close()
 print("Großes System-Update 19.11.2026: alle Prüfungen bestanden.")
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

@@ -20,6 +20,7 @@ Prüfmatrix des UI-Masterplans (11.12.2026, P1), nur Entwicklung: mit RUNDGANG_M
 import os
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 HIER = Path(__file__).parent
@@ -147,6 +148,14 @@ def rundgang(thema, breite, hoehe):
     f.alles_neu_laden()
     f.angebot_oeffnen(a)
     QTest.qWait(1500)               # automatisch optimieren
+    # unter Last (wöchentlicher Lauf mit coverage, 4 Tests gleichzeitig) dauerte das automatische Optimieren länger
+    # als 1,5 s: die Schrittanzeige wechselte danach die Stufe, ihr Text wurde breiter, und die Prüfung unten sah das
+    # alte Layout (585 statt 607 px, Lückenplan L01) -> auf das Ergebnis warten und das Layout nachziehen lassen
+    w = f.reiter.currentWidget()
+    bis = time.monotonic() + 60
+    while not (w.ergebnis or not w.auto_optimieren_moeglich()) and time.monotonic() < bis:
+        QTest.qWait(100)
+    QTest.qWait(200)
     # L5 (UI 3.0, U4): das offene Angebot zwingt das Fenster nicht breiter als den Bildschirm (vorher bei 1024 px
     # 1.105 px durch das Kopfband: rechts lag Inhalt außerhalb, und alle Seiten wurden breiter geprüft als gedacht)
     assert f.width() <= breite, (breite, f.width(), f.minimumSizeHint().width())

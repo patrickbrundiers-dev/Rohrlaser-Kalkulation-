@@ -98,6 +98,9 @@ db = Datenbank(tmp / "rohrlaser.db")
 # aus) wechselt das Angebot beim Öffnen die Maschine und ist danach zu optimieren; ohne ist die Rechnung beim Öffnen
 # schon aktuell
 db.einstellung_setzen("funktion_maschinenvergleich", "ja")
+# die Schrittanzeige wird im Zustand „noch nicht optimiert“ geprüft: unter Last lief sonst das automatische
+# Optimieren vorher und der Knopf hieß schon „Weiter: Angebot (PDF)“ (wöchentlicher Lauf 14.12.2026, Lückenplan L01)
+db.einstellung_setzen("auto_optimieren_bis", 0)
 f = Hauptfenster(db, tmp, stumm=True)
 f.resize(1366, 768)
 f.show()

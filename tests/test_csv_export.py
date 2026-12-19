@@ -27,6 +27,7 @@ from PySide6.QtWidgets import QApplication  # noqa: E402
 from rohrlaser import export  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 KOPF = ("Erstellungsdatum;Datum Kunde:;Kunden Nr.;Kunde:;Nachname;Versandzone:;Kundenanfrage:;Kommentar;"
         "Versandkosten;Feste Versandkosten;Versand inkl.;Lieferzeit;%Kunde Mat;%Kunde Arb.;%Fremdarb.;"
@@ -210,7 +211,7 @@ t0 = time.time()
 pg = sg.csv_export()
 dauer = time.time() - t0
 assert len(lesen(pg[1].read_bytes())) == 201
-assert dauer < 30, dauer
+assert unter(dauer, 30), dauer
 ok(f"C7 Formate HH:MM:SS/TT.MM.JJJJ, Text-Zahlen, leeres Angebot abgewiesen, 200 Positionen in {dauer:.1f} s")
 
 # ------------------------------------------------------------------ C8 Zahlenspalten für das Zielprogramm (28.10.)

@@ -178,4 +178,5 @@ ok("S4 Programm: Arbeitsliste mit Zählern, Filter wählen/abwählen, Ordner heb
    "Rückstau, nächstem Versuch und „Erneut verarbeiten“")
 print("Alle Tests bestanden.")
 sys.stdout.flush()
-os._exit(0)                     # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab
+from qt_beenden import beenden  # noqa: E402
+beenden()                     # Qt-Abbau beim Beenden stürzt im Container sonst manchmal ab

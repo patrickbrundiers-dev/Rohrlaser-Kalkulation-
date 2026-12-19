@@ -599,7 +599,8 @@ def zusammenfassung(db, angebot_ids, ordner_von=None):
                                 "Bearbeiter.")
         vorh = von_angebot(db, i)
         if vorh:
-            raise AuftragFehler(f"Angebot {a.get('nummer')} ist schon im Auftrag {nummer(db, vorh)}.")
+            raise AuftragFehler(f"Angebot {a.get('nummer')} ist schon im Auftrag {nummer(db, vorh)}.",
+                                auftrag=vorh)       # Lückenplan L01: Sprung dorthin wie bei uebernehmen (F-7)
         s = stand(db, i, ordner_von(i) if ordner_von else None)
         staende.append(s)
         if not a.get("ergebnis"):

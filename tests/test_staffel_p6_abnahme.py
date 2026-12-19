@@ -26,6 +26,7 @@ from rohrlaser import lernen, rechnen  # noqa: E402
 from rohrlaser import staffel_einzelangebot as se  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(text):
@@ -111,7 +112,7 @@ assert len(d["spalten"]) == 20 and all(w is not None for w in
                                        next(z for z in d["zeilen"] if z["titel"] == "Gesamt netto [€]")["werte"])
 print(f"MESSUNG 20 Stufen: Mengenlauf {t_lauf:.2f} s, Anzeige ohne Einzelangebot {t_ohne:.3f} s, mit "
       f"{t_mit:.3f} s, Vergleich {t_vergleich:.3f} s, Einzelangebot erstellen {t_erstellen:.2f} s")
-assert t_vergleich < 2.0 and t_mit < max(5.0, 3 * t_ohne + 1.0), (t_vergleich, t_mit, t_ohne)
+assert unter(t_vergleich, 2.0) and unter(t_mit, max(5.0, 3 * t_ohne + 1.0)), (t_vergleich, t_mit, t_ohne)
 ok("20 Stufen: Anzeige, Vergleich und Erstellen gemessen; Einzelangebote mit einer Abfrage je Anzeige")
 
 # ------------------------------------------------------------------ 3 Lernen nach Vorgang
