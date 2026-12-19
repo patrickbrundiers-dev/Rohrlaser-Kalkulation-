@@ -5095,6 +5095,13 @@ def kapitel_step(i):
             "Rechtsklick (Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen). <i>Merkmale</i> listet "
             "Enden, Bohrungen und Genauigkeit, <i>Herkunft</i> Datei, Bauteil, Artikelnummer und woher Stückzahl und "
             "Revision stammen.",
+            "Die Nebenfenster des Imports (<i>Zukaufteile</i>, <i>Importanalyse</i>, <i>Klassifizierung</i>, "
+            "<i>3D-Ansicht der Positionen</i> und die <i>Schnellkalkulation</i>) sind seit 0.9.795 gleich aufgebaut: "
+            "oben Titel und eine Zeile Stand, darunter die Liste, unten links die Aktionen und rechts "
+            "<b>Schließen</b> bzw. die Hauptaktion. Statt einer leeren Tabelle steht ein Hinweis (z. B. <i>In diesem "
+            "Import gibt es keine Zukaufteile</i>, bei einem Filter ohne Treffer mit <b>Filter zurücksetzen</b>). Die "
+            "Zukaufteile filtern über Chips mit Zahl (Alle, Ins Angebot, Nicht übernommen, Vorschlag), die "
+            "Schnellkalkulation über dieselben Chips wie der Prüfdialog (Zu prüfen, Nicht übernehmbar, Sicher).",
             "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.792). Ein Klick in die Zelle "
             "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
             "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "

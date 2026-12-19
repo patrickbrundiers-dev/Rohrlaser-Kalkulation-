@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.795", "<b>STEP-Import: Nebenfenster wie der Prüfdialog</b> (STEP-Import-Dialog modernisieren, Paket S8): "
+                "Zukaufteile, Importanalyse, Klassifizierung, 3D-Ansicht der Positionen und Schnellkalkulation haben "
+                "oben Titel und Stand, unten eine Knopfleiste (Aktionen links, Schließen rechts) und statt leerer "
+                "Tabellen einen Hinweis. Zukaufteile filtern über Chips mit Zahl, die Schnellkalkulation über dieselben "
+                "Chips wie der Prüfdialog. Erkennung, Werte und Preise wie bisher.",
+                "STEP-Import: Nebenfenster einheitlich, Chips und Leerhinweise"],
     ["0.9.794", "<b>STEP-Import: ein Startfenster</b> (STEP-Import-Dialog modernisieren, Paket S7): Bei größeren "
                 "Importen stehen die Wahl des Importmodus und die Übersicht vor dem Messen jetzt in einem Fenster "
                 "„STEP-Import starten“ statt in zwei Fenstern nacheinander. Messung, Werte und Preise wie bisher.",

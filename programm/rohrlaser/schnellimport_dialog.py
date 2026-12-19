@@ -10,8 +10,8 @@
 """
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
-                               QLabel, QPushButton, QRadioButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
+from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QDialog, QDialogButtonBox, QHeaderView,
+                               QLabel, QRadioButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import schnellimport as si
 from . import step, stil
@@ -92,10 +92,17 @@ class UebersichtDialog(QDialog):
         self.setWindowTitle(f"Schnellkalkulation: {len(messwerte)} Teil{'e' if len(messwerte) != 1 else ''}")
         self.resize(1250, 560)
         lay = QVBoxLayout(self)
+        from . import step_neben, step_pruef_kopf
+        n = len(messwerte)
+        self.seitenkopf = step_neben.kopf(f"Schnellkalkulation: {n} Teil{'e' if n != 1 else ''}",
+                                          "Gleiche Erkennung wie im Prüfdialog, nur ohne 3D-Körper.")
+        lay.addWidget(self.seitenkopf)
         self.kopf = QLabel()
         self.kopf.setWordWrap(True)
         self.kopf.setTextFormat(Qt.RichText)
         lay.addWidget(self.kopf)
+        self.chips = step_pruef_kopf.statuschips(lambda _k: self.filtern())
+        lay.addWidget(self.chips)
         self.tabelle = QTableWidget(len(messwerte), len(self.SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(self.SPALTEN)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
@@ -124,27 +131,22 @@ class UebersichtDialog(QDialog):
         self.hinweis.setWordWrap(True)
         self.hinweis.setObjectName("nebentext")
         lay.addWidget(self.hinweis)
-        knoepfe = QHBoxLayout()
-        self.voll_knopf = QPushButton("Vollständig importieren (mit 3D) …")
+        from . import bausteine
+        self.voll_knopf = bausteine.knopf("Vollständig importieren (mit 3D) …", klick=lambda: self._voll())
         self.voll_knopf.setToolTip("Neu messen wie im vollständigen CAD-Import und den Prüfdialog mit 3D öffnen")
-        self.voll_knopf.clicked.connect(self._voll)
-        knoepfe.addWidget(self.voll_knopf)
-        knoepfe.addStretch(1)
-        self.ok_knopf = QPushButton("In die Kalkulation übernehmen")
-        self.ok_knopf.setDefault(True)
-        self.ok_knopf.clicked.connect(self._uebernehmen)
-        abbrechen = QPushButton("Abbrechen")
-        abbrechen.clicked.connect(self.reject)
-        knoepfe.addWidget(self.ok_knopf)
-        knoepfe.addWidget(abbrechen)
-        lay.addLayout(knoepfe)
+        self.ok_knopf = bausteine.knopf("In die Kalkulation übernehmen", haupt=True, klick=lambda: self._uebernehmen())
+        self.fuss = step_neben.fuss([self.voll_knopf], haupt=self.ok_knopf, schliessen=self.reject,
+                                    schliessen_text="Abbrechen")
+        lay.addWidget(self.fuss)
         self._summen()
 
     def _fuellen(self):
         t = self.tabelle
+        self._ampeln = []
         for r, m in enumerate(self.messwerte):
             mm = si.merkmale(m)
             stufe, gruende = si.genauigkeit(m, self.profile)
+            self._ampeln.append(self.AMPEL.get(stufe, "gelb"))
             profil = m.get("_profil") or m.get("profil_id_vorschlag") or ""
             art = step.art_gruppe(m) if m.get("profilform") else "nicht messbar"
             werte = [m.get("artikel") or m.get("datei") or "", " · ".join(str(x) for x in (art, profil or mm["profilform"], m.get("_werkstoff")) if x),
@@ -172,6 +174,17 @@ class UebersichtDialog(QDialog):
         t.resizeColumnsToContents()
         for c in (8, 9, 10):
             t.setColumnWidth(c, min(t.columnWidth(c), 220))
+        from . import step_pruef_kopf
+        step_pruef_kopf.chips_setzen(self.chips, *(self._ampeln.count(a) for a in ("gruen", "gelb", "rot")))
+
+    AMPEL = {0: "gruen", 1: "gelb", 2: "gelb", 3: "rot"}      # Genauigkeit -> Chips wie im Prüfdialog
+
+    def filtern(self):
+        """Zeilen nach dem gewählten Statuschip zeigen (wie im Prüfdialog)."""
+        from . import step_pruef_kopf
+        filt = self.chips.gewaehlt() or "alle"
+        for r, a in enumerate(self._ampeln):
+            self.tabelle.setRowHidden(r, not step_pruef_kopf.sichtbar(a, filt))
 
     def _haken(self, it):
         if it.column() != 0:

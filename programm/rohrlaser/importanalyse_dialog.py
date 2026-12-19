@@ -22,7 +22,7 @@ import html
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QHeaderView, QLabel, QPushButton, QSplitter,
+from PySide6.QtWidgets import (QDialog, QFileDialog, QHeaderView, QLabel, QPushButton, QSplitter,
                                QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
@@ -190,21 +190,22 @@ class ImportanalyseDialog(QDialog):
         self.dateien = bga.alle(messwerte)
         self.summe = bga.zusammenfassung(self.dateien)
         lay = QVBoxLayout(self)
+        from . import bausteine, step_neben
+        kat = ", ".join(f"{n} {k}" for k, n in sorted(self.summe["kategorien"].items(), key=lambda x: -x[1]))
+        self.kopf = step_neben.kopf("Importanalyse", f"{self.summe['koerper']} Körper in {self.summe['dateien']} "
+                                    f"Datei(en), {self.summe['verschiedene']} verschiedene Teile, "
+                                    f"{self.summe['baugruppen']} Rohrlaser-Baugruppe(n) · {kat}")
+        lay.addWidget(self.kopf)
         z = schritt_zahlen(messwerte)
         kopf = QLabel(schritt_html(z, aktiv=3, ampel=ampel))
         kopf.setTextFormat(Qt.RichText)
         kopf.setWordWrap(True)
         lay.addWidget(kopf)
-        kat = ", ".join(f"{n} {k}" for k, n in sorted(self.summe["kategorien"].items(), key=lambda x: -x[1]))
-        info = QLabel(f"{self.summe['koerper']} Körper in {self.summe['dateien']} Datei(en), "
-                      f"{self.summe['verschiedene']} verschiedene Teile, {self.summe['baugruppen']} Rohrlaser-"
-                      f"Baugruppe(n) · {kat}")
-        info.setWordWrap(True)
-        lay.addWidget(info)
         zk = zukauf_text(self.summe["kategorien"])
         if zk:          # Laserhub-Vergleich L5: Zukaufteile gesammelt über die vorhandene Materialanfrage
             self.zukauf_hinweis = QLabel(zk)
             self.zukauf_hinweis.setWordWrap(True)
+            self.zukauf_hinweis.setObjectName("nebentext")
             lay.addWidget(self.zukauf_hinweis)
         self.reiter = QTabWidget()
         lay.addWidget(self.reiter, 1)
@@ -212,13 +213,10 @@ class ImportanalyseDialog(QDialog):
         self._baugruppen_reiter()
         self._dateien_reiter()
         self._pruefung_reiter()
-        knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
-        knoepfe.button(QDialogButtonBox.Close).setText("Schließen")
-        self.csv_knopf = QPushButton("Bauteilliste als CSV …")
-        self.csv_knopf.clicked.connect(lambda: self.csv_speichern())
-        knoepfe.addButton(self.csv_knopf, QDialogButtonBox.ActionRole)
-        knoepfe.rejected.connect(self.reject)
-        lay.addWidget(knoepfe)
+        self.csv_knopf = bausteine.knopf("Bauteilliste als CSV …", klick=lambda: self.csv_speichern())
+        self.csv_knopf.setEnabled(bool(self.zeilen))
+        self.fuss = step_neben.fuss([self.csv_knopf], schliessen=self.reject)
+        lay.addWidget(self.fuss)
 
     # ------------------------------------------------------------------ Bauteile + Merkmale
     def _bauteile_reiter(self):
