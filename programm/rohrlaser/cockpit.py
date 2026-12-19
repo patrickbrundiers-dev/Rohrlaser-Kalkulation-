@@ -128,6 +128,37 @@ def wiedervorlagen(zeilen, tage, heute=None, vorlauf=VORLAUF_TAGE, nachfassen=0)
     return sorted(aus, key=lambda w: w.faellig)
 
 
+def naechster_termin(z, tage, vorlauf=VORLAUF_TAGE, nachfassen=0):
+    """Ab wann das Angebot auf der Wiedervorlage steht, auch wenn das noch in der Zukunft liegt (Vertriebskarte der
+    Anfrage, Lückenplan Paket 4): (ab, Grund) oder None. Dieselben Regeln wie wiedervorlagen: ein Angebot steht dort
+    genau dann, wenn ab <= heute. Gründe: Gültigkeit endet (ab = gültig bis − vorlauf), Wiedervorlage von Hand, sonst
+    Nachfassen nach nachfassen Tagen ab dem letzten Versand bzw. Nachfassen."""
+    d = _datum(z.get("datum"))
+    v = _vorgang(z)
+    if z.get("fremd") or d is None or v not in ("Entwurf", "Verschickt"):
+        return None
+    try:
+        tage = int(tage or 0)
+    except (TypeError, ValueError):
+        tage = 0
+    try:
+        nachfassen = int(nachfassen or 0)
+    except (TypeError, ValueError):
+        nachfassen = 0
+    versandt, nachgefasst, wv = verlauf(z)
+    bis = d + datetime.timedelta(days=tage)
+    kandidaten = []
+    if v == "Verschickt":
+        kandidaten.append((bis - datetime.timedelta(days=vorlauf), f"gültig bis {bis.strftime('%d.%m.%Y')}"))
+    if wv is not None:
+        kandidaten.append((wv, f"Wiedervorlage {wv.strftime('%d.%m.%Y')}"))
+    elif v == "Verschickt" and nachfassen:
+        basis = max(x for x in (versandt or d, nachgefasst) if x)
+        kandidaten.append((basis + datetime.timedelta(days=nachfassen), "nachfassen" + (
+            f" (zuletzt nachgefasst am {nachgefasst.strftime('%d.%m.%Y')})" if nachgefasst else "")))
+    return min(kandidaten, key=lambda k: k[0]) if kandidaten else None
+
+
 def kennzahlen(zeilen, heute=None, zeitraum=ZEITRAUM_TAGE):
     """Kennzahlen der eigenen Angebote mit Datum in den letzten zeitraum Tagen (vordatierte zählen nicht mit)."""
     heute = heute or datetime.date.today()

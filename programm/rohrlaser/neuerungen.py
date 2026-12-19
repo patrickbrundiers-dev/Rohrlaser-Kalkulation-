@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.802", "<b>Anfragen: Vertriebskarte und „Heute zu erledigen“</b> (Lückenplan): Die Übersicht einer Anfrage "
+                "hat die Karte <b>Vertrieb / Angebotsentscheidung</b> mit jedem verknüpften Angebot und seinen "
+                "Fassungen: Betrag, Stand beim Kunden (wartet, gewonnen, verloren mit Grund …), gültig bis, "
+                "bestätigter Versand, letzter Kontakt und nächste Aktion, auch wenn die Anfrage schon erledigt ist. "
+                "Der Knopf <b>Heute</b> öffnet das Fenster <i>Heute zu erledigen</i> mit allem, was ansteht: fällige Anfragen, "
+                "Kundenantworten, neue ohne Bearbeiter, Wiedervorlagen, unbestätigten Versand, Bestellungen ohne "
+                "Auftrag, fehlende Angaben und fehlende Lieferantenangebote ([[anfragen_seite]]).",
+                "Anfrage zeigt den Stand des Angebots beim Kunden; neues Fenster „Heute zu erledigen“"],
     ["0.9.801", "<b>Einfacher Modus: Vorschläge einzeln prüfen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z5): Neben <i>Vorgeschlagene Arbeiten übernehmen</i> steht jetzt "
                 "<i>Einzeln prüfen …</i>. Es öffnet dasselbe Fenster Zusatzarbeiten wie der gelbe Knopf im "

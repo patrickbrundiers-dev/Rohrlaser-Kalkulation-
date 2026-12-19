@@ -81,16 +81,24 @@ def aufbauen(seite):
     s.suche.setClearButtonEnabled(True)
     s.suche.setMinimumWidth(200)
     s.suche.textChanged.connect(lambda _t: s.liste_fuellen())
+    s.heute_knopf = QPushButton("Heute")     # Lückenplan Paket 4: Fenster „Heute zu erledigen“ (heute_dialog); kurz,
+    #                                          sonst macht der Knopf die Navigation und damit die Seite breiter
+    s.heute_knopf.setObjectName("primaer")
+    s.heute_knopf.setToolTip("Heute zu erledigen: fällige Anfragen, Kundenantworten, Wiedervorlagen, unbestätigter "
+                             "Versand, Bestellungen ohne Auftrag, fehlende Angaben und Lieferantenangebote")
+    s.heute_knopf.clicked.connect(lambda: s.heute_zeigen())
+    s.heute_knopf.setMaximumWidth(170)              # steht über der Navigation links (Seite bleibt schmal)
     aktualisieren = QPushButton("Aktualisieren")
     aktualisieren.setToolTip("Anfragen neu lesen (F5)")
     aktualisieren.clicked.connect(lambda: s.neu_laden(eingang=True))
     mehr = QToolButton()
     mehr.setText("⋯")
     mehr.setObjectName("seitenmenue")
-    mehr.setToolTip("Outlook, Auswertung")
+    mehr.setToolTip("Outlook, Heute zu erledigen, Auswertung")
     mehr.setPopupMode(QToolButton.InstantPopup)
     m = QMenu(mehr)
     m.addAction("Outlook …", s.outlook_zeigen).setToolTip("Anfragen aus dem klassischen Outlook dieses Rechners holen")
+    m.addAction("Heute zu erledigen …", lambda: s.heute_zeigen()).setToolTip(s.heute_knopf.toolTip())
     m.addAction("Auswertung …", s.mitarbeiter_zeigen).setToolTip(
         "Anfragen je Woche, Zeit bis zum Angebot, je Mitarbeiter, Trefferquote")
     mehr.setMenu(m)
@@ -237,6 +245,7 @@ def aufbauen(seite):
     links = QWidget()
     lv = QVBoxLayout(links)
     lv.setContentsMargins(0, 0, 0, 0)
+    lv.addWidget(s.heute_knopf)
     lv.addWidget(s.ansicht)
     return kopf, links, filter_
 
@@ -316,5 +325,6 @@ def breite_anpassen(s, breite):
     """Schmale Seite: Navigation als Klappliste über der Liste, sonst links (Designkonzept „Adaptiv“)."""
     schmal = breite < SCHMAL_PX
     s.ansicht.setVisible(not schmal)
+    s.heute_knopf.setVisible(not schmal)        # schmal: „Heute zu erledigen …“ im Menü ⋯
     s.ansicht_box.setVisible(schmal)
 
