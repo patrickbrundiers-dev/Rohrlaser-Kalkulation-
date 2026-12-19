@@ -750,7 +750,10 @@ class StepPruefDialog(QDialog):
         wahl.geaendert.connect(self._wahl_aus_3d)
         teil = QSplitter(Qt.Horizontal)
         teil.addWidget(links)
-        teil.addWidget(self.ansicht)
+        # S4: rechts Reiter 3D · Details · Merkmale · Herkunft (step_pruef_detail), 3D bleibt die Ansicht von bisher
+        from .step_pruef_detail import DetailBereich
+        self.detail = DetailBereich(self.ansicht)
+        teil.addWidget(self.detail)
         teil.setSizes([880, 470])           # M1: etwas mehr Platz für die Liste
         lay = QVBoxLayout(self)
         lay.addWidget(teil, 1)
@@ -2548,6 +2551,12 @@ class StepPruefDialog(QDialog):
         self.baum.blockSignals(False)
 
     def _zeigen(self, it):
+        z = self._zeile(it)
+        if hasattr(self, "detail"):         # S4: Details, Merkmale, Herkunft des Teils (sonst leer)
+            if z:
+                self._detail_zeigen(z)
+            else:
+                self.detail.leeren()
         if it is not None and it in self.baugruppen.values():
             self.baugruppe_zeigen(next(d for d, b in self.baugruppen.items() if b is it))
             return
@@ -2580,6 +2589,60 @@ class StepPruefDialog(QDialog):
             else:
                 self.ansicht.setzen(m.get("_netz"), m.get("artikel") or m.get("datei") or "",
                                     vorn + ("" if m.get("_netz") else "<br>Für dieses Teil gibt es keine 3D-Daten."))
+
+    def _detail_zeigen(self, z):
+        """Detailbereich (S4) für die Zeile z: Kopf mit Erkennung/Art und Aktionen (Passt, Teil ▾ wie Rechtsklick),
+        Maße, ganze Hinweise, Merkmale und Herkunft der Werte."""
+        from PySide6.QtWidgets import QToolButton
+        from . import anfrage_befund, step
+        m = self.messwerte[z.liste[0]]
+        aktionen = []
+        if getattr(z, "ampel", "") == "gelb":
+            passt = QPushButton("Passt")
+            passt.setToolTip("Erkennung bestätigen (Leertaste)")
+            passt.clicked.connect(lambda _=False, z=z: self.passt(z))
+            aktionen.append(passt)
+        mehr = QToolButton()
+        mehr.setText("Teil ▾")
+        mehr.setToolTip("Aktionen zum Teil: Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen")
+        mehr.setPopupMode(QToolButton.InstantPopup)
+        menue = QMenu(mehr)
+        menue.aboutToShow.connect(lambda z=z, menue=menue: (menue.clear(), self._kontext_teil(menue, z)))
+        mehr.setMenu(menue)
+        aktionen.append(mehr)
+        z_ = lambda name, st=1: zahl_als_text(_f(m, name), st)     # noqa: E731
+        masse = []
+        if step.blech(m) is not None:
+            masse.append(step.blech_text(m))
+        else:
+            masse.append(f"{m.get('profilform') or ''} {m.get('_profil') or m.get('profil_id_vorschlag') or ''}".strip())
+            masse.append(f"Länge {zahl_als_text(m.get('_knick_laenge') or _f(m, 'laenge'), 1)} mm")
+            masse.append(f"Schneidweg {z_('schneidweg')} mm (Anfang {z_('ende_a')}, Ende {z_('ende_b')}, innen "
+                         f"{z_('innen')} mm in {m.get('innen_konturen') or 0} Konturen)")
+            masse.append(f"Gravur {z_('gravur')} mm · Einstiche {m.get('konturen') or 0}")
+        masse.append(f"{len(z.liste)} gleiche Teile in der Datei")
+        hinweise = [html.escape(h) for h in z.it.text(self.SP_HINWEIS).split("; ") if h]
+        hinweise.append(f"Erkennung: {step.AMPEL_TEXT.get(getattr(z, 'ampel', 'gruen'), '')} – "
+                        + html.escape("; ".join(getattr(z, "ampel_gruende", ()) or ())))
+        try:
+            merkmale = step_pruefung.html(step_pruefung.merkmale(m, step.gewinde_vorschlag(m.get("bohrungen"),
+                                                                                         step.KERNLOCH)))
+        except Exception:       # noqa: BLE001 – Blech o. Ä. ohne Rohrmerkmale
+            merkmale = ""
+        merkmale += _genauigkeit_zeile(m) + _analyse_zeile(m)
+        herkunft = [f"<b>Datei:</b> {html.escape(str(m.get('datei') or ''))}",
+                    f"<b>Bauteil in der STEP:</b> {html.escape(str(m.get('bauteil') or '–'))}",
+                    f"<b>Artikelnummer:</b> {html.escape(str(m.get('artikel') or ''))}"
+                    + (" (von Hand)" if m.get("_artikel_hand") else "")]
+        if z.it.text(self.SP_REVISION):
+            herkunft.append(f"<b>Revision:</b> {html.escape(z.it.text(self.SP_REVISION))}")
+        if z.it.text(self.SP_ERKENNUNG):
+            herkunft.append(f"<b>Stückzahl:</b> {html.escape(z.it.text(self.SP_ERKENNUNG))}")
+            herkunft += [html.escape(t) for t in z.it.toolTip(self.SP_ERKENNUNG).split("\n") if t]
+        else:
+            herkunft += [html.escape(t) for t in anfrage_befund.zeilen(anfrage_befund.aus_messwerte(m)) if t]
+        self.detail.teil_zeigen(m.get("artikel") or m.get("datei") or "", getattr(z, "ampel", None),
+                                step.klasse_text(m), masse, hinweise, merkmale, herkunft, aktionen)
 
     def _markiert(self):
         z = [self._zeile(it) for it in self.baum.selectedItems()
