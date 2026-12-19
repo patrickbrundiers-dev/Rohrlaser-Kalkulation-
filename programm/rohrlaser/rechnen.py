@@ -2152,8 +2152,9 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
                 nr = _nesting_eintragen(g, zs["plan"] if zs else plan, text, positionen, fehler, stangen, auswertung,
                                         nr, daten["reste"], zs, saege, wahl)
                 continue
-        vg, plaene = (laengen_vergleich_gruppe(g, k, tabellen, maschine_gruppe(g, m, k), saege, folgen, einst, info) if info is not None
-                      else (None, {}))
+        with tempo.abschnitt("Optimieren: Lieferlängen vergleichen"):    # Performance-Plan P2: Teilschritte
+            vg, plaene = (laengen_vergleich_gruppe(g, k, tabellen, maschine_gruppe(g, m, k), saege, folgen, einst, info)
+                          if info is not None else (None, {}))
         gewaehlt = laenge_waehlen(vg, plaene, kopf, positionen, k, tabellen, einst, auto)
         if vg is not None:
             laengen.append(dict(vg, gewaehlt=gewaehlt))
@@ -2168,7 +2169,8 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
         if gewaehlt is None:
             arm_text = ""
             grenze = einstellung_wert((tabellen or {}).get("einstellungen"), "muster_mehrverschnitt")
-            arm = opt.musterarm(g, folgen, grenze) if grenze > 0 else None
+            with tempo.abschnitt("Optimieren: wenige Belegungen"):
+                arm = opt.musterarm(g, folgen, grenze) if grenze > 0 else None
             if arm:              # Plan PROfirst H1: weniger verschiedene Belegungen bei kleinem Mehrverschnitt
                 mehr = len(arm) - len(folgen)
                 arm_text = (f", {opt.belegungen(arm)} statt {opt.belegungen(folgen)} verschiedene Belegungen"
@@ -2183,9 +2185,10 @@ def _optimieren(kopf, positionen, k, tabellen, einst, auto, gruppen, fehler, neu
                                     stange=g.stange, end=g.endbeschnitt,
                                     greif=opt.hinten(g, folge), greif_3d=_greif_3d(g, folge), stangenende=opt.am_stangenende(g, folge), verlust=round(verlust, 2), trennungen=len(folge),
                                     gemeinsam=n_gem, belegung=" | ".join(belegung), teile=teile))
-            man = opt.manuell(g)
-            ohne = opt.ohne_drehung(g)
-            wende_text, n_gew = wenden_vergleich(g, folgen)
+            with tempo.abschnitt("Optimieren: Vergleich von Hand, ohne Drehung, Wenden"):
+                man = opt.manuell(g)
+                ohne = opt.ohne_drehung(g)
+                wende_text, n_gew = wenden_vergleich(g, folgen)
             gespart = sum(gehrung_gespart(s) for s in stangen[s0:])
             auswertung.append(dict(profil=g.profil, werkstoff=g.werkstoff, oberflaeche=g.oberflaeche, stange=g.stange,
                                    teile=len(g.teile),

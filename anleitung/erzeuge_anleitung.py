@@ -954,7 +954,14 @@ def kapitel_start(i):
            "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer, seit 0.9.739 ohne die Zeit, "
            "in der ein Anmeldefenster auf Eingaben wartet. Ebenfalls seit 0.9.739 nennt das Gruppieren der Positionen "
            "seine Teilschritte (<i>Gruppieren: Zeilen ordnen</i>, <i>… Tabelle neu zeichnen</i>, <i>… Spalten "
-           "zeigen</i> usw.).")
+           "zeigen</i> usw.). Seit 0.9.789 nennt ein Eintrag auch die <i>Speicherbereinigung</i> des Programms "
+           "(Anzahl, Dauer, längste), wenn sie zusammen mindestens 0,2 s gedauert hat; bei großem Arbeitsspeicher "
+           "hält sie alles kurz an. <i>STEP: Teile übernehmen</i> zeigt dazu die Teilschritte <i>Positionen "
+           "bilden</i>, <i>Profile anlegen</i> und <i>Zukaufartikel anlegen</i>, das Optimieren die Schritte "
+           "<i>Lieferlängen vergleichen</i>, <i>wenige Belegungen</i> und <i>Vergleich von Hand, ohne Drehung, "
+           "Wenden</i>. Der Programmstart teilt den bisherigen Schritt <i>Einstellungen, Menüs, Leisten</i> auf in "
+           "<i>Einstellungen</i>, <i>Fracht, Vorlagen, Darstellung</i>, <i>Zukauf und Material</i>, <i>Menüs und "
+           "Werkzeugleiste</i>, <i>Einfacher Modus und Statusleiste</i> sowie <i>Symbole, Lizenz, Rest</i>.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "

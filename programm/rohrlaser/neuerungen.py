@@ -27,6 +27,16 @@ NEUERUNGEN = [
                 "wöchentliche Prüflauf wieder verlässlich: Zeitgrenzen gelten unter der Abdeckungsmessung nicht mehr, "
                 "und der Abdeckungsbericht entsteht auch bei roten Tests.",
                 "Gleichzeitige Auftragsübernahme springt in den vorhandenen Auftrag"],
+    ["0.9.789", "<b>Zeitwächter misst genauer</b> (Performance-Plan, Paket 2): Das Protokoll tempo.log nennt jetzt "
+                "auch die Speicherbereinigung des Programms, die bei großem Arbeitsspeicher alles kurz anhält, und "
+                "zerlegt „Teile übernehmen“ nach dem STEP-Import und „Lieferlängen und Auswertung“ beim Optimieren in "
+                "ihre Teilschritte. Damit lässt sich mit dem nächsten Support-Paket sehen, was bei großen Angeboten "
+                "die Sekunden kostet. Außerdem rechnet die Kalkulation die Abfallschnitte an Sonderenden (Sattel, Gegenrohr, "
+                "gemessener Umriss) nur noch aus den Enden statt aus dem ganzen 3D-Teil: Ergebnis genau gleich, beim "
+                "ersten Rechnen eines Angebots etwa dreimal so schnell. Beim Programmstart baut das Hauptfenster seine "
+                "Oberfläche nur noch einmal auf statt zweimal (im Testsystem 3,2 s auf 2,7 s), und der Schritt "
+                "„Einstellungen, Menüs, Leisten“ steht mit seinen Teilschritten im tempo.log.",
+                "tempo.log genauer; Kalkulation mit Sonderenden etwa dreimal so schnell; Start etwas schneller"],
     ["0.9.788", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
                 "6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch ± 0,0"
                 "2 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist (z. B. Ø"
