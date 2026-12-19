@@ -785,7 +785,32 @@ class AustauschSeite(QWidget):
                 self.index_zeit = time.monotonic()
                 self._inhalt_lesen()
                 self._zeigen()
+                self.vorab_netz()
         QTimer.singleShot(150, fertig)
+
+    VORAB_TAGE = 14             # Vorab-Netz für STEP-Dateien, die höchstens so alt sind (V4)
+
+    def vorab_netz(self):
+        """Neue STEP-Dateien aller Bereiche (Anfragen, Angebots- und ERP-/Dokumentenablage, Gemeinsame Dateien) zum
+        Vorab-Netz einreihen: der erste Klick zeigt ihr 3D-Bild sofort (Plan „STEP sofort beim Klick anzeigen“ V4).
+        Ergebnis: Zahl eingereihter Dateien."""
+        from . import anfrage_vorab, sofort3d, step, vorab_netz
+        if not sofort3d.an(self.db):
+            return 0
+        try:
+            befehl = step.messprogramm(self.f.programmordner)
+            cache = anfrage_vorab.cache_aus(anfrage_vorab.vorschau_argumente(self.db)) if befehl else None
+        except Exception:           # noqa: BLE001 – ohne Messprogramm/Einstellungen kein Vorab-Netz
+            from . import protokoll
+            protokoll.warnung("Austausch: Vorab-Netz nicht möglich (Messprogramm/Einstellungen)")
+            return 0
+        if not befehl or cache is None:
+            return 0
+        seit = time.time() - self.VORAB_TAGE * 86400
+        neu = sorted((e for e in self.alle_eintraege() if not e.ordner and not e.archiv and e.zeit >= seit
+                      and e.endung in vorab_netz.ENDUNGEN), key=lambda e: -e.zeit)
+        pfade = [ad.pfad(self.db, e.datei, self.w) for e in neu[:vorab_netz.HOECHSTENS]]
+        return vorab_netz.einreihen(befehl, cache, [p for p in pfade if p is not None])
 
     def _inhalt_lesen(self):
         if self.inhalt is None:

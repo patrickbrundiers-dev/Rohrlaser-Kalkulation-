@@ -141,6 +141,38 @@ def _bohrungen(m):
     return [(d, n) for (d,), n in _paare((m or {}).get("bohrungen"))]
 
 
+RANG_TEXT = {1: "nur Kern-Ø D1", 2: "kein Kernloch"}
+
+
+def _rang(d, g, gewinde, sicher=False):
+    """Wie gut passt die Bohrung Ø d zum Gewinde g (Gewindeerkennung G4, Patrick 18.12.2026): 0 = Kernloch der
+    Stammdaten (± TOL_KERNLOCH) oder im STEP dargestellt, 1 = Kern-Ø D1 (± TOL_D1), 2 = nur in der Nähe."""
+    from . import bohrbild
+    kern = dict(gewinde or ()).get(g)
+    if sicher or (isinstance(kern, (int, float)) and abs(d - kern) <= bohrbild.TOL_KERNLOCH + 1e-9):
+        return 0
+    d1 = bohrbild.KERN_D1.get(g)
+    return 1 if d1 and abs(d - d1) <= min(bohrbild.TOL_D1, bohrbild.TOL_KERNLOCH) + 1e-9 else 2
+
+
+def _beste(kandidaten, soll):
+    """Kandidaten [(Rang, Anzahl, x)] nach Rang: ohne Anzahl (soll None) nur die mit dem besten Rang, mit Anzahl so
+    viele Ränge, bis die Anzahl erreicht ist. Ergebnis (gewählt, übrige) als Listen von x."""
+    gewaehlt, summe, raenge = [], 0, sorted({r for r, _, _ in kandidaten})
+    for r in raenge:
+        if gewaehlt and (soll is None or summe >= soll):
+            break
+        for r_, n, x in kandidaten:
+            if r_ == r:
+                gewaehlt.append(x)
+                summe += n
+    return gewaehlt, [x for _, _, x in kandidaten if not any(x is y for y in gewaehlt)]
+
+
+def _dez(d):
+    return f"{d:g}".replace(".", ",")
+
+
 def bohrbild_abgleich(bild, hinweise, m, gewinde, quelle="Zeichnung"):
     """Hinweise der Zeichnung ins Bohrbild (Liste von bohrbild-Zeilen, wird geändert): passende Zeilen bekommen
     zeichnung = Text; Gewinde ohne Zeile, aber mit einer Bohrung in Kernloch-Nähe (±0,3 mm), und Flowdrill auf
@@ -153,13 +185,25 @@ def bohrbild_abgleich(bild, hinweise, m, gewinde, quelle="Zeichnung"):
         art, g, soll = h["art"], h.get("gewinde"), h.get("anzahl")
         notiz = f"{quelle}: {h.get('wort') or text(h)}"
         if art == GEWINDE and g:
+            # G4: nur an die am besten passenden Zeilen (Kernloch vor Kern-Ø D1 vor ± 0,3), ohne Anzahl nur an den
+            # besten Rang; vorher hing „M8“ auch an Ø6,6 (Angebot 2026-00260)
             zeilen = [z for z in bild if z["art"] == "Bohrung" and z.get("gewinde") == g]
-            if not zeilen:
+            if zeilen:
+                zeilen, uebrig = _beste([(_rang(float(z.get("d") or 0), g, gewinde, bool(z.get("sicher"))),
+                                          int(z.get("anzahl") or 0), z) for z in zeilen], soll)
+            else:
                 kerne = [k_ for k_ in (dict(gewinde or ()).get(g), bohrbild.KERN_D1.get(g)) if k_]
-                passend = [(d, n) for d, n in bohr if any(abs(d - k_) <= 0.3 for k_ in kerne)]
-                for d, n in passend:
-                    zeilen.append(dict(art="Bohrung", d=d, anzahl=n, gewinde=g, status=bohrbild.OFFEN))
+                passend = [dict(art="Bohrung", d=d, anzahl=n, gewinde=g, status=bohrbild.OFFEN) for d, n in bohr
+                           if any(abs(d - k_) <= 0.3 for k_ in kerne)]
+                zeilen, uebrig = _beste([(_rang(z["d"], g, gewinde), z["anzahl"], z) for z in passend], soll)
                 bild.extend(zeilen)
+            if uebrig:
+                ds = sorted({float(z.get("d") or 0) for z in uebrig})
+                rang = max(_rang(d, g, gewinde) for d in ds)
+                an = sorted({float(z.get("d") or 0) for z in zeilen})
+                durch = [f"Ø{_dez(d)} = Durchgangsloch {dg[0][0]}" for d in ds if (dg := bohrbild.durchgang_zu(d))]
+                meldungen.append(f"{quelle} nennt {text(h)}: an Ø{', Ø'.join(map(_dez, an))} gehängt, nicht an "
+                                 f"Ø{', Ø'.join(map(_dez, ds))} ({'; '.join([f'{RANG_TEXT.get(rang, '')} {g}'] + durch)})")
         elif art == FLOWDRILL and g:
             zeilen = [z for z in bild if z["art"] == "Fließloch" and z.get("gewinde") == g]
             if not zeilen:

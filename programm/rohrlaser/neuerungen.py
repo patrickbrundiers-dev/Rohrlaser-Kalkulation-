@@ -21,13 +21,74 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.784", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
+    ["0.9.792", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
                 "Profil, Werkstoff und Stückzahl stehen als Text in der Liste, die Auswahl öffnet sich erst beim Klick "
                 "in die Zelle oder mit F2. Die Liste baut sich dadurch deutlich schneller auf (300 Teile: 0,9 statt "
                 "3,6 s im Test). Die Kopfzeile einer Baugruppe wählt per Klick Einzelteile, Satz oder "
                 "Schweißbaugruppe; ▾ neben dem Dateinamen springt zu jeder Datei (mit offenen Punkten), „Spalten ▾“ "
                 "blendet weitere Spalten ein und merkt sich die Wahl je Arbeitsplatz. Werte und Preise wie bisher.",
                 "STEP-Prüfdialog: Werte als Text, Auswahl beim Klick, Bauart im Gruppenkopf"],
+    ["0.9.790", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
+                "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
+                "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "
+                "wöchentliche Prüflauf wieder verlässlich: Zeitgrenzen gelten unter der Abdeckungsmessung nicht mehr, "
+                "und der Abdeckungsbericht entsteht auch bei roten Tests.",
+                "Gleichzeitige Auftragsübernahme springt in den vorhandenen Auftrag"],
+    ["0.9.789", "<b>Zeitwächter misst genauer</b> (Performance-Plan, Paket 2): Das Protokoll tempo.log nennt jetzt "
+                "auch die Speicherbereinigung des Programms, die bei großem Arbeitsspeicher alles kurz anhält, und "
+                "zerlegt „Teile übernehmen“ nach dem STEP-Import und „Lieferlängen und Auswertung“ beim Optimieren in "
+                "ihre Teilschritte. Damit lässt sich mit dem nächsten Support-Paket sehen, was bei großen Angeboten "
+                "die Sekunden kostet. Außerdem rechnet die Kalkulation die Abfallschnitte an Sonderenden (Sattel, Gegenrohr, "
+                "gemessener Umriss) nur noch aus den Enden statt aus dem ganzen 3D-Teil: Ergebnis genau gleich, beim "
+                "ersten Rechnen eines Angebots etwa dreimal so schnell. Beim Programmstart baut das Hauptfenster seine "
+                "Oberfläche nur noch einmal auf statt zweimal (im Testsystem 3,2 s auf 2,7 s), und der Schritt "
+                "„Einstellungen, Menüs, Leisten“ steht mit seinen Teilschritten im tempo.log.",
+                "tempo.log genauer; Kalkulation mit Sonderenden etwa dreimal so schnell; Start etwas schneller"],
+    ["0.9.788", "<b>Gewindeerkennung sicherer</b> (Plan „Gewindeerkennung deutlich verbessern“, Pakete G0 bis G2): Ø "
+                "6,6 ist das Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen (Kern-Ø D1 nur noch ± 0,0"
+                "2 mm, Einstellung <i>Toleranz Kern-Ø D1</i>). Ein Kernloch, das zugleich Durchgangsloch ist (z. B. Ø"
+                " 12: M14 oder Durchgang M10), steht gelb als <i>doppeldeutig</i> in „Bohrungen prüfen“ und bleibt be"
+                "i „Alle bestätigen“ offen. Neu meldet die Position und der Angebots-Check, wenn ein Gewinde nicht zu"
+                " den Bohrungen der STEP passt (z. B. 6xM8 ohne Kernloch Ø 6,8). Bestehende Angebote rechnen unveränd"
+                "ert ([[bohrungen_pruefen]]). <b>Gewinde aus der STEP</b> (Plan „Gewindeerkennung deutlich verbessern"
+                "“, Paket G3): Ein dargestelltes Gewinde (Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrun"
+                "g) wird jetzt der Bohrung auf derselben Achse zugeordnet statt verworfen. In „Bohrungen prüfen“ steh"
+                "t das Gewinde dann sicher als <i>im STEP dargestellt</i> (Ø der Darstellung = Nenn-Ø), seine Länge g"
+                "eht als Gewindelänge in die Gewindezeit. Bohrungen mit eigener Farbe im STEP stehen mit dem Hinweis "
+                "<i>im STEP markiert</i> da. Schneidweg und Konturen bleiben unverändert ([[bohrungen_pruefen]]). <b>"
+                "Gewinde aus Zeichnung und Mail genauer</b> (Plan „Gewindeerkennung deutlich verbessern“, Paket G4): "
+                "„M8“ aus der Zeichnung hängt sich nur noch an die am besten passenden Bohrungen (Kernloch vor Kern-Ø"
+                " D1 vor ± 0,3 mm), nicht mehr an alle M8-Zeilen; ein Hinweis nennt, welche Bohrungen nicht passen (z"
+                ". B. Ø 6,6 = Durchgangsloch M6). Hat eine Anfrage nur ein Teil, liest das Programm Gewinde, Flowdril"
+                "l und Einnietmuttern mit Größe auch aus dem Mailtext ([[anfragen]]). <b>Gewinde je Kunde gemerkt</b>"
+                " (Plan „Gewindeerkennung deutlich verbessern“, Paket G5): Was Sie in „Bohrungen prüfen“ bei einem Ge"
+                "winde bestätigen oder ablehnen, merkt sich das Programm je Kunde. Beim nächsten Import desselben Kun"
+                "den steht der Grund an der Zeile (<i>Kunde: abgelehnt</i> bzw. <i>Kunde: bestätigt</i>); zuletzt abg"
+                "elehnte Gewinde bleiben bei „Alle bestätigen“ offen. Nie automatisch bestätigt, Preise unverändert ("
+                "[[lernen]]).",
+     "Gewinde: Ø 6,6 kein M8, doppeldeutige Bohrungen, Widerspruch, dargestellte Gewinde, Zeichnung/Mail, je Kunde"],
+    ["0.9.787", "<b>STEP-Vorschau mit Gewindestangen schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Rest von "
+                "Paket V6): Die 3D-Vorschau liest Gewindestangen wie die Messung ohne Heilung als glatten Zylinder "
+                "(Originallage und -maße). Ein Klick auf eine große Baugruppe mit Gewindestangen zeigt das Bild damit "
+                "ohne die lange Heilzeit; Messwerte bleiben unverändert ([[step_viewer]]).",
+     "STEP-Vorschau: Gewindestangen ohne Heilung"],
+    ["0.9.786", "<b>STEP-Viewer: ein Fenster für alle Klicks, Vorschau warm</b> (Plan „STEP sofort beim Klick "
+                "anzeigen“, Paket V6): Ein offener STEP-Viewer zeigt jede weitere Datei im selben Fenster; ein zweites "
+                "Fenster gibt es mit <i>In neuem Fenster öffnen …</i>. Nach dem ersten Klick bleibt der Vorschau-Prozess "
+                "10 Minuten offen, das nächste Vorschaubild kommt ohne Startzeit (im Test 0,04 s statt 1,0 s bis zum "
+                "Netz); abschaltbar in den Einstellungen ([[step_viewer]]).",
+     "Ein STEP-Viewer-Fenster, nächstes Vorschaubild ohne Startzeit"],
+    ["0.9.785", "<b>Erstes 3D-Bild schneller</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V5): Das Vorschaubild "
+                "bringt die Flächen der STEP mit; Kanten liegen damit wie im gemessenen Bild an den Flächengrenzen, und "
+                "die Kantensuche fürs erste Bild entfällt zum Teil (Baugruppe mit 12.000 Dreiecken 0,44 s statt 0,65 s)."
+                " Gemessene Bilder bleiben bitgleich ([[step_viewer]]).",
+     "Erstes 3D-Bild schneller gezeichnet"],
+    ["0.9.784", "<b>3D-Bild neuer STEP-Dateien vorab</b> (Plan „STEP sofort beim Klick anzeigen“, Paket V4): Das "
+                "Programm rechnet die Vorschaubilder eingehender STEP-Dateien im Hintergrund (Anfragen bei der "
+                "Vormessung, Austauschordner, Angebots- und ERP-Ablage); der erste Klick zeigt das Bild dann ohne "
+                "Wartezeit. Ein Klick hat Vorrang, der Hintergrund wartet; die Vorschaubilder einer Anfrage gehen wie "
+                "die Vormessung an alle Plätze ([[anhang_vorschau]]).",
+     "Neue STEP-Dateien: 3D-Bild schon beim ersten Klick"],
     ["0.9.783", "<b>STEP-Prüfdialog: ein Knopf Übernehmen und Zusammenfassung</b> (STEP-Import-Dialog "
                 "modernisieren, Paket S6): Unten links steht, was übernommen wird (z. B. „8 von 11 Teilen werden "
                 "übernommen · 2 Sätze“). Statt drei Übernehmen-Knöpfen gibt es einen Knopf „Übernehmen“ mit Pfeil ▾ "

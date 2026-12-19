@@ -20,6 +20,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 from rohrlaser import naht, optimierung as opt, rechnen  # noqa: E402
 from rohrlaser.optimierung import FEST, FREI, UNBEKANNT, Gruppe, Teil  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(t):
@@ -158,7 +159,7 @@ opt.pruefe([g], [st])
 dauer = time.process_time() - start
 ohne = gruppe([Teil(t.zeile, t.pos, t.artikel, t.nr, t.laenge, False, False, 200, 200) for t in tl], 6000)
 n_ohne = len(opt.optimiere(ohne))
-assert len(st) < n_ohne and dauer < 120, (len(st), n_ohne, dauer)
+assert len(st) < n_ohne and unter(dauer, 120), (len(st), n_ohne, dauer)
 ok(f"G5 großer Auftrag (240 Teile mit Gehrung): {len(st)} statt {n_ohne} Stangen, {dauer:.1f} s Rechenzeit")
 
 # ------------------------------------------------------------------ G6 Angebot (rechnen)

@@ -2216,7 +2216,7 @@ def einrichten(f):
     """Einfachen Modus ans Hauptfenster hängen: zentrales Widget = Stapel aus Expertenoberfläche (f.reiter, unverändert)
     und einfacher Oberfläche; Schnellwechsel in Statusleiste, Menü Ansicht und per Taste; Modus des Benutzers
     anwenden."""
-    alt = f.takeCentralWidget()
+    alt = f.takeCentralWidget() if f.centralWidget() is not None else f.reiter
     f.modus_stapel = ModusStapel()
     f.modus_stapel.addWidget(alt)
     f.einfach = EinfachBereich(f)

@@ -33,6 +33,7 @@ from formen_baukasten import ohne, quader, schreibe, zyl  # noqa: E402
 from step_geometrie import analysiere_datei  # noqa: E402
 
 import step_blm  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 fehler = 0
 
@@ -438,7 +439,7 @@ def _b4():
     soll = rohr - 2 * fase - weg
     v = step_blm.volumen(form)
     assert weg > 0 and abs(v - soll) < 0.003 * soll, (v, soll, rohr, fase, weg)
-    assert dauer < 30, dauer
+    assert unter(dauer, 30), dauer
 
 
 @fall("P1 Programm: .artube/.bpf wie .step im Ablegen, in der Dateiauswahl, im Ordner und in Anfragen")

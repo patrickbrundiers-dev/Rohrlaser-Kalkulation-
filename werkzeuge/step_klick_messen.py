@@ -9,6 +9,9 @@ tempo.log schreibt („Messung STEP-Bild N s | Stelle, Weg, Teilzeiten, Datei“
 
 Ohne Datenbank: Speicher-Ordner ist ein frischer Temp-Ordner. Ausgabe je Zeile die Messzeile, am Ende optional JSON.
 
+Vergleich vorher/nachher auf zwei Arbeitsbäumen (ohne die Messzeile, geht auch auf älteren Ständen):
+werkzeuge/step_klick_vergleich.py.
+
 Aufruf (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen; OpenGL nur mit Bildschirm bzw. xvfb-run):
     python werkzeuge/step_klick_messen.py DATEI … [--json ERGEBNIS.json]
 """
@@ -69,6 +72,8 @@ def main():
                 n = len(ZEILEN)
                 v = anhang_vorschau.fenster(None, [dict(name=d.name, pfad=d)], 0, None, befehl, args,
                                             viewer=lambda p: None, stelle=art)
+                v.resize(1200, 800)
+                v.show()                        # sonst zählt „Zeichnen“ nicht mit
                 ok = warten_auf(n + 1)
                 ende = time.monotonic() + 120   # feines Netz abwarten, damit der Speicher voll ist
                 while v._sofort is not None and not v._sofort.fertig_oder_fehler() and time.monotonic() < ende:

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QApplication, QTableWidgetItem  # noqa: E402
 
 from rohrlaser import stangen_ui as su  # noqa: E402
 from rohrlaser.stangen_ansicht import kennwerte, teil_farben  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 app = QApplication.instance() or QApplication([])
 
@@ -139,9 +140,10 @@ t0 = time.perf_counter()
 t2.sortByColumn(list(t2.modell.spalten).index(su.REST), Qt.DescendingOrder)
 t2.grab()
 sortieren = time.perf_counter() - t0
-assert t2.modell.rowCount() == 5000 and dauer < 3.0 and sortieren < 3.0, (dauer, sortieren)
+assert t2.modell.rowCount() == 5000 and unter(dauer, 3.0) and unter(sortieren, 3.0), (dauer, sortieren)
 ok(f"5.000 Stangen: füllen + zeichnen {dauer * 1000:.0f} ms, sortieren {sortieren * 1000:.0f} ms")
 print("Alle Tests OK", flush=True)
 # Viele Qt-Objekte (5.000 Stangen): ohne Aufräumen beim Interpreter-Ende stürzte Qt unter Last gelegentlich ab
 sys.stdout.flush()
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

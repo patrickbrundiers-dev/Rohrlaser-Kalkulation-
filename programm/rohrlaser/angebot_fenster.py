@@ -9669,6 +9669,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         fehlt = felder.pop("_fehlt", None)
         for name, wert in felder.items():
             self.db.position_aendern(p["id"], name, wert)
+        self._gewinde_merken(p, liste)
         arbeiten = bohrbild.arbeiten_text(liste)
         hinweis = bohrbild.step_hinweis(liste)
         self.f.meldung(f"Bohrungen von Pos. {p.get('pos') or ''} gespeichert"
@@ -9679,6 +9680,19 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                           if fehlt else ""), fehler=bool(fehlt))
         self.neu_laden()
         return True
+
+    def _gewinde_merken(self, p, liste):
+        """Gewindeerkennung G5: Bestätigen/Ablehnen von Gewindezeilen je Kunde merken (gewinde_lernen, nur Hinweis
+        beim nächsten Import). Nie an der Bedienung scheitern."""
+        from . import bohrbild, gewinde_lernen
+        if self.fremd() or self.db.nur_lesen:
+            return
+        try:
+            gewinde_lernen.merken(self.db, self.kopf.get("kundennr"), self.id, bohrbild.lesen(p.get("bohrbild")),
+                                  liste)
+        except Exception:  # noqa: BLE001 – Lernen ist Zusatz: Grund ins Protokoll statt still
+            from . import protokoll
+            protokoll.warnung("Gewinde je Kunde merken fehlgeschlagen")
 
     def bohrungen_offen(self):
         """Zeilen der Positionen mit ungeprüften Gewinde-Vorschlägen, Senkungen, Flowdrill oder Bohren."""
@@ -9717,6 +9731,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             fehlt |= set(felder.pop("_fehlt", None) or ())
             for name, wert in felder.items():
                 self.db.position_aendern(p["id"], name, wert)
+            self._gewinde_merken(p, liste)
             offen += bohrbild.offen(liste)
         self.f.meldung(f"Bohrungen von {len(werte)} Position(en) gespeichert"
                        + (f", {offen} Zeile(n) noch offen" if offen else "") + "."
@@ -12316,6 +12331,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             stege_bericht = self._stege_messen(messwerte)
         m = rechnen.maschine(self.kopf, self.k)
         with tempo.abschnitt("STEP: Teile übernehmen"):
+            uhr = tempo.weiter(None, "STEP: Übernehmen: Positionen bilden")   # Performance-Plan P2: Teilschritte
             erg = step.uebernehmen(messwerte, self.positionen, self.k, self.tabellen["gewinde"], m, werkstoff, stueck,
                                    neue_profile, erneut, saetze=list(mehr) if als_satz else (), zukauf_liste=zukauf_liste,
                                    fliessloch_laser=self.db.einstellung("fliessloch_laser"),
@@ -12324,7 +12340,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                    zusatz_katalog=self.db.zeilen("zusatzarbeiten"),
                                    drehfraes_einst=self.db.drehfraes_einstellungen()
                                    if funktionen.an("funktion_zukauf", self.db) else None)
+            uhr = tempo.weiter(uhr, "STEP: Übernehmen: Profile anlegen")
             self.db.profile_anlegen(erg["profile"])
+            uhr = tempo.weiter(uhr, "STEP: Übernehmen: Zukaufartikel anlegen")
             if zk_stamm:
                 neue_ids = {schl: self.db.zukauf_speichern(None, werte, bezuege, bemerkung="aus STEP-Import angelegt")
                             for schl, (werte, bezuege) in erg["zukauf_neu"].items()}
@@ -12333,6 +12351,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 neue_ids = {}
                 neue_frei = {schl: self.db.zukauf_frei(werte, bezuege)
                              for schl, (werte, bezuege) in erg["zukauf_neu"].items()}
+            tempo.weiter(uhr, None)
         from . import drehfraes
         df_neu = [w for w, _ in erg["zukauf_neu"].values() if w.get("artikeltyp") in drehfraes.ARTEN]
         bleche_neu = [b for w, b in erg["zukauf_neu"].values() if not vollmaterial.ist_voll(w)

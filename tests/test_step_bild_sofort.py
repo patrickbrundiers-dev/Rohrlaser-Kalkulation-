@@ -63,7 +63,7 @@ try:
     sb, bilder, fehler = holen(K07, CACHE)
     assert not fehler, fehler
     assert [b[0] for b in bilder] == ["grob", "fein"], [b[0] for b in bilder]
-    assert sb.weg == "Vorschau-Prozess", sb.weg
+    assert sb.weg == "Vorschau-Dienst", sb.weg     # ohne Datenbank: Vorschau-Dienst an (V6)
     assert all("vorschau" in b[1] for b in bilder), "Netz ist nur Bild"
     sb.beenden()
     print("OK: V1 ohne Speicher grob + fein über den Prozess")
@@ -124,7 +124,7 @@ try:
     (CACHE / vorschau_netz.STAND_DATEI).unlink()
     assert vorschau_netz.speicher_direkt(CACHE, K07, "fein", BEFEHL[0]) is None, "kein Stand"
     sb, bilder, fehler = holen(K07, CACHE)
-    assert not fehler and sb.weg == "Speicher über Prozess", sb.weg
+    assert not fehler and sb.weg == "Speicher über Dienst", sb.weg
     assert vorschau_netz.stand_lesen(CACHE) == stand, "Prozess schreibt den Stand wieder"
     sb.beenden()
     print("OK: V3 falscher/fehlender Stand → Prozess (Treffer über Prozess), Stand neu geschrieben")
@@ -142,5 +142,6 @@ try:
     assert z.startswith("Anfrage › Anhang, Weg –, –, Speicher –") and "0 Dreiecke" in z, z
     print("OK: messzeile ohne Werte")
 finally:
+    sofort3d.dienst_stoppen()
     shutil.rmtree(TMP, ignore_errors=True)
 print("ALLE TESTS BESTANDEN")

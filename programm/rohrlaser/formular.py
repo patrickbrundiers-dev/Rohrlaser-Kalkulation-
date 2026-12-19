@@ -792,7 +792,26 @@ def hinweise_je_teil(formulare, namen):
                         rest = _ohne_menge(_ohne_name(zeile, n)).strip()
                         if rest and _hat_hinweis(rest):
                             out[n] = (rest, quelle)
+        if f.get("mail") and not zeilen and len(namen or ()) == 1 and next(iter(namen)) not in out:
+            text = _mail_bearbeitung(f.get("text"))
+            if text:            # G4: Anfrage mit einem Teil, die Mail nennt es nicht beim Namen
+                out[next(iter(namen))] = (text, quelle + " (ohne Teilnennung)")
     return out
+
+
+def _mail_bearbeitung(text):
+    """Zeilen der neuesten Nachricht einer Mail mit Gewinde, Flowdrill oder Einnietmutter mit Größe („6x M8“,
+    „Flowdrill M6“), ohne Stückzahl; "" ohne. Gewindeerkennung G4 (Patrick 18.12.2026): der Mailtext lieferte vorher
+    nur „es gibt Gewinde“ (Anfrageart), keine Größen und Anzahlen. Senkungen und Passungen bleiben außen vor (eine
+    Mail nennt oft „Senkkopfschrauben“ o. ä. ohne Bezug zum Teil)."""
+    from . import mail, zeichnung_hinweise as zh
+    arten = (zh.GEWINDE, zh.FLOWDRILL, zh.NIETMUTTER)
+    out = []
+    for zeile in mail.neuester_teil(text or "").split("\n"):
+        rest = _ohne_menge(zeile).strip()
+        if rest and any(h["art"] in arten and h.get("gewinde") for h in zh.lesen(rest)):
+            out.append(rest)
+    return "\n".join(out)
 
 
 def werkstoff_je_teil(formulare, namen, werkstoffe):
