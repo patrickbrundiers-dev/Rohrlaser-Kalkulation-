@@ -214,7 +214,7 @@ from rohrlaser import dialog_rahmen  # noqa: E402
 import dialog_rundgang as dr  # noqa: E402
 
 dialog_rahmen.einrichten(app)
-assert seite.heute_knopf.text() == "Heute zu erledigen"
+assert seite.heute_knopf.text() == "Heute" and seite.heute_knopf.minimumSizeHint().width() <= seite.ansicht.minimumWidth()
 dlg = seite.heute_zeigen(stumm=True)
 assert dialog_rahmen.groessenklasse(dlg) == "mittel" and dlg.windowTitle() == "Heute zu erledigen"
 titel = [dlg.liste.topLevelItem(i).text(0) for i in range(dlg.liste.topLevelItemCount())]

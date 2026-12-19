@@ -1745,7 +1745,7 @@ def kapitel_angebote(i):
             "„Versand bestätigen“ oder „Auftrag anlegen“. Oben steht der Stand des ganzen Vorgangs (gewonnen geht "
             "vor offen). Die Termine sind dieselben wie in der Wiedervorlage der Startseite (Einstellungen "
             "Gültigkeit und Nachfassen nach Tagen); die Karte ändert nichts, sie zeigt nur.",
-            "<b>Heute zu erledigen</b> (Knopf links über der Navigation, im schmalen Fenster im Menü ⋯) öffnet das Fenster <i>Heute zu erledigen</i>: "
+            "<b>Heute</b> (Knopf links über der Navigation, im schmalen Fenster <i>Heute zu erledigen …</i> im Menü ⋯) öffnet das Fenster <i>Heute zu erledigen</i>: "
             "eine Liste über Anfragen, Angebote und Materialanfragen, die dringendste Gruppe zuerst – "
             "<i>Überfällig oder heute fällig</i> (nächste Aktion der Anfrage), <i>Kunde hat geantwortet</i>, "
             "<i>Neu, ohne Bearbeiter</i>, <i>Angebote: Wiedervorlage fällig</i> (wie auf der Startseite), "
