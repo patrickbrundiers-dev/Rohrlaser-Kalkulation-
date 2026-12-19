@@ -13,8 +13,9 @@ Stammdaten je Verfahren („Gewinde M8 schneiden“). Sie sind keine Zusatzarbei
 geht mit OK in „Gewinde geprüft“ und die Gewindeliste der Position (gewinde_anwenden), nicht in die Zusatzarbeiten."""
 import json
 
-from PySide6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit, QSpinBox,
-                               QVBoxLayout)
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QLabel, QLineEdit,
+                               QSpinBox, QVBoxLayout)
 
 QUELLE = "3D"
 MENUE = "Zusatzarbeit hier anlegen …"
@@ -106,6 +107,13 @@ class ZusatzDialog(QDialog):
         self.arbeit = QComboBox()
         for z in self.katalog:
             self.arbeit.addItem(f"{z['name']} ({z.get('art') or ''})", z["name"])
+        # Suche wie im Fenster Zusatzarbeiten (Plan Zusatzarbeiten zusammenführen, Z4): tippen filtert die Liste
+        self.arbeit.setEditable(True)
+        self.arbeit.setInsertPolicy(QComboBox.NoInsert)
+        self.arbeit.lineEdit().setPlaceholderText("Suchen …")
+        self.arbeit.completer().setFilterMode(Qt.MatchContains)
+        self.arbeit.completer().setCompletionMode(QCompleter.PopupCompletion)
+        self.arbeit.completer().setCaseSensitivity(Qt.CaseInsensitive)
         form.addRow("Arbeit", self.arbeit)
         self.menge = QSpinBox()
         self.menge.setRange(1, 9999)
@@ -126,14 +134,25 @@ class ZusatzDialog(QDialog):
         knoepfe.rejected.connect(self.reject)
         lay.addWidget(knoepfe)
         self.arbeit.currentIndexChanged.connect(self._art)
+        self.arbeit.editTextChanged.connect(self._art)
+        self._ok = knoepfe.button(QDialogButtonBox.Ok)
         self._art()
 
-    def _art(self):
+    def _art(self, *_):
         z = self.gewaehlt()
         self.menge.setEnabled(bool(z) and z.get("art") in ("€/Stück", "s/Stück"))
+        self._ok.setEnabled(z is not None)
 
     def gewaehlt(self):
-        return self.katalog[self.arbeit.currentIndex()] if self.katalog and self.arbeit.currentIndex() >= 0 else None
+        """Gewählte Zusatzarbeit; bei getipptem Suchtext der erste passende Eintrag (None ohne Treffer)."""
+        if not self.katalog:
+            return None
+        text = self.arbeit.currentText().strip().lower()
+        texte = [self.arbeit.itemText(i).lower() for i in range(self.arbeit.count())]
+        i = self.arbeit.currentIndex()
+        if text and (i < 0 or texte[i] != text):
+            i = next((j for j, t in enumerate(texte) if t == text), next((j for j, t in enumerate(texte) if text in t), -1))
+        return self.katalog[i] if i >= 0 else None
 
     def ergebnis(self):
         z = self.gewaehlt()

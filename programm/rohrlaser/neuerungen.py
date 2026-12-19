@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.802", "<b>Zusatzarbeit im 3D mit Suche</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
+                "zusammenführen“, Z4): Im Fenster <i>Zusatzarbeit hier anlegen …</i> (Rechtsklick im 3D von Rohr-, "
+                "Blech-, Baugruppen- und Satz-Editor) lässt sich die Arbeit jetzt suchen: tippen filtert die Liste, "
+                "ohne Treffer bleibt OK gesperrt ([[zusatz_3d]]).",
+                "Zusatzarbeit im 3D-Editor mit Suche wählen"],
     ["0.9.801", "<b>Einfacher Modus: Vorschläge einzeln prüfen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z5): Neben <i>Vorgeschlagene Arbeiten übernehmen</i> steht jetzt "
                 "<i>Einzeln prüfen …</i>. Es öffnet dasselbe Fenster Zusatzarbeiten wie der gelbe Knopf im "

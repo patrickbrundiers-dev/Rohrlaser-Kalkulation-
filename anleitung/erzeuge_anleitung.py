@@ -7525,7 +7525,7 @@ def kapitel_optimieren(i):
     i.abschnitt("Zusatzarbeit per Rechtsklick im 3D", marke="zusatz_3d")
     i.text("Rechtsklick auf eine Bohrung, Kontur oder ein Ende im 3D (oder im Merkmalsbaum) des Rohr- oder Blech-"
            "Editors → <b>Zusatzarbeit hier anlegen …</b>: Arbeit aus den Stammdaten wählen (z. B. Senken, Entgraten, "
-           "Gewinde), die Menge ist bei €/Stück die Anzahl der Konturzeile (Bohrbild × 8 = 8), sonst rechnet die "
+           "Gewinde; ins Feld tippen sucht, z. B. „senk“), die Menge ist bei €/Stück die Anzahl der Konturzeile (Bohrbild × 8 = 8), sonst rechnet die "
            "Arbeit wie gewohnt automatisch. Die Arbeit steht im Merkmalsbaum unter <i>Zusatzarbeiten neu (mit OK)</i> "
            "und kommt mit OK (oder beim Blättern zur nächsten Position) in die Spalte Zusatzarbeiten, mit der Herkunft "
            "<i>aus 3D: …</i> und dem Preisstand der Stammdaten; Abbrechen verwirft sie. In <b>Satz in 3D</b> und der "
