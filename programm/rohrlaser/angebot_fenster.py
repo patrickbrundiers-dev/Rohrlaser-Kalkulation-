@@ -12331,6 +12331,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             stege_bericht = self._stege_messen(messwerte)
         m = rechnen.maschine(self.kopf, self.k)
         with tempo.abschnitt("STEP: Teile übernehmen"):
+            uhr = tempo.weiter(None, "STEP: Übernehmen: Positionen bilden")   # Performance-Plan P2: Teilschritte
             erg = step.uebernehmen(messwerte, self.positionen, self.k, self.tabellen["gewinde"], m, werkstoff, stueck,
                                    neue_profile, erneut, saetze=list(mehr) if als_satz else (), zukauf_liste=zukauf_liste,
                                    fliessloch_laser=self.db.einstellung("fliessloch_laser"),
@@ -12339,7 +12340,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                    zusatz_katalog=self.db.zeilen("zusatzarbeiten"),
                                    drehfraes_einst=self.db.drehfraes_einstellungen()
                                    if funktionen.an("funktion_zukauf", self.db) else None)
+            uhr = tempo.weiter(uhr, "STEP: Übernehmen: Profile anlegen")
             self.db.profile_anlegen(erg["profile"])
+            uhr = tempo.weiter(uhr, "STEP: Übernehmen: Zukaufartikel anlegen")
             if zk_stamm:
                 neue_ids = {schl: self.db.zukauf_speichern(None, werte, bezuege, bemerkung="aus STEP-Import angelegt")
                             for schl, (werte, bezuege) in erg["zukauf_neu"].items()}
@@ -12348,6 +12351,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 neue_ids = {}
                 neue_frei = {schl: self.db.zukauf_frei(werte, bezuege)
                              for schl, (werte, bezuege) in erg["zukauf_neu"].items()}
+            tempo.weiter(uhr, None)
         from . import drehfraes
         df_neu = [w for w, _ in erg["zukauf_neu"].values() if w.get("artikeltyp") in drehfraes.ARTEN]
         bleche_neu = [b for w, b in erg["zukauf_neu"].values() if not vollmaterial.ist_voll(w)

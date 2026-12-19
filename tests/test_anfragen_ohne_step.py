@@ -56,8 +56,11 @@ def eml(betreff, text, anhaenge=(), wann=ALT):
     return mail_testdateien.eml(betreff, text, *VON, wann, list(anhaenge))
 
 
+# Liefertermin immer in der Zukunft (fest 18.12.2026 lag ab 19.12.2026 in der Vergangenheit und wurde zu Recht
+# nicht mehr als Termin übernommen, Test rot auf main)
+TERMIN = datetime.date.today() + datetime.timedelta(days=30)
 schreiben("1 nur pdf.eml", eml("Anfrage Halter HA-77", "Guten Tag,\nbitte um Angebot zu unserer Anfrage-Nr. "
-                                "A-7701 gemäß Zeichnung.\nLiefertermin 18.12.2026\nGruß",
+                                f"A-7701 gemäß Zeichnung.\nLiefertermin {TERMIN:%d.%m.%Y}\nGruß",
                                 [("Halter-77.pdf", ZEICHNUNG)]), ALT - datetime.timedelta(minutes=50))
 schreiben("2 ohne anhang.eml", eml("Preisanfrage Rohre", "Guten Tag,\nwas kosten 50 Stück QR 40x40x3, Länge 860 mm, "
                                    "S235?\nGruß"), ALT - datetime.timedelta(minutes=30))
@@ -142,7 +145,7 @@ a_seite = seite.kalkulieren(kundennr="K-7")
 assert a_seite is not None and not db.positionen(a_seite.id)
 kopf = db.angebot(a_seite.id)
 assert kopf["kundennr"] == "K-7" and kopf["kundenreferenz"] == "A-7701", kopf
-assert kopf["lieferzeit_art"] and "2026" in str(kopf["lieferzeit_wert"]), kopf
+assert kopf["lieferzeit_art"] and str(TERMIN.year) in str(kopf["lieferzeit_wert"]), kopf
 st = aos.stand(db, a_seite.id)
 assert [d["name"] for d in st["dateien"]] == ["Halter-77.pdf"] and st["status"] == aos.OFFEN, st
 ordner = Path(fenster.angebot_ordner(a_seite.kopf))
