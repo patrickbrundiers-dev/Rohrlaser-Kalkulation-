@@ -14460,6 +14460,16 @@ def kapitel_fertigung(i):
            "die bisherige Sicht der Kalkulation (unten beschrieben) zu, <i>Verbindung lösen</i> kehrt zu ihr zurück. "
            "Lässt sich die Datenbank nicht öffnen, steht der Grund mit einer Diagnose auf der Seite; die übrige "
            "Kalkulation läuft weiter. Ohne Verbindung bleibt alles wie bisher.", kurz=True)
+    i.text("<b>Ein Schichtplan</b> (ab Version 0.9.808): Ist die Rohrlaser Auslastung verbunden, rechnet die "
+           "Kalkulation die Stunden je Maschine und Woche mit deren Schichtplan (Schichten mit Pausen, "
+           "Wochenwechsel, Samstagsschichten, Ausnahmen, Sperrtage, Nutzungsgrad, fehlende Bediener, Wartung) statt "
+           "mit den eigenen Einstellungen <i>Auslastung: Stunden je Arbeitstag</i>, <i>Stunden am Samstag</i> und "
+           "<i>nutzbarer Anteil</i>. Das gilt für die Prognose aus Angeboten, den frühesten Liefertermin im Angebot "
+           "und die Hinweise „ausgebucht“; die Prognose nennt die Quelle. Maschinen, die die Auslastung nicht "
+           "kennt (gleicher Name), rechnen weiter mit den Einstellungen der Kalkulation. Der Maschinenstundensatz "
+           "bleibt bei den Stunden je Arbeitstag der Kalkulation, Preise ändern sich dadurch nicht. Beispiel: "
+           "Vorgaben der Kalkulation 34 h je Woche (8 h × 5 × 85 %), der Auslastung 40 h; mit Früh- und "
+           "Spätschicht 75 h.", kurz=True)
     i.liste("<b>Wochenbalken</b>: der graue Rahmen ist die Kapazität der Woche, gefüllt die Laserzeit der Aufträge "
             "(blau, ab 80 % orange, über 100 % rot, Prozentzahl darüber), schraffiert die verschickten Angebote. Ein "
             "Klick auf einen Balken zeigt rechts die Aufträge dieser Woche; Doppelklick dort öffnet das Angebot.",
@@ -15667,7 +15677,7 @@ def kapitel_einstellungen(i):
                                 "24.12.2026-31.12.2026; 02.10.2026), Auslastung: Laserzeit so viele Arbeitstage vor "
                                 "dem Liefertermin",
          "Schichtkalender der Wochenauslastung (Vorgabe 8 h, Samstag 0 h, 85 %, Vorlauf 2 Arbeitstage, "
-         "[[auslastung]])"],
+         "[[auslastung]]); mit verbundener Rohrlaser Auslastung gilt deren Schichtplan"],
         ["Zugang", "Admin-Passwort", "Admin-Passwort für die Seiten mit 🔒 ([[passwort]]); bei Admin-Lizenz mit "
                                     "eigenem Passwort kommt es aus der Lizenz; gilt an allen Arbeitsplätzen, "
                                     "verschlüsselt gespeichert, Feld bleibt leer; <b>Entfernen</b> = kein Schutz; "

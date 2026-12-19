@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
+                "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
+                "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "
+                "zählen dann auch für die Prognose, den frühesten Liefertermin und die Hinweise „ausgebucht“. "
+                "Maschinen, die die Auslastung nicht kennt, und alles ohne Verbindung rechnen wie bisher; der "
+                "Maschinenstundensatz und damit die Preise bleiben unverändert ([[auslastung]]).",
+     "Verbunden gilt der Schichtplan der Rohrlaser Auslastung auch in der Kalkulation"],
     ["0.9.807", "<b>Eine Auslastung: die Rohrlaser Auslastung als Seite der Kalkulation</b> (Lückenplan Paket 5, "
                 "Teil 2): Fertigung → Auslastung hat den Knopf <i>Mit Rohrlaser Auslastung verbinden …</i>. "
                 "Verbunden zeigt die Seite die Auslastung selbst mit allen Reitern, denselben Aufträgen, derselben "

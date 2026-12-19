@@ -15,7 +15,10 @@ Kapazität je Woche und Maschine = Arbeitstage × Stunden je Arbeitstag (Maschin
 'schicht_stunden') + Samstag ('schicht_samstag') × nutzbarer Anteil ('schicht_verfuegbar'). Arbeitstage: Montag bis
 Freitag ohne die Feiertage des Bundeslands ('versand_bundesland') und ohne Betriebsruhe ('betriebsruhe': Daten und
 Zeiträume, z. B. '24.12.2026-31.12.2026; 02.10.2026') und ohne die Sperrtage der Maschine (Spalte 'sperrtage': Wartung,
-Stillstand; Vorschlag F7)."""
+Stillstand; Vorschlag F7).
+Ist die Rohrlaser Auslastung verbunden (auslastung_modul, Fertigung → Auslastung), kommen Kapazität je Woche und
+Stunden je Tag ('tag_kap') für die Maschinen, die sie kennt, aus ihrem Schichtplan ('kalender_quelle' nennt ihn);
+Lückenplan Paket 5 Teil 3, Entscheidung D-6 a)."""
 import datetime
 
 from . import absage, auftrag, feiertage, preis_simulator, rechnen
@@ -153,6 +156,20 @@ def berechnen(db, heute=None, wochen=8, offene=False, fortschritt=None, merker=N
         sperre[m] = betriebsruhe(k.maschinen[m].get("sperrtage"))
         for mo in montage:
             kap[(m, mo)] = kapazitaet(mo, st, sa, anteil, land, ruhe | sperre[m])
+    # Ein Schichtplan (Lückenplan Paket 5 Teil 3): verbunden kommen die Stunden aus der Rohrlaser Auslastung
+    from . import auslastung_modul
+    from .einlastung import HORIZONT
+    plan = auslastung_modul.tageskapazitaet(db, m0, max(HORIZONT + 7, 7 * len(montage)))
+    tag_kap, quelle, tag_anteil = {}, None, anteil
+    if plan is not None and plan["maschinen"] & set(maschinen):
+        quelle, tag_anteil = plan["quelle"], plan["anteil"]
+        for (m, d), h in plan["stunden"].items():
+            if m in maschinen:
+                tag_kap[(m, d)] = h
+        for m in maschinen:
+            if m in plan["maschinen"]:
+                for mo in montage:
+                    kap[(m, mo)] = sum(tag_kap.get((m, mo + datetime.timedelta(days=i)), 0.0) for i in range(7))
     from . import fertigung
     from . import auftraege as _auftraege
     letzter = fertigung.status_liste(db)[-1]
@@ -213,7 +230,8 @@ def berechnen(db, heute=None, wochen=8, offene=False, fortschritt=None, merker=N
     # tag/samstag/anteil/land/heute/vorlauf: Schichtkalender für die Einlastung Tag für Tag (einlastung.py)
     return dict(spalten=spalten, maschinen=maschinen, kapazitaet=kap, bedarf=bedarf, auftraege=auftraege,
                 fehlt=fehlt, gewicht=gewicht, ruhe=ruhe, sperre=sperre, tag=tag, stunden=std, samstag=sa,
-                anteil=anteil, land=land, heute=heute, vorlauf=vorlauf)
+                anteil=anteil, land=land, heute=heute, vorlauf=vorlauf, tag_kap=tag_kap, tag_kap_anteil=tag_anteil,
+                kalender_quelle=quelle)
 
 
 def gesperrt_text(ruhe, sperre, montag_):

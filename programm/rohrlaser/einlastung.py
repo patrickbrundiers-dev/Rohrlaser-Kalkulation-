@@ -48,7 +48,15 @@ class Szenario:
 
 
 def tagesstunden(aus, m, d, szenario=None):
-    """Nutzbare Stunden der Maschine m am Tag d (wie auslastung.kapazitaet, aber je Tag)."""
+    """Nutzbare Stunden der Maschine m am Tag d (wie auslastung.kapazitaet, aber je Tag). Steht der Tag in
+    aus["tag_kap"] (Schichtplan der verbundenen Rohrlaser Auslastung, auslastung.berechnen), gilt dieser Wert; ein
+    Was-wäre-wenn-Samstag ersetzt ihn wie sonst."""
+    tk = aus.get("tag_kap")
+    if tk and (m, d) in tk:
+        if d.weekday() == 5 and szenario is not None and szenario.samstag is not None:
+            return 0.0 if d in (aus.get("ruhe") or ()) or feiertage.name(d, aus.get("land")) \
+                else szenario.samstag * aus.get("tag_kap_anteil", aus.get("anteil", 1.0))
+        return tk[(m, d)]
     if d.weekday() == 6 or d in (aus.get("ruhe") or ()) or d in ((aus.get("sperre") or {}).get(m) or ()):
         return 0.0
     if feiertage.name(d, aus.get("land")):
