@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.803", "<b>Zusatzarbeit im 3D mit Suche</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
+                "zusammenführen“, Z4): Im Fenster <i>Zusatzarbeit hier anlegen …</i> (Rechtsklick im 3D von Rohr-, "
+                "Blech-, Baugruppen- und Satz-Editor) lässt sich die Arbeit jetzt suchen: tippen filtert die Liste, "
+                "ohne Treffer bleibt OK gesperrt ([[zusatz_3d]]).",
+                "Zusatzarbeit im 3D-Editor mit Suche wählen"],
     ["0.9.802", "<b>Anfragen: Vertriebskarte und „Heute zu erledigen“</b> (Lückenplan): Die Übersicht einer Anfrage "
                 "hat die Karte <b>Vertrieb / Angebotsentscheidung</b> mit jedem verknüpften Angebot und seinen "
                 "Fassungen: Betrag, Stand beim Kunden (wartet, gewonnen, verloren mit Grund …), gültig bis, "
