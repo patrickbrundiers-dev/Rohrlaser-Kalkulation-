@@ -523,4 +523,5 @@ rechnen._schneidzeit_teile_rechnen = _orig_sz
 dauermerker.einrichten(None)
 db.schliessen()
 print("Angebots-Cache: alle Prüfungen bestanden.")
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

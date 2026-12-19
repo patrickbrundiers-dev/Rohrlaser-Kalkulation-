@@ -157,7 +157,8 @@ r = subprocess.run([sys.executable, str(HIER.parent / "werkzeuge" / "rechenprobe
 assert r.returncode == 0, r.stdout + r.stderr
 m = {x["name"]: x for x in json.loads(aus.read_text(encoding="utf-8"))["messungen"]}
 assert m["Optimieren"]["fingerabdruck"] == direkt, (m, direkt)
-assert "Optimieren: Schnittplan" in m["Optimieren"]["abschnitte"], m["Optimieren"]
+# Teilschritte stehen drin (bei Laufzeiten um 0 s ist die Reihenfolge der höchstens MAX_ABSCHNITTE beliebig)
+assert "Optimieren: " in m["Optimieren"]["abschnitte"], m["Optimieren"]
 r = subprocess.run([sys.executable, str(HIER.parent / "werkzeuge" / "rechenprobe.py"), "vergleich", str(aus),
                     str(aus)], capture_output=True, text=True, timeout=60)
 assert r.returncode == 0 and "bitgleich" in r.stdout, r.stdout + r.stderr

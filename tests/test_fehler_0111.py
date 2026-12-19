@@ -21,6 +21,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from rohrlaser import optimierung as opt  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(t):
@@ -142,7 +143,7 @@ t0 = time.time()
 st = opt.optimiere(g)
 dauer = time.time() - t0
 pruefen(g, st)
-assert len(st) == 5000 and g.bewiesen and dauer < 30, (len(st), dauer)
+assert len(st) == 5000 and g.bewiesen and unter(dauer, 30), (len(st), dauer)
 ok(f"F1 20.000 gleiche Teile: 5.000 Stangen, optimal, {dauer:.1f} s (vorher über 10 Minuten)")
 
 ARTEN = [(485.0, True, True, None, None), (210.0, True, False, None, (45, 0)),
@@ -154,7 +155,7 @@ t0 = time.time()
 st = opt.optimiere(g)
 dauer = time.time() - t0
 pruefen(g, st)
-assert len(st) <= 591 and dauer < 60, (len(st), dauer)
+assert len(st) <= 591 and unter(dauer, 60), (len(st), dauer)
 ok(f"F1 6.000 gemischte Teile mit Gehrungen (Abruf-Größe): {len(st)} Stangen in {dauer:.1f} s (vorher rund 80 s)")
 
 # ------------------------------------------------------------------ F3 unendlich ablehnen

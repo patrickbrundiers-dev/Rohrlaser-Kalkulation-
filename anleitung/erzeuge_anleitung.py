@@ -954,7 +954,14 @@ def kapitel_start(i):
            "Hauptfenster, zuletzt offene Angebote, Dienste, erste Anzeige) mit ihrer Dauer, seit 0.9.739 ohne die Zeit, "
            "in der ein Anmeldefenster auf Eingaben wartet. Ebenfalls seit 0.9.739 nennt das Gruppieren der Positionen "
            "seine Teilschritte (<i>Gruppieren: Zeilen ordnen</i>, <i>… Tabelle neu zeichnen</i>, <i>… Spalten "
-           "zeigen</i> usw.).")
+           "zeigen</i> usw.). Seit 0.9.789 nennt ein Eintrag auch die <i>Speicherbereinigung</i> des Programms "
+           "(Anzahl, Dauer, längste), wenn sie zusammen mindestens 0,2 s gedauert hat; bei großem Arbeitsspeicher "
+           "hält sie alles kurz an. <i>STEP: Teile übernehmen</i> zeigt dazu die Teilschritte <i>Positionen "
+           "bilden</i>, <i>Profile anlegen</i> und <i>Zukaufartikel anlegen</i>, das Optimieren die Schritte "
+           "<i>Lieferlängen vergleichen</i>, <i>wenige Belegungen</i> und <i>Vergleich von Hand, ohne Drehung, "
+           "Wenden</i>. Der Programmstart teilt den bisherigen Schritt <i>Einstellungen, Menüs, Leisten</i> auf in "
+           "<i>Einstellungen</i>, <i>Fracht, Vorlagen, Darstellung</i>, <i>Zukauf und Material</i>, <i>Menüs und "
+           "Werkzeugleiste</i>, <i>Einfacher Modus und Statusleiste</i> sowie <i>Symbole, Lizenz, Rest</i>.")
     i.liste("Der Wächter bremst nicht spürbar (ein Takt alle 0,1 s) und schreibt keine Kunden oder Preise, nur "
             "Angebotsnummer, Anzahl Positionen und Teile.",
             "<b>Arbeitsspeicher</b>: jeder Eintrag nennt, wie viel Speicher das Programm gerade braucht; wächst er um "
@@ -2371,7 +2378,13 @@ def kapitel_angebote(i):
             "<i>… · Zeichnung</i>, Tooltip mit der Fundstelle); bestätigt wird wie bisher. Flowdrill auf einer "
             "normalen Bohrung (z. B. Ø7,3 für M8) wird erst nach <i>Bestätigen</i> nur noch markiert statt "
             "geschnitten. Steht keine Anzahl da, gilt die Anzahl der passenden Bohrungen; fehlt die Bohrung oder "
-            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Einnietmuttern und alle Erkennungswörter der "
+            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Seit 0.9.788 hängt sich ein Gewinde nur an die am "
+            "besten passenden Bohrungen: Kernloch (oder im STEP dargestellt) vor Kern-Ø D1 vor ± 0,3 mm. Ohne Anzahl "
+            "nur an die besten, mit Anzahl so weit, bis sie erreicht ist; die übrigen nennt ein Hinweis, z. B. "
+            "<i>Zeichnung nennt M8: an Ø6,8 gehängt, nicht an Ø6,6 (kein Kernloch M8; Ø6,6 = Durchgangsloch M6)</i>. "
+            "Hat eine Anfrage nur ein Teil und nennt die Mail es nicht beim Namen, liest das Programm Gewinde, "
+            "Flowdrill und Einnietmuttern mit Größe (<i>6x M8</i>) aus der neuesten Nachricht der Mail genauso "
+            "(Quelle <i>E-Mail (ohne Teilnennung)</i>). Einnietmuttern und alle Erkennungswörter der "
             "Zusatzarbeiten (verzinkt, entgratet …) werden gelbe Vorschläge ([[zusatz_erkennen]]). Für Blindniete "
             "gibt es keine Zusatzarbeit: der Bericht nennt sie zum Ergänzen.",
             "Aus Zeichnungen entstehen <b>nie von selbst Positionen</b>: Eine Anfrage nur mit Zeichnungen (ohne STEP) "
@@ -3273,10 +3286,14 @@ def kapitel_angebot(i):
     i.text("Oben die Gewinde, darunter beliebig viele Zusatzarbeiten aus den Stammdaten. Gewinde lassen sich tippen "
            "oder mit Anzahl, Gewinde aus der Liste und <b>Gewinde hinzufügen</b> anhängen. Eine Angabe, die das "
            "Programm nicht erkennt (z. B. „4xM7“ ohne Stammdaten), steht rot darunter, weil sie mit 0 € rechnen würde. "
-           "Bei einer einzelnen Position führen <b>Schweißnaht …</b> und <b>Bohrungen prüfen …</b> unten rechts zur "
-           "übrigen Bearbeitung derselben Position. Was dort bestätigt wird (z. B. Senken, Flowdrill, Gewinde), "
-           "ist sofort gespeichert und bleibt auch beim <b>OK</b> dieses Fensters erhalten; es zählt nur, was Sie "
-           "hier selbst ändern.")
+           "Bei einer einzelnen Position hat das Fenster drei Reiter: <b>Offen</b> (jeder Vorschlag und jede offene "
+           "Bohrung aus STEP mit ✓ übernehmen bzw. bestätigen oder ✗ ablehnen, oben <b>Alle übernehmen</b>; eine "
+           "Senkung, aus der auch Einnietmuttern erkannt wurden, ist eine Entscheidung), <b>Bohrungen und Gewinde</b> "
+           "(die Tabelle aus <i>Bohrungen prüfen</i>) und <b>Zusatzarbeiten</b> (diese Liste). Was ein Reiter ändert, "
+           "sieht der nächste sofort, z. B. Senken nach dem Bestätigen der Senkung. Gespeichert wird erst mit "
+           "<b>OK</b>, <b>Abbrechen</b> verwirft alles. Es öffnet auf dem Reiter Offen, wenn etwas offen ist; "
+           "<i>Bohrungen prüfen …</i> einer Position öffnet es auf dem Reiter Bohrungen und Gewinde. "
+           "<b>Schweißnaht …</b> unten rechts führt zur Schweißnaht derselben Position.")
     i.liste("Sind mehrere Positionen markiert, zeigt das Fenster nur, was alle gemeinsam haben, und ändert auch "
             "nur das: eine neue Zusatzarbeit kommt zu jeder Position dazu, eine entfernte fällt überall weg. Eigene "
             "Gewinde und Arbeiten einzelner Positionen (z. B. Senken und Flowdrill aus <i>Bohrungen prüfen</i>) "
@@ -4909,7 +4926,7 @@ def kapitel_step(i):
            "Körperformen mit Flächen, <i>Vermutete Zukaufteile (nur aus dem Namen)</i> je Kategorie und die "
            "<i>Geschätzte Messzeit</i> (je nach Teilen halb bis doppelt so lang). Die Zahlen stammen aus dem Text "
            "der Datei; genau wird es erst beim Messen. <b>Messen</b> startet die Messung, <b>Abbrechen</b> bricht "
-           "den Import ab. Seit 0.9.787 steht die Übersicht im Startfenster <b>STEP-Import starten</b> unter der "
+           "den Import ab. Seit 0.9.794 steht die Übersicht im Startfenster <b>STEP-Import starten</b> unter der "
            "Wahl des Importmodus (ein Fenster statt zwei); ist die Frage nach dem Modus abgeschaltet, zeigt das "
            "Startfenster nur die Übersicht. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
            "30 s Messzeit)</i> unter <i>Einstellungen → STEP-Import</i> schaltet das Fenster ab.")
@@ -5073,19 +5090,19 @@ def kapitel_step(i):
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
             "Rechts neben der Liste stehen die Reiter <b>3D</b>, <b>Details</b>, <b>Merkmale</b> und <b>Herkunft</b> "
-            "(seit 0.9.786). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
+            "(seit 0.9.793). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
             "Hinweistext; <b>Passt</b> bestätigt ein gelbes Teil, <b>Teil ▾</b> enthält dieselben Aktionen wie der "
             "Rechtsklick (Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen). <i>Merkmale</i> listet "
             "Enden, Bohrungen und Genauigkeit, <i>Herkunft</i> Datei, Bauteil, Artikelnummer und woher Stückzahl und "
             "Revision stammen.",
             "Die Nebenfenster des Imports (<i>Zukaufteile</i>, <i>Importanalyse</i>, <i>Klassifizierung</i>, "
-            "<i>3D-Ansicht der Positionen</i> und die <i>Schnellkalkulation</i>) sind seit 0.9.788 gleich aufgebaut: "
+            "<i>3D-Ansicht der Positionen</i> und die <i>Schnellkalkulation</i>) sind seit 0.9.795 gleich aufgebaut: "
             "oben Titel und eine Zeile Stand, darunter die Liste, unten links die Aktionen und rechts "
             "<b>Schließen</b> bzw. die Hauptaktion. Statt einer leeren Tabelle steht ein Hinweis (z. B. <i>In diesem "
             "Import gibt es keine Zukaufteile</i>, bei einem Filter ohne Treffer mit <b>Filter zurücksetzen</b>). Die "
             "Zukaufteile filtern über Chips mit Zahl (Alle, Ins Angebot, Nicht übernommen, Vorschlag), die "
             "Schnellkalkulation über dieselben Chips wie der Prüfdialog (Zu prüfen, Nicht übernehmbar, Sicher).",
-            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.785). Ein Klick in die Zelle "
+            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.792). Ein Klick in die Zelle "
             "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
             "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "
             "<i>Einzelteile</i> (Vorgabe), <i>Als Satz</i> oder <i>Als Satz und Schweißbaugruppe</i>. Bei mehreren "
@@ -5203,7 +5220,16 @@ def kapitel_step(i):
     i.liste("<b>Bohrung mit Gewinde-Vorschlag</b>: der Ø passt zum Kernloch eines Gewindes der Stammdaten "
             "(z. B. Ø 5 → M6) oder zum Kern-Ø nach ISO, mit dem viele CAD-Systeme die Gewindebohrung zeichnen "
             "(z. B. Ø 6,647 → M8). Ist das Gewinde in der STEP ausmodelliert (Gewindegänge), erkennt der Import es "
-            "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet.",
+            "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet. "
+            "Seit 0.9.788 gilt der Kern-Ø nur noch ± 0,02 mm (Einstellung <i>Toleranz Kern-Ø D1</i>): Ø 6,6 ist das "
+            "Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen. Passt ein Kernloch zugleich zu einem "
+            "Durchgangsloch nach ISO 273 (z. B. Ø 12 = Kernloch M14 oder Durchgang M10 grob), steht die Zeile gelb "
+            "als <i>doppeldeutig</i> da; <b>Alle bestätigen</b> lässt sie offen, sie wird einzeln bestätigt "
+            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.788 nutzt der Import auch <i>dargestellte Gewinde</i> "
+            "(Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung): ihr Ø ist der Nenn-Ø, das Gewinde gilt "
+            "als sicher (Zeile <i>im STEP dargestellt</i>, ohne Doppelsinn) und ihre Länge geht als Gewindelänge in die "
+            "Gewindezeit. Hat eine Bohrung im STEP eine eigene Farbe, steht <i>im STEP markiert</i> an der Zeile, "
+            "nur als Hinweis (viele Kunden markieren Gewinde so); entschieden wird damit nichts.",
             "<b>Senkung</b>: Bohrung mit Kegel (z. B. Ø 6,6 / 12,4) oder Zylindersenkung (Bohrung mit Absatz). Der "
             "Laser schneidet nur die Bohrung Ø 6,6, die Senkung selbst ist Nacharbeit. Geht der Kegel durch die "
             "ganze Wand (dünne Wand, keine Bohrung mehr übrig), schneidet der Laser den kleinsten Ø an der "
@@ -5224,6 +5250,12 @@ def kapitel_step(i):
             "(STEP-Import und alle Editoren) steht in der Einstellung <i>Bohrung kleiner als 0,7 × Wandstärke am "
             "Laser</i>. <b>Ablehnen</b> heißt: der Laser schneidet die Bohrung trotzdem, die Warnung "
             "<i>Kontur kleiner als 0,7 × Wandstärke</i> entfällt. Die Markierung Ø0,5 selbst wird nie vorgeschlagen.")
+    i.text("<b>Gewinde passt nicht zur Bohrung</b> (seit 0.9.788): Steht in <i>Gewinde geprüft</i> ein Gewinde, "
+           "für das die STEP kein passendes Kernloch hat (z. B. <i>6xM8</i>, aber nur Ø 6,6), oder ist eine Bohrung "
+           "als Gewinde bestätigt, deren Ø kein Kernloch dieser Größe ist, meldet die Position eine gelbe Warnung "
+           "und der Angebots-Check den Punkt <i>Gewinde passt nicht zur Bohrung im STEP</i>, z. B. „6xM8: Ø6,6 als "
+           "M8 bestätigt, Kernloch M8 ist Ø6,8 (Ø6,6 = Durchgangsloch M6)“. Das ist nur ein Hinweis, gerechnet wird "
+           "wie eingetragen; ändern unter <b>Bohrungen prüfen</b>. Positionen ohne STEP prüft das Programm nicht.")
     i.abschnitt("Bohrungsart ändern: Gewinde, Flowdrill, Einnietmutter …", marke="bohrung_ausfuehrung")
     i.text("In der Spalte <b>Ausführung</b> lässt sich jede Bohrung nachträglich umstellen, z. B. ein Gewinde in "
            "Flowdrill oder umgekehrt. ★ markiert den Vorschlag, die Spalte <i>Vorschlag</i> nennt den Grund "
@@ -6751,7 +6783,17 @@ def kapitel_step(i):
            "das Bild. Der Reiter <i>Leistung</i> nennt beide Zeiten: bis zur Vorschau und bis zum gemessenen Bild. "
            "Seit 0.9.765 liest der Viewer eine schon einmal gezeigte Datei direkt aus dem Vorschau-Speicher (ohne "
            "Hilfsprozess); jede Klickstelle schreibt die Zeit vom Klick bis zum ersten Bild als <i>Messung STEP-Bild</i> "
-           "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei).")
+           "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei). Seit 0.9.785 bringt die Vorschau die Flächen der "
+           "STEP mit: Kanten im Vorschaubild liegen wie im gemessenen Bild an den Flächengrenzen, und das erste Bild "
+           "ist schneller gezeichnet.")
+    i.text("Seit 0.9.786 gibt es <b>ein STEP-Viewer-Fenster für alle Klicks</b>: Ist der Viewer offen, zeigt er die "
+           "nächste Datei (aus Angebot, Anfrage, Austauschordner oder Dokumentenablage) im selben Fenster; dieselbe "
+           "Datei noch einmal holt ihn nur nach vorn. <b>In neuem Fenster öffnen …</b> öffnet eine weitere Datei in "
+           "einem zweiten Viewer. Nach dem ersten Klick auf eine STEP bleibt der Vorschau-Prozess 10 Minuten offen "
+           "(Einstellung <i>STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten</i>, rund "
+           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit. Seit 0.9.787 liest die Vorschau "
+           "Gewindestangen wie die Messung ohne Heilung als glatten Zylinder: große Baugruppen mit Gewindestangen "
+           "zeigen ihr Bild damit ohne die lange Heilzeit.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
@@ -13381,6 +13423,13 @@ def kapitel_automatik(i):
             "ist, bleibt.",
             "<b>Nacharbeit nach dem Import</b>, <b>Teileart</b> und <b>Profil</b> aus dem STEP-Prüfdialog lernt das "
             "Programm wie bisher ([[erkennung_ampel]]).",
+            "<b>Gewinde je Bohrung</b> (seit 0.9.788, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
+            "<i>Bohrungen prüfen</i> ein Gewinde (z. B. Ø 12 als M14), merkt sich das Programm das für diesen Kunden. "
+            "Schon beim nächsten Import desselben Kunden steht die Zeile mit <i>Kunde: abgelehnt</i> (gelb, "
+            "<b>Alle bestätigen</b> lässt sie offen) bzw. <i>Kunde: bestätigt</i> da; war ein Gewinde zuletzt "
+            "bestätigt und schlägt der Import für den Ø nichts vor, kommt es als offene Zeile dazu. Das ist nur ein "
+            "Hinweis: bestätigt wird immer von Hand, gerechnet wird erst danach. Die Lernzentrale zeigt die Einträge "
+            "unter <i>Gewinde je Bohrung (Hinweis)</i>.",
             "<b>Trefferquote</b>: Unter dem Verkaufspreis steht grau, wie viele entschiedene Angebote des Kunden "
             "beauftragt wurden, der mittlere Gewinn der beauftragten und abgelehnten und wie oft „Preis zu hoch“ der "
             "Absagegrund war (ab drei entschiedenen Angeboten). Das ist nur ein Hinweis, der Gewinn ändert sich nie von "
@@ -15378,10 +15427,12 @@ def kapitel_einstellungen(i):
          "einer Innenwand, misst der Import ihn so weit vor der Wand (Vorgabe 0,1 mm, Patrick 25.11.2026), mit "
          "Hinweis am Teil ([[null_schnitt]]). 0 misst genau wie die STEP und zeigt nur den Hinweis mit Vorschlag."],
         ["STEP-Import", "Toleranz Profil aus den Stammdaten ± [mm], Toleranz gleiche Teile einer Baugruppe ± [mm], "
-                        "Toleranz Kernloch für Gewinde-Vorschlag ± [mm]",
+                        "Toleranz Kernloch für Gewinde-Vorschlag ± [mm], Toleranz Kern-Ø D1 für Gewinde-Vorschlag ± [mm]",
          "Wie genau die Messung zu einem Profil der Stammdaten passen muss (Vorgabe 0,15 mm), ab wann Körper einer "
          "Baugruppe als gleiches Teil zusammengefasst werden (0,2 mm) und wie nah eine Bohrung am Kernloch-Ø liegen "
-         "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm)."],
+         "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm). Für den Kern-Ø D1 nach ISO 965, mit dem viele "
+         "CAD-Systeme die Gewindebohrung zeichnen (M8: 6,647), gilt seit 0.9.788 eine eigene, engere Toleranz "
+         "(0,02 mm), damit Durchgangslöcher (M6: Ø 6,6) kein Gewinde-Vorschlag werden ([[bohrungen_pruefen]])."],
         ["STEP-Import", "Biegerohr: Faktor neutrale Faser für die gestreckte Länge (1,0 = Rohrmitte)",
          "Gestreckte Länge eines Biegerohrs = Geraden + Faktor × Bögen (Vorgabe 1,0, [[biegerohre]]); gilt beim "
          "Übernehmen aus dem STEP-Import."],

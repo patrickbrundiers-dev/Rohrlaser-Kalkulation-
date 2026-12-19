@@ -65,6 +65,9 @@ ok("Aufbau wird geprüft: unbekannte Aktionen/Größen fallen weg, Kontextknöpf
 
 # ------------------------------------------------------------------ Fenster
 db = Datenbank(Path(tempfile.mkdtemp()) / "rohrlaser.db")
+# hier steuert der Test, wann optimiert wird: unter Last lief sonst das automatische Optimieren vor der Prüfung
+# „noch nicht optimiert“ (wöchentlicher Lauf 14.12.2026, Lückenplan L01)
+db.einstellung_setzen("auto_optimieren_bis", 0)
 f = Hauptfenster(db, stumm=True)
 f.resize(1400, 860)
 f.show()

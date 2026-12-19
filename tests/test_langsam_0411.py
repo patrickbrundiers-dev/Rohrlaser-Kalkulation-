@@ -31,6 +31,7 @@ from rohrlaser import wiederholteile as wt  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 from rohrlaser.nachkalkulation import rueckblick  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(t):
@@ -149,7 +150,7 @@ index = austausch.kopien_index(groß)
 funde = {n: austausch.kopie_von(Path(n), groß, index) for n in groß}
 dauer = time.perf_counter() - t0
 assert {n: o for n, o in funde.items() if o} == {"00042 (1).nummer": "00042.nummer", "00077-PC2.nummer": "00077.nummer"}
-assert dauer < 2.0, f"3.000 Nummern-Dateien: {dauer:.1f} s"
+assert unter(dauer, 2.0), f"3.000 Nummern-Dateien: {dauer:.1f} s"
 ok(f"3.000 Nummern-Dateien auf Konfliktkopien geprüft in {dauer:.2f} s")
 
 # ------------------------------------------------------------------ 2 Angebot: Stückzahl ändern rechnet nicht neu

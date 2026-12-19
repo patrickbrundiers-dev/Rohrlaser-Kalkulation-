@@ -13,7 +13,7 @@ import os
 import zlib
 from pathlib import Path
 
-VERFAHREN = 1       # bei jeder Änderung an Lesen/Netz der Vorschau hochzählen: alte Einträge im Speicher gelten nicht
+VERFAHREN = 3       # bei jeder Änderung an Lesen/Netz der Vorschau hochzählen (3: Gewindestangen als Zylinder wie die Messung; 2: Flächenkatalog fk/tf, V5)
 VORSILBE = "vorschau_"              # Einträge im Zwischenspeicher-Ordner der Messung
 STAND_DATEI = "vorschau_stand.json"  # Stand des Vorschau-Prozesses (V3): Schlüssel ohne Prozess berechenbar
 

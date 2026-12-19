@@ -39,6 +39,7 @@ from rohrlaser import alternativen as alt, alternativen_dialog as ad, alternativ
 from rohrlaser import dreid, rechnen, schneidweg as sw, step  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(t):
@@ -315,6 +316,6 @@ t0 = time.perf_counter()
 for _t, a_ in ausf:
     technik(p_re, a_)
 dauer = time.perf_counter() - t0
-assert dauer < 1.0, dauer
+assert unter(dauer, 1.0), dauer
 ok(f"T16 Technik für 5 Ausführungen: {dauer * 1000:.0f} ms (Zwischenspeicher je Eingaben)")
 print("ALLE TESTS OK")

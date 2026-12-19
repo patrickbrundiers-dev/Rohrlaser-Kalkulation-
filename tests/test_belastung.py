@@ -177,4 +177,5 @@ if s0:
         fehler("B5 Abwicklung mit Merker anders als ohne")
 ok("B5 Optimieren, Angebots-PDF, Werkstattpapiere, Kalkulation-PDF")
 print(f"Belastungstest mit {N} Bohrungen bestanden.")
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

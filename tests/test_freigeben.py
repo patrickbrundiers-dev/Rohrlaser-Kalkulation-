@@ -109,4 +109,5 @@ assert len(seiten) <= 1, f"{len(seiten)} geschlossene Angebotsseiten mit ihren D
 ok(f"Hauptfenster: Angebot zehnmal geöffnet und geschlossen, {len(seiten)} Seite(n) mit Daten im Speicher")
 db.schliessen()
 print("Freigeben: alle Prüfungen bestanden.")
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

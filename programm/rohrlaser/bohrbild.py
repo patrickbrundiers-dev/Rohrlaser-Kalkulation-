@@ -128,14 +128,127 @@ KERN_D1 = {"M3": 2.459, "M4": 3.242, "M5": 4.134, "M6": 4.917, "M8": 6.647, "M10
            "M14": 11.835, "M16": 13.835, "M20": 17.294, "M24": 20.752}
 
 
-def _gewinde(d, tabelle, tol=None):
+def _gewinde(d, tabelle, tol=None, d1_tol=None):
     """Gewinde zur Bohrung Ø d: Kernloch der Tabelle (Stammdaten Gewinde) ± tol, sonst Kern-Ø D1 eines Gewindes der
-    Tabelle (CAD-Modell mit dem Kern-Ø); None, wenn nichts passt."""
+    Tabelle (CAD-Modell mit dem Kern-Ø) ± d1_tol (leer = tol); None, wenn nichts passt."""
     tol = TOL_KERNLOCH if tol is None else tol
+    d1_tol = tol if d1_tol is None else d1_tol
     g = next((g for g, kern in tabelle if abs(d - kern) <= tol), None)
     if g is None and tabelle is not FLIESSLOCH_KERN:
-        g = next((g for g, _ in tabelle if g in KERN_D1 and abs(d - KERN_D1[g]) <= tol), None)
+        g = next((g for g, _ in tabelle if g in KERN_D1 and abs(d - KERN_D1[g]) <= d1_tol), None)
     return g
+
+
+# --- Gewindeerkennung G1 (Plan „Gewindeerkennung deutlich verbessern“, Patrick 18.12.2026 „Alle Empfehlungen“) -------
+# Angebot 2026-00260: Ø6,6 (Durchgangsloch M6) lag 0,047 mm neben dem Kern-Ø D1 von M8 (6,647) und wurde bei 0,05 mm
+# Toleranz als M8 vorgeschlagen. Die Messung rundet auf 0,01 mm: ein CAD-Modell mit D1 liefert 6,65, ein Durchgangsloch
+# 6,60. Neue Vorschläge prüfen D1 deshalb nur noch ± TOL_D1 (Einstellung step_tol_d1, F2a). Bestehende Bohrbilder und
+# was aus ihnen gerechnet wird (groesse, laser_d) bleiben unverändert.
+TOL_D1 = 0.02
+# Durchgangslöcher für Schrauben nach ISO 273: fein, mittel (= DURCHGANG), grob
+DURCHGANG_REIHE = {
+    "fein": {"M3": 3.2, "M4": 4.3, "M5": 5.3, "M6": 6.4, "M8": 8.4, "M10": 10.5, "M12": 13.0, "M14": 15.0,
+             "M16": 17.0, "M20": 21.0, "M24": 25.0},
+    "mittel": DURCHGANG,
+    "grob": {"M3": 3.6, "M4": 4.8, "M5": 5.8, "M6": 7.0, "M8": 10.0, "M10": 12.0, "M12": 14.5, "M14": 16.5,
+             "M16": 18.5, "M20": 24.0, "M24": 28.0}}
+TOL_DOPPEL = 0.03       # mm: so nah an einem Durchgangsloch gilt ein Kernloch als doppeldeutig (F1a)
+
+
+def gewinde_neu(d, tabelle):
+    """Gewinde-Vorschlag für eine neu gemessene Bohrung Ø d: Kernloch der Tabelle ± TOL_KERNLOCH, Kern-Ø D1 nur
+    ± TOL_D1; None, wenn nichts passt."""
+    return _gewinde(d, tabelle, d1_tol=min(TOL_D1, TOL_KERNLOCH))
+
+
+def durchgang_zu(d, tol=None):
+    """[(Gewinde, Reihe)] der Durchgangslöcher (ISO 273), zu denen Ø d passt (± tol, leer = TOL_DOPPEL), nach Abstand."""
+    tol = TOL_DOPPEL if tol is None else tol
+    out = [(abs(d - w), g, r) for r, tab in DURCHGANG_REIHE.items() for g, w in tab.items() if abs(d - w) <= tol]
+    return [(g, r) for _, g, r in sorted(out)]
+
+
+def doppelsinn(d, g):
+    """Text, wenn die Bohrung Ø d außer als Kernloch für das Gewinde g auch als Durchgangsloch einer anderen Größe passt
+    (F1a: dann nichts vorauswählen, nicht mit „Alle bestätigen“), sonst None."""
+    andere = [(gg, r) for gg, r in durchgang_zu(float(d or 0)) if gg != g]
+    if not andere:
+        return None
+    gg, r = andere[0]
+    return (f"Ø{dez(d)} ist auch Durchgangsloch für {gg} ({r}, ISO 273): Gewinde {g} nur bestätigen, wenn es sicher "
+            "ist, sonst Ablehnen (Bohrung wird nur gelasert)")
+
+
+def doppelt(z):
+    """True: offene Zeile, deren Bohrung Kernloch und Durchgangsloch zugleich sein kann (doppelsinn) oder deren Gewinde
+    bei diesem Kunden zuletzt abgelehnt war (gewinde_lernen, G5); „Alle bestätigen“ und „Alle übernehmen“ lassen sie
+    aus, sie wird einzeln bestätigt oder abgelehnt."""
+    return bool(z.get("doppelsinn") or z.get("gelernt_wert") == "nein") and z.get("status", OFFEN) == OFFEN
+
+
+def deutungen(d, gewinde=()):
+    """Alle Bedeutungen der Bohrung Ø d (Prüfwerkzeug, Widerspruchsprüfung): [dict(art, gewinde, soll, abstand)] nach
+    Abstand; art Kernloch, Kern-Ø D1, Durchgang fein/mittel/grob, Einnietmutter, Flowdrill-Kern. Toleranzen wie die
+    Erkennung (Kernloch TOL_KERNLOCH, D1 TOL_D1, Durchgang TOL_DOPPEL, Einnietmutter 0,2, Flowdrill 0,15)."""
+    d = float(d or 0)
+    tab = [(n, k) for n, k in gewinde if isinstance(k, (int, float))] or list(step_kernloch())
+    kandidaten = [("Kernloch", g, k, TOL_KERNLOCH) for g, k in tab]
+    kandidaten += [("Kern-Ø D1", g, k, min(TOL_D1, TOL_KERNLOCH)) for g, k in KERN_D1.items()]
+    kandidaten += [(f"Durchgang {r}", g, w, TOL_DOPPEL) for r, t in DURCHGANG_REIHE.items() for g, w in t.items()]
+    kandidaten += [("Einnietmutter", g, w, 0.2) for g, w in NIET_LOCH.items()]
+    kandidaten += [("Flowdrill-Kern", g, w, 0.15) for g, w in FLIESSLOCH_KERN]
+    out = [dict(art=a, gewinde=g, soll=w, abstand=round(abs(d - w), 3)) for a, g, w, t in kandidaten
+           if abs(d - w) <= t + 1e-9]
+    return sorted(out, key=lambda x: x["abstand"])
+
+
+# --- Gewindeerkennung G3: dargestellte Gewinde aus der STEP (Spalte gewinde_merkmale der Messung) --------------------
+DARSTELLUNG = "Gewindedarstellung"      # Quelle: Zylinderfläche ohne Volumen in der Bohrung (Creo, SolidWorks)
+NENN_TOL = 0.15     # mm: Ø der Darstellung so nah am Nenn-Ø des Gewindes
+
+
+def merkmale_lesen(text):
+    """Spalte gewinde_merkmale der Messung (JSON-Liste) als [dict(d, nenn, laenge, anzahl, quelle)]; [] ohne."""
+    try:
+        liste = json.loads(text) if isinstance(text, str) and text else (text or [])
+    except ValueError:
+        return []
+    out = []
+    for e in liste if isinstance(liste, list) else ():
+        try:
+            out.append(dict(d=round(float(e["d"]), 2),
+                            nenn=round(float(e["nenn"]), 2) if e.get("nenn") not in (None, "") else None,
+                            laenge=round(float(e.get("laenge") or 0), 2), anzahl=int(e.get("anzahl") or 1),
+                            quelle=str(e.get("quelle") or DARSTELLUNG), farbe=str(e.get("farbe") or "")))
+        except (KeyError, TypeError, ValueError, AttributeError):
+            continue
+    return out
+
+
+def gewinde_aus_nenn(nenn, d, tabelle=()):
+    """Gewinde zum Nenn-Ø nenn einer Gewindedarstellung in der Bohrung Ø d: Größen der Tabelle (sonst Kernlöcher des
+    STEP-Imports) mit Nenn-Ø ± NENN_TOL, bei mehreren die mit dem Kernloch (oder Kern-Ø D1) am nächsten an d; None,
+    wenn keine Größe passt oder die Bohrung größer als der Nenn-Ø ist."""
+    if not nenn or not d or d >= nenn:
+        return None
+    tab = [(g, k) for g, k in tabelle if isinstance(k, (int, float))] or list(step_kernloch())
+    passend = [(g, k) for g, k in tab if _gr_zahl(g) is not None and abs(_gr_zahl(g) - nenn) <= NENN_TOL]
+    if not passend:
+        return None
+    return min(passend, key=lambda x: min(abs(d - x[1]), abs(d - KERN_D1.get(x[0], 1e9))))[0]
+
+
+def darstellung_text(g, e):
+    """Text für ein sicheres Gewinde aus der STEP (Merkmal e aus merkmale_lesen)."""
+    return f"Gewinde {g} im STEP dargestellt" + (f", Gewindelänge {dez(e['laenge'])} mm" if e.get("laenge") else "")
+
+
+FARBE = "Farbe"        # Quelle: Bohrung im STEP farbig markiert (nur Hinweis)
+
+
+def farbe_text(e):
+    return (f"Bohrung im STEP farbig markiert ({e.get('farbe')}, {e['anzahl']}×): Kunden markieren so oft Gewinde. "
+            "Bitte an der Zeichnung prüfen.")
 
 
 def zu_klein(d, wand):
@@ -398,10 +511,27 @@ def aus_messung(m, gewinde, laser=GRAVUR, wand=None, bohren_laser=None):
     Bohren; mit wand (Wandstärke) zusätzlich Bohren für Bohrungen kleiner als 0,7 × Wand."""
     out = []
     bohrungen = [(d, n) for (d,), n in _paare(m.get("bohrungen"))]
+    merkmale = merkmale_lesen(m.get("gewinde_merkmale"))
     for d, n in bohrungen:
-        g = _gewinde(d, gewinde)
+        sicher, hier = 0, [e for e in merkmale if abs(e["d"] - d) <= 0.02]
+        for e in hier:      # G3: Gewindedarstellung auf der Achse der Bohrung = Gewinde sicher
+            g = gewinde_aus_nenn(e["nenn"], d, gewinde) if e["nenn"] else None
+            k = min(e["anzahl"], n - sicher)
+            if g and k > 0:
+                out.append(dict(art="Bohrung", d=d, anzahl=k, gewinde=g, status=OFFEN, quelle=e["quelle"],
+                                laenge=e["laenge"] or None, sicher=darstellung_text(g, e)))
+                sicher += k
+        n -= sicher
+        g = gewinde_neu(d, gewinde) if n > 0 else None
         if g:
-            out.append(dict(art="Bohrung", d=d, anzahl=n, gewinde=g, status=OFFEN))
+            z = dict(art="Bohrung", d=d, anzahl=n, gewinde=g, status=OFFEN)
+            ds = doppelsinn(d, g)
+            if ds:
+                z["doppelsinn"] = ds
+            farbig = next((e for e in hier if e["quelle"] == FARBE and e["farbe"]), None)
+            if farbig:          # nur Hinweis, entscheidet nichts
+                z["markiert"] = farbe_text(farbig)
+            out.append(z)
     for (d, dd), n in _paare(m.get("senkungen")):
         out.append(dict(art="Senkung", d=d, D=dd, anzahl=n, gravur=False, status=OFFEN))
     for (d,), n in _paare(m.get("fliessloecher")):

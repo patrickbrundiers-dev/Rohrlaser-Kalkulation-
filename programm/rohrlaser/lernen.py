@@ -28,7 +28,7 @@ SCHWELLE = 3                    # F2a: nach 3 gleichen Entscheidungen (in versch
 ZUSATZ = "zusatz"
 JA, NEIN = "ja", "nein"
 AUS = "aus"                     # Status: nicht mehr lernen (gesperrt)
-ARTEN = {ZUSATZ: "Zusatzarbeit-Vorschlag"}
+ARTEN = {ZUSATZ: "Zusatzarbeit-Vorschlag", "gewinde_bohrung": "Gewinde je Bohrung (Hinweis)"}   # gewinde_lernen.ART
 TABELLE = "gelernt"
 GELERNT = Tabelle(
     TABELLE, "Gelerntes",
@@ -252,7 +252,11 @@ def uebersicht(db, mit_kennwerten=True):
         w = gelernt(z)
         n = len(_liste(z.get("angebote")))
         tat = "übernehmen" if z.get("wert") == JA else "ablehnen"
-        if z.get("status") == AUS:
+        if z.get("art") == "gewinde_bohrung" and z.get("status") != AUS:
+            # G5: nur Hinweis beim nächsten Import, nie selbst angewendet
+            w, stand = None, "Hinweis beim nächsten Import"
+            was = f"„{z.get('titel')}“ zuletzt {'bestätigt' if z.get('wert') == JA else 'abgelehnt'}"
+        elif z.get("status") == AUS:
             stand, was = "gesperrt (lernt nicht mehr)", f"„{z.get('titel')}“"
         elif w:
             stand, was = "gelernt", f"„{z.get('titel')}“ gleich {tat}"

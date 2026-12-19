@@ -33,6 +33,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 
 from rohrlaser import VERSION, datenspeicher, db_verbindung, nummern, pg_lokal, server_betrieb as sb, teilen  # noqa: E402
 from rohrlaser.datenbank import SCHEMA_VERSION, Datenbank  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(text):
@@ -145,7 +146,7 @@ try:
     t_platz = time.perf_counter() - t0
     assert db2.server.zustand == sb.OK and not db2.server.verwalter and not db2.server.nur_lesen
     assert db1.con.execute("SELECT n FROM stammdaten_stand").fetchone()[0] == vorher, "Öffnen hat geschrieben"
-    assert t_platz < max(3.0, t_neu), (t_platz, t_neu)
+    assert unter(t_platz, max(3.0, t_neu)), (t_platz, t_neu)
     ok(f"Mitarbeiter: Öffnen ohne Datenpflege, nichts geschrieben ({t_platz:.2f} s statt {t_neu:.1f} s)")
 
     # ------------------------------------------------------------------ gemeinsame Daten, Nummern
