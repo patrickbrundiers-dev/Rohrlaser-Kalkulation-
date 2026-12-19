@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.799", "<b>Papierkorb für Angebote</b> (Lückenplan): <b>Löschen</b> in der Angebotsliste legt das Angebot "
+                "mit allen Positionen und Staffeln 30 Tage in den Papierkorb, die Meldung bietet <b>Rückgängig</b>. "
+                "<i>Vorgang → Papierkorb (gelöschte Angebote) …</i> holt es mit derselben Nummer zurück; endgültig "
+                "löschen vor Ablauf nur mit Admin-Rechten ([[angebote]]). Bisher ging ein gelöschtes Angebot nur über "
+                "die ganze Datensicherung zurück.",
+                "Gelöschte Angebote 30 Tage im Papierkorb, Rückgängig und Wiederherstellen"],
     ["0.9.798", "<b>Auftrag: stornierte Lieferung lässt sich neu erfassen</b>: Wurde die einzige Lieferung eines "
                 "Auftrags storniert, blieb er auf „Ausgeliefert“ stehen, und „Liefern …“ ging nicht mehr. Jetzt steht "
                 "er danach wieder auf „Fertiggestellt“ (mit Grund in der Historie) und die richtige Lieferung lässt "

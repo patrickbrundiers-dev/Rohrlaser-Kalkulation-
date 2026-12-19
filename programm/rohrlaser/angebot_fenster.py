@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from . import design
 from . import zusatz_offen
+from . import angebot_papierkorb
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
 from .angebot_ausgabe import AusgabeMixin
@@ -690,6 +691,8 @@ class AngeboteSeite(QWidget):
         self.anfragen_aktion = menue.addAction("Übernahme anfragen …", lambda: self.uebernahme_anfragen())
         # Änderungsverlauf (Patrick 01.11.2026, Paket D): wer hat wann was geändert
         self.verlauf_aktion = menue.addAction("Verlauf (wer hat was geändert) …", lambda: self.verlauf_zeigen())
+        # Lückenplan L04: gelöschte Angebote 30 Tage im Papierkorb
+        self.papierkorb_aktion = menue.addAction("Papierkorb (gelöschte Angebote) …", lambda: self.papierkorb_zeigen())
         trenner = menue.addSeparator()  # Plan Palettenbegleitschein (ausgeblendet, wenn Versand aus)
         ps = menue.addAction("Palettenbegleitschein …", lambda: self._gewaehlt() and self.f.palettenschein(self._gewaehlt()))
         self.palettenschein_aktionen = (trenner, ps)
@@ -715,8 +718,9 @@ class AngeboteSeite(QWidget):
                 b.setToolTip("Neues Angebot anlegen. Aus STEP-Dateien: Dateien oder einen Ordner auf die Liste "
                              "ziehen oder Datei → Neues Angebot aus STEP …")
             if text == "Löschen":
-                b.setToolTip("Markiertes Angebot mit allen Positionen löschen. Mit Löschschutz (Einstellungen → "
-                             "Angebot) lassen sich einmal optimierte Angebote nur mit Admin-Rechten löschen.")
+                b.setToolTip("Markiertes Angebot mit allen Positionen in den Papierkorb legen (30 Tage, Vorgang → "
+                             "Papierkorb …). Mit Löschschutz (Einstellungen → Angebot) lassen sich einmal optimierte "
+                             "Angebote nur mit Admin-Rechten löschen.")
             if text == "Ordner öffnen":
                 b.setToolTip("Ordner des markierten Angebots in der Ablage öffnen (PDFs, CSV, Materialanfrage, "
                              "STEP); ohne Markierung die ganze Ablage")
@@ -1425,14 +1429,42 @@ class AngeboteSeite(QWidget):
             bausteine.mitteilen(self, "Angebot löschen", grund)
             self.f.meldung(f"Angebot {a['nummer']} ist gegen Löschen geschützt.", fehler=True)
             return
-        frage = f"Angebot {a['nummer']} mit allen Positionen löschen?\n\nDie tägliche Datensicherung enthält es weiterhin."
+        rueckweg = (f"Es liegt danach {angebot_papierkorb.TAGE} Tage im Papierkorb (Vorgang → Papierkorb …) und lässt "
+                    "sich dort wiederherstellen.")
+        frage = f"Angebot {a['nummer']} mit allen Positionen löschen?\n\n{rueckweg}"
         if grund:
-            frage = (f"{grund}\n\nMit Admin-Rechten trotzdem löschen?\n\nDie tägliche Datensicherung enthält es "
-                     "weiterhin.")
+            frage = f"{grund}\n\nMit Admin-Rechten trotzdem löschen?\n\n{rueckweg}"
         if bausteine.entscheiden(self, "Angebot löschen", frage, ja="Löschen", nein="Behalten", gefaehrlich=True):
             self.f.angebot_schliessen(i)
-            self.db.angebot_loeschen(i, trotz_schutz=bool(grund))
+            eintrag = self.db.angebot_in_papierkorb(i, trotz_schutz=bool(grund))
             self.neu_laden()
+            # Lückenplan L04: Rückweg direkt in der Meldung wie beim Löschen einer Anfrage (UI 3.0 U3)
+            self.f.meldung(f"Angebot {a['nummer']} liegt im Papierkorb.",
+                           aktion=("Rückgängig", lambda: self.aus_papierkorb(eintrag)))
+
+    def aus_papierkorb(self, eintrag_id):
+        """Angebot aus dem Papierkorb zurückholen, Liste neu laden und es markieren. Ergebnis: Angebots-ID oder None."""
+        if self.db.nur_lesen:
+            self.f.meldung("Lesemodus: es lassen sich keine Angebote wiederherstellen.", fehler=True)
+            return None
+        try:
+            neu, nummer, hinweis = self.db.angebot_wiederherstellen(eintrag_id)
+        except angebot_papierkorb.PapierkorbFehler as e:
+            self.f.meldung(str(e), fehler=True)
+            return None
+        self.neu_laden()
+        self.f.meldung(f"Angebot {nummer} wiederhergestellt." + (f" {hinweis}" if hinweis else ""))
+        return neu
+
+    def papierkorb_zeigen(self):
+        """Vorgang → Papierkorb …: gelöschte Angebote der letzten 30 Tage, wiederherstellen oder (Admin) endgültig."""
+        from .papierkorb_dialog import PapierkorbDialog
+        admin = bool(getattr(self.f, "bereich", None) and self.f.bereich.admin)
+        d = PapierkorbDialog(self, self.db, admin=admin, wiederherstellen=self.aus_papierkorb)
+        self.papierkorb_dialog = d          # Tests
+        if not getattr(self.f, "stumm", False):
+            d.exec()
+        return d
 
 
 def _datum(iso):
