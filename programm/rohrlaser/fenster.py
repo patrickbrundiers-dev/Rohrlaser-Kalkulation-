@@ -4673,6 +4673,12 @@ class Hauptfenster(QMainWindow):
         if self.stumm or getattr(self.db, "nur_lesen", False) or not getattr(self.db, "pfad", None):
             return None
         from . import aufbewahrung, protokoll
+        try:                        # Papierkorb der Angebote: nach 30 Tagen endgültig (Lückenplan L04)
+            n = self.db.papierkorb_aufraeumen()
+            if n:
+                protokoll.info(f"Papierkorb: {n} Angebot(e) älter als 30 Tage endgültig gelöscht")
+        except Exception as e:      # noqa: BLE001 – Aufräumen darf den Start nie stören
+            protokoll.warnung(f"Papierkorb: Aufräumen nicht möglich ({type(e).__name__}: {e})")
         daten = Path(self.db.pfad).parent
         if not aufbewahrung.faellig(daten):
             return None

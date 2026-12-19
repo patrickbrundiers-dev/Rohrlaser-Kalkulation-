@@ -40,7 +40,7 @@ import zlib
 import zipfile
 from pathlib import Path
 
-from . import aenderungsverlauf, auftraege, automatik, erp_preise, etiketten, fertigung, kennwerte, lager, nummern, passwort, rahmenauftrag, reklamation, step_pruefung
+from . import aenderungsverlauf, angebot_papierkorb, auftraege, automatik, erp_preise, etiketten, fertigung, kennwerte, lager, nummern, passwort, rahmenauftrag, reklamation, step_pruefung
 from . import austausch_dateien, kunden_daten, netzschutz, normteil_katalog, zugang_daten, zugang_rechte
 from . import datenspeicher, db_trigger, db_verbindung, diagnose, lernen, bg_zeitlernen, ki_protokoll, material_import, lst_lernen, lst_vergleich, onlinepreise, produktion_lst, teilen, vollmaterial, zukauf
 from .fracht_daten import FRACHT_TABELLEN, FRACHT_TABELLE, FRACHT_VERWEISE, KURZ, listen_aus
@@ -59,7 +59,7 @@ from .stammdaten import (ERP_BEISPIEL_WERKSTOFFE, BAUGRUPPEN_VORLAGEN, KONTUR_VO
                          beispieldaten, kategorie_raten, kontext_aus, OFFENE_PROFILE, ALTE_BEISPIEL_WERKSTOFFE)
 db_verbindung.zaehler = diagnose.db_zugriff        # Diagnose: Datenbank-Anweisungen zählen (Stabilität 18.11.2026)
 
-SCHEMA_VERSION = 115    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
+SCHEMA_VERSION = 116    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit, Material und Zuschlägen (neue Spalten leer)
                         # 16: Frachtkosten (Tabellen fracht_*, Historie)
                         # 17: Zukaufartikel (neue Tabellen zukauf_*, Spalte positionen.zukauf)
                         # 18: festgeschriebene Materialpreise und Schneiddaten je Angebot (Spalte angebote.preisbasis)
@@ -260,6 +260,8 @@ SCHEMA_VERSION = 115    # 15: Zusatzarbeiten mit Kategorie, Status, Arbeitszeit,
                         # 115: Gewinde mit Zeiten (16.12.2026): positionen.gewinde_liste, gewinde.drehzahl_schneiden/
                         #      drehzahl_formen (Richtwerte nachgetragen); Arbeitsschritt Gewinde vom unveränderten
                         #      Vorgabestand (Maschine, nicht parallel) auf Personal + parallel (hatte nie Zeit)
+                        # 116: Papierkorb für Angebote (19.12.2026, Lückenplan L04): Tabelle angebote_papierkorb
+                        #      (gepacktes Abbild, 30 Tage); nur neue Tabelle
 # Schema 6: alte Namen (Schema 2–5) -> neue Namen
 UMBENANNT_TABELLEN = (("auftraege", "angebote"),)
 UMBENANNT_SPALTEN = (("positionen", "auftrag_id", "angebot_id"), ("step_protokoll", "auftrag_id", "angebot_id"),
@@ -895,6 +897,7 @@ class Datenbank:
             fertigung.einrichten(self.con)
             etiketten.einrichten(self.con)
             reklamation.einrichten(self.con)
+            angebot_papierkorb.einrichten(self.con)
             automatik.einrichten(self.con)
             auftraege.einrichten(self.con)
             rahmenauftrag.einrichten(self.con)
@@ -962,7 +965,7 @@ class Datenbank:
                          "staffel_stufen", "teilen_basis", teilen.PROTOKOLL, teilen.HERKUNFT, teilen.GEAENDERT,
                          aenderungsverlauf.TABELLE, aenderungsverlauf.STAND) + lager.TABELLEN \
         + fertigung.TABELLEN + etiketten.TABELLEN + reklamation.TABELLEN + auftraege.TABELLEN \
-        + rahmenauftrag.TABELLEN
+        + rahmenauftrag.TABELLEN + angebot_papierkorb.TABELLEN
 
     VERSION_TABELLEN = ("angebote", "positionen", "staffel_stufen")  # dazu alle Stammdaten-Tabellen (ALLE_TABELLE)
 
@@ -3282,26 +3285,68 @@ class Datenbank:
 
     @schreibt
     def angebot_loeschen(self, angebot_id, trotz_schutz=False):
-        """Angebot mit allem löschen. Löschschutz an und einmal optimiert: Ausnahme Loeschschutz, außer
+        """Angebot mit allem endgültig löschen (ohne Papierkorb: eben angelegte und verworfene Angebote; die
+        Angebotsliste nutzt angebot_in_papierkorb). Löschschutz an und einmal optimiert: Ausnahme Loeschschutz, außer
         trotz_schutz (nur mit Admin-Rechten, Angebotsliste)."""
         if not trotz_schutz:
             grund = self.loeschschutz(angebot_id)
             if grund:
                 raise Loeschschutz(grund)
         with self.con:
-            # Lager (lager.py): Reservierungen des Angebots freigeben, gebuchter Verbrauch bleibt im Journal. Lagerauftrag
-            # weg und Reservierungen vom Angebot lösen: SQLite kann die Angebots-ID wieder vergeben, ein neues Angebot
-            # darf keinen alten Lagerauftrag erben
-            self.con.execute("UPDATE lager_reservierung SET status='freigegeben', geaendert=? WHERE angebot_id=? AND "
-                             "status='reserviert'", (self._jetzt(), angebot_id))
-            self.con.execute("UPDATE lager_reservierung SET angebot_id=NULL WHERE angebot_id=?", (angebot_id,))
-            self.con.execute("DELETE FROM lager_auftraege WHERE angebot_id=?", (angebot_id,))
-            fertigung.angebot_geloescht(self, angebot_id)          # Statusjournal gehört zum Angebot
-            etiketten.angebot_geloescht(self, angebot_id)          # Rückmeldungen per Scan ebenso
-            reklamation.angebot_geloescht(self, angebot_id)
-            from .server_rechte import loeschgrund_setzen     # Löschprotokoll am Server (Lückenplan L05)
-            loeschgrund_setzen(self.con, "im Programm gelöscht" + (" trotz Löschschutz" if trotz_schutz else ""))
-            self.con.execute("DELETE FROM angebote WHERE id=?", (angebot_id,))
+            self._angebot_entfernen(angebot_id, "im Programm gelöscht" + (" trotz Löschschutz" if trotz_schutz else ""))
+
+    @schreibt
+    def angebot_in_papierkorb(self, angebot_id, trotz_schutz=False):
+        """„Angebot löschen“ der Angebotsliste (Lückenplan L04): Abbild in den Papierkorb (30 Tage), dann löschen wie
+        angebot_loeschen. Ergebnis: Eintrags-ID im Papierkorb."""
+        if not trotz_schutz:
+            grund = self.loeschschutz(angebot_id)
+            if grund:
+                raise Loeschschutz(grund)
+        text = "in den Papierkorb" + (" trotz Löschschutz" if trotz_schutz else "")
+        with self.con:
+            eintrag = angebot_papierkorb.ablegen(self, angebot_id, teilen.kuerzel(self), text)
+            self._angebot_entfernen(angebot_id, text)
+        return eintrag
+
+    @schreibt
+    def angebot_wiederherstellen(self, eintrag_id):
+        """Angebot aus dem Papierkorb zurückholen. Ergebnis: (angebot_id, nummer, hinweis)."""
+        with self.con:
+            return angebot_papierkorb.wiederherstellen(self, eintrag_id,
+                                                       lambda: nummern.neue_nummer(self, self._jetzt()[:10]))
+
+    @schreibt
+    def papierkorb_endgueltig(self, eintrag_id):
+        """Eintrag aus dem Papierkorb endgültig löschen (Oberfläche: nur mit Admin-Rechten)."""
+        with self.con:
+            angebot_papierkorb.endgueltig(self, eintrag_id)
+
+    @liest
+    def papierkorb_liste(self):
+        return angebot_papierkorb.liste(self)
+
+    @schreibt
+    def papierkorb_aufraeumen(self):
+        """Einträge älter als 30 Tage endgültig löschen (einmal beim Start). Ergebnis: Anzahl."""
+        with self.con:
+            return angebot_papierkorb.aufraeumen(self)
+
+    def _angebot_entfernen(self, angebot_id, loeschgrund):
+        """Angebot mit allem löschen (in der laufenden Transaktion)."""
+        # Lager (lager.py): Reservierungen des Angebots freigeben, gebuchter Verbrauch bleibt im Journal. Lagerauftrag
+        # weg und Reservierungen vom Angebot lösen: SQLite kann die Angebots-ID wieder vergeben, ein neues Angebot
+        # darf keinen alten Lagerauftrag erben
+        self.con.execute("UPDATE lager_reservierung SET status='freigegeben', geaendert=? WHERE angebot_id=? AND "
+                         "status='reserviert'", (self._jetzt(), angebot_id))
+        self.con.execute("UPDATE lager_reservierung SET angebot_id=NULL WHERE angebot_id=?", (angebot_id,))
+        self.con.execute("DELETE FROM lager_auftraege WHERE angebot_id=?", (angebot_id,))
+        fertigung.angebot_geloescht(self, angebot_id)          # Statusjournal gehört zum Angebot
+        etiketten.angebot_geloescht(self, angebot_id)          # Rückmeldungen per Scan ebenso
+        reklamation.angebot_geloescht(self, angebot_id)
+        from .server_rechte import loeschgrund_setzen     # Löschprotokoll am Server (Lückenplan L05)
+        loeschgrund_setzen(self.con, loeschgrund)
+        self.con.execute("DELETE FROM angebote WHERE id=?", (angebot_id,))
 
     @schreibt
     def ergebnis_speichern(self, angebot_id, ergebnis, von_hand=False):

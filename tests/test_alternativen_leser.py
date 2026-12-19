@@ -22,7 +22,8 @@ GEPRUEFT = {
     "materialplattform.py": 1, "muster.py": 1, "rueckverfolgung.py": 1, "teilekatalog.py": 1, "vertrieb.py": 1,
     "vorrichtung.py": 1, "wiederholteile.py": 1,
     # einzelne Position über ID/uid, Wartung aller Zeilen, Abgleich, Export: Alternativen gehören dazu bzw. stören nicht
-    "aenderungsverlauf.py": 1, "auftraege.py": 1, "auftrag_qs.py": 1, "austausch_zuordnung.py": 1,
+    "aenderungsverlauf.py": 1, "angebot_papierkorb.py": 1, "auftraege.py": 1, "auftrag_qs.py": 1,
+    "austausch_zuordnung.py": 1,
     "datenbank.py": 28, "lst_lernen.py": 1, "material_import.py": 1, "material_seite.py": 1,
     "nachkalk_rueckmeldung.py": 1, "onlinepreise.py": 1, "produktion_abgleich.py": 1, "server_last.py": 1,
     "reklamation.py": 1, "teilen.py": 4, "zukauf_seite.py": 1,

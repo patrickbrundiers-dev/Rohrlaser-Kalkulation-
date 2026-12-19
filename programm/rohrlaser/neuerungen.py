@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.800", "<b>Papierkorb für Angebote</b> (Lückenplan): <b>Löschen</b> in der Angebotsliste legt das Angebot "
+                "mit allen Positionen und Staffeln 30 Tage in den Papierkorb, die Meldung bietet <b>Rückgängig</b>. "
+                "<i>Vorgang → Papierkorb (gelöschte Angebote) …</i> holt es mit derselben Nummer zurück; endgültig "
+                "löschen vor Ablauf nur mit Admin-Rechten ([[angebote]]). Bisher ging ein gelöschtes Angebot nur über "
+                "die ganze Datensicherung zurück.",
+                "Gelöschte Angebote 30 Tage im Papierkorb, Rückgängig und Wiederherstellen"],
     ["0.9.799", "<b>Zusatzarbeiten-Fenster für mehrere Positionen</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und "
                 "Vorschläge zusammenführen“, Z3 zweite Stufe): Auch für markierte Positionen, einen Satz und das "
                 "ganze Angebot öffnet jetzt das gemeinsame Fenster. Oben rechts lässt sich der Geltungsbereich "

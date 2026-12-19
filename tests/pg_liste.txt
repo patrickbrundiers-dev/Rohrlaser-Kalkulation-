@@ -426,3 +426,4 @@ test_anfrage_import_master.py
 test_support_2411.py
 test_generalueberholung_2411.py
 test_staffel_wie_angebot.py
+test_angebot_papierkorb.py
