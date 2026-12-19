@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.794", "<b>STEP-Import: ein Startfenster</b> (STEP-Import-Dialog modernisieren, Paket S7): Bei größeren "
+                "Importen stehen die Wahl des Importmodus und die Übersicht vor dem Messen jetzt in einem Fenster "
+                "„STEP-Import starten“ statt in zwei Fenstern nacheinander. Messung, Werte und Preise wie bisher.",
+                "STEP-Import: Moduswahl und Übersicht in einem Startfenster"],
     ["0.9.793", "<b>STEP-Prüfdialog: Detailbereich rechts</b> (STEP-Import-Dialog modernisieren, Paket S4): "
                 "Neben der Liste stehen die Reiter 3D, Details, Merkmale und Herkunft. Details zeigt zum gewählten "
                 "Teil Erkennung, Art, Maße und den ganzen Hinweis, dazu „Passt“ und „Teil ▾“ mit den Aktionen des "
