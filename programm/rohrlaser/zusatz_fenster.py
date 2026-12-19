@@ -41,6 +41,49 @@ def _eingebettet(d):
     return d
 
 
+class _Arbeitsgaenge:
+    """Quelle für die eingebettete Tabelle „Alle Arbeitsgänge“ (arbeitsgaenge_dialog, Z6): dieselben Aufrufe wie die
+    Angebotsseite (arbeitsgaenge_zeilen, arbeitsgang_annehmen, arbeitsgang_ablehnen), aber auf den Entwürfen des
+    Fensters; gespeichert wird mit OK."""
+
+    def __init__(self, fenster):
+        self.fenster = fenster
+        self.db = fenster.seite.db
+
+    def _regeln(self):
+        try:
+            return self.db.zeilen("arbeitsgang_regeln")
+        except Exception:           # noqa: BLE001 – ohne Datenbank keine Regeln
+            return []
+
+    def arbeitsgaenge_zeilen(self):
+        f, s = self.fenster, self.fenster.seite
+        return arbeitsgaenge.uebersicht(s.kopf, [f.entwuerfe[pid] for pid in f.ids], s.k, s.tabellen, self._regeln())
+
+    def arbeitsgang_annehmen(self, position_id, name):
+        f, s = self.fenster, self.fenster.seite
+        p = f.entwuerfe.get(position_id)
+        neu = arbeitsgaenge.annehmen(p, name, self._regeln(), s.tabellen, s.kopf, s.k) if p else None
+        if neu is None:
+            f.fehler.setText(f"„{name}“ ist schon in der Position oder nicht in den Zusatzarbeiten.")
+            return False
+        felder = dict(zusatz=neu)
+        if name in arbeitsgaenge.lesen(p)["abgelehnt"]:
+            felder["arbeitsgaenge"] = arbeitsgaenge.ablehnen(p, name, zurueck=True)
+        f._setzen(felder, position_id)
+        f._reiter_texte()
+        return True
+
+    def arbeitsgang_ablehnen(self, position_id, name, zurueck=False):
+        f = self.fenster
+        p = f.entwuerfe.get(position_id)
+        if p is None:
+            return False
+        f._setzen(dict(arbeitsgaenge=arbeitsgaenge.ablehnen(p, name, zurueck)), position_id)
+        f._reiter_texte()
+        return True
+
+
 EDITOR_FELDER = ("gewinde", "zusatz", "arbeitsgaenge", "gewinde_liste")
 
 
@@ -87,7 +130,7 @@ class ZusatzFenster(QDialog):
     Felder)} vom letzten Öffnen im selben Editor, damit der Zwischenstand beim erneuten Öffnen erhalten bleibt."""
 
     def __init__(self, seite, zeilen, reiter=None, weitere=None, neu=None, satz=None, bereiche=None, editor=False,
-                 vorlage=None):
+                 vorlage=None, alle_arbeitsgaenge=False):
         super().__init__(seite)
         self.seite = seite
         zeilen = [zeilen] if isinstance(zeilen, int) else list(zeilen)
@@ -96,6 +139,7 @@ class ZusatzFenster(QDialog):
         self.fehlt = set()
         self.ergebnis = None
         self.editor, self.vorlage = editor, dict(vorlage or {})
+        self.alle_arbeitsgaenge, self.arbeit = alle_arbeitsgaenge, None      # Haken im Reiter Offen (Z6)
         self.bereiche = list(bereiche or [(None, zeilen, satz)])
         self.resize(1240, 720)
         lay = QVBoxLayout(self)
@@ -278,7 +322,20 @@ class ZusatzFenster(QDialog):
         self._leeren(w)
         s = self.seite
         if i == OFFEN:
-            w.layout().addWidget(self._offen_liste())
+            from PySide6.QtWidgets import QCheckBox
+            haken = QCheckBox("Alle Arbeitsgänge zeigen")
+            haken.setToolTip("Alle Arbeitsgänge der Positionen mit Menge, Zeit und € je Teil, auch die gerechneten und "
+                             "die abgelehnten; automatische abwählen oder fest übernehmen, Ablehnung zurücknehmen")
+            haken.setChecked(self.alle_arbeitsgaenge)
+            haken.toggled.connect(self._alle_arbeitsgaenge)
+            w.layout().addWidget(haken)
+            self.arbeit = None
+            if self.alle_arbeitsgaenge:
+                from .arbeitsgaenge_dialog import ArbeitsgaengeDialog
+                self.arbeit = _eingebettet(ArbeitsgaengeDialog(None, _Arbeitsgaenge(self), eingebettet=True))
+                w.layout().addWidget(self.arbeit, 1)
+            else:
+                w.layout().addWidget(self._offen_liste())
         elif i == BOHRUNGEN:
             self.bohr = None
             if self.editor:
@@ -327,6 +384,10 @@ class ZusatzFenster(QDialog):
                                if (s.kopf or {}).get("kundennr") else None),
                 positionen=s.positionen, neu=self.neu, satz=satz))
             w.layout().addWidget(self.zusatz)
+
+    def _alle_arbeitsgaenge(self, an):
+        self.alle_arbeitsgaenge = bool(an)
+        self._aufbauen(OFFEN)
 
     def _knoepfe(self, zl, art, schluessel, nur_zeichen=True, wort=""):
         for ja, zeichen, tipp in ((True, "✓", "übernehmen bzw. bestätigen"), (False, "✗", "ablehnen")):

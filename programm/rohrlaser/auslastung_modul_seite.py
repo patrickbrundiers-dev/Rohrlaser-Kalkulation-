@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (QFileDialog, QHBoxLayout, QLabel, QPushButton, QS
                                QVBoxLayout, QWidget)
 
 from . import auslastung_modul as M
-from . import stil
+from . import protokoll, stil
 
 PROGNOSE, MODUL, FEHLER = 0, 1, 2
 
@@ -112,8 +112,8 @@ class AuslastungModulSeite(QWidget):
             if self.adb is not None:
                 try:
                     self.adb.schliessen()
-                except Exception:                 # noqa: BLE001
-                    pass
+                except Exception as f:            # noqa: BLE001
+                    protokoll.warnung(f"Auslastung: Datenbank nach Fehler nicht geschlossen: {f}")
             self.adb = self.bereich = None
             self.fehler_text = f"{type(e).__name__}: {e}"
             self.fehler.setHtml(
@@ -190,6 +190,6 @@ class AuslastungModulSeite(QWidget):
         if self.adb is not None:
             try:
                 self.adb.schliessen()
-            except Exception:                     # noqa: BLE001
-                pass
+            except Exception as f:                # noqa: BLE001
+                protokoll.warnung(f"Auslastung: Datenbank nicht geschlossen: {f}")
             self.adb = None

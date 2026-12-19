@@ -21,13 +21,20 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.806", "<b>Eine Auslastung: die Rohrlaser Auslastung als Seite der Kalkulation</b> (Lückenplan Paket 5, "
+    ["0.9.807", "<b>Eine Auslastung: die Rohrlaser Auslastung als Seite der Kalkulation</b> (Lückenplan Paket 5, "
                 "Teil 2): Fertigung → Auslastung hat den Knopf <i>Mit Rohrlaser Auslastung verbinden …</i>. "
                 "Verbunden zeigt die Seite die Auslastung selbst mit allen Reitern, denselben Aufträgen, derselben "
                 "Plantafel und denselben Zahlen wie im eigenen Programm; geladen wird sie erst beim Öffnen. Die "
                 "bisherige Prognose aus Angeboten bleibt zuschaltbar, ohne Verbindung ändert sich nichts "
                 "([[auslastung]]).",
      "Fertigung → Auslastung zeigt verbunden die Rohrlaser Auslastung selbst"],
+    ["0.9.806", "<b>Ein Fenster für Zusatzarbeiten, Bohrungen und Arbeitsgänge</b> (Plan „Zusatzarbeiten, Bohrungen "
+                "prüfen und Vorschläge zusammenführen“, Z6, Abschluss): <i>Arbeitsgänge vorschlagen …</i> öffnet jetzt "
+                "das Fenster Zusatzarbeiten für das ganze Angebot, Reiter Offen mit dem Haken <i>Alle Arbeitsgänge "
+                "zeigen</i> statt des eigenen Fensters „Arbeitsgänge je Position“; Annehmen und Ablehnen gelten mit "
+                "OK. Nach dem STEP-Import führt <i>Offene Punkte prüfen …</i> in der Meldung zum Reiter Offen, mit "
+                "derselben Zahl wie der gelbe Knopf ([[arbeitsgaenge]]).",
+                "Arbeitsgänge und offene Punkte nach dem Import im Zusatzarbeiten-Fenster"],
     ["0.9.805", "<b>Auslastung nach dem neuen Design</b> (Lückenplan Paket 5, Teil 1): Terminrisiko und Auslastung "
                 "in <b>blau / orange / rot</b> statt grün / gelb / rot (auch bei Rot-Grün-Schwäche lesbar), in der "
                 "Seite Auslastung der Kalkulation ([[auslastung]]) und in der Rohrlaser Auslastung 3.19. Dort neu: "

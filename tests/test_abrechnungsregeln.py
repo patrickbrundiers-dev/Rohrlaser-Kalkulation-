@@ -134,10 +134,17 @@ assert "automatisch" in st[0] and st[1] == unterzeilen.AUTO, texte              
 z_ag = [x for x in s.arbeitsgaenge_zeilen() if x["position_id"] == rohr["id"] and x["arbeitsgang"] == ZUSATZ_STRAHLEN]
 assert len(z_ag) == 1 and z_ag[0]["status"] == ag.AUTOMATISCH
 assert s.pos_modell._zusatz_auto(p) == "Strahlen (automatisch)"
-dlg = s.arbeitsgaenge_vorschlagen(dialog=lambda d: None)
-dlg.waehlen(rohr["id"], ZUSATZ_STRAHLEN)
-assert dlg.ablehnen_knopf.isEnabled() and dlg.ablehnen_knopf.text() == "Abwählen"
-assert dlg.ausfuehren("ablehnen")
+
+
+def abwaehlen(f):           # Menü „Arbeitsgänge vorschlagen …“ = Fenster Zusatzarbeiten, alle Arbeitsgänge (Z6)
+    dlg = f.arbeit
+    dlg.waehlen(rohr["id"], ZUSATZ_STRAHLEN)
+    assert dlg.ablehnen_knopf.isEnabled() and dlg.ablehnen_knopf.text() == "Abwählen"
+    assert dlg.ausfuehren("ablehnen")
+    f._ok()
+
+
+assert s.arbeitsgaenge_vorschlagen(dialog=abwaehlen)
 p = next(x for x in s.positionen if x["id"] == rohr["id"])
 assert not [x for x in rechnen.zusatz_werte(p, s.k, s.tabellen, s.kopf) if x["name"] == ZUSATZ_STRAHLEN]
 assert abs(s._rechnung()[1]["verkauf"] - vorher[1]["verkauf"]) < 1e-6                                  # abgewählt kostet nichts
