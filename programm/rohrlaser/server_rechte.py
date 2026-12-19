@@ -26,6 +26,10 @@ FUNKTION_PFLEGEN = "rl_rechte_pflegen"
 FUNKTION_DDL = "rl_ddl_schutz"         # Ereignis-Trigger: Struktur ändern nur Verwalter (Systemaudit 29.11., SA-01)
 FUNKTION_SYSTEM = "rl_system_schutz"   # Systemtabellen und Protokolle (Systemaudit 03.12.2026, SYS-001)
 FUNKTION_POSITIONEN = "rl_positionen_schutz"   # Positionen mehrerer Angebote löschen (C-2026-008 C8-17)
+FUNKTION_LOESCHPROTOKOLL = "rl_loeschprotokoll"   # jedes gelöschte Angebot ins Serverprotokoll (Lückenplan L05)
+LOESCHGRUND = "rohrlaser.loeschgrund"   # setzt das Programm vor dem Löschen (loeschgrund_setzen); fehlt = am Programm vorbei
+P_GELOESCHT = "geloescht"               # Art im Serverprotokoll
+OHNE_PROGRAMM = "ohne Programm, direkt in der Datenbank"
 # Systemaudit A-2026-008 (SYS-001): Diese Tabellen schreibt ein Mitarbeiter-Login (rl_…, kein Verwalter) nie direkt
 # um. „gesperrt“: kein Schreiben (Pflichtversion, Schema, Ablage stehen hier; nur Verwalter und der Server selbst);
 # „anfuegen“: nur neue Zeilen, kein Ändern oder Löschen (Nummernregister, Protokolle). Ein dritter Wert erlaubt das
@@ -229,6 +233,64 @@ BEGIN
 END $f$"""
 
 
+def _loeschprotokoll_sql():
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_LOESCHPROTOKOLL}() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp AS $f$
+DECLARE
+  n bigint;
+  liste text;
+  wer text := session_user;
+  grund text := coalesce(nullif(current_setting('{LOESCHGRUND}', true), ''), '{OHNE_PROGRAMM}');
+BEGIN
+  IF TG_OP = 'TRUNCATE' THEN
+    EXECUTE format('SELECT count(*) FROM %I.%I', TG_TABLE_SCHEMA, TG_TABLE_NAME) INTO n;
+    liste := 'alle (TRUNCATE)';
+  ELSE
+    SELECT count(*) INTO n FROM weg;
+    SELECT string_agg(coalesce(nullif(nummer, ''), 'ID ' || id::text), ', ') INTO liste
+      FROM (SELECT id, nummer FROM weg ORDER BY id LIMIT 20) x;
+    IF n > 20 THEN liste := liste || ' …'; END IF;
+  END IF;
+  IF n = 0 THEN RETURN NULL; END IF;
+  IF left(wer, {len(sb.LOGIN_PRAEFIX)}) = '{sb.LOGIN_PRAEFIX}' THEN wer := upper(substr(wer, {len(sb.LOGIN_PRAEFIX) + 1})); END IF;
+  EXECUTE format('INSERT INTO %I.server_protokoll (kuerzel, platz, art, objekt, text) VALUES ($1, $2, $3, $4, $5)',
+                 TG_TABLE_SCHEMA)
+    USING wer, coalesce(host(inet_client_addr()), 'Server'), '{P_GELOESCHT}', left(liste, 500),
+          format('%s Angebot(e) gelöscht: %s (%s)', n, liste, grund);
+  RETURN NULL;
+END $f$"""
+
+
+def loeschprotokoll_einrichten(con):
+    """Lückenplan 17.12.2026, L05 (Paket 6): jedes Löschen von Angeboten am Server landet im Serverprotokoll (wer,
+    von welcher Adresse, welche Nummern, Grund). Das Programm nennt vor dem Löschen den Grund (loeschgrund_setzen);
+    fehlt er, steht „ohne Programm, direkt in der Datenbank“ im Protokoll. Statement-Trigger mit den gelöschten Zeilen,
+    ALWAYS (auch bei session_replication_role = replica); TRUNCATE wird vorher gezählt. SECURITY DEFINER: der
+    Eintrag gelingt auch ohne eigenes Schreibrecht am Protokoll. Als rohrlaser_app, mehrfach aufrufbar; ohne Tabellen
+    angebote oder server_protokoll nichts. Ergebnis: True, wenn eingerichtet."""
+    da = {z[0] for z in con.execute("SELECT table_name FROM information_schema.tables "
+                                    "WHERE table_schema = current_schema()").fetchall()}
+    if not {"angebote", "server_protokoll"} <= da:
+        return False
+    con.execute(_loeschprotokoll_sql())
+    for name, sql in (
+            ("rl_loeschprotokoll", f"AFTER DELETE ON angebote REFERENCING OLD TABLE AS weg FOR EACH STATEMENT "
+                                   f"EXECUTE FUNCTION public.{FUNKTION_LOESCHPROTOKOLL}()"),
+            ("rl_loeschprotokoll_leeren", f"BEFORE TRUNCATE ON angebote FOR EACH STATEMENT "
+                                          f"EXECUTE FUNCTION public.{FUNKTION_LOESCHPROTOKOLL}()")):
+        con.execute(f"DROP TRIGGER IF EXISTS {name} ON angebote")
+        con.execute(f"CREATE TRIGGER {name} {sql}")
+        con.execute(f"ALTER TABLE angebote ENABLE ALWAYS TRIGGER {name}")
+    return True
+
+
+def loeschgrund_setzen(con, grund):
+    """Grund für das folgende Löschen in dieser Transaktion (nur PostgreSQL; das Löschprotokoll liest ihn)."""
+    if getattr(con, "art", "") == "postgres":
+        con.execute("SELECT set_config(?, ?, true)", (LOESCHGRUND, grund))
+
+
 def positionen_schutz_einrichten(con):
     """C-2026-008 C8-17 (Rest von SYS-001, Korrekturpunkt 3): Ein Mitarbeiter mit Recht „Bearbeiten“ ohne Recht
     „Angebote löschen“ konnte mit eigener Verbindung am Programm vorbei alle Positionen löschen (DELETE FROM
@@ -329,6 +391,7 @@ def tabellen_einrichten(con):
         n += 1
     n += positionen_schutz_einrichten(con)
     system_schutz_einrichten(con)
+    loeschprotokoll_einrichten(con)
     return n
 
 

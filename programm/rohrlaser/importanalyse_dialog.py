@@ -22,18 +22,18 @@ import html
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush
-from PySide6.QtWidgets import (QDialog, QDialogButtonBox, QFileDialog, QHeaderView, QLabel, QPushButton, QSplitter,
+from PySide6.QtWidgets import (QDialog, QFileDialog, QHeaderView, QLabel, QPushButton, QSplitter,
                                QTableWidget, QTableWidgetItem, QTabWidget, QTextBrowser, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
 
 from . import bauteil_analyse as ba
 from . import baugruppe_analyse as bga
 from . import konturrolle as kr
-from . import stil
+from . import design, stil
 
-STUFE_FARBE = {"sicher": stil.GRUEN, "prüfen": "#B7791F", "unsicher": stil.ROT}
+STUFE_FARBE = {"sicher": stil.GRUEN, "prüfen": design.ORANGE, "unsicher": stil.ROT}
 # Schneidbarkeit je Kontur (konturrolle.STUFEN): 1 eindeutig … 4 nicht sicher
-SCHNEIDBAR_FARBE = {1: stil.GRUEN, 2: "#2E6DA4", 3: "#B7791F", 4: stil.ROT}
+SCHNEIDBAR_FARBE = {1: stil.GRUEN, 2: design.FOKUS, 3: design.ORANGE, 4: stil.ROT}
 SCHRITTE = ("Import", "Analyse", "Ergebnis", "Kontrolle", "Korrektur", "Kalkulation")
 ZIFFERN = "①②③④⑤⑥"
 
@@ -61,7 +61,7 @@ def schritt_html(z, aktiv=3, ampel=None):
         + (f", <span style='color:{stil.ROT}'>{z['nicht_lesbar']} nicht lesbar</span>" if z["nicht_lesbar"] else ""),
         f"{z['teile']} Teil{'e' if z['teile'] != 1 else ''}",
         f"<span style='color:{stil.GRUEN}'>{z['sicher']} sicher</span>"
-        + (f" · <span style='color:#B7791F'>{z['pruefen']} prüfen</span>" if z["pruefen"] else "")
+        + (f" · <span style='color:{design.ORANGE}'>{z['pruefen']} prüfen</span>" if z["pruefen"] else "")
         + (f" · <span style='color:{stil.ROT}'>{z['unsicher']} "
            f"{'nicht übernehmbar' if ampel is not None else 'unsicher'}</span>" if z["unsicher"] else ""),
         "3D, Merkmale", "Art, Profil, Passt", "Übernehmen"]
@@ -190,21 +190,22 @@ class ImportanalyseDialog(QDialog):
         self.dateien = bga.alle(messwerte)
         self.summe = bga.zusammenfassung(self.dateien)
         lay = QVBoxLayout(self)
+        from . import bausteine, step_neben
+        kat = ", ".join(f"{n} {k}" for k, n in sorted(self.summe["kategorien"].items(), key=lambda x: -x[1]))
+        self.kopf = step_neben.kopf("Importanalyse", f"{self.summe['koerper']} Körper in {self.summe['dateien']} "
+                                    f"Datei(en), {self.summe['verschiedene']} verschiedene Teile, "
+                                    f"{self.summe['baugruppen']} Rohrlaser-Baugruppe(n) · {kat}")
+        lay.addWidget(self.kopf)
         z = schritt_zahlen(messwerte)
         kopf = QLabel(schritt_html(z, aktiv=3, ampel=ampel))
         kopf.setTextFormat(Qt.RichText)
         kopf.setWordWrap(True)
         lay.addWidget(kopf)
-        kat = ", ".join(f"{n} {k}" for k, n in sorted(self.summe["kategorien"].items(), key=lambda x: -x[1]))
-        info = QLabel(f"{self.summe['koerper']} Körper in {self.summe['dateien']} Datei(en), "
-                      f"{self.summe['verschiedene']} verschiedene Teile, {self.summe['baugruppen']} Rohrlaser-"
-                      f"Baugruppe(n) · {kat}")
-        info.setWordWrap(True)
-        lay.addWidget(info)
         zk = zukauf_text(self.summe["kategorien"])
         if zk:          # Laserhub-Vergleich L5: Zukaufteile gesammelt über die vorhandene Materialanfrage
             self.zukauf_hinweis = QLabel(zk)
             self.zukauf_hinweis.setWordWrap(True)
+            self.zukauf_hinweis.setObjectName("nebentext")
             lay.addWidget(self.zukauf_hinweis)
         self.reiter = QTabWidget()
         lay.addWidget(self.reiter, 1)
@@ -212,13 +213,10 @@ class ImportanalyseDialog(QDialog):
         self._baugruppen_reiter()
         self._dateien_reiter()
         self._pruefung_reiter()
-        knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
-        knoepfe.button(QDialogButtonBox.Close).setText("Schließen")
-        self.csv_knopf = QPushButton("Bauteilliste als CSV …")
-        self.csv_knopf.clicked.connect(lambda: self.csv_speichern())
-        knoepfe.addButton(self.csv_knopf, QDialogButtonBox.ActionRole)
-        knoepfe.rejected.connect(self.reject)
-        lay.addWidget(knoepfe)
+        self.csv_knopf = bausteine.knopf("Bauteilliste als CSV …", klick=lambda: self.csv_speichern())
+        self.csv_knopf.setEnabled(bool(self.zeilen))
+        self.fuss = step_neben.fuss([self.csv_knopf], schliessen=self.reject)
+        lay.addWidget(self.fuss)
 
     # ------------------------------------------------------------------ Bauteile + Merkmale
     def _bauteile_reiter(self):
@@ -488,7 +486,7 @@ class ImportanalyseDialog(QDialog):
 # ---------------------------------------------------------------------------------------------- Geometrieprüfung
 PRUEF_SPALTEN = ("Datei", "Körper", "Bauteil", "Status", "Toleranz [mm]", "Fehler", "Reparatur", "CAD-Prüfwerte",
                  "Hinweise")
-STATUS_FARBE = {"korrekt": stil.GRUEN, "unsicher": "#B7791F", "reparierbar": "#2B6CB0", "fehlerhaft": stil.ROT,
+STATUS_FARBE = {"korrekt": stil.GRUEN, "unsicher": design.ORANGE, "reparierbar": design.FOKUS, "fehlerhaft": stil.ROT,
                 "Zukauf": stil.TEXT_GRAU, "nicht geprüft": stil.TEXT_GRAU}
 EINGESCHRAENKT_ZUSATZ = " · eingeschränkt geprüft"
 STATUS_TEXT = {"korrekt": "korrekt erkannt", "unsicher": "unsicher", "reparierbar": "reparierbar",

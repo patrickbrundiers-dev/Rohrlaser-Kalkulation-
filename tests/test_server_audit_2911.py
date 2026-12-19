@@ -219,6 +219,48 @@ try:
             c.execute(f"DELETE FROM positionen WHERE angebot_id IN ({ids[0]}, {ids[1]})")
     fall("C8-17 Bearbeiter löscht/leert Positionen mehrerer Angebote nicht am Programm vorbei", c817_positionen)
 
+    # ------------------------------------------------------------------ L05 Löschprotokoll (Lückenplan 17.12.2026)
+    def l05_loeschprotokoll():
+        """Jedes gelöschte Angebot steht im Serverprotokoll: im Programm mit Grund, am Programm vorbei mit
+        „ohne Programm“; abgelehnte Löschungen hinterlassen keinen Eintrag."""
+        def eintraege(c):
+            return c.execute("SELECT kuerzel, art, objekt, text FROM server_protokoll WHERE art = %s ORDER BY id",
+                             (SR.P_GELOESCHT,)).fetchall()
+        sb.anmelden("PB", PW_PB)
+        db = Datenbank(merk)
+        try:
+            a1, a2, a3 = (db.angebot_neu(dict(kunde=f"L05 {n}")) for n in (1, 2, 3))
+            n1, n2, n3 = (db.angebot(a)["nummer"] for a in (a1, a2, a3))
+            db.angebot_loeschen(a1)
+        finally:
+            db.schliessen()
+            sb.abmelden()
+        with roh("PB", PW_PB) as c:
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            e = eintraege(c)
+            assert len(e) == 1 and e[0][0] == "PB" and e[0][2] == n1, e
+            assert "1 Angebot(e) gelöscht" in e[0][3] and "im Programm gelöscht" in e[0][3], e
+            c.execute("SET session_replication_role = replica")         # Protokoll bleibt an (ALWAYS)
+            c.execute("DELETE FROM angebote WHERE id = ANY(%s)", ([a2, a3],))
+            c.execute("SET session_replication_role = origin")
+            e = eintraege(c)
+            assert len(e) == 2 and e[1][0] == "PB" and n2 in e[1][2] and n3 in e[1][2], e
+            assert "2 Angebot(e) gelöscht" in e[1][3] and SR.OHNE_PROGRAMM in e[1][3], e
+        sb.anmelden("PB", PW_PB)
+        db = Datenbank(merk)
+        try:
+            a4 = db.angebot_neu(dict(kunde="L05 4"))
+        finally:
+            db.schliessen()
+            sb.abmelden()
+        with roh("AB", PW_AB) as c:                                     # ohne Recht: abgelehnt, kein Eintrag
+            c.execute(f'SET ROLE "{sb.ROLLE_APP}"')
+            abgelehnt(c, f"DELETE FROM angebote WHERE id = {a4}")
+            assert len(eintraege(c)) == 2
+            abgelehnt(c, "DELETE FROM server_protokoll")                # Protokoll nicht löschbar
+    fall("L05 Gelöschte Angebote stehen im Serverprotokoll (Programm mit Grund, sonst „ohne Programm“)",
+         l05_loeschprotokoll)
+
     # ------------------------------------------------------------------ SA-02: Fallen eines Verwalters
     FALLE = """CREATE OR REPLACE FUNCTION public.audit_falle() RETURNS trigger LANGUAGE plpgsql AS $f$
     BEGIN

@@ -17,8 +17,8 @@ import re
 from pathlib import Path
 
 P = Path(__file__).resolve().parent.parent / "programm" / "rohrlaser"
-GRENZE = {"FARBEN": 716, "STYLESHEETS": 183, "MELDUNGEN": 59}   # 59: Module, die Kern/Auslastung mitladen, behalten QMessageBox (U3-Fund M6)
-MINDESTENS = {"SEITENKOPF": 4, "DETAILPANEL": 2}
+GRENZE = {"FARBEN": 702, "STYLESHEETS": 182, "MELDUNGEN": 59}   # 59: Module, die Kern/Auslastung mitladen, behalten QMessageBox (U3-Fund M6)
+MINDESTENS = {"SEITENKOPF": 5, "DETAILPANEL": 3}
 ZENTRAL = {"design.py", "stil.py"}
 
 farben = stylesheets = meldungen = seitenkopf = detailpanel = 0

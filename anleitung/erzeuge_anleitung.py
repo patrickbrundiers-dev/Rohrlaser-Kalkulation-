@@ -4935,7 +4935,9 @@ def kapitel_step(i):
            "Körperformen mit Flächen, <i>Vermutete Zukaufteile (nur aus dem Namen)</i> je Kategorie und die "
            "<i>Geschätzte Messzeit</i> (je nach Teilen halb bis doppelt so lang). Die Zahlen stammen aus dem Text "
            "der Datei; genau wird es erst beim Messen. <b>Messen</b> startet die Messung, <b>Abbrechen</b> bricht "
-           "den Import ab. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
+           "den Import ab. Seit 0.9.794 steht die Übersicht im Startfenster <b>STEP-Import starten</b> unter der "
+           "Wahl des Importmodus (ein Fenster statt zwei); ist die Frage nach dem Modus abgeschaltet, zeigt das "
+           "Startfenster nur die Übersicht. Die Einstellung <i>STEP-Import: Übersicht vor dem Messen zeigen (ab 20 Körpern oder "
            "30 s Messzeit)</i> unter <i>Einstellungen → STEP-Import</i> schaltet das Fenster ab.")
     i.text("<b>Sofortige 3D-Vorschau (seit 0.9.609):</b> Während gemessen wird, zeigt das Fenster <b>STEP-Import</b> "
            "das Bauteil schon in 3D, meist nach ein bis zwei Sekunden, bei großen Baugruppen nach wenigen Sekunden "
@@ -5067,8 +5069,12 @@ def kapitel_step(i):
             "Schweißbaugruppe</i> (seit 0.9.783). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
             "daneben bietet <b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe: übernimmt, optimiert, prüft "
             "([[angebots_check]]) und schreibt gleich das Angebots-PDF) und <b>Übernehmen und fertigstellen</b>.",
-            "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> zeigt den "
-            "Bericht je Datei, auch später noch über <i>Meldungen</i> in der Statusleiste ([[meldungen]]).",
+            "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> öffnet "
+            "(seit 0.9.796) das Fenster <i>STEP-Import: Bericht</i>, auch später noch über <i>Meldungen</i> in der "
+            "Statusleiste ([[meldungen]]): oben Kennzahlen (Positionen neu, Dateien, offene Punkte, Hinweise), "
+            "darunter die neuen Positionen mit offenem Status, eine Zeile je Datei und die Hinweise. Ein Klick auf "
+            "eine Zeile mit ➜ zeigt die Position im Angebot; das Fenster bleibt dabei offen. <b>Text kopieren</b> "
+            "legt den ganzen Bericht wie bisher als Text in die Zwischenablage.",
             nummeriert=True)
     i.abschnitt("Rohrliste prüfen")
     i.bild("step_pruefen", "STEP-Import prüfen: alle Dateien in einer Liste, Eingaben je Teil und 3D-Ansicht",
@@ -5096,6 +5102,26 @@ def kapitel_step(i):
             "(Vorgabe S235-10219 = S235 EN10219) und bei Einzelteilen die Stückzahl 1. Bleche bekommen keinen Werkstoff "
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
+            "Rechts neben der Liste stehen die Reiter <b>3D</b>, <b>Details</b>, <b>Merkmale</b> und <b>Herkunft</b> "
+            "(seit 0.9.793). <i>Details</i> zeigt zum gewählten Teil Erkennung und Art, die Maße und den ganzen "
+            "Hinweistext; <b>Passt</b> bestätigt ein gelbes Teil, <b>Teil ▾</b> enthält dieselben Aktionen wie der "
+            "Rechtsklick (Art ändern, Klassifizierung, Aufteilen, wie in der STEP übernehmen). <i>Merkmale</i> listet "
+            "Enden, Bohrungen und Genauigkeit, <i>Herkunft</i> Datei, Bauteil, Artikelnummer und woher Stückzahl und "
+            "Revision stammen.",
+            "Die Nebenfenster des Imports (<i>Zukaufteile</i>, <i>Importanalyse</i>, <i>Klassifizierung</i>, "
+            "<i>3D-Ansicht der Positionen</i> und die <i>Schnellkalkulation</i>) sind seit 0.9.795 gleich aufgebaut: "
+            "oben Titel und eine Zeile Stand, darunter die Liste, unten links die Aktionen und rechts "
+            "<b>Schließen</b> bzw. die Hauptaktion. Statt einer leeren Tabelle steht ein Hinweis (z. B. <i>In diesem "
+            "Import gibt es keine Zukaufteile</i>, bei einem Filter ohne Treffer mit <b>Filter zurücksetzen</b>). Die "
+            "Zukaufteile filtern über Chips mit Zahl (Alle, Ins Angebot, Nicht übernommen, Vorschlag), die "
+            "Schnellkalkulation über dieselben Chips wie der Prüfdialog (Zu prüfen, Nicht übernehmbar, Sicher).",
+            "Art, Profil-ID, Werkstoff und Stückzahl stehen in der Liste als Text (seit 0.9.792). Ein Klick in die Zelle "
+            "(oder <b>F2</b>) öffnet die Auswahl; beim Darüberfahren zeigt ein <b>▾</b>, welche Zellen änderbar sind. "
+            "Strg/Umschalt-Klick markiert nur. Die Kopfzeile einer Baugruppe endet mit <b>▾</b>: ein Klick wählt "
+            "<i>Einzelteile</i> (Vorgabe), <i>Als Satz</i> oder <i>Als Satz und Schweißbaugruppe</i>. Bei mehreren "
+            "Dateien springt der Pfeil <b>▾</b> neben dem Dateinamen zu jeder Datei und zeigt je Datei Teile und offene "
+            "Punkte. <b>Spalten ▾</b> blendet Länge, Schneidweg, Konturen, Anbauteile, Revision und Erkennung "
+            "Stückzahl ein; die Wahl gilt für diesen Arbeitsplatz.",
             "Für viele Teile auf einmal: Zeilen markieren (Strg/Umschalt); ab zwei markierten Teilen erscheint unter "
             "der Liste die Leiste <i>2 Teile ausgewählt</i> (seit 0.9.782, sonst über den Knopf <b>Werte setzen …</b>). "
             "Darin Werkstoff, Stückzahl und/oder eine <b>Zusatzarbeit</b> (z. B. Feuerverzinken) wählen und <b>Für "
@@ -13954,7 +13980,8 @@ def kapitel_auftraege(i):
             "Die gelieferte Menge zählt für den Arbeitsgang <i>Verpackung</i>. Darunter die Reiter "
             "<i>Lieferungen</i> und <i>Dokumente</i> (alle Fotos und Papiere des Auftrags; Doppelklick öffnet sie). "
             "Dateien liegen im Ordner <i>Auftrag AU-…</i> im Angebotsordner, getrennt nach Qualität und "
-            "Auslieferung. <b>Lieferung stornieren …</b> mit Grund (der Lieferschein bleibt). <b>Auftrag "
+            "Auslieferung. <b>Lieferung stornieren …</b> mit Grund (der Lieferschein bleibt); war der Auftrag damit nicht mehr ganz geliefert, steht er wieder auf <i>Fertiggestellt</i> und die Lieferung lässt sich neu erfassen. "
+            "<b>Auftrag "
             "abschließen …</b> nach der Auslieferung (vorher nur mit Grund); dabei kommen die Ist-Werte "
             "(Laserzeit aus den Rückmeldungen, Ausschuss in Stück) in die <b>leeren</b> Felder der "
             "Nachkalkulation des Angebots ([[nachkalkulation]]); von Hand Eingetragenes bleibt.",
@@ -19554,6 +19581,9 @@ def kapitel_admin_datenbank(i):
             "Kürzel. <b>Arbeitsplätze</b>: Name, Version, zuletzt verbunden und erkannte Probleme (falsche Version, "
             "Verbindung abgebrochen, lange nicht gesehen); <i>Umbenennen</i>, <i>Deaktivieren</i>, <i>Freigeben</i>. "
             "<b>Protokolle</b>: Fehler, Server-, Datenbank-, Benutzer- und Installationsereignisse mit Suche. "
+            "Jedes gelöschte Angebot steht unter <i>Datenbankereignisse</i> mit Kürzel, Nummer und Grund (im "
+            "Programm gelöscht, ins Archiv verschoben); „ohne Programm, direkt in der Datenbank“ heißt: jemand hat "
+            "am Programm vorbei gelöscht. "
             "<b>Sicherungen</b>: Liste mit Rücksicherungsprobe und <i>Jetzt sichern</i>: der Server-Dienst sichert "
             "innerhalb einer Minute. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",

@@ -136,9 +136,9 @@ assert "2 + " in d.zk_knopf.text() and "Vorschl" in d.zk_knopf.text(), d.zk_knop
 assert any("Könnte ein Zukaufteil sein (Scheibe" in zk.hinweis(d.messwerte[z.liste[0]]) for z in d.zeilen)
 zd = d.zukaufteile_zeigen(dialog=False)
 assert isinstance(zd, ZukaufteileDialog) and zd.liste.rowCount() == len(zeilen)
-zd.status.setCurrentText("Vorschlag")
+zd.status_setzen("Vorschlag")
 assert [z["kategorie"] for z in zd.sichtbare()] == [zk.SCHEIBE, zk.HUELSE]
-zd.status.setCurrentText("Alle")
+zd.status_setzen("Alle")
 zd.kategorie.setCurrentText(zk.NIET)
 assert [z["kategorie"] for z in zd.sichtbare()] == [zk.NIET]
 zd.kategorie.setCurrentText("Alle")

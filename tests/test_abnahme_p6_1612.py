@@ -193,7 +193,7 @@ f = SimpleNamespace(positionen=[dict(art="Rohr", profil_id="QR 40x40x3", technik
                     drehfraes_bearbeiten=lambda r: aufrufe.append(("dreh", r)),
                     schneidweg_berechnen=lambda r: aufrufe.append(("rohr", r)),
                     f=SimpleNamespace(meldung=lambda *a, **k: aufrufe.append(("meldung",))))
-from PySide6.QtWidgets import QDialogButtonBox  # noqa: E402
+from PySide6.QtWidgets import QPushButton  # noqa: E402
 from rohrlaser.step_dialog import Positionen3DDialog  # noqa: E402
 
 quelle = (HIER.parent / "programm" / "rohrlaser" / "angebot_fenster.py").read_text(encoding="utf-8")
@@ -209,7 +209,7 @@ def satz_3d(zeile):
 
 
 p3 = satz_3d(1)                                           # Knopf „Im Editor öffnen“ auf der Blech-Zeile
-knopf = next(b for b in p3.findChildren(QDialogButtonBox)[0].buttons() if b.text() == "Im Editor öffnen")
+knopf = next(b for b in p3.findChildren(QPushButton) if b.text() == "Im Editor öffnen")
 knopf.click()
 app.processEvents()
 p3 = satz_3d(0)                                           # Doppelklick auf das Teil im 3D (Rohr-Zeile)

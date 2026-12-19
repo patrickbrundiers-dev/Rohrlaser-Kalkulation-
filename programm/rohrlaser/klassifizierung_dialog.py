@@ -4,10 +4,10 @@ gemessen ist, der Verlauf der Artwechsel und die Knöpfe Übernehmen, Letzte Än
 Erkennung wiederherstellen. Der Dialog ändert die Messwerte nicht selbst: er ruft die Funktionen des Prüfdialogs auf
 (setzen(klasse), zuruecknehmen(), automatisch()), damit Prüfdialog und 3D-Ansicht denselben Weg nehmen (B05)."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFormLayout, QLabel, QPushButton,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout)
+from PySide6.QtWidgets import (QAbstractItemView, QDialog, QFormLayout, QLabel, QSplitter, QTableWidget,
+                               QTableWidgetItem, QVBoxLayout)
 
-from . import step
+from . import bausteine, step, step_neben
 
 KANDIDAT_SPALTEN = ("Klasse", "Unterart", "Messung", "Grund")
 VERLAUF_SPALTEN = ("Zeit", "von", "nach", "Weg")
@@ -36,19 +36,28 @@ class KlassifizierungDialog(QDialog):
         super().__init__(parent)
         self.m, self._setzen, self._zurueck, self._auto = m, setzen, zuruecknehmen, automatisch
         self.setWindowTitle(f"Klassifizierung – {name}" if name else "Klassifizierung")
-        self.resize(820, 520)
+        self.resize(820, 560)
         lay = QVBoxLayout(self)
+        self.kopf = step_neben.kopf("Klassifizierung", name)
+        lay.addWidget(self.kopf)
+        jetzt = bausteine.karte("Jetzt")
         form = QFormLayout()
         self.l_klasse, self.l_zustand, self.l_grund, self.l_katalog = QLabel(), QLabel(), QLabel(), QLabel()
         self.l_grund.setWordWrap(True)
         self.l_katalog.setWordWrap(True)
-        form.addRow("Jetzt:", self.l_klasse)
+        form.addRow("Klasse:", self.l_klasse)
         form.addRow("Zustand:", self.l_zustand)
         form.addRow("Grund:", self.l_grund)
         form.addRow("Normteilkatalog:", self.l_katalog)
-        lay.addLayout(form)
-        lay.addWidget(QLabel("Klassen dieses Teils (jede gemessene ist wählbar; die Messung bleibt unverändert, "
-                             "Haken, Profil und Werkstoff merkt sich das Programm je Klasse):"))
+        jetzt.inhalt.addLayout(form)
+        lay.addWidget(jetzt)
+        teiler = QSplitter(Qt.Vertical)
+        klassen = bausteine.karte("Klassen dieses Teils")
+        hilfe = QLabel("Jede gemessene Klasse ist wählbar; die Messung bleibt unverändert, Haken, Profil und Werkstoff "
+                       "merkt sich das Programm je Klasse. Doppelklick übernimmt.")
+        hilfe.setObjectName("nebentext")
+        hilfe.setWordWrap(True)
+        klassen.inhalt.addWidget(hilfe)
         self.kandidaten = QTableWidget(0, len(KANDIDAT_SPALTEN))
         self.kandidaten.setHorizontalHeaderLabels(KANDIDAT_SPALTEN)
         self.kandidaten.setEditTriggers(QAbstractItemView.NoEditTriggers)
@@ -57,23 +66,23 @@ class KlassifizierungDialog(QDialog):
         self.kandidaten.verticalHeader().setVisible(False)
         self.kandidaten.itemSelectionChanged.connect(self._knoepfe)
         self.kandidaten.cellDoubleClicked.connect(lambda *_: self.uebernehmen())
-        lay.addWidget(self.kandidaten, 2)
-        lay.addWidget(QLabel("Verlauf der Änderungen:"))
+        klassen.inhalt.addWidget(self.kandidaten, 1)
+        teiler.addWidget(klassen)
+        verlauf = bausteine.karte("Verlauf der Änderungen")
         self.verlauf = QTableWidget(0, len(VERLAUF_SPALTEN))
         self.verlauf.setHorizontalHeaderLabels(VERLAUF_SPALTEN)
         self.verlauf.setEditTriggers(QAbstractItemView.NoEditTriggers)
         self.verlauf.verticalHeader().setVisible(False)
-        lay.addWidget(self.verlauf, 1)
-        knoepfe = QDialogButtonBox(QDialogButtonBox.Close)
-        self.k_uebernehmen = QPushButton("Klasse übernehmen")
-        self.k_zurueck = QPushButton("Letzte Änderung zurücknehmen")
-        self.k_auto = QPushButton("Automatische Erkennung wiederherstellen")
-        for k, fn in ((self.k_uebernehmen, self.uebernehmen), (self.k_zurueck, self.zuruecknehmen),
-                      (self.k_auto, self.automatisch)):
-            knoepfe.addButton(k, QDialogButtonBox.ActionRole)
-            k.clicked.connect(fn)
-        knoepfe.rejected.connect(self.reject)
-        lay.addWidget(knoepfe)
+        self.verlauf_stapel = step_neben.ListeOderLeer(self.verlauf)
+        verlauf.inhalt.addWidget(self.verlauf_stapel, 1)
+        teiler.addWidget(verlauf)
+        teiler.setSizes([260, 140])
+        lay.addWidget(teiler, 1)
+        self.k_uebernehmen = bausteine.knopf("Klasse übernehmen", haupt=True, klick=lambda: self.uebernehmen())
+        self.k_zurueck = bausteine.knopf("Letzte Änderung zurücknehmen", klick=lambda: self.zuruecknehmen())
+        self.k_auto = bausteine.knopf("Automatische Erkennung wiederherstellen", klick=lambda: self.automatisch())
+        self.fuss = step_neben.fuss([self.k_zurueck, self.k_auto], haupt=self.k_uebernehmen, schliessen=self.reject)
+        lay.addWidget(self.fuss)
         self.lesen()
 
     def lesen(self):
@@ -108,6 +117,10 @@ class KlassifizierungDialog(QDialog):
                                    WEG_TEXT.get(v.get("weg"), str(v.get("weg") or "")))):
                 self.verlauf.setItem(r, c, QTableWidgetItem(w))
         self.verlauf.resizeColumnsToContents()
+        if k["verlauf"]:
+            self.verlauf_stapel.liste()
+        else:
+            self.verlauf_stapel.leer("Noch keine Änderungen: die Klasse ist so, wie die Messung sie erkannt hat.")
         self._knoepfe()
 
     def gewaehlt(self):
