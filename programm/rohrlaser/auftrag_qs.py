@@ -428,6 +428,11 @@ def lieferung_stornieren(db, uid, lieferung_uid, grund):
                 if ag is not None and (r.get("daten") or {}).get("lieferung") == lieferung_uid:
                     au._ereignis(db, uid, au.RUECKMELDUNG, ziel=p["uid"], feld=ag["uid"], neu=ap.STORNO,
                                  alt=ag["name"], daten=dict(bezug=r["uid"], quelle=QUELLE_LIEFERUNG), bemerkung=grund)
+        # Lückenplan 17.12.2026 (Klickweg-Test): „Ausgeliefert“ stimmt nach dem Storno nicht mehr; ohne Rückschritt
+        # ließ sich die Lieferung nicht neu erfassen (liefern geht erst ab „Fertiggestellt“ zurück)
+        if a["status"] == au.AUSGELIEFERT and not alles_geliefert(au.auftrag(db, uid)):
+            au._ereignis(db, uid, au.STATUS, feld="status", alt=au.AUSGELIEFERT, neu=au.FERTIG,
+                         bemerkung=f"automatisch (Lieferung storniert: {grund})")
     return True
 
 

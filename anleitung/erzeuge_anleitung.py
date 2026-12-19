@@ -13971,7 +13971,8 @@ def kapitel_auftraege(i):
             "Die gelieferte Menge zählt für den Arbeitsgang <i>Verpackung</i>. Darunter die Reiter "
             "<i>Lieferungen</i> und <i>Dokumente</i> (alle Fotos und Papiere des Auftrags; Doppelklick öffnet sie). "
             "Dateien liegen im Ordner <i>Auftrag AU-…</i> im Angebotsordner, getrennt nach Qualität und "
-            "Auslieferung. <b>Lieferung stornieren …</b> mit Grund (der Lieferschein bleibt). <b>Auftrag "
+            "Auslieferung. <b>Lieferung stornieren …</b> mit Grund (der Lieferschein bleibt); war der Auftrag damit nicht mehr ganz geliefert, steht er wieder auf <i>Fertiggestellt</i> und die Lieferung lässt sich neu erfassen. "
+            "<b>Auftrag "
             "abschließen …</b> nach der Auslieferung (vorher nur mit Grund); dabei kommen die Ist-Werte "
             "(Laserzeit aus den Rückmeldungen, Ausschuss in Stück) in die <b>leeren</b> Felder der "
             "Nachkalkulation des Angebots ([[nachkalkulation]]); von Hand Eingetragenes bleibt.",
@@ -19571,6 +19572,9 @@ def kapitel_admin_datenbank(i):
             "Kürzel. <b>Arbeitsplätze</b>: Name, Version, zuletzt verbunden und erkannte Probleme (falsche Version, "
             "Verbindung abgebrochen, lange nicht gesehen); <i>Umbenennen</i>, <i>Deaktivieren</i>, <i>Freigeben</i>. "
             "<b>Protokolle</b>: Fehler, Server-, Datenbank-, Benutzer- und Installationsereignisse mit Suche. "
+            "Jedes gelöschte Angebot steht unter <i>Datenbankereignisse</i> mit Kürzel, Nummer und Grund (im "
+            "Programm gelöscht, ins Archiv verschoben); „ohne Programm, direkt in der Datenbank“ heißt: jemand hat "
+            "am Programm vorbei gelöscht. "
             "<b>Sicherungen</b>: Liste mit Rücksicherungsprobe und <i>Jetzt sichern</i>: der Server-Dienst sichert "
             "innerhalb einer Minute. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",

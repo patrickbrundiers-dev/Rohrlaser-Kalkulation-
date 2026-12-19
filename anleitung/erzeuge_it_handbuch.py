@@ -670,7 +670,9 @@ def kapitel_netzwerk(i):
     i.text(f"In der Datenbank gibt es die Rollen <i>{sb.ROLLE_APP}</i> (Eigentümer der Tabellen, kein Superuser), "
            f"<i>{sb.ROLLE_LESEN}</i> (nur lesen) und <i>{sb.ROLLE_VERWALTER}</i>. Jeder Mitarbeiter hat einen eigenen "
            f"Login <i>{sb.LOGIN_PRAEFIX}&lt;kürzel&gt;</i> mit Passwort (mindestens 8 Zeichen). An- und Abmeldungen, "
-           "Übernahmen, Übergaben und Benutzeränderungen stehen im Serverprotokoll.")
+           "Übernahmen, Übergaben und Benutzeränderungen stehen im Serverprotokoll. Jedes gelöschte Angebot "
+           "ebenfalls (Trigger <i>rl_loeschprotokoll</i>, Art <i>geloescht</i>, mit Login, Nummer und Grund); "
+           "wer direkt in der Datenbank löscht, erscheint mit Grund „ohne Programm“.")
     i.text(f"<b>Einzelrechte am Server</b>: Zusätzlich gibt es je änderndes Einzelrecht eine Gruppe "
            f"<i>{srt.PRAEFIX}&lt;recht&gt;</i> (z. B. Materialstammdaten, Preise, Angebote löschen, Benutzer "
            "verwalten). Trigger <i>rl_recht</i> an den geschützten Tabellen prüfen bei jedem Login "

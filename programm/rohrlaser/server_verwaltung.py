@@ -21,7 +21,7 @@ BEREICHE = {
     "alle": None,
     "fehler": None,                     # Einträge mit Fehler/misslungen + fehlgeschlagene Aufträge
     "server": ("dienst", "ablage", "anmeldeschutz", "netz"),
-    "datenbank": ("sicherung", "zurueckholen", "uebernahme", "dazunehmen", "heben"),
+    "datenbank": ("sicherung", "zurueckholen", "uebernahme", "dazunehmen", "heben", "geloescht"),
     "benutzer": (sm.P_ANMELDEN, sm.P_ABMELDEN, sm.P_BENUTZER, sm.P_UEBERNOMMEN, "abgemeldet", "rechte",
                  "uebergabe", "anfrage", "notiz"),
     "installation": ("installation", "update", "heben", "rollback"),

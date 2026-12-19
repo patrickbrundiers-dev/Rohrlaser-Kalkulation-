@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.798", "<b>Auftrag: stornierte Lieferung lässt sich neu erfassen</b>: Wurde die einzige Lieferung eines "
+                "Auftrags storniert, blieb er auf „Ausgeliefert“ stehen, und „Liefern …“ ging nicht mehr. Jetzt steht "
+                "er danach wieder auf „Fertiggestellt“ (mit Grund in der Historie) und die richtige Lieferung lässt "
+                "sich erfassen ([[auftraege]]). Gefunden durch neue Klickweg-Tests für Qualität, Auslieferung, Versand "
+                "und Rahmenaufträge. <b>Server: Löschprotokoll</b>: Jedes gelöschte Angebot steht im "
+                "Serverprotokoll (Datenbankereignisse) mit Kürzel, Nummer und Grund; wer am Programm vorbei direkt in "
+                "der Datenbank löscht, erscheint dort mit „ohne Programm“ ([[admin_server]]).",
+                "Storno der Lieferung wieder lieferbar; Serverprotokoll zeigt gelöschte Angebote"],
     ["0.9.797", "<b>STEP-Import-Dialog: Abschluss</b> (STEP-Import-Dialog modernisieren, Paket S10): Hinterlegungen "
                 "und Farben in Prüfdialog und Importanalyse nutzen die Farben des Designs (auch im Dunkelmodus "
                 "lesbar). Werte und Preise wie bisher.",

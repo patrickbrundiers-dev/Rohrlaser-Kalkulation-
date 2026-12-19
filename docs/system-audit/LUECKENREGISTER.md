@@ -14,10 +14,10 @@ Prio: P1 zuerst (gefährdet Ergebnis oder Betrieb) · P2 bald (spürbar im Allta
 | Nr. | Prio | Bereich | Lücke | Paket | Stand |
 | --- | --- | --- | --- | --- | --- |
 | L01 | P1 | Tests | Wöchentlicher Lauf `Pruefung/abdeckung` rot seit 14.12.2026 (Issue #911) | 1 | behoben im PR zu Paket 1, siehe unten; grün erst nach dem nächsten Wochenlauf |
-| L02 | P2 | Tests | 50 Programmdateien (rund 12.800 Zeilen) ohne Test mit Namensbezug, Schwerpunkt die Seiten der Auftragskette (AV, Produktion, QS, Versand, Auswertung; die Logik dahinter prüft `test_auftraege.py`), Rahmenaufträge, Anfragen-Karte, Import-Assistent | 2 | offen |
+| L02 | P2 | Tests | Abdeckungsmessung 17.12. (statt Namensbezug): AV 79 %, Produktion 74 %, Auswertung 97 % werden über die Oberfläche in `test_auftraege.py` bedient. Ohne Klickweg waren Qualität/Auslieferung (57 %), Versand (52 %) und Teile des Rahmenfensters (69 %). Offen bleiben Anfragen-Karte (68 %, Klickwege mit Outlook-Akten) und Import-Assistent | 2 | teilweise: `test_klickweg_auftragskette.py`, `test_klickweg_rahmen.py` (Paket 2, Fund: stornierte Lieferung ließ sich nicht neu erfassen, behoben in `auftrag_qs.lieferung_stornieren`) |
 | L03 | P3 | Tests | Preisgegenprobe Staffel = Angebot ohne Blech-/Zukaufaufschlag | 1 | behoben im PR zu Paket 1 |
 | L04 | P2 | Daten | Gelöschtes Angebot ohne Rückweg (nur ganze Datensicherung); Anfragen haben einen Papierkorb | 3 | offen, nach UI 3.0 U8 |
-| L05 | P3 | Rechte | Serverbetrieb: Login „Bearbeiten“ kann am Programm vorbei fremde Angebote ändern und einzeln löschen (Rest C8-17); Recht „Einkaufspreise anzeigen“ nur im Programm | 6 | offen: zuerst Löschprotokoll am Server, Umbau nur als Konzept |
+| L05 | P3 | Rechte | Serverbetrieb: Login „Bearbeiten“ kann am Programm vorbei fremde Angebote ändern und einzeln löschen (Rest C8-17); Recht „Einkaufspreise anzeigen“ nur im Programm | 6 | teilweise: Löschprotokoll am Server (`server_rechte.loeschprotokoll_einrichten`, 0.9.798); Umbau als Konzept in [KONZEPT_SCHREIBEN_UEBER_SERVERFUNKTIONEN.md](KONZEPT_SCHREIBEN_UEBER_SERVERFUNKTIONEN.md), Entscheidung bei Patrick |
 | L06 | P2 | Anfragen | Vertriebskarte (P1) und „Heute zu erledigen“ (P2) aus dem Plan 02.12.2026 nicht gebaut | 4 | offen, nach UI 3.0 |
 | L07 | P3 | Auslastung | Zwei Auslastungen (Programm eigene `auslastung*.py`, NexTube Auslastung `rl_auslastung`); Paket 5 aus A-2026-005 | 5 | offen: erst Designvorschlag der 5 Ansichten |
 | L08 | P3 | Material | Ausbauplan Materialdatenbank Pakete B–D | 7 | offen: gegen heute prüfen |
@@ -40,6 +40,17 @@ Lauf [49372863355](https://github.com/patrickbrundiers-dev/Rohrlaser-Kalkulation
 | `test_auftrag_mehrplatz` | echter kleiner Programmfehler: `auftraege.zusammenfassung` meldete „schon im Auftrag …“ ohne den Auftrag, das Fenster zeigte nur eine Meldung statt in den Auftrag zu springen; nur sichtbar, wenn zwei Plätze gleichzeitig übernehmen | behoben (0.9.790), Prüfung in `test_auftraege.py` |
 | `test_rl_auslastung`, `test_lesemodus`, `test_kontur_erkennung` | lokal unter coverage mit 4 parallelen Tests nicht nachgestellt | im nächsten Wochenlauf beobachten |
 | Abdeckungsbericht fehlte | der Schritt brach beim ersten roten Test ab | Bericht wird jetzt immer geschrieben; Ergebnis der Tests entscheidet weiter über rot/grün; der nächste grüne Wochenlauf schließt das Issue |
+
+## Paket 7: alte Pläne gegen heute (17.12.2026)
+
+Von 34 Punkten aus Materialdatenbank-Ausbauplan (23.11.), Abwicklungsplan (20.11.), „Nächste Verbesserung“ (15.11.)
+und Lizenz 2.0 sind 12 gebaut und gestrichen (Materialdatenbank Paket A, 2.3 Preisverlauf-Grafik, 4.2 Material aus
+dem Angebot anlegen, 4.3 Alternativen, 5.2 Sammelbearbeitung, 5.5 Änderungsverlauf, 5.6 durch PostgreSQL-Server,
+Abwicklung P7 durch Rohrgeometrie Phase 3). Klein und ohne Patricks Daten machbar: 2.1 Meldung am Stichtag,
+3.2 Materialanfrage aus dem Lieferantenvergleich, 1.4 Importregeln, 1.5 Teil-Rückgängig, 5.1 Dubletten,
+5.3 gespeicherte Ansichten, Abwicklung P3.2 Verschneidungen. P2.1 Instanzen gehört zum Performance-Plan (nur mit
+Messung). Bei Patrick: N3 Fristen EN 1090, N5 Normteil-Lager (Regel „kein Restelager“), Lizenzdienst L2-3
+(nur bei Pool-Lizenzen); Daten für 1.1 Importordner, 1.2 Staffeln im Import, 2.4 Preisindex, 4.5 Material je Auftrag.
 
 ## Braucht Patrick
 
