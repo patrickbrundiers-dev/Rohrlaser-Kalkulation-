@@ -10,8 +10,11 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 from . import einlastung, stil
 from . import wochen as auslastung
 
-BALKEN = {"gruen": "#4C9A5B", "gelb": "#D9A400", "rot": "#C8372D", "ist": "#7F8A99", "angebot": "#5B8DB8",
+# Lückenplan Paket 5 (Design 17.12.2026): Auslastung blau (frei) / orange (ab 80 %) / rot (über 100 %); die Schlüssel
+# heißen weiter „gruen“/„gelb“ (Stufen aus stufe()), damit Aufrufer unverändert bleiben
+BALKEN = {"gruen": "#1F5FA8", "gelb": "#C77700", "rot": "#C8372D", "ist": "#7F8A99", "angebot": "#7FA7CF",
           "auftrag": "#4E79A7"}
+STUFE_TEXT = {"gruen": "blau", "gelb": "orange", "rot": "rot"}
 RISIKO_TEXT = {einlastung.OK: "ok", einlastung.KNAPP: "knapp", einlastung.UEBER: "überschritten",
                einlastung.OHNE: "ohne Termin"}
 
@@ -98,9 +101,12 @@ class WochenBalken(QWidget):
 
     def _treffer(self, pos):
         r = int(pos.y() // self.ZEILE)
-        if not 0 <= r < len(self.zeilen) or pos.x() < self.LINKS:
+        if not 0 <= r < len(self.zeilen):
             return None
         z = self.zeilen[r]
+        if pos.x() < self.LINKS:     # Name der Maschine (Lückenplan Paket 5): ihre erste Woche ab heute
+            s = next((s for s in z["spalten"] if s["art"] == "woche"), None)
+            return (z, s) if s is not None else None
         c = int((pos.x() - self.LINKS) // self._breite(z))
         return (z, z["spalten"][c]) if 0 <= c < len(z["spalten"]) else None
 

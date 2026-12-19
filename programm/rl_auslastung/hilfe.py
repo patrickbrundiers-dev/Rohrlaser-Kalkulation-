@@ -39,13 +39,19 @@ ABSCHNITTE = (
      f"sich {D.PAPIERKORB_TAGE} Tage lang zurückholen, danach wird er endgültig entfernt."),
     ("Auslastung lesen",
      "Je Maschine eine Zeile mit Wochenbalken: Der Rahmen ist die Kapazität der Woche, die Füllung sind die "
-     "eingeplanten Aufträge (grün, ab 80 % gelb, über 100 % rot). Grau links stehen die tatsächlichen Stunden der "
+     "eingeplanten Aufträge (blau, ab 80 % orange, über 100 % rot). Grau links stehen die tatsächlichen Stunden der "
      "letzten vier Wochen aus den Fertigmeldungen. Die Aufträge laufen ab heute nacheinander durch die freien "
      "Stunden; was nicht in eine Woche passt, rutscht in die nächste. Die Plantafel darunter zeigt jeden Auftrag "
      "als Block, das Dreieck ist sein Liefertermin. Roter Rahmen: Termin nicht zu halten. Oranger Rahmen: knapp. "
-     "Ein Klick auf einen Wochenbalken zeigt rechts die Aufträge dieser Woche. Oben rechts blenden die Knöpfe "
+     "Ein Klick auf einen Wochenbalken zeigt rechts die Aufträge dieser Woche, ein Klick auf den Namen einer "
+     "Maschine ihre erste Woche: die Aufträge in der geplanten Reihenfolge mit Start und Ende, im Titel Kapazität, "
+     "geplant und frei. Ein Klick auf einen Balken der Plantafel öffnet rechts das <b>Seitenfeld</b> mit Maschine, "
+     "Laserzeit, Plan, Liefertermin und Quelle und den Knöpfen Verschieben, Start / Stopp, Fertig melden und "
+     "Bearbeiten (Doppelklick öffnet wie bisher den Auftrag). Bei Terminrisiko steht über der Plantafel ein "
+     "<b>Band</b> mit der Zahl der Aufträge, die nicht zu halten oder knapp sind, und den ausgebuchten Maschinen; "
+     "sein Knopf zeigt rechts die Liste mit den Ausweichvorschlägen. Oben rechts blenden die Knöpfe "
      "<b>Wochenbalken</b> und <b>Liste rechts</b> diese Teile aus, dann hat die Plantafel mehr Platz; der Platz "
-     "merkt sich die Wahl. Wie gerechnet wird, steht im Tooltip der roten Terminrisiko-Zeile, die Zeichen der "
+     "merkt sich die Wahl. Wie gerechnet wird, steht im Tooltip des Bandes, die Zeichen der "
      "Plantafel im Tooltip von „Plantafel ⓘ“."),
     ("Terminauskunft",
      "<b>Terminauskunft …</b> im Reiter Auslastung: Laufzeit eingeben, das Programm nennt je Maschine, wann ein "
@@ -138,7 +144,7 @@ ABSCHNITTE = (
      "liegen. Verfügbar sind die Stunden aus Schichten und Arbeitstagen, ohne Feiertage, Sperrtage, Wartung und "
      "fehlende Bediener. Dazu kommen freie und geplante Stunden, die Zahl der Aufträge in Arbeit, offen, "
      "überfällig und mit kritischem Termin (nicht zu halten oder knapp), die <i>Produktivität</i> (kalkulierte "
-     "durch tatsächliche Laufzeit der letzten 90 Tage) und je Maschine ihre Auslastung: grün unter 80 %, gelb ab "
+     "durch tatsächliche Laufzeit der letzten 90 Tage) und je Maschine ihre Auslastung: blau unter 80 %, orange ab "
      "80 %, rot über 100 %. Der Tooltip zeigt die Stunden im Einzelnen. Ein Klick auf <i>In Arbeit</i> oder "
      "<i>Offen</i> öffnet die Auftragsliste, auf <i>Überfällig</i> oder <i>Kritisch</i> das Terminrisiko."),
     ("Engpässe und Empfehlungen",
@@ -226,7 +232,7 @@ ABSCHNITTE = (
      "Die Plantafel im Reiter <b>Auslastung</b> zeigt je Maschine eine Zeile und jeden Auftrag als Balken mit "
      "Auftragsnummer, Kunde und Restlaufzeit. Mit <b>1 Woche, 2 Wochen, 4 Wochen, Alles</b> wählst du, wie viele "
      "Tage zu sehen sind; den Rest erreichst du mit dem Rollbalken, die Maschinen bleiben links stehen. <b>Farbe "
-     "nach</b> färbt die Balken nach Terminrisiko (grün im Termin, orange knapp, rot zu spät), nach Kunde oder nach "
+     "nach</b> färbt die Balken nach Terminrisiko (blau im Termin, orange knapp, rot zu spät, grau ohne Termin), nach Kunde oder nach "
      "Status; die Legende steht daneben. Im Balken: ▶ läuft, ❚❚ gestoppt mit Grund, schraffiert = wartet auf "
      "Material, weißer Punkt = fester Platz, helle Leiste unten = schon erledigter Anteil. Das Dreieck am "
      "Zeilenfuß ist der Liefertermin, eine gestrichelte Linie zeigt die Verspätung. Der Streifen über jeder Zeile "
@@ -362,7 +368,7 @@ ABSCHNITTE = (
      "Im Reiter <b>Auslastung</b> über der Plantafel auf <b>Monat</b> klicken. Jede Zeile ist ein Tag, jede Spalte "
      "eine Maschine. In der Zelle stehen die Aufträge, die an diesem Tag auf der Maschine laufen, mit ihrer Zeit an "
      "diesem Tag (ein langer Auftrag steht an mehreren Tagen); der Punkt davor zeigt das Terminrisiko. Unten in "
-     "der Zelle die Tagesauslastung: grün, gelb ab 80 %, rot wenn der Tag voll ist; „frei“ = ohne Schicht. "
+     "der Zelle die Tagesauslastung: blau, orange ab 80 %, rot wenn der Tag voll ist; „frei“ = ohne Schicht. "
      "◀ und ▶ blättern einen Monat, <b>Heute</b> springt zum heutigen Tag. Vergangene Tage zeigen grau, was "
      "tatsächlich lief. Ganz unten die Summe des Monats je Maschine (geplant von verfügbar). Klick wählt einen "
      "Auftrag, Doppelklick öffnet ihn. Zum Aushängen: <b>PDF … → Monatsplan A3 quer</b>, der ganze Monat auf "

@@ -1308,8 +1308,9 @@ z13 = tf.zustand
 assert z13[(t1, None)]["gestoppt"] and z13[(t1, None)]["grund"] == "Störung" and z13[(t1, None)]["anteil"] == 0.25
 assert z13[(t4, None)]["laeuft"] == "07:00" and not z13[(t4, None)]["gestoppt"]
 assert z13[(t3, None)]["material"] == D(2026, 11, 18) and z13[(t2, None)]["material"] is None
-assert tf.balkenfarbe(je[t1]).name().upper() == F.T_ROT and tf.balkenfarbe(je[t2]).name().upper() == F.T_GRUEN
-assert tf.balkenfarbe(je[t4]).name().upper() == F.T_BLAU                # ohne Termin
+# Lückenplan Paket 5: im Termin blau, knapp orange, zu spät rot, ohne Termin grau
+assert tf.balkenfarbe(je[t1]).name().upper() == F.T_ROT and tf.balkenfarbe(je[t2]).name().upper() == F.T_OK
+assert tf.balkenfarbe(je[t4]).name().upper() == F.T_GRAU                # ohne Termin
 assert [t for _f, t in tf.legende()] == ["im Termin", "knapp", "zu spät", "ohne Termin"]
 assert "im Termin" in f13.t_legende.text()
 tipp = tf.tipp(je[t3])

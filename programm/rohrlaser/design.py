@@ -17,6 +17,7 @@ BLAU_FLAECHE = "#DDEBF7"    # Hervorhebung (Summe, Verkaufspreis)
 ROT, ROT_FLAECHE = "#B42318", "#FDECEA"
 GELB_TEXT, GELB_FLAECHE = "#7A5A00", "#FFF4CE"
 ORANGE = "#B35C00"
+ORANGE_FLAECHE = "#FCE4D6"   # knapp / hoch ausgelastet (Auslastung, Lückenplan Paket 5: blau / orange / rot)
 GRUEN, GRUEN_FLAECHE = "#1E6B34", "#E3F4E8"
 
 # PDF-Schriftstufen [pt]: Titel, Abschnitt, Text, Tabelle, klein (Fußzeile, Bezeichnungen); kleiner als KLEIN nie
