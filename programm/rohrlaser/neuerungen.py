@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.790", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
+                "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
+                "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "
+                "wöchentliche Prüflauf wieder verlässlich: Zeitgrenzen gelten unter der Abdeckungsmessung nicht mehr, "
+                "und der Abdeckungsbericht entsteht auch bei roten Tests.",
+                "Gleichzeitige Auftragsübernahme springt in den vorhandenen Auftrag"],
     ["0.9.789", "<b>Zeitwächter misst genauer</b> (Performance-Plan, Paket 2): Das Protokoll tempo.log nennt jetzt "
                 "auch die Speicherbereinigung des Programms, die bei großem Arbeitsspeicher alles kurz anhält, und "
                 "zerlegt „Teile übernehmen“ nach dem STEP-Import und „Lieferlängen und Auswertung“ beim Optimieren in "

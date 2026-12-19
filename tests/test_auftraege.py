@@ -109,6 +109,11 @@ assert au.MUSTER.match(a["nummer"]) and a["status"] == au.NEU, a["nummer"]
 assert a["kopf"]["projekt"] == "Halle 3 Ost" and a["kopf"]["bestellnr"] == "PO-4711"
 assert len(a["positionen"]) == 2 and a["wert"] == round(sum(p["preis"] for p in z["positionen"]), 2)
 assert (db.angebot(a1), db.positionen(a1)) == vorher                # Angebot unverändert
+try:                    # Lückenplan L01: auch die Vorschau nennt den Auftrag, damit das Fenster dorthin springt (F-7)
+    au.zusammenfassung(db, [a1])
+    raise AssertionError("schon im Auftrag erwartet")
+except au.AuftragFehler as ex:
+    assert ex.auftrag == uid and a["nummer"] in str(ex), (ex.auftrag, uid, str(ex))
 assert a["angebote"][0]["kennung"] == fertigung.kennung(*vorher)
 ok("A1 Übernahme: Nummer AU, Doppelklick ohne zweiten Auftrag, Angebot unverändert")
 

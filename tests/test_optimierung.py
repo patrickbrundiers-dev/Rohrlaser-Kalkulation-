@@ -11,6 +11,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 from rohrlaser import optimierung as opt  # noqa: E402
 from rohrlaser.optimierung import (Gruppe, Teil, manuell, optimiere, pruefe, untergrenze,  # noqa: E402
                          verbrauch, gemeinsame_schnitte)
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def gruppe(teile, stange=1000):
@@ -127,7 +128,7 @@ t0 = time.time()
 r = optimiere(g)
 pruefe([g], [r])
 dauer = time.time() - t0
-assert dauer < 60, dauer
+assert unter(dauer, 60), dauer
 print(f"OK    Zwischenspeicher: gleiche Anordnung, {len(g.teile)} Teile mit Gehrungen in {dauer:.1f} s")
 
 print("OK: Optimierung")

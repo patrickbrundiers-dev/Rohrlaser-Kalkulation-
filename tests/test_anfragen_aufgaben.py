@@ -301,4 +301,5 @@ ok("A6 Abwesenheit vom anderen Platz kommt mit dem Takt an, auch ohne geänderte
    "Abwesenheit zeigt die Vorgaben statt der Werte des vorher gewählten")
 print("Alle Tests bestanden.")
 sys.stdout.flush()
-os._exit(0)                     # Qt-Abbau beim Beenden (Speicherbereinigung) stürzt im Container sonst manchmal ab
+from qt_beenden import beenden  # noqa: E402
+beenden()                     # Qt-Abbau beim Beenden (Speicherbereinigung) stürzt im Container sonst manchmal ab
