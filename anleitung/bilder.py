@@ -61,6 +61,8 @@ class Fotograf:
         p.setRenderHint(QPainter.Antialiasing)
         for ziel, nr in marken:
             w, r = ziel if isinstance(ziel, tuple) else (ziel, None)
+            if r is None and hasattr(w, "ort"):         # Zelle der STEP-Prüfliste (S3): kein eigenes Fenster
+                w, r = w.ort()
             r = QRect(r) if r is not None else w.rect()
             r.moveTopLeft(w.mapTo(wurzel, r.topLeft()))
             eltern = w.parentWidget()

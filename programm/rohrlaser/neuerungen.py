@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.792", "<b>STEP-Prüfdialog: ruhige Teileliste</b> (STEP-Import-Dialog modernisieren, Paket S3): Art, "
+                "Profil, Werkstoff und Stückzahl stehen als Text in der Liste, die Auswahl öffnet sich erst beim Klick "
+                "in die Zelle oder mit F2. Die Liste baut sich dadurch deutlich schneller auf (300 Teile: 0,9 statt "
+                "3,6 s im Test). Die Kopfzeile einer Baugruppe wählt per Klick Einzelteile, Satz oder "
+                "Schweißbaugruppe; ▾ neben dem Dateinamen springt zu jeder Datei (mit offenen Punkten), „Spalten ▾“ "
+                "blendet weitere Spalten ein und merkt sich die Wahl je Arbeitsplatz. Werte und Preise wie bisher.",
+                "STEP-Prüfdialog: Werte als Text, Auswahl beim Klick, Bauart im Gruppenkopf"],
     ["0.9.791", "<b>Zusatzarbeiten in einem Fenster</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
                 "zusammenführen“, Z3): Für eine Position haben <i>Zusatzarbeiten …</i> und <i>Bohrungen prüfen …</i> "
                 "jetzt ein gemeinsames Fenster mit den Reitern <b>Offen</b> (jeder Vorschlag und jede offene Bohrung "
