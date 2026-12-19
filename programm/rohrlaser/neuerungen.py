@@ -28,6 +28,13 @@ NEUERUNGEN = [
                 "Schweißbaugruppe; ▾ neben dem Dateinamen springt zu jeder Datei (mit offenen Punkten), „Spalten ▾“ "
                 "blendet weitere Spalten ein und merkt sich die Wahl je Arbeitsplatz. Werte und Preise wie bisher.",
                 "STEP-Prüfdialog: Werte als Text, Auswahl beim Klick, Bauart im Gruppenkopf"],
+    ["0.9.791", "<b>Zusatzarbeiten in einem Fenster</b> (Plan „Zusatzarbeiten, Bohrungen prüfen und Vorschläge "
+                "zusammenführen“, Z3): Für eine Position haben <i>Zusatzarbeiten …</i> und <i>Bohrungen prüfen …</i> "
+                "jetzt ein gemeinsames Fenster mit den Reitern <b>Offen</b> (jeder Vorschlag und jede offene Bohrung "
+                "mit ✓/✗, „Alle übernehmen“), <b>Bohrungen und Gewinde</b> und <b>Zusatzarbeiten</b>. Was ein Reiter "
+                "ändert, sieht der nächste sofort; gespeichert wird erst mit OK, Abbrechen verwirft alles. Gerechnet "
+                "wird wie bisher ([[zusatzarbeiten_angebot]]).",
+                "Zusatzarbeiten, Bohrungen und Vorschläge einer Position in einem Fenster"],
     ["0.9.790", "<b>Auftrag: gleichzeitige Übernahme führt zum richtigen Auftrag</b>: Übernehmen zwei Arbeitsplätze "
                 "dasselbe Angebot fast gleichzeitig in einen Auftrag, springt das Fenster beim zweiten jetzt immer "
                 "in den schon angelegten Auftrag, statt nur eine Meldung zu zeigen ([[auftraege]]). Dazu ist der "

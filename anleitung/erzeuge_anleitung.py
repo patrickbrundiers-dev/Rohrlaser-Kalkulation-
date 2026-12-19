@@ -3286,10 +3286,14 @@ def kapitel_angebot(i):
     i.text("Oben die Gewinde, darunter beliebig viele Zusatzarbeiten aus den Stammdaten. Gewinde lassen sich tippen "
            "oder mit Anzahl, Gewinde aus der Liste und <b>Gewinde hinzufügen</b> anhängen. Eine Angabe, die das "
            "Programm nicht erkennt (z. B. „4xM7“ ohne Stammdaten), steht rot darunter, weil sie mit 0 € rechnen würde. "
-           "Bei einer einzelnen Position führen <b>Schweißnaht …</b> und <b>Bohrungen prüfen …</b> unten rechts zur "
-           "übrigen Bearbeitung derselben Position. Was dort bestätigt wird (z. B. Senken, Flowdrill, Gewinde), "
-           "ist sofort gespeichert und bleibt auch beim <b>OK</b> dieses Fensters erhalten; es zählt nur, was Sie "
-           "hier selbst ändern.")
+           "Bei einer einzelnen Position hat das Fenster drei Reiter: <b>Offen</b> (jeder Vorschlag und jede offene "
+           "Bohrung aus STEP mit ✓ übernehmen bzw. bestätigen oder ✗ ablehnen, oben <b>Alle übernehmen</b>; eine "
+           "Senkung, aus der auch Einnietmuttern erkannt wurden, ist eine Entscheidung), <b>Bohrungen und Gewinde</b> "
+           "(die Tabelle aus <i>Bohrungen prüfen</i>) und <b>Zusatzarbeiten</b> (diese Liste). Was ein Reiter ändert, "
+           "sieht der nächste sofort, z. B. Senken nach dem Bestätigen der Senkung. Gespeichert wird erst mit "
+           "<b>OK</b>, <b>Abbrechen</b> verwirft alles. Es öffnet auf dem Reiter Offen, wenn etwas offen ist; "
+           "<i>Bohrungen prüfen …</i> einer Position öffnet es auf dem Reiter Bohrungen und Gewinde. "
+           "<b>Schweißnaht …</b> unten rechts führt zur Schweißnaht derselben Position.")
     i.liste("Sind mehrere Positionen markiert, zeigt das Fenster nur, was alle gemeinsam haben, und ändert auch "
             "nur das: eine neue Zusatzarbeit kommt zu jeder Position dazu, eine entfernte fällt überall weg. Eigene "
             "Gewinde und Arbeiten einzelner Positionen (z. B. Senken und Flowdrill aus <i>Bohrungen prüfen</i>) "
