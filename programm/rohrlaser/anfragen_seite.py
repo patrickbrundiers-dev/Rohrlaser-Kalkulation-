@@ -100,6 +100,7 @@ class AnfragenSeite(QWidget):
         self._erkannt = {}
         self._anhang_cache = {}      # 20.11.2026: Nr -> (Dateistand, anhang_analyse)
         self._ang_phase = {}         # 20.11.2026 (anfrage_phase): Angebotsnummern -> Phase aus Angebot/Auftrag
+        self.vertrieb_stand = None   # Lückenplan Paket 4: Daten der Vertriebskarte der gewählten Anfrage
         self._kw = None              # 23.11.2026 (Wichtig zuerst): Kundenwerte aus den Angeboten, je Laden einmal
         self.status_filter = ""
         lay = QVBoxLayout(self)
@@ -1467,6 +1468,7 @@ class AnfragenSeite(QWidget):
         self.inhalt.setHtml(det.karten_html([
             det.karte("Kunde und Herkunft", herkunft),
             det.karte("Stand", "".join(stand_k)),
+            det.karte("Vertrieb / Angebotsentscheidung", self.vertrieb_html(a), voll=True),
             det.karte("Hinweise", "".join(hinweise), voll=True),
             det.karte(f"Anhänge ({len(dateien)})", anhaenge, voll=True),
             det.karte("Nachricht", "<p>" + e(text).replace("\n", "<br>") + "</p>" if text else "", voll=True),
@@ -1494,6 +1496,33 @@ class AnfragenSeite(QWidget):
             return {str(k.get("kundennr")): k.get("name") or "" for k in self.db.zeilen("kunden")}
         except Exception:               # noqa: BLE001
             return {}
+
+    def heute_zeigen(self, stumm=None):
+        """Fenster „Heute zu erledigen“ (heute_dialog); „Öffnen“ springt danach zur Anfrage bzw. zum Angebot.
+        stumm (Tests): nicht anzeigen, das Fenster steht in self.heute_dialog."""
+        from PySide6.QtCore import QUrl
+        from .heute_dialog import HeuteDialog
+        d = HeuteDialog(self, self)
+        self.heute_dialog = d
+        if stumm if stumm is not None else getattr(self.f, "stumm", False):
+            return d
+        if d.exec() and d.ziel:
+            self._link(QUrl(d.ziel))
+        return d
+
+    def vertrieb_html(self, a):
+        """Karte „Vertrieb / Angebotsentscheidung“ (Lückenplan Paket 4, anfrage_vertrieb): je verknüpftem Angebot und
+        seinen Fassungen Netto, Vertriebsstand, gültig bis, Versand, Kundenkontakt und nächste Aktion. Auch bei
+        erledigten Anfragen: das Angebot wartet dann oft noch auf den Kunden."""
+        from . import anfrage_vertrieb as av
+        try:
+            k = av.karte(self.db, a, self.db.einstellung("gueltigkeit"), self.db.einstellung("nachfassen_tage"))
+        except Exception as fehler:     # noqa: BLE001 – Anzeige, nie ein Fehler
+            protokoll.warnung(f"Anfragen: Vertriebskarte zu {a.nr} nicht bestimmt ({type(fehler).__name__}: {fehler})")
+            return ""
+        self.vertrieb_stand = k
+        farben = {art: stil.farbe(werte[0]).name() for art, werte in design.CHIPS.items()}
+        return av.html_text(k, farben)
 
     def _angebot_text(self, nummer):
         """Summe netto und Stand des Angebots, z. B. „ (1.234,50 € netto, versendet)“."""

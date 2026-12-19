@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.801", "<b>Anfragen: Vertriebskarte und „Heute zu erledigen“</b> (Lückenplan): Die Übersicht einer Anfrage "
+                "hat die Karte <b>Vertrieb / Angebotsentscheidung</b> mit jedem verknüpften Angebot und seinen "
+                "Fassungen: Betrag, Stand beim Kunden (wartet, gewonnen, verloren mit Grund …), gültig bis, "
+                "bestätigter Versand, letzter Kontakt und nächste Aktion, auch wenn die Anfrage schon erledigt ist. "
+                "Der Knopf <b>Heute zu erledigen</b> sammelt in einem Fenster, was heute ansteht: fällige Anfragen, "
+                "Kundenantworten, neue ohne Bearbeiter, Wiedervorlagen, unbestätigten Versand, Bestellungen ohne "
+                "Auftrag, fehlende Angaben und fehlende Lieferantenangebote ([[anfragen_seite]]).",
+                "Anfrage zeigt den Stand des Angebots beim Kunden; neues Fenster „Heute zu erledigen“"],
     ["0.9.800", "<b>Papierkorb für Angebote</b> (Lückenplan): <b>Löschen</b> in der Angebotsliste legt das Angebot "
                 "mit allen Positionen und Staffeln 30 Tage in den Papierkorb, die Meldung bietet <b>Rückgängig</b>. "
                 "<i>Vorgang → Papierkorb (gelöschte Angebote) …</i> holt es mit derselben Nummer zurück; endgültig "

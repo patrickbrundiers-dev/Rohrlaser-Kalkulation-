@@ -427,3 +427,4 @@ test_support_2411.py
 test_generalueberholung_2411.py
 test_staffel_wie_angebot.py
 test_angebot_papierkorb.py
+test_anfrage_vertrieb_heute.py
