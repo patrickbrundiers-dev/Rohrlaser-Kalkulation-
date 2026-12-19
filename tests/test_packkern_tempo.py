@@ -22,6 +22,7 @@ sys.path.insert(0, str(HIER.parent / "werkzeuge"))
 
 import packkern_fingerabdruck  # noqa: E402
 from rohrlaser import packplan, paletten  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(text):
@@ -59,6 +60,6 @@ for k in range(12):
     zeiten.append(time.perf_counter() - t0)
 mitte = statistics.median(zeiten) * 1000
 # Ziel am Arbeitsplatz < 50 ms; die Grenze hier ist großzügig, weil Testrechner (CI) langsamer und unruhiger sind
-assert mitte < 250, f"Aktion im Packplan-Editor zu langsam: {mitte:.0f} ms"
+assert unter(mitte, 250), f"Aktion im Packplan-Editor zu langsam: {mitte:.0f} ms"
 ok(f"Packplan-Editor: Aktion bei 40 Positionen / 1.000 Teilen im Mittel {mitte:.0f} ms (max {max(zeiten) * 1000:.0f} ms)")
 print("OK: Packkern schneller, bitgleich (C-2026-004 P5)")

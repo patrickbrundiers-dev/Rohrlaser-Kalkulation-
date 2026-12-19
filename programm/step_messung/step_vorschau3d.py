@@ -25,6 +25,11 @@ Je fertigem Netz eine Zeile auf stdout:
               "koerper": K, "s": Sekunden seit Start, "speicher": true|false}
 Bei einer nicht lesbaren Datei bzw. einem anderen Format: VORSCHAU {"nr": n, …, "fehler": Text}.
 
+Dienst (Plan „STEP sofort beim Klick anzeigen“ V6, 17.12.2026): STEP-Import.exe --vorschau ORDNER --dienst bleibt
+offen (OpenCascade schon geladen) und liest Aufträge zeilenweise von stdin: {"nr": n, "datei": Pfad, "stufen":
+["grob", "fein"], "cache": Ordner|null}; "ende" oder Dateiende beendet ihn. Je Auftrag dieselben VORSCHAU-Zeilen
+(s = Sekunden seit Eingang des Auftrags), danach DIENST {"fertig": n}. Beim Start: DIENST {"bereit": true}.
+
 Zwischenspeicher (Abschnitt 7): Eintrag vorschau_<Schlüssel> im Zwischenspeicher-Ordner der Messung (wird mit ihm
 nach Größe aufgeräumt). Schlüssel = SHA-256 des Dateiinhalts + VERFAHREN + Stufe mit ihren Parametern +
 OpenCascade-Version + Leser-Einstellungen. Ein Eintrag wird vor dem Laden geprüft (Kopf, Schlüssel, Netz lesbar und
@@ -139,11 +144,43 @@ def speicher_schreiben(ordner, schl, netz, kopf):
 
 
 # ------------------------------------------------------------------ Lesen und Netz rechnen (OpenCascade)
+def _normersatz(pfad):
+    """Pfad einer Kopie, in der Gewindestangen schon als Zylinder stehen (step_normersatz, wie die Messung seit
+    Algorithmus 3.0), sonst None. OpenCascade schreibt beim Erzeugen auf Dateideskriptor 1; der gehört hier den
+    VORSCHAU-Zeilen, deshalb wird er solange umgeleitet."""
+    import step_normersatz
+    try:
+        sys.stdout.flush()
+        alt = os.dup(1)
+    except (OSError, ValueError):
+        return step_normersatz.ersetzen(pfad)[0]
+    try:
+        with open(os.devnull, "wb") as leer:
+            os.dup2(leer.fileno(), 1)
+            return step_normersatz.ersetzen(pfad)[0]
+    finally:
+        os.dup2(alt, 1)
+        os.close(alt)
+
+
 def lesen(pfad):
     """STEP/IGES lesen und heilen wie der Leser der Messung (ohne Baugruppenstruktur). Ergebnis: Form. Wirft
-    ValueError, wenn die Datei nicht lesbar ist."""
-    from OCP.IFSelect import IFSelect_RetDone
+    ValueError, wenn die Datei nicht lesbar ist. Gewindestangen liest die Vorschau wie die Messung ohne Heilung als
+    Zylinder (step_normersatz, die Kopie wird danach gelöscht)."""
     endung = Path(pfad).suffix.lower()
+    kopie = None if endung in ENDUNGEN_IGES else _normersatz(pfad)
+    try:
+        return _lesen(kopie or pfad, endung)
+    finally:
+        if kopie:
+            try:
+                os.unlink(kopie)
+            except OSError:
+                pass
+
+
+def _lesen(pfad, endung):
+    from OCP.IFSelect import IFSelect_RetDone
     if endung in ENDUNGEN_IGES:
         from OCP.IGESControl import IGESControl_Reader
         r = IGESControl_Reader()
@@ -215,11 +252,13 @@ def netz_rechnen(form, stufe, diag=None):
         diag = diagonale(form)[0]
     abw_max, winkel = abweichung(diag, stufe)
     punkte, dreiecke, groesste = [], {}, 0.0
+    katalog, flaechen = [], {}      # V5: je Dreieck die STEP-Fläche (wie "fk"/"tf" der Messung): Kanten ohne Suche
     for k, teil in enumerate(_teile(form)):
         abw = min(abw_max, abweichung(diagonale(teil)[0], stufe)[0])
         groesste = max(groesste, abw)
         BRepMesh_IncrementalMesh(teil, abw, False, winkel, True)     # parallel: nur Anzeige
         liste = dreiecke.setdefault(f"F{k % TEILFARBEN_N}", [])
+        fl = flaechen.setdefault(f"F{k % TEILFARBEN_N}", [])
         ex = TopExp_Explorer(teil, TopAbs_FACE)
         while ex.More():
             f = TopoDS.Face(ex.Current())
@@ -234,12 +273,33 @@ def netz_rechnen(form, stufe, diag=None):
                 q = tri.Node(j).Transformed(tr)
                 punkte += [round(q.X(), 2), round(q.Y(), 2), round(q.Z(), 2)]
             um = f.Orientation() == TopAbs_REVERSED
+            fl += [len(katalog)] * tri.NbTriangles()
+            katalog.append(dict(a=_flaechenart(f)))
             for j in range(1, tri.NbTriangles() + 1):
                 a, b, c = tri.Triangle(j).Get()
                 liste += [basis + a - 1, basis + c - 1, basis + b - 1] if um else \
                     [basis + a - 1, basis + b - 1, basis + c - 1]
     netz = dict(p=punkte, t={k: v for k, v in dreiecke.items() if v}, l={}, vorschau=stufe, **{"global": True})
+    if katalog:
+        netz["fk"], netz["tf"] = katalog, {k: v for k, v in flaechen.items() if dreiecke.get(k)}
     return netz, groesste
+
+
+_ARTEN = None
+
+
+def _flaechenart(f):
+    """Art der STEP-Fläche wie im Flächenkatalog der Messung (Ebene, Zylinder, Kegel, Kugel, Torus, Freiform)."""
+    global _ARTEN
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    if _ARTEN is None:
+        from OCP.GeomAbs import GeomAbs_Cone, GeomAbs_Cylinder, GeomAbs_Plane, GeomAbs_Sphere, GeomAbs_Torus
+        _ARTEN = {GeomAbs_Plane: "Ebene", GeomAbs_Cylinder: "Zylinder", GeomAbs_Cone: "Kegel",
+                  GeomAbs_Sphere: "Kugel", GeomAbs_Torus: "Torus"}
+    try:
+        return _ARTEN.get(BRepAdaptor_Surface(f, False).GetType(), "Freiform")
+    except Exception:       # noqa: BLE001 – nur Anzeige: unbekannte Fläche = Freiform
+        return "Freiform"
 
 
 def dreiecke_von(netz):
@@ -311,6 +371,44 @@ def _koerper_zahl(form):
     return len(_teile(form)) if form is not None else 0
 
 
+def _dienst_melden(**d):
+    try:
+        print("DIENST " + json.dumps(d), flush=True)
+    except (OSError, ValueError):
+        pass
+
+
+def dienst(ziel, eingabe=None):
+    """Vorschau-Dienst (V6): Aufträge von stdin, bis „ende“ oder Dateiende. Rückgabe 0."""
+    Path(ziel).mkdir(parents=True, exist_ok=True)
+    from OCP.BRepMesh import BRepMesh_IncrementalMesh  # noqa: F401 – vorwärmen: der erste Auftrag lädt nichts mehr
+    from OCP.STEPControl import STEPControl_Reader  # noqa: F401
+    _dienst_melden(bereit=True)
+    for zeile in eingabe if eingabe is not None else sys.stdin:
+        zeile = zeile.strip()
+        if not zeile:
+            continue
+        if zeile == "ende":
+            break
+        try:
+            auftrag = json.loads(zeile)
+            nr, pfad = int(auftrag["nr"]), auftrag["datei"]
+        except (ValueError, KeyError, TypeError):
+            _dienst_melden(fehler="Auftrag nicht lesbar")
+            continue
+        stufen = tuple(x for x in auftrag.get("stufen") or ("grob", "fein") if x in STUFEN) or ("grob",)
+        cache = auftrag.get("cache") or None
+        if cache:                       # je Auftrag: der Ordner kann inzwischen geleert worden sein
+            try:
+                Path(cache).mkdir(parents=True, exist_ok=True)
+                stand_schreiben(cache, stand(cache))
+            except OSError:
+                cache = None
+        datei_vorschau(pfad, nr, 1, ziel, cache, stufen, time.monotonic())
+        _dienst_melden(fertig=nr)
+    return 0
+
+
 def main(argv):
     """Aufruf aus step_messen.main bei --vorschau (siehe Modulbeschreibung). Rückgabe 0, 2 = Aufruf falsch."""
     import argparse
@@ -319,8 +417,11 @@ def main(argv):
     ap.add_argument("--cache", help="Zwischenspeicher-Ordner der Messung (Einträge vorschau_<Schlüssel>)")
     ap.add_argument("--stufen", default="grob,fein", help="Stufen in Reihenfolge (grob, fein)")
     ap.add_argument("--liste", help="Textdatei mit einem Pfad je Zeile")
+    ap.add_argument("--dienst", action="store_true", help="offen bleiben und Aufträge von stdin lesen (V6)")
     ap.add_argument("pfade", nargs="*")
     a = ap.parse_args(argv)
+    if a.dienst:
+        return dienst(a.vorschau)
     pfade = list(a.pfade)
     if a.liste:
         pfade += [z.strip() for z in Path(a.liste).read_text(encoding="utf-8-sig").splitlines() if z.strip()]

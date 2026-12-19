@@ -84,13 +84,15 @@ SPALTEN = ["datei", "artikel", "koerper", "profilform", "abm_a", "abm_b", "wands
            "pruefstatus", "netz", "bauteiltyp", "blech", "stegdicke", "flanschdicke", "normprofil",
            "symmetrisch", "radius", "ende_a_huelle", "ende_b_huelle", "senkungen", "fliessloecher", "anbauteile",
            "trennung", "gravur_anbau", "kammern", "kontur_umfang", "verbund", "bauteil", "pfad", "knoten", "ersatz",
-           "biegerohr", "knick_schenkel", "offene_seite", "drehfraes", "art_grund", "arten", "geschlossen", "alternative", "pruefung", "pruefung_datei", "kennung", "fehler"]
+           "biegerohr", "knick_schenkel", "offene_seite", "drehfraes", "art_grund", "arten", "geschlossen", "alternative", "pruefung", "pruefung_datei", "kennung", "gewinde_merkmale", "fehler"]
 # Spalten "pruefung" / "pruefung_datei" (STEP-Messung 1.31, step_qualitaet): Geometrieprüfung des Körpers bzw. Kennzahlen der
 # Datei als JSON wie "geometriepruefung" / "genauigkeit" im JSON-Ergebnis; leer = nicht geprüft
 # Spalte "alternative": Grenzfall Flachstahl/Blech bzw. Profil/Kantteil, das Teil in der anderen Art gemessen, bzw.
 # bei abgetrennten Anbauteilen die Messung ohne Trennung, als JSON {Spalte: Wert} mit den Messwerten (ohne Datei, Artikel, Körper, Netz); leer = keine Alternative
 OHNE_ALTERNATIVE = ("datei", "artikel", "koerper", "netz", "bauteil", "pfad", "knoten", "geschlossen", "alternative",
-                    "fehler", "arten", "pruefung", "pruefung_datei", "kennung")
+                    "fehler", "arten", "pruefung", "pruefung_datei", "kennung", "gewinde_merkmale")
+# Spalte "gewinde_merkmale" (Gewindeerkennung G3, 18.12.2026): dargestellte Gewinde der Bohrungen als JSON-Liste
+# [{d, nenn, laenge, anzahl, quelle}] (step_geometrie.gewinde_zuordnen); leer = keine
 # Spalte "kennung" (STEP-Messung 1.32, A-2026-007 P4): Fingerabdruck v2 des Körpers (step_geometrie.kennung_v2), lage-
 # und drehunabhängig, für das Lernen; leer = keiner (Flächenmodell, Messung vor 1.32)
 # Spalte "geschlossen": offen gezeichnetes Quadrat-/Rechteckrohr (step_offenes_rohr), das Teil als Rohr mit Stegen
@@ -297,7 +299,9 @@ def _zeile(t, name, artikel, netz):
             _text(t.art_grund), "", "", "",
             json.dumps(t.qualitaet, ensure_ascii=False, separators=(",", ":")) if t.qualitaet else "",
             json.dumps(t.pruefung_datei, ensure_ascii=False, separators=(",", ":")) if t.pruefung_datei else "",
-            t.kennung or "", ""])
+            t.kennung or "",
+            json.dumps(t.gewinde_merkmale, ensure_ascii=False, separators=(",", ":"))
+            if getattr(t, "gewinde_merkmale", None) else "", ""])
 
 
 def _knick_schenkel(t):

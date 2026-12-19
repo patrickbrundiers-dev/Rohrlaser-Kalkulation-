@@ -3673,7 +3673,8 @@ class Hauptfenster(QMainWindow):
                 self.kunden = KundenBereich(self, s, stumm=stumm)
                 self.reiter.addTab(self.kunden, s.t.titel)
         # Einstellungen nach Themen (Plan „Einstellungen aufräumen“, 29.10.2026): je Seite der Ordnung ein Formular
-        tempo.start_marke("Hauptfenster: Einstellungen, Menüs, Leisten")
+        tempo.start_marke("Hauptfenster: Einstellungen")    # Performance-Plan P5: Teilschritte (vorher ein Schritt
+        # „Einstellungen, Menüs, Leisten“, PC 17.12. 24,7 s)
         from .einstellungen_ordnung import SEITEN as EINSTELLUNGS_SEITEN
         funktionen.db_setzen(db)
         self.einstellungen = EinstellungenSammlung(EinstellungenSeite(db, self.meldung, seite=s, spaet=True)
@@ -3691,6 +3692,7 @@ class Hauptfenster(QMainWindow):
         self.plaetze_seite = PlaetzeSeite(db, self.meldung, lambda: self.bereich.schutz_anwenden())
         self.plaetze_seite.stumm = stumm
         # Frachtkosten: Rechner als eigener Reiter, die Pflegeseiten unter Einstellungen → Fracht (0.9.211)
+        tempo.start_marke("Hauptfenster: Fracht, Vorlagen, Darstellung")
         from .fracht_seite import FrachtBereich
         self.fracht = FrachtBereich(self)
         # E-Mail-Vorlagen der Materialanfrage (Materialanfragen über Outlook, 13.11.2026)
@@ -3714,6 +3716,7 @@ class Hauptfenster(QMainWindow):
         self.bereich.stumm = stumm
         self.reiter.addTab(self.fracht, "Frachtkosten")
         # Zukaufartikel: eigener Reiter (Artikel, Kategorien, Lieferanten), tägliche Arbeit ohne Passwort
+        tempo.start_marke("Hauptfenster: Zukauf und Material")
         from .zukauf_seite import ZukaufBereich
         self.zukauf = ZukaufBereich(db, self.meldung)
         self.reiter.addTab(self.zukauf, self.zukauf.titel)
@@ -3727,7 +3730,10 @@ class Hauptfenster(QMainWindow):
         seitenkoepfe.anwenden(self)                 # einheitlicher Kopf der Bereiche (UI/UX Next Level Phase 5)
         self.reiter.gruppe_setzen(self.angebote)     # ab hier: geöffnete Angebote in der Zeile unter „Angebote“
         self.reiter.currentChanged.connect(self.reiter_gewechselt)
-        self.setCentralWidget(self.reiter)
+        # zentrales Widget setzt einfach_seite.einrichten (Stapel aus Experten- und einfacher Oberfläche); vorher hier
+        # schon einmal gesetzt und dort wieder abgenommen: zweimal alle Stile neu anwenden (Performance-Plan P5,
+        # 17.12.2026: 0,6 von 3,2 s Hauptfenster im Testsystem, PC Schritt „Einstellungen, Menüs, Leisten“ 10-25 s)
+        tempo.start_marke("Hauptfenster: Menüs und Werkzeugleiste")
         from .navigation import EINSTELLUNG as LEISTE, Menueleiste
         self.setMenuBar(Menueleiste())          # so hoch wie die Reiter der offenen Angebote in ihrer Ecke
         self.reiter.oben.modus_setzen(db.einstellung(LEISTE) or "automatisch", 1400)
@@ -3738,6 +3744,7 @@ class Hauptfenster(QMainWindow):
         werkzeugleiste_qt.einrichten(self)
         self.funktionen_anwenden()          # ausgeschaltete Funktionen gleich beim Start ausblenden
         # Einfacher Modus (25.11.2026): zweite Oberfläche auf dieselben Angebote; Expertenoberfläche bleibt self.reiter
+        tempo.start_marke("Hauptfenster: Einfacher Modus und Statusleiste")
         from . import einfach_seite
         einfach_seite.einrichten(self)
         self.benutzer_info = QLabel()
@@ -3754,6 +3761,7 @@ class Hauptfenster(QMainWindow):
         self.verlauf = Verlauf()
         self.statusBar().addPermanentWidget(self.verlauf)
         self.statusBar().showMessage("Bereit")
+        tempo.start_marke("Hauptfenster: Symbole, Lizenz, Rest")
         from . import symbole
         symbole.versehen(self, alle_knoepfe=True)   # Symbole an Knöpfen und Menüpunkten (L19, Icons 11.12.)
         symbole.einrichten(QApplication.instance())     # jedes Menü beim Öffnen (Icon-Design 11.12.2026)

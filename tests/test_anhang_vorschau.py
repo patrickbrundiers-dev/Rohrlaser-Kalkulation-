@@ -158,7 +158,6 @@ if befehl:
     ok("A3 STEP: sofortige Vorschau (nur Bild, keine Messung), Knopf „Im STEP-Viewer messen“")
     # Rückfall: ohne Vorschau (Prozess liefert nichts) misst die Anhang-Vorschau wie früher
     v3b = av.fenster(None, [dict(name=ref.name, pfad=ref)], 0, None, [sys.executable, "-c", "pass"])
-    v3b._sofort.lauf.proz.waitForFinished(10000)
     deadline = time.monotonic() + 10
     while v3b._lauf is None and time.monotonic() < deadline:
         app.processEvents()

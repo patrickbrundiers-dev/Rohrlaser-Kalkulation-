@@ -198,4 +198,5 @@ ba.BaugruppenAnsicht(geaendert=lambda: aufrufe.append(1))
 pruefe(not aufrufe, "E1 Anlegen der 3D-Ansicht zeichnet nicht doppelt")
 ok("E1 Schweißbaugruppe 3D: Hüllfilter, Raupen und Flächen gemerkt, kein doppeltes Zeichnen")
 print("Alle Prüfungen Performance-Update bestanden.")
-os._exit(0)
+from qt_beenden import beenden  # noqa: E402
+beenden()

@@ -34,6 +34,7 @@ from OCP.gp import gp_Ax1, gp_Dir, gp_Pnt, gp_Trsf  # noqa: E402
 
 import step_geometrie as g  # noqa: E402
 from rohrlaser import step  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 tmp = Path(tempfile.mkdtemp())
 
@@ -65,7 +66,7 @@ assert k["profiltyp"] is None and z["pruefstatus"] == "nicht messbar", (k["profi
 assert z["hinweise"].startswith(g.UNPLAUSIBEL_HINWEIS + ": Hülle 40.000 × 60.000 × 1.825.500 mm"), z["hinweise"]
 assert "Einheit laut Datei: m" in z["hinweise"] and "Einheit der Datei prüfen" in z["hinweise"], z["hinweise"]
 assert max(k["huellquader_datei"]) > 1e6, "Hüllmaß der Datei bleibt zur Kontrolle im Ergebnis"
-assert dauer < ZEIT_MAX, f"Meter-Datei brauchte {dauer:.1f} s"
+assert unter(dauer, ZEIT_MAX), f"Meter-Datei brauchte {dauer:.1f} s"
 z_meter = z
 ok(f"E1 Meter-Datei nicht gemessen, Hinweis mit Hülle und Einheit, {dauer:.1f} s")
 

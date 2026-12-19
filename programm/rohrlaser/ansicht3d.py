@@ -801,11 +801,11 @@ class Modell:
         nummer, ebenen = self.ebenen()
         gross = 0.1 * max((e["flaeche"] for e in ebenen), default=0.0)     # „große“ ebene Fläche
 
-        def schl(i):
-            return (round(p[i][0], 2), round(p[i][1], 2), round(p[i][2], 2))
+        # Lage je Punkt einmal gerundet (V5 „STEP sofort beim Klick“: erstes Bild schneller), gleiche Werte wie je Ecke
+        schl = [(round(q[0], 2), round(q[1], 2), round(q[2], 2)) for q in p]
         seiten = {}
         for nr, (i, j, k, _, n) in enumerate(self.dreiecke):
-            a, b, c = schl(i), schl(j), schl(k)
+            a, b, c = schl[i], schl[j], schl[k]
             for x, y in ((a, b), (b, c), (c, a)):
                 if x != y:
                     seiten.setdefault((x, y) if x < y else (y, x), []).append(nr)
@@ -838,7 +838,8 @@ class Modell:
                 glatte.append((a, b, ns[0], ns[1]))
                 continue
             if len(ns) == 2:
-                cos = sum(ns[0][q] * ns[1][q] for q in range(3))
+                x0, x1 = ns
+                cos = sum((x0[0] * x1[0], x0[1] * x1[1], x0[2] * x1[2]))
                 e0, e1 = ebenen[nummer[drei[0]]], ebenen[nummer[drei[1]]]
                 # Tangentenkante: Übergang einer großen ebenen Fläche in eine Rundung (z. B. Eckradius eines
                 # Quadratrohrs), wie die Kanten im CAD
@@ -854,9 +855,16 @@ class Modell:
                 if cos > grenze and not tangente:
                     glatte.append((a, b, ns[0], ns[1]))
                     continue
-            n = tuple(sum(x[q] for x in ns[:2]) for q in range(3))
-            betrag = math.sqrt(sum(c * c for c in n)) or 1.0
-            kanten.append((a, b, tuple(c / betrag for c in n)))
+            # sum() über Tupel statt Generatoren: dieselbe Summe (ab Python 3.12 mit Ausgleich) in derselben
+            # Reihenfolge, Ergebnis bitgleich, nur ohne Generator je Wert (V5 „STEP sofort beim Klick“)
+            x0 = ns[0]
+            if len(ns) > 1:
+                x1 = ns[1]
+                n0, n1, n2 = sum((x0[0], x1[0])), sum((x0[1], x1[1])), sum((x0[2], x1[2]))
+            else:
+                n0, n1, n2 = sum((x0[0],)), sum((x0[1],)), sum((x0[2],))
+            betrag = math.sqrt(sum((n0 * n0, n1 * n1, n2 * n2))) or 1.0
+            kanten.append((a, b, (n0 / betrag, n1 / betrag, n2 / betrag)))
             arten = {self.dreiecke[d][3] for d in drei}
             klassen.append(KANTE_INNEN if "I" in arten and not arten & AUSSEN_ARTEN else KANTE_AUSSEN)
         return kanten, glatte, klassen

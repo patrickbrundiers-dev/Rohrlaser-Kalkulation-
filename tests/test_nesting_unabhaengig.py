@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "programm"))
 from rohrlaser import optimierung as O  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 FAELLE = int(sys.argv[1]) if len(sys.argv) > 1 else 300
 
@@ -101,5 +102,5 @@ dauer = time.time() - t0
 assert not befunde, befunde[:20]
 print(f"OK     {FAELLE} Zufallsfälle, {teile_n} Teile: alle Teile genau einmal, keine Stange überlastet (eigene Formel), "
       f"nie unter der Untergrenze, nie schlechter als FFD ({besser}× besser), reproduzierbar – {dauer:.1f} s")
-assert dauer < 30, f"zu langsam: {dauer:.1f} s"
+assert unter(dauer, 30), f"zu langsam: {dauer:.1f} s"
 print("\nAlle Prüfungen bestanden.")

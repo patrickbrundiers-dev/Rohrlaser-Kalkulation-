@@ -48,4 +48,5 @@ print("OK     R8 große STEP-Datei: Hinweis für die Fortschrittsanzeige, keine 
 db.con.close()
 print("Rückfragen 07.11.: alle Tests bestanden.", flush=True)
 sys.stdout.flush()
-os._exit(0)   # Qt-Aufräumen beim Beenden stürzte in CI ab (Speicherbereinigung), wie test_freigeben
+from qt_beenden import beenden  # noqa: E402
+beenden()   # Qt-Aufräumen beim Beenden stürzte in CI ab (Speicherbereinigung), wie test_freigeben

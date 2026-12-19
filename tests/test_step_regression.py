@@ -22,6 +22,7 @@ from pathlib import Path
 HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 from step_geometrie import analysiere_datei, gewinde_vorschlag, konturklassen  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 ORDNER = HIER / "step_regression"
 pi = math.pi
@@ -90,7 +91,7 @@ for name, (form, a, b, w, fl, lg, sw, k) in SOLL.items():
         else:
             assert t.ende_a_gerade and t.ende_b_gerade and t.innen == 0 and t.gravur == 0, \
                 f"{name}: Enden/Innen {t.ende_a_gerade}/{t.ende_b_gerade}/{t.innen}/{t.gravur}"
-        assert dauer < ZEIT_MAX, f"{name}: Messung dauerte {dauer:.0f} s"
+        assert unter(dauer, ZEIT_MAX), f"{name}: Messung dauerte {dauer:.0f} s"
         print(f"OK     {name} ({dauer:.1f} s)")
     except AssertionError as e:
         fehler += 1

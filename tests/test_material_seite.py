@@ -22,6 +22,7 @@ from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 from rohrlaser.navigation import GRUPPE, SYMBOL, TIPP  # noqa: E402
 from rohrlaser.symbole import PFADE  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(text):
@@ -216,7 +217,7 @@ m.alle_zeilen = viele
 m.suche.setText("S235")
 m.anwenden()
 dauer = time.perf_counter() - t
-assert m.modell.rowCount() == 500 and len(m.sichtbar) == 30000 and dauer < 2.0, (dauer, len(m.sichtbar))
+assert m.modell.rowCount() == 500 and len(m.sichtbar) == 30000 and unter(dauer, 2.0), (dauer, len(m.sichtbar))
 ok(f"30.000 Varianten: Suche und Liste {dauer:.2f} s, {m.modell.rowCount()} Zeilen geladen")
 
 print("\nAlle Prüfungen der Seite Material bestanden.")

@@ -6,7 +6,8 @@
 #   (paket.yml), der zusätzliche Lauf kostete rund 6.000 Minuten im Monat.
 # - abdeckung: alle Tests mit coverage, Bericht als Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
 #   Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py). Ist der wöchentliche Lauf rot, legt der Job ein
-#   Issue „Wöchentliche Prüfung rot“ an (oder ergänzt das offene), damit es nicht unbemerkt bleibt (Systemaudit SYS-011).
+#   Issue „Wöchentliche Prüfung rot“ an (oder ergänzt das offene), damit es nicht unbemerkt bleibt (Systemaudit SYS-011);
+#   der nächste grüne Wochenlauf schließt es wieder. Der Abdeckungsbericht entsteht auch bei roten Tests.
 # - abhaengigkeiten: pip-audit über requirements.txt und programm/requirements.txt (bekannte Schwachstellen in den
 #   mitgelieferten Paketen; wöchentlich, von Hand und bei Pull Requests, die eine Paketliste ändern – Patrick 02.12.2026).
 # - aenderungen: stellt bei Pull Requests fest, ob Paketlisten geändert wurden, damit pip-audit nur dann läuft.
@@ -107,12 +108,16 @@ jobs:
       - name: Alle Tests mit coverage (gegen PostgreSQL)
         env:
           ROHRLASER_PG_BIN: /usr/lib/postgresql/16/bin
+        # Bericht auch bei roten Tests (Lückenplan 17.12.2026, L01): vorher brach der Schritt beim ersten roten Test ab
+        # und der Abdeckungsbericht fehlte; das Ergebnis der Tests entscheidet am Ende trotzdem über rot/grün
         run: |
-          /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --coverage --markdown "$GITHUB_STEP_SUMMARY"
+          status=0
+          /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --coverage --markdown "$GITHUB_STEP_SUMMARY" || status=$?
           /usr/bin/python3 -m coverage combine
           /usr/bin/python3 -m coverage report --sort=cover > abdeckung.txt
           /usr/bin/python3 -m coverage html -d abdeckung_html
           { echo '### Abdeckung (gesamt)'; echo '```'; tail -n 1 abdeckung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -135,6 +140,19 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/issues/$nr/comments" -f body="$text" > /dev/null
           else
             gh api "repos/$GITHUB_REPOSITORY/issues" -f title="$titel" -f body="$text" > /dev/null
+          fi
+      - name: Grünen Wochenlauf am offenen Issue vermerken und es schließen
+        if: success() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAUF: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          titel="Wöchentliche Prüfung rot"
+          nr=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+                 --jq "[.[] | select(.pull_request == null and .title == \"$titel\")][0].number // empty")
+          if [ -n "$nr" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$nr/comments" -f body="Wieder grün: $LAUF" > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$nr" -f state=closed > /dev/null
           fi
 
   abhaengigkeiten:

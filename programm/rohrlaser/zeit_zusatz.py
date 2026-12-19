@@ -307,6 +307,11 @@ def ende_abfall(p, m, k, wand, einst=None):
         return alt[0], alt[1], alt[2]
     # Quelle: die Schnittkanten der Enden aus rohr3d.netz sind die Außenkontur des Querschnitts mit der Höhe aus
     # den Endfunktionen za/zb (dieselbe Fertigungsgeometrie wie Skizze und Schneidweg), keine Dreiecke der Anzeige.
+    # Performance-Plan P2 (17.12.2026): nur die Enden zählen; Innenkonturen ohne Mündung ändern die Endlinien nicht
+    # (49 von 49 Teilen mit Sonderende gleiche Linienzüge, Kalkulation bitgleich), das Netz ohne sie kostet ein
+    # Viertel (Angebot 2026-00260: 6 Teile 2,8 s -> 0,7 s ohne Rechenmerker)
+    if e.get("konturen"):
+        e = dict(e, konturen=[x for x in e["konturen"] if isinstance(x, dict) and x.get("muendung")])
     try:
         netz = rohr3d.netz(e, pr, laenge)
     except Exception:       # Netz nicht baubar: keine Abfallschnitte rechnen, aber nicht still (AA-03, Audit 11.12.)
