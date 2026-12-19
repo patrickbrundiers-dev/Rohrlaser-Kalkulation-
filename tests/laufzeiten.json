@@ -322,6 +322,8 @@
 "test_vorgangslisten_u5.py": 3,
 "test_stammdaten_formular_u7.py": 6,
 "test_dialoge_u8.py": 5,
+"test_bedienung_u9.py": 15,
+"test_editoren_u6.py": 40,
 "test_dialog_direkt.py": 23,
 "test_editoren_wiederholung.py": 88
 }

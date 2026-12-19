@@ -1181,6 +1181,8 @@ def kapitel_start(i):
            "<b>⌕ Befehl, Angebot oder Kunde suchen Strg+K</b>. Mit "
            "durchsucht werden auch die <b>Knöpfe der offenen Seite</b>, im Angebot z. B. <i>Optimieren</i>, "
            "<i>Zusatzarbeiten …</i>, <i>Material …</i> oder <i>Angebot (PDF)</i>.")
+    i.text("Seit 0.9.747 findet die Suche auch <b>Aufträge</b> (Auftragsnummer, Kunde, Projekt, Status); "
+           "<b>Enter</b> öffnet die Seite Aufträge mit dem gewählten Auftrag.")
     i.abschnitt("Kopf der Bereiche", marke="seitenkopf_bereiche")
     i.text("Jeder Bereich der Seitenleiste beginnt mit einer Kopfzeile: links der Name des Bereichs groß "
            "(z. B. <b>Angebote</b>, <b>Aufträge</b>, <b>Versand</b>), daneben in Grau ein Satz, wofür der Bereich da "
@@ -2121,8 +2123,11 @@ def kapitel_angebote(i):
             "fein; „3D wird geladen …“ nur kurz, beim zweiten Klick aus dem Speicher ohne Wartezeit). Das Bild ist "
             "nur Darstellung, gemessen wird hier nicht: <b>Im STEP-Viewer messen</b> öffnet die Datei im STEP-Viewer "
             "([[step_viewer]]) mit Maßen, Konturen und Messwerkzeugen. Gibt es kein Bild (z. B. Datei nicht lesbar), "
-            "misst die Vorschau wie früher im Hintergrund („3D wird berechnet …“). <b>Text</b> (TXT, CSV, XML, "
-            "JSON).",
+            "misst die Vorschau wie früher im Hintergrund („3D wird berechnet …“). Seit 0.9.784 rechnet das Programm "
+            "die Vorschaubilder neuer STEP-Dateien schon vorab im Hintergrund (Anfragen bei der Vormessung, "
+            "Austauschordner, Angebots- und ERP-Ablage der letzten 14 Tage, bis 50 MB): dann ist das Bild schon "
+            "beim ersten Klick da. Ein Klick hat Vorrang, der Hintergrund wartet so lange; aus ist es mit der "
+            "3D-Vorschau (Einstellung <i>STEP-Import: 3D-Vorschau sofort zeigen</i>). <b>Text</b> (TXT, CSV, XML, JSON).",
             "Oben: <b>◀ ▶</b> (oder Bild auf/ab, Alt+← →) springen zum vorigen/nächsten Anhang, <b>−</b> und "
             "<b>+</b> (Strg+− / Strg++) zoomen, <b>Extern öffnen</b> öffnet die Datei doch im zugehörigen Programm "
             "(mit Rückfrage, weil dort Makros laufen können). Gesperrte Dateien (Virus) und ausführbare Dateien "
@@ -2366,7 +2371,13 @@ def kapitel_angebote(i):
             "<i>… · Zeichnung</i>, Tooltip mit der Fundstelle); bestätigt wird wie bisher. Flowdrill auf einer "
             "normalen Bohrung (z. B. Ø7,3 für M8) wird erst nach <i>Bestätigen</i> nur noch markiert statt "
             "geschnitten. Steht keine Anzahl da, gilt die Anzahl der passenden Bohrungen; fehlt die Bohrung oder "
-            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Einnietmuttern und alle Erkennungswörter der "
+            "weicht die Anzahl ab, steht ein Hinweis beim Teil. Seit 0.9.788 hängt sich ein Gewinde nur an die am "
+            "besten passenden Bohrungen: Kernloch (oder im STEP dargestellt) vor Kern-Ø D1 vor ± 0,3 mm. Ohne Anzahl "
+            "nur an die besten, mit Anzahl so weit, bis sie erreicht ist; die übrigen nennt ein Hinweis, z. B. "
+            "<i>Zeichnung nennt M8: an Ø6,8 gehängt, nicht an Ø6,6 (kein Kernloch M8; Ø6,6 = Durchgangsloch M6)</i>. "
+            "Hat eine Anfrage nur ein Teil und nennt die Mail es nicht beim Namen, liest das Programm Gewinde, "
+            "Flowdrill und Einnietmuttern mit Größe (<i>6x M8</i>) aus der neuesten Nachricht der Mail genauso "
+            "(Quelle <i>E-Mail (ohne Teilnennung)</i>). Einnietmuttern und alle Erkennungswörter der "
             "Zusatzarbeiten (verzinkt, entgratet …) werden gelbe Vorschläge ([[zusatz_erkennen]]). Für Blindniete "
             "gibt es keine Zusatzarbeit: der Bericht nennt sie zum Ergänzen.",
             "Aus Zeichnungen entstehen <b>nie von selbst Positionen</b>: Eine Anfrage nur mit Zeichnungen (ohne STEP) "
@@ -4118,7 +4129,11 @@ def kapitel_angebot(i):
             "erzeugt das Angebots-PDF.")
     i.text("In Textfeldern (Kopf, Suchfelder, eine Zelle in Bearbeitung) wirken Strg+Z, Strg+C, Strg+V und Entf wie "
            "gewohnt nur im Text. Alle Kürzel stehen im Anhang ([[tastenkuerzel]]) und im Programm unter "
-           "<i>Hilfe → Tastenkürzel …</i>.")
+           "<i>Hilfe → Tastenkürzel …</i> (<b>Strg+F1</b>): seit 0.9.770 als Tabelle mit Suchfeld, z. B. „Strg+D“, "
+           "„Position“ oder „3D“.")
+    i.text("Ein <b>Rechtsklick</b> in eine Tabelle ohne eigenes Menü zeigt seit 0.9.770 <i>Kopieren</i> (Strg+C) und "
+           "<i>Alles markieren</i> (Strg+A); Tabellen mit eigenem Menü (z. B. Positionen, Angebote) behalten ihr "
+           "Menü.")
     i.abschnitt("Meldungen ohne OK-Klick", marke="meldungen")
     i.text("Hinweise und Erfolge erscheinen als kleine <b>Einblendung</b> unten rechts und verschwinden von selbst; "
            "nichts muss mit OK bestätigt werden. Nach dem Löschen oder einer Sammeländerung steht in der Einblendung "
@@ -4817,6 +4832,20 @@ def abschnitte_profirst_angebot(i):
             "der STEP gemessenen (bzw. den Radius je Teil), nicht den Normradius. Umfang, Enden und die Lage der "
             "Konturen am Umfang stimmen damit mit der STEP überein. Bei kleinem Radius (unter der Wanddicke, auch "
             "scharfkantig) bleiben Konturen auf der ebenen Wand so breit wie gezeichnet.",
+            "<b>Abwicklung genau wie die STEP</b> (seit 0.9.780): Die Abwicklung, ihre DXF und die Stangenabwicklung "
+            "legen die Schnittlinie der Enden im Eckradius an den echten Ort auf der Außenhaut (Gehrung 30° am "
+            "QR 40 × 3: vorher bis 0,64 mm daneben, jetzt 0,01 mm) und zeichnen Kreise fein (Ø 20: 0,002 mm). Eine "
+            "große Bohrung im Rundrohr mit dem Umriss aus der STEP liegt nach der Regel innen maßhaltig richtig (vorher "
+            "bis 0,2 mm zu breit). Die Skizze und alle Rechnungen bleiben unverändert. Das Prüfwerkzeug "
+            "<b>werkzeuge/schnittweg_2d_step.py</b> vergleicht jede STEP-Kante mit der 2D-Linie (Grenze 0,02 mm "
+            "Lage, 0,1 % Länge) und nennt jede Abweichung.",
+            "<b>Offene Profile und Flachstahl im 2D-Abgleich</b> (seit 0.9.781): Das Prüfwerkzeug vergleicht auch "
+            "L-, U-, C-Profile und Flachstahl. Es legt die STEP dafür in die Lage der Skizze und zählt nur die "
+            "Außenfläche, die die Abwicklung zeigt; beim Flachstahl zählt der Rand einer Bohrung nur einmal, obwohl "
+            "die STEP ihn oben und unten hat. U-, L-Profile und Flachstahl liegen bis 0,05 mm an der STEP. Bei "
+            "Kantprofilen C fehlen in der Abwicklung die Lippen und Biegeradien; das Werkzeug meldet das. Die "
+            "Schneidfolge in 2D zeichnet am Flachstahl den Schnitt über die Schmalseite jetzt bis zur Ecke, statt "
+            "zurück an den Anfang des Streifens zu springen. Rechnung und Preis bleiben unverändert.",
             "<b>Bohrungen am Rohr ohne Radius</b> (seit 0.9.744): Beim Quadrat- und Rechteckrohr ohne Außenradius "
             "(z. B. Aluminium scharfkantig) oder mit Radius bis zur Wanddicke geht jede Kontur im 3D gerade, senkrecht "
             "zur Wand, durch die Wand: innen liegt sie genauso weit neben der Wandmitte wie außen (Bohrung 8 mm neben "
@@ -4901,7 +4930,8 @@ def kapitel_step(i):
            "Datei ein zweites Mal: die Vorschau kommt aus dem Zwischenspeicher der Messung (erkannt am Inhalt der "
            "Datei, nicht am Namen). Für TUBX, LST und BLM gibt es keine Vorschau, das Modell kommt mit der Messung. "
            "Abschalten unter <i>Einstellungen → STEP-Import</i> mit der Einstellung <i>STEP-Import: 3D-Vorschau sofort "
-           "zeigen, während gemessen wird (nur Darstellung, Werte kommen aus der Messung)</i>.")
+           "zeigen, während gemessen wird, und Vorschaubilder neuer STEP-Dateien vorab rechnen (nur Darstellung, Werte "
+           "kommen aus der Messung)</i>; das schaltet auch das Vorab-Bild ab ([[anhang_vorschau]]).")
     i.text("<b>IGES</b> (.igs/.iges) geht überall genauso wie STEP: Feld, Dateidialog, Drag &amp; Drop, Ordner, "
            "Anfragen, E-Mails und ZIP. IGES enthält meist nur Flächen: das Programm näht sie zu Körpern (Hinweis "
            "<i>Flächenmodell: zu einem Volumen zusammengenäht</i>) und macht aus Dreh- und Freiformflächen, die "
@@ -5013,8 +5043,10 @@ def kapitel_step(i):
             "Messwerten anlegen</b> (vorbelegt; danach im Reiter <i>Profile</i> prüfen). Stehen Artikel schon im "
             "Angebot, steht dort <b>… trotzdem noch einmal eintragen</b> (Vorgabe aus = überspringen). Nach dem "
             "Übernehmen fragt das Programm nichts mehr.",
-            "<b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe) übernimmt, optimiert, prüft ([[angebots_check]]) und "
-            "schreibt gleich das Angebots-PDF.",
+            "Unten links steht, was übernommen wird, z. B. <i>8 von 11 Teilen werden übernommen · 2 Sätze, davon 1 "
+            "Schweißbaugruppe</i> (seit 0.9.783). <b>Übernehmen</b> (Eingabetaste) übernimmt; der Pfeil <b>▾</b> "
+            "daneben bietet <b>Übernehmen und Angebot (PDF)</b> (Strg+Eingabe: übernimmt, optimiert, prüft "
+            "([[angebots_check]]) und schreibt gleich das Angebots-PDF) und <b>Übernehmen und fertigstellen</b>.",
             "Am Ende meldet eine Einblendung, wie viele Positionen übernommen wurden; <b>Bericht …</b> zeigt den "
             "Bericht je Datei, auch später noch über <i>Meldungen</i> in der Statusleiste ([[meldungen]]).",
             nummeriert=True)
@@ -5044,9 +5076,11 @@ def kapitel_step(i):
             "(Vorgabe S235-10219 = S235 EN10219) und bei Einzelteilen die Stückzahl 1. Bleche bekommen keinen Werkstoff "
             "vorbelegt. Ist oben eine Anzahl Sätze eingetragen, heißt die Spalte <b>Stück je Satz</b> (siehe Baugruppen "
             "als Satz).",
-            "Für viele Teile auf einmal: unten Werkstoff, Stückzahl und/oder eine <b>Zusatzarbeit</b> (z. B. "
-            "Feuerverzinken) wählen und <b>Für alle</b> klicken (gilt für alle Teile aller Dateien, die Stückzahl nur "
-            "für Teile ohne Satz), oder Zeilen markieren (Strg/Umschalt) und <b>Für markierte</b>. Die Spalte "
+            "Für viele Teile auf einmal: Zeilen markieren (Strg/Umschalt); ab zwei markierten Teilen erscheint unter "
+            "der Liste die Leiste <i>2 Teile ausgewählt</i> (seit 0.9.782, sonst über den Knopf <b>Werte setzen …</b>). "
+            "Darin Werkstoff, Stückzahl und/oder eine <b>Zusatzarbeit</b> (z. B. Feuerverzinken) wählen und <b>Für "
+            "markierte</b> klicken, oder <b>Für alle</b> (gilt für alle Teile aller Dateien, die Stückzahl nur für "
+            "Teile ohne Satz). <b>Auswahl aufheben</b> blendet die Leiste wieder aus. Die Spalte "
             "<b>Zusatzarbeiten</b> zeigt die Auswahl, Rechtsklick <i>Zusatzarbeiten entfernen</i> nimmt sie wieder "
             "weg. Mit <i>Für diesen Kunden merken</i> kommt die Zusatzarbeit ins Importprofil ([[importprofile]]). <b>Alle wählen</b> / <b>Keine wählen</b> setzen "
             "die Häkchen aller Dateien.",
@@ -5093,6 +5127,15 @@ def kapitel_step(i):
             "Import am Rohr ohne Sicke, die 3D-Ansicht zeigt die Sicke wie in der STEP. Der Bericht nennt „Sicke "
             "(Wulst 2 mm, 10 mm breit) bei z = 150 mm: nicht gelasert, Umformen als Zusatzarbeit prüfen“; die "
             "Sicke wird nie als Anbauteil abgetrennt. Das Teil steht auf <i>prüfen</i>.",
+            "<b>Quadrat- und Rechteckrohr mit Längssicke</b> (seit 0.9.778): Ist in eine Seite über die ganze Länge "
+            "eine Rinne eingeprägt (Prägung, Wand folgt mit gleicher Stärke), bleibt es Quadrat- bzw. Rechteckrohr. "
+            "Schnitt und Schneidweg kommen genau aus der STEP (der Endschnitt läuft um die Rinne herum). Der Bericht "
+            "nennt „Längssicke (Prägung) an der Seite 0°: 10,0 mm breit, 5,0 mm tief, über die ganze Länge: nicht "
+            "gelasert, Umformen als Zusatzarbeit prüfen“; einen Preis setzt das Programm dafür nicht. Ist die Wand "
+            "nur an den schrägen Flanken der Rinne etwas dicker, steht statt „Wandstärke nicht einheitlich“ die "
+            "Wandstärke mit dem Wert an den Flanken. Anbaubleche gelten nie als Sicke. Das Teil steht auf "
+            "<i>prüfen</i>. Der Rohr-Editor zeigt die Rinne nicht; die Gegenprobe meldet deshalb an solchen Rohren "
+            "eine Abweichung über 3 mm, obwohl Schnitt und Konturen genau wie in der STEP sind.",
             "<b>Schräge Konturen</b> (seit 0.9.505): Steht die Schnittfläche einer Sonderkontur in der STEP schräg "
             "zur Wand (gemessen ab 0,5°, z. B. ein Fenster mit Schlitz, dessen Flanken 33° geneigt sind), misst der "
             "Import auch ihren Rand auf der Innenwand. Mit <i>3D-Schnittbearbeitung</i> zeigt der Editor die Kontur "
@@ -5144,7 +5187,16 @@ def kapitel_step(i):
     i.liste("<b>Bohrung mit Gewinde-Vorschlag</b>: der Ø passt zum Kernloch eines Gewindes der Stammdaten "
             "(z. B. Ø 5 → M6) oder zum Kern-Ø nach ISO, mit dem viele CAD-Systeme die Gewindebohrung zeichnen "
             "(z. B. Ø 6,647 → M8). Ist das Gewinde in der STEP ausmodelliert (Gewindegänge), erkennt der Import es "
-            "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet.",
+            "am Außen-Ø. Der Laser schneidet das Kernloch; das Gewinde wird erst nach dem Bestätigen gerechnet. "
+            "Seit 0.9.788 gilt der Kern-Ø nur noch ± 0,02 mm (Einstellung <i>Toleranz Kern-Ø D1</i>): Ø 6,6 ist das "
+            "Durchgangsloch für M6 und wird nicht mehr als M8 vorgeschlagen. Passt ein Kernloch zugleich zu einem "
+            "Durchgangsloch nach ISO 273 (z. B. Ø 12 = Kernloch M14 oder Durchgang M10 grob), steht die Zeile gelb "
+            "als <i>doppeldeutig</i> da; <b>Alle bestätigen</b> lässt sie offen, sie wird einzeln bestätigt "
+            "(Gewinde) oder abgelehnt (nur Bohrung). Seit 0.9.788 nutzt der Import auch <i>dargestellte Gewinde</i> "
+            "(Creo, SolidWorks: Zylinderfläche ohne Volumen in der Bohrung): ihr Ø ist der Nenn-Ø, das Gewinde gilt "
+            "als sicher (Zeile <i>im STEP dargestellt</i>, ohne Doppelsinn) und ihre Länge geht als Gewindelänge in die "
+            "Gewindezeit. Hat eine Bohrung im STEP eine eigene Farbe, steht <i>im STEP markiert</i> an der Zeile, "
+            "nur als Hinweis (viele Kunden markieren Gewinde so); entschieden wird damit nichts.",
             "<b>Senkung</b>: Bohrung mit Kegel (z. B. Ø 6,6 / 12,4) oder Zylindersenkung (Bohrung mit Absatz). Der "
             "Laser schneidet nur die Bohrung Ø 6,6, die Senkung selbst ist Nacharbeit. Geht der Kegel durch die "
             "ganze Wand (dünne Wand, keine Bohrung mehr übrig), schneidet der Laser den kleinsten Ø an der "
@@ -5165,6 +5217,12 @@ def kapitel_step(i):
             "(STEP-Import und alle Editoren) steht in der Einstellung <i>Bohrung kleiner als 0,7 × Wandstärke am "
             "Laser</i>. <b>Ablehnen</b> heißt: der Laser schneidet die Bohrung trotzdem, die Warnung "
             "<i>Kontur kleiner als 0,7 × Wandstärke</i> entfällt. Die Markierung Ø0,5 selbst wird nie vorgeschlagen.")
+    i.text("<b>Gewinde passt nicht zur Bohrung</b> (seit 0.9.788): Steht in <i>Gewinde geprüft</i> ein Gewinde, "
+           "für das die STEP kein passendes Kernloch hat (z. B. <i>6xM8</i>, aber nur Ø 6,6), oder ist eine Bohrung "
+           "als Gewinde bestätigt, deren Ø kein Kernloch dieser Größe ist, meldet die Position eine gelbe Warnung "
+           "und der Angebots-Check den Punkt <i>Gewinde passt nicht zur Bohrung im STEP</i>, z. B. „6xM8: Ø6,6 als "
+           "M8 bestätigt, Kernloch M8 ist Ø6,8 (Ø6,6 = Durchgangsloch M6)“. Das ist nur ein Hinweis, gerechnet wird "
+           "wie eingetragen; ändern unter <b>Bohrungen prüfen</b>. Positionen ohne STEP prüft das Programm nicht.")
     i.abschnitt("Bohrungsart ändern: Gewinde, Flowdrill, Einnietmutter …", marke="bohrung_ausfuehrung")
     i.text("In der Spalte <b>Ausführung</b> lässt sich jede Bohrung nachträglich umstellen, z. B. ein Gewinde in "
            "Flowdrill oder umgekehrt. ★ markiert den Vorschlag, die Spalte <i>Vorschlag</i> nennt den Grund "
@@ -6285,7 +6343,8 @@ def kapitel_step(i):
            "schneidet (Kante zwischen Außenmantel und Schnittfläche), zu genau einer Kontur gehört: keine fehlt, "
            "keine ist doppelt gezählt. Stimmt alles, steht unter Erkennung „schneidweg geprüft“. Sonst erscheint ein "
            "Hinweis, z. B. „Schneidweg-Bilanz: 2 Schnittkante(n) ohne Kontur (31,4 mm) – Schneidweg bitte prüfen“, und "
-           "das Teil hat etwas weniger Konfidenz. Die Bilanz ändert keinen Messwert und keinen Preis.")
+           "das Teil hat etwas weniger Konfidenz. Die Bilanz ändert keinen Messwert und keinen Preis. Seit 0.9.776 "
+           "gilt sie auch für offene Profile (U, C, L, T, I/H, Flachstahl, RP).")
     i.liste("<b>Gewinde, Senkungen, Fließlöcher mit Zeichnung</b>: liegt zum Teil eine Zeichnung oder ein Formular "
             "vor, gleicht die Analyse den Gewinde-Vorschlag aus dem Kernloch damit ab. Stimmt Größe und Anzahl, gilt er "
             "als sicher („bestätigt durch Zeichnung“); weicht die Anzahl ab, bleibt er zu prüfen mit beiden Werten; "
@@ -6318,6 +6377,9 @@ def kapitel_step(i):
             "<b>gelb – unsicher</b>: aus Flächen genäht, Toleranz gröber als 0,01 mm, die STEP-Datei selbst ist nur grob "
             "genau, der Körper liegt deckungsgleich auf einem anderen (doppelt im CAD, Anzahl prüfen) oder die "
             "Prüfwerte des CAD weichen leicht ab (0,1 bis 0,5 %).",
+            "<b>Zwei gleiche Rohre an derselben Stelle</b> (z. B. Variante links und rechts übereinander gezeichnet, "
+            "mit verschiedenen Bohrungen): seit 0.9.773 werden beide als Rohr gemessen, nicht mehr eines als "
+            "Verbundkern. Das zweite trägt den Hinweis „zwei Teile übereinander, Anzahl prüfen“ und steht auf prüfen.",
             "<b>blau – reparierbar</b>: der Körper hat Fehler (z. B. falsch orientierte Flächen, Selbstüberschneidung), "
             "eine Reparatur an einer Kopie war erfolgreich.",
             "<b>rot – fehlerhaft</b>: offen, nicht reparierbar oder Volumen/Oberfläche weichen um mehr als 0,5 % von den "
@@ -6655,6 +6717,15 @@ def kapitel_step(i):
            "der Achse und die Abweichung der Schnittkanten von ihrer Ebene. Daraus folgt das <b>Vertrauen</b>: "
            "sicher, wahrscheinlich (komplexe Enden) oder unsicher.", kurz=True)
     i.genauer()
+    i.liste("<b>Komplexe Enden gegen die Schnittfläche geprüft</b> (seit 0.9.777): Bei einem komplexen Ende "
+            "(mehrere Flächen, Sattel, Freiform) läuft längs der Außenkontur alle 0,5 mm ein Prüfstrahl parallel zur "
+            "Rohrachse knapp unter der Außenhaut auf das Ende zu. Wo er zuerst auf das Teil trifft, ist die echte "
+            "Schnittkante der STEP; sie muss überall höchstens 0,02 mm neben der gemessenen Endkontur liegen. Dann "
+            "heißt das Ende <b>sicher</b> statt wahrscheinlich. Bestätigt die Prüfung es nicht, bleibt es "
+            "wahrscheinlich (keine neue Warnung). Maße, Schneidweg und Preis ändern sich dadurch nicht.",
+            "<b>Endart Knoten</b> (seit 0.9.777): Ein Ende an zwei Rohren (Y- oder K-Knoten) heißt im Schnellimport "
+            "und in der Importanalyse <i>Knoten</i> statt Freiform-Ende. Das ist nur die Bezeichnung; geschnitten "
+            "und gerechnet wird wie bisher genau die Kontur aus der STEP.")
     i.liste("<b>Unsicher</b> heißt: zwei unabhängige Wege widersprechen sich (die Flächen am Ende sind aufwändiger als "
             "die erkannte Form, eine ebene Form gegen die Lage der Schnittkanten) oder die Endkontur ist offen bzw. hat doppelte "
             "Segmente.",
@@ -6679,7 +6750,17 @@ def kapitel_step(i):
            "das Bild. Der Reiter <i>Leistung</i> nennt beide Zeiten: bis zur Vorschau und bis zum gemessenen Bild. "
            "Seit 0.9.765 liest der Viewer eine schon einmal gezeigte Datei direkt aus dem Vorschau-Speicher (ohne "
            "Hilfsprozess); jede Klickstelle schreibt die Zeit vom Klick bis zum ersten Bild als <i>Messung STEP-Bild</i> "
-           "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei).")
+           "ins Tempo-Protokoll (Stelle, Weg, Teilzeiten, Datei). Seit 0.9.785 bringt die Vorschau die Flächen der "
+           "STEP mit: Kanten im Vorschaubild liegen wie im gemessenen Bild an den Flächengrenzen, und das erste Bild "
+           "ist schneller gezeichnet.")
+    i.text("Seit 0.9.786 gibt es <b>ein STEP-Viewer-Fenster für alle Klicks</b>: Ist der Viewer offen, zeigt er die "
+           "nächste Datei (aus Angebot, Anfrage, Austauschordner oder Dokumentenablage) im selben Fenster; dieselbe "
+           "Datei noch einmal holt ihn nur nach vorn. <b>In neuem Fenster öffnen …</b> öffnet eine weitere Datei in "
+           "einem zweiten Viewer. Nach dem ersten Klick auf eine STEP bleibt der Vorschau-Prozess 10 Minuten offen "
+           "(Einstellung <i>STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten</i>, rund "
+           "300 MB): das nächste Vorschaubild kommt dann ohne Startzeit. Seit 0.9.787 liest die Vorschau "
+           "Gewindestangen wie die Messung ohne Heilung als glatten Zylinder: große Baugruppen mit Gewindestangen "
+           "zeigen ihr Bild damit ohne die lange Heilzeit.")
     i.genauer()
     i.tabelle(["Bereich", "Inhalt"], [
         ["<b>Datei</b> (sofort)", "Format (AP203, AP214, AP242), Einheit, Baugruppen, Bauteile, Körper, Flächen, "
@@ -7601,6 +7682,10 @@ def kapitel_optimieren(i):
             "mit denselben kritischen Konturen (Konturen-Matrix: Bohrung auch auf der Rundung, Langloch längs/quer, "
             "Rechteck, Stern, Schlitz bis zum Ende, Nasen mit Freistich, Gehrung 30°, Ausklinkung; seit 0.9.590 "
             "auch Steckverbindungen aus der Praxis: T-Nase mit Hinterschnitt am Ende, T-Schlitz und Haken-Schlitz als Gegenstück, Bajonett-Schlitz mit Stufen, Lochbild mit vielen Bohrungen und Langlöchern, Zahnende).",
+            "<b>Spitze einer Kerbe am Ende</b> (seit 0.9.775): Der Grund einer V-Kerbe oder Zahnlücke am Rohrende "
+            "liegt im Editor genau an der Ecke der STEP; vorher fehlte dort bis 0,1 mm, weil der Umriss des Endes in "
+            "einem Raster von 0,05 mm abgetastet wird. Die Konturen-Matrix prüft das auch an Quadratrohren "
+            "scharfkantig, mit Radius unter der Wanddicke, mit großem Radius und an dünner Wand (1,5 mm).",
             "<b>Gegenprobe mit genauen Linien</b> (seit 0.9.759): Verglichen wird mit den genauen Linien der STEP "
             "(höchstens 0,02 mm neben der Kante) statt mit der gröberen 3D-Darstellung. An kleinen Eckradien mit "
             "Gehrung stand vorher bis 0,12 mm Abweichung, obwohl das Teil genau wie die STEP war.",
@@ -8543,6 +8628,16 @@ def kapitel_optimieren(i):
            "Struktur bzw. Merkmale, in der Mitte die Ansicht mit den Eingaben darunter, rechts das Ergebnis und unten "
            "die Kennzahlen mit den Prüfmeldungen; übernommen wird unten rechts. Alle öffnen maximiert "
            "([[schweissbaugruppe]], [[satz_3d]]).", kurz=True)
+    i.text("<b>Gleiche Tasten in allen Editoren</b> (seit 0.9.771): <b>Strg+Z</b> / <b>Strg+Y</b> Rückgängig und "
+           "Wiederholen, <b>Strg+1</b> blendet die linke Seite (Merkmale bzw. Struktur) aus und ein, <b>Strg+2</b> die "
+           "rechte (Eigenschaften bzw. Ergebnis), <b>F</b> passt im 3D das ganze Modell ein, <b>1–6</b> und <b>0</b> "
+           "wählen die Ansicht. Im Rohr- und Blech-Editor kommen <b>Entf</b> (Kontur löschen), <b>Strg+D</b> "
+           "(duplizieren) und die Werkzeugtasten dazu. Alle stehen auch unter <i>Hilfe → Tastenkürzel …</i> "
+           "(Strg+F1). In Schweißbaugruppe und Satz in 3D gibt es Wiederholen, sobald 3D-Daten da sind.", kurz=True)
+    i.text("<b>Menüband passt sich der Breite an</b> (seit 0.9.771): Ist das Fenster für alle Knöpfe mit Text zu "
+           "schmal, zeigen zuerst Rückgängig und Wiederholen, dann die Knöpfe mit dem längsten Text nur ihr Symbol; "
+           "der Name steht im Tooltip. Gekürzte Texte wie „Rüc…gig“ gibt es nicht mehr. Reicht auch das nicht, lässt "
+           "sich das Band waagerecht rollen.", kurz=True)
     i.text("Schneidweg-Rechner und Blech-Editor haben denselben Rahmen: oben das <b>Menüband</b>, links die "
            "<b>Merkmale</b> des Teils mit ihrer Herkunft, in der Mitte <b>3D-Modell</b> und <b>Skizze</b>, rechts die "
            "<b>Eigenschaften</b> des gewählten Merkmals, unten Kennzahlen und <b>Prüfmeldungen</b>. Das Fenster öffnet "
@@ -13295,6 +13390,13 @@ def kapitel_automatik(i):
             "ist, bleibt.",
             "<b>Nacharbeit nach dem Import</b>, <b>Teileart</b> und <b>Profil</b> aus dem STEP-Prüfdialog lernt das "
             "Programm wie bisher ([[erkennung_ampel]]).",
+            "<b>Gewinde je Bohrung</b> (seit 0.9.788, [[bohrungen_pruefen]]): Bestätigen oder Ablehnen Sie in "
+            "<i>Bohrungen prüfen</i> ein Gewinde (z. B. Ø 12 als M14), merkt sich das Programm das für diesen Kunden. "
+            "Schon beim nächsten Import desselben Kunden steht die Zeile mit <i>Kunde: abgelehnt</i> (gelb, "
+            "<b>Alle bestätigen</b> lässt sie offen) bzw. <i>Kunde: bestätigt</i> da; war ein Gewinde zuletzt "
+            "bestätigt und schlägt der Import für den Ø nichts vor, kommt es als offene Zeile dazu. Das ist nur ein "
+            "Hinweis: bestätigt wird immer von Hand, gerechnet wird erst danach. Die Lernzentrale zeigt die Einträge "
+            "unter <i>Gewinde je Bohrung (Hinweis)</i>.",
             "<b>Trefferquote</b>: Unter dem Verkaufspreis steht grau, wie viele entschiedene Angebote des Kunden "
             "beauftragt wurden, der mittlere Gewinn der beauftragten und abgelehnten und wie oft „Preis zu hoch“ der "
             "Absagegrund war (ab drei entschiedenen Angeboten). Das ist nur ein Hinweis, der Gewinn ändert sich nie von "
@@ -15292,10 +15394,12 @@ def kapitel_einstellungen(i):
          "einer Innenwand, misst der Import ihn so weit vor der Wand (Vorgabe 0,1 mm, Patrick 25.11.2026), mit "
          "Hinweis am Teil ([[null_schnitt]]). 0 misst genau wie die STEP und zeigt nur den Hinweis mit Vorschlag."],
         ["STEP-Import", "Toleranz Profil aus den Stammdaten ± [mm], Toleranz gleiche Teile einer Baugruppe ± [mm], "
-                        "Toleranz Kernloch für Gewinde-Vorschlag ± [mm]",
+                        "Toleranz Kernloch für Gewinde-Vorschlag ± [mm], Toleranz Kern-Ø D1 für Gewinde-Vorschlag ± [mm]",
          "Wie genau die Messung zu einem Profil der Stammdaten passen muss (Vorgabe 0,15 mm), ab wann Körper einer "
          "Baugruppe als gleiches Teil zusammengefasst werden (0,2 mm) und wie nah eine Bohrung am Kernloch-Ø liegen "
-         "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm)."],
+         "muss, damit ein Gewinde vorgeschlagen wird (0,05 mm). Für den Kern-Ø D1 nach ISO 965, mit dem viele "
+         "CAD-Systeme die Gewindebohrung zeichnen (M8: 6,647), gilt seit 0.9.788 eine eigene, engere Toleranz "
+         "(0,02 mm), damit Durchgangslöcher (M6: Ø 6,6) kein Gewinde-Vorschlag werden ([[bohrungen_pruefen]])."],
         ["STEP-Import", "Biegerohr: Faktor neutrale Faser für die gestreckte Länge (1,0 = Rohrmitte)",
          "Gestreckte Länge eines Biegerohrs = Geraden + Faktor × Bögen (Vorgabe 1,0, [[biegerohre]]); gilt beim "
          "Übernehmen aus dem STEP-Import."],
@@ -19607,7 +19711,13 @@ def kapitel_admin_datenbank(i):
             "<b>Angebotsdokumente</b>: Die Ablage (PDFs, Angebotsakte, STEP-Kopien) wird nach "
             "<i>Sicherung\\Dokumente</i> gespiegelt, nur geänderte Dateien werden kopiert. Ältere Stände geänderter "
             "Dateien bleiben 30 Tage unter <i>Dokumente\\alt</i> (seit 0.9.723, nur solange die Datei in der Ablage "
-            "noch da ist), Stände gelöschter Dateien 60 Tage. Auch Dateien mit sehr langem Pfad (über 260 "
+            "noch da ist), Stände gelöschter Dateien 60 Tage. "
+            "Liegt der Spiegel auf derselben Platte wie die Ablage, ist jede Datei darin seit 0.9.774 ein Verweis auf die "
+            "Datei der Ablage statt einer zweiten Kopie (Vorgabe Patrick: keine doppelten Datenspeicherungen): er belegt "
+            "keinen Platz doppelt, eine versehentlich gelöschte oder durch eine neue Fassung ersetzte Datei bleibt aber "
+            "rettbar. Vorhandene volle Kopien werden beim nächsten Sichern nach einem Inhaltsvergleich zu Verweisen, ältere "
+            "Stände mit genau dem Inhalt der jetzigen Datei fallen weg. Gegen eine defekte Platte und gegen ein "
+            "Überschreiben an Ort und Stelle schützt nur ein Spiegel auf einer anderen Platte. Auch Dateien mit sehr langem Pfad (über 260 "
             "Zeichen, z. B. Mails mit langem Betreff im Anfrage-Ordner) werden mitgesichert (seit 0.9.453). Abschalten unter <i>Einstellungen → "
             "Ablage und Teilen → Datensicherung</i> (Angebotsdokumente mit jeder Sicherung sichern).",
             "Beim Wiederherstellen bringt der Haken <i>Angebotsdokumente auf den Stand dieser Sicherung bringen</i> "

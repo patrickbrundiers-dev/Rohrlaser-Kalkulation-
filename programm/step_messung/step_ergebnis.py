@@ -223,6 +223,13 @@ Versionen von SCHEMA_VERSION:
   [{d, richtung, winkel, versatz} wie "gegenrohr"], nach d sortiert; ohne zwei Gegenrohre fehlt das Feld.
   Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; G4a): eine "Senkung" als Kegel durch die ganze Wand
   ohne Bohrung trägt "schweissfase": true und "hinweis" (Schweißfase: Laser schneidet Ø innen, Fase ist Nacharbeit).
+  Ergänzung 16.12.2026 (zusätzliche Felder, Version bleibt; Phase 2 H3, AA-11): bei einem komplexen Ende trägt
+  "pruefung" zusätzlich "schnittflaeche" {strahlen, treffer, max_abw [mm], ok} aus der Strahlprüfung gegen die echte
+  Schnittfläche (step_geometrie.ende_schnittflaeche); ok = true macht das Ende "sicher" statt "wahrscheinlich". Ein
+  Ende mit "gegenrohre" trägt "endart": "Knoten" (nur Anzeige, Preis unverändert).
+  Ergänzung 18.12.2026 (zusätzliche Felder, Version bleibt; Gewindeerkennung G3): je Körper "gewinde_merkmale"
+  [{d (Bohrungs-Ø), nenn (Ø der Gewindedarstellung), laenge (Gewindelänge), anzahl, quelle}] aus den
+  Gewindedarstellungen (Zylinderfläche ohne Volumen) auf der Achse einer Bohrung; null = keine.
 """
 from datetime import datetime
 
@@ -328,6 +335,7 @@ def koerper(t):
                       for (d, s_), n in sorted(t.senkungen.items())] if konturen_ausgewertet else None,
         "fliessloecher": [dict(durchmesser=_r(d), anzahl=n) for d, n in sorted(t.fliessloecher.items())]
         if konturen_ausgewertet else None,
+        "gewinde_merkmale": [dict(e) for e in getattr(t, "gewinde_merkmale", None) or ()] or None,
         "enden": list(enden.values()) if konturen_ausgewertet else None,
         "blech": _blech(t.blech) if blech else None,
         "normprofil": t.normprofil or None,

@@ -101,6 +101,9 @@ class Teil:
     bohrungen: dict = field(default_factory=dict)  # Ø -> Anzahl (durchgehende Rundbohrungen)
     senkungen: dict = field(default_factory=dict)  # (Bohrungs-Ø, Senk-Ø) -> Anzahl (Senkbohrungen)
     fliessloecher: dict = field(default_factory=dict)  # Kernloch-Ø -> Anzahl (Fließlochbohrungen mit Kragen)
+    # dargestellte Gewinde der Bohrungen (gewinde_zuordnen, Gewindeerkennung G3 18.12.2026): je Bohrungs-Ø und Nenn-Ø
+    # dict(d, nenn, laenge, anzahl, quelle); leer = keine
+    gewinde_merkmale: list = field(default_factory=list)
     innen_liste: list = field(default_factory=list)  # je Innenkontur (Größe = größtes Hüllmaß, Länge) [mm]
     hinweise: list = field(default_factory=list)
     innen_a: float = 0.0        # Innenmaß Ø bzw. Breite (Hohlprofile)
@@ -455,6 +458,12 @@ def _lies_step(pfad, _voll, _ersatz):
         except Exception:  # wie oben: Struktur darf die Messung nie verhindern
             pass
         phasen["struktur_s"] = time.monotonic() - uhr
+        try:        # Gewindeerkennung G3: Bohrungen mit eigener Farbe
+            markiert = _bohrungen_markiert(doc, koerper)
+            if markiert:
+                info["bohrungen_markiert"] = markiert
+        except Exception as e_:  # noqa: BLE001 – Zusatz: nie das Lesen verhindern, Grund steht in der Info
+            info["bohrungen_markiert_fehler"] = type(e_).__name__
     info["phasen"] = phasen
     info["pruefprofil"] = leseprofil(r, pfad, "STEPControl" if caf is None or rueckfall else "STEPCAFControl",
                                      rueckfall)
@@ -672,6 +681,62 @@ def _name(lab):
         if text and not text.startswith("=>") and not text.startswith("Open CASCADE STEP translator"):
             return text
     return ""
+
+
+def _bohrungen_markiert(doc, koerper):
+    """Bohrungswände der Volumenkörper, die im STEP eine eigene Farbe tragen (anders als der Körper bzw. die meisten
+    seiner Flächen): {Körpernummer: [dict(achse (Punkt und Richtung, 6 Zahlen), d, farbe "#RRGGBB")]}, je Achse
+    einmal. Gewindeerkennung G3 (18.12.2026): Kunden, die Gewinde farbig markieren, liefern so einen Hinweis; an der
+    Messung ändert sich nichts. Namen einzelner Flächen liest der STEP-Leser nicht zuverlässig (Absturz beim Suchen
+    der Teilform), sie bleiben außen vor."""
+    from OCP.Quantity import Quantity_Color
+    from OCP.XCAFDoc import XCAFDoc_ColorGen, XCAFDoc_ColorSurf, XCAFDoc_DocumentTool
+    ct = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
+
+    def farbe(shape):
+        c = Quantity_Color()
+        if ct.GetColor(shape, XCAFDoc_ColorSurf, c) or ct.GetColor(shape, XCAFDoc_ColorGen, c):
+            return "#" + Quantity_Color.ColorToHex_s(c, False).ToCString().upper().lstrip("#")
+        return ""
+
+    out = {}
+    for nr, (art, k) in enumerate(koerper, start=1):
+        if art != "Volumenkörper":
+            continue
+        flaechen = _liste(k, TopAbs_FACE)
+        if len(flaechen) > 5000:
+            continue        # sehr große Körper: nicht durchsuchen (Tempo)
+        farben = [farbe(f) for f in flaechen]
+        zaehl = {}
+        for x in farben:
+            if x:
+                zaehl[x] = zaehl.get(x, 0) + 1
+        # Farbe des Körpers, sonst die der meisten Flächen (ohne eigene Farbe die meisten: keine)
+        haupt = farbe(k) or next((x for x, n in zaehl.items() if 2 * n >= len(flaechen)), "")
+        liste, achsen = [], set()
+        for f, fb in zip(flaechen, farben):
+            z = _zylinder(f)
+            if z is None:
+                continue
+            if not fb or fb == haupt or not _zylinder_innen(f, z):
+                continue
+            a = z.Axis()
+            o, d = a.Location(), a.Direction()
+            if d.X() + d.Y() + d.Z() < 0:
+                d = d.Reversed()
+            sch = (round(2 * z.Radius(), 2), round(d.X(), 3), round(d.Y(), 3), round(d.Z(), 3))
+            # Punkt der Achse quer zur Richtung (gleiche Achse = gleicher Punkt, auch bei zwei Halbschalen)
+            t = o.X() * d.X() + o.Y() * d.Y() + o.Z() * d.Z()
+            p = (o.X() - t * d.X(), o.Y() - t * d.Y(), o.Z() - t * d.Z())
+            schl = sch + tuple(round(x, 1) for x in p)
+            if schl in achsen:
+                continue
+            achsen.add(schl)
+            liste.append(dict(achse=[round(x, 4) for x in (*p, d.X(), d.Y(), d.Z())], d=round(2 * z.Radius(), 2),
+                              farbe=fb))
+        if liste:
+            out[nr] = liste
+    return out
 
 
 def _struktur(doc, koerper, dateiname):
@@ -2354,10 +2419,156 @@ def _ende_kanten_offen(kanten):
     return sum(1 for g_ in grad.values() if g_ % 2), doppelt
 
 
-def ende_pruefen(e, kanten, klasse_topologie):
+ENDART_KNOTEN = "Knoten"      # Endart eines Endes an zwei Rohren (Y-/K-Knoten), nur Anzeige (Phase 2 H3, F5)
+ENDE_STRAHL_SCHRITT = 0.5     # mm: Abstand der Prüfstrahlen längs der Außenkontur (AA-11, Phase 2 H3)
+ENDE_STRAHLEN_MIN, ENDE_STRAHLEN_MAX = 360, 2000
+ENDE_STRAHL_TOL = 0.02        # mm: so nah muss jeder erste Treffer an der gemessenen Endkontur liegen
+ENDE_STRAHL_INNEN = 0.001     # mm: Strahl so weit unter der Außenhaut (auf ihr wäre der Schnitt mit der Wand entartet)
+ENDE_STREIFEND = 0.01         # mm: wandert der Treffer bei doppelter Strahltiefe weiter, streift die Fläche die Wand
+ENDE_STREIFEND_ANTEIL = 0.1   # höchstens so viele Strahlen dürfen streifend (nicht nachmessbar) sein
+
+
+def _kanten_strecken(kanten, pfeil=1e-4):
+    """Kanten als Strecken [(x0, y0, z0, x1, y1, z1)] je Kante (keine Strecke über zwei Kanten hinweg), Sehnenfehler
+    höchstens pfeil [mm]. Nach der Durchbiegung geteilt, nicht gleichmäßig im Parameter: an der Spitze eines Sattels
+    läuft der Parameter einer B-Spline-Kante oft schnell, gleiche Parameterschritte lagen dort bis 0,04 mm daneben."""
+    from OCP.GCPnts import GCPnts_QuasiUniformDeflection
+    out = []
+    for e in kanten:
+        c = BRepAdaptor_Curve(TopoDS.Edge(e))
+        d = GCPnts_QuasiUniformDeflection(c, pfeil)
+        if d.IsDone() and d.NbPoints() >= 2:
+            p = [d.Value(k) for k in range(1, d.NbPoints() + 1)]
+        else:
+            u0, u1 = c.FirstParameter(), c.LastParameter()
+            p = [c.Value(u0 + (u1 - u0) * k / 400) for k in range(401)]
+        out += [(a.X(), a.Y(), a.Z(), b.X(), b.Y(), b.Z()) for a, b in zip(p, p[1:])]
+    return out
+
+
+def _abstand_strecken(q, strecken):
+    """Kleinster Abstand des Punkts q (x, y, z) von den Strecken [mm]."""
+    best = math.inf
+    qx, qy, qz = q
+    for x0, y0, z0, x1, y1, z1 in strecken:
+        dx, dy, dz = x1 - x0, y1 - y0, z1 - z0
+        ll = dx * dx + dy * dy + dz * dz
+        f = 0.0 if ll <= 0 else min(max(((qx - x0) * dx + (qy - y0) * dy + (qz - z0) * dz) / ll, 0.0), 1.0)
+        a = (x0 + f * dx - qx) ** 2 + (y0 + f * dy - qy) ** 2 + (z0 + f * dz - qz) ** 2
+        if a < best:
+            best = a
+    return math.sqrt(best)
+
+
+def _aussen_xy(abw, u):
+    """Punkt (x, y) der Außenkontur an der Umfangsposition u wie _Abwicklung.punkt, aber auch auf dem schließenden
+    Stück zwischen dem letzten und dem ersten Stützpunkt auf der Kontur (punkt verlängert dort das vorletzte Stück
+    über den letzten Stützpunkt hinaus; für die Strahlprüfung muss der Punkt auf der Wand liegen)."""
+    if abw.r:
+        return abw.punkt(u)[1:]
+    import bisect
+    u = (u + abw.versatz) % abw.umfang
+    if u >= abw.s[-1]:
+        (x0, y0), (x1, y1), s0, s1 = abw.xy[-1], abw.xy[0], abw.s[-1], abw.umfang
+    else:
+        i = min(max(bisect.bisect_right(abw.s, u), 1), len(abw.s) - 1)
+        (x0, y0), (x1, y1), s0, s1 = abw.xy[i - 1], abw.xy[i], abw.s[i - 1], abw.s[i]
+    f = (u - s0) / (s1 - s0) if s1 > s0 else 0.0
+    return x0 + f * (x1 - x0), y0 + f * (y1 - y0)
+
+
+def _konvex(xy, tol=1e-4):
+    """Ist der geschlossene Polygonzug [(x, y)] konvex? Fläche gegen die Fläche der konvexen Hülle (höchstens tol
+    relativ kleiner): robust gegen doppelte Punkte und winzige Rücksprünge am Übergang Gerade/Bogen."""
+    if len(xy) < 3:
+        return False
+
+    def flaeche(p):
+        return abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(p, p[1:] + p[:1]))) / 2
+
+    pts = sorted(set(xy))
+
+    def kreuz(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    unten, oben = [], []
+    for q in pts:
+        while len(unten) >= 2 and kreuz(unten[-2], unten[-1], q) <= 0:
+            unten.pop()
+        unten.append(q)
+    for q in reversed(pts):
+        while len(oben) >= 2 and kreuz(oben[-2], oben[-1], q) <= 0:
+            oben.pop()
+        oben.append(q)
+    huelle = flaeche(unten[:-1] + oben[:-1])
+    return huelle > 0 and flaeche(list(xy)) >= (1 - tol) * huelle
+
+
+def ende_schnittflaeche(koerper, kanten, abw, zmin, zmax, ende, schnitt=None):
+    """Unabhängige Prüfung eines komplexen Endes gegen die echte Schnittfläche der STEP (AA-11, Phase 2 H3): längs
+    der Außenkontur alle ENDE_STRAHL_SCHRITT mm ein Strahl parallel zur Rohrachse knapp unter der Außenhaut, von
+    außen auf das Ende zu. Der erste Treffer mit dem Körper ist die Schnittkante an dieser Stelle; sie muss auf der
+    gemessenen Endkontur (kanten) liegen. dict(strahlen, treffer, streifend, max_abw [mm], ok): ok = jeder Strahl
+    trifft, höchstens ENDE_STREIFEND_ANTEIL streifen die Schnittfläche (nicht nachmessbar) und jeder übrige Treffer
+    liegt höchstens ENDE_STRAHL_TOL neben der Endkontur. Ändert keine Maße, nur die Sicherheit.
+    schnitt: schon geladener IntCurvesFace_ShapeIntersector des Körpers (für beide Enden einmal laden)."""
+    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+    from OCP.gp import gp_Lin
+    if not _konvex(abw.xy):
+        # Sonderprofil mit einspringenden Stellen: die Außenkontur der Abwicklung ist nach dem Winkel um die Mitte
+        # geordnet und dort kein Umlauf der Wand; ohne gültige Strahllage keine Bestätigung (bleibt wahrscheinlich)
+        return dict(strahlen=0, treffer=0, streifend=0, max_abw=None, ok=False, grund="Profil nicht konvex")
+    if schnitt is None:
+        schnitt = IntCurvesFace_ShapeIntersector()
+        schnitt.Load(koerper, 1e-4)
+    strecken = _kanten_strecken(kanten)
+    n = int(min(max(abw.umfang / ENDE_STRAHL_SCHRITT, ENDE_STRAHLEN_MIN), ENDE_STRAHLEN_MAX))
+    start, richtung = (zmin - 1.0, 1.0) if ende == "A" else (zmax + 1.0, -1.0)
+    weg = zmax - zmin + 2.0
+    treffer, max_abw = 0, 0.0
+    xy = abw.xy
+    links = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(xy, xy[1:] + xy[:1])) > 0    # Umlauf gegen Uhrzeiger
+
+    def strahl(u, tiefe=ENDE_STRAHL_INNEN):
+        # nach innen = senkrecht zur Außenkontur (nicht zur Mitte: bei Sonderprofilen mit einspringenden Stellen
+        # läge der Strahl sonst außerhalb der Wand)
+        x, y = _aussen_xy(abw, u)
+        (xa, ya), (xb, yb) = _aussen_xy(abw, u - 0.05), _aussen_xy(abw, u + 0.05)
+        dx, dy = (-(yb - ya), xb - xa) if links else (yb - ya, -(xb - xa))
+        dl = math.hypot(dx, dy) or 1.0
+        px, py = x + dx / dl * tiefe, y + dy / dl * tiefe
+        schnitt.PerformNearest(gp_Lin(gp_Pnt(px, py, start), gp_Dir(0, 0, richtung)), 0.0, weg)
+        return schnitt.Pnt(1) if schnitt.IsDone() and schnitt.NbPnt() > 0 else None
+
+    teilung = abw.umfang / n
+    streifend = 0
+    for i in range(n):
+        # halbe Teilung versetzt (nicht genau auf Ecken/Nähten); streift der Strahl eine Spitze der Schnittkante
+        # (z. B. wo sich die Sättel eines Y-Knotens treffen), ein Viertel daneben noch einmal
+        for f in (0.5, 0.25, 0.75):
+            q = strahl((i + f) * teilung)
+            if q is not None:
+                break
+        if q is None:
+            continue
+        treffer += 1
+        # Läuft die Schnittfläche hier fast tangential zur Wand (Fischmaul gleicher Durchmesser an der Spitze),
+        # hängt der Treffer an der Strahltiefe: ein zweiter Strahl doppelt so tief wandert dann mehr als
+        # ENDE_STREIFEND längs der Achse. Solche Stellen kann ein achsparalleler Strahl nicht nachmessen.
+        q2 = strahl((i + f) * teilung, 2 * ENDE_STRAHL_INNEN)
+        if q2 is not None and abs(q2.Z() - q.Z()) > ENDE_STREIFEND:
+            streifend += 1
+            continue
+        max_abw = max(max_abw, _abstand_strecken((q.X(), q.Y(), q.Z()), strecken))
+    return dict(strahlen=n, treffer=treffer, streifend=streifend, max_abw=round(max_abw, 4),
+                ok=treffer == n and streifend <= ENDE_STREIFEND_ANTEIL * n and max_abw <= ENDE_STRAHL_TOL)
+
+
+def ende_pruefen(e, kanten, klasse_topologie, flaeche=None):
     """Prüfwerte eines Endes (Auftrag STEP-Enden, PR B): dict(klasse, einfach, tiefe, abweichung_ebene, vertrauen,
     gruende). Unabhängige Kriterien: Form der Messung (Schnittflächen), Klasse aus der Topologie (ende_a_wertung),
-    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente."""
+    Lage der Schnittkanten (Ausgleichsebene) und geschlossene Kontur ohne doppelte Segmente. flaeche: Ergebnis von
+    ende_schnittflaeche (komplexe Enden): bestätigt sie die Endkontur an jeder Stelle, ist ein komplexes Ende
+    „sicher“ statt „wahrscheinlich“ (AA-11, Phase 2 H3); sonst bleibt es „wahrscheinlich“ (keine neue Warnung)."""
     form = e.get("form")
     klasse = KLASSE_FORM.get(form)
     tiefe, abw = _ende_lage(_punkte_kanten(kanten)) if kanten else (None, None)
@@ -2376,9 +2587,13 @@ def ende_pruefen(e, kanten, klasse_topologie):
             gruende.append(f"Flächen am Ende: {KLASSE_TEXT[klasse_topologie]}, Messung: {KLASSE_TEXT[klasse]}")
         if klasse < 2 and abw is not None and abw > ENDE_EBEN_TOL:
             gruende.append(f"Schnittkante {abw:.2f} mm neben der Schnittebene")
-    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 else "sicher"
-    return dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
-                tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+    bestaetigt = klasse == 2 and bool((flaeche or {}).get("ok"))
+    vertrauen = "unsicher" if gruende else "wahrscheinlich" if klasse == 2 and not bestaetigt else "sicher"
+    out = dict(klasse=KLASSE_TEXT[klasse] if klasse is not None else None, einfach=klasse is not None and klasse < 2,
+               tiefe=tiefe, abweichung_ebene=abw, vertrauen=vertrauen, gruende=gruende)
+    if flaeche is not None:
+        out["schnittflaeche"] = flaeche
+    return out
 
 
 def _enden_sicherheit(t, kopf):
@@ -3344,6 +3559,12 @@ def _offen_konturen(t, lok, aussen, zmin, netz):
             enden[m["art"]][1] += schnitt
             enden[m["art"]][2] += kanten
         t.konturen += einstiche
+    # Schneidweg-Bilanz wie bei geschlossenen Rohren (Plan Phase 2, H2): jede Schnittkante gehört zu genau einer Kontur
+    try:
+        t.bilanz = _schneidweg_bilanz(kanten_info, art, liste, enden)
+    except Exception as e_:     # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Hinweis
+        t.bilanz = dict(ok=None, fehler=f"{type(e_).__name__}: {e_}")
+    _bilanz_melden(t)
     kopf = []
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
@@ -3920,6 +4141,12 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
     bohrungen = {}
     ref = _bezug(ax3, t.profilform)
     abw = _Abwicklung(s_aussen, ref)
+    if t.profilform in ("Quadratrohr", "Rechteckrohr"):
+        try:
+            _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw, passend,
+                                lambda a_: (zmin + a_ * t.laenge, _schnitt(lok_q, zmin + a_ * t.laenge)))
+        except Exception as e_:  # noqa: BLE001 – Meldung darf die Messung nie stören: Grund als Hinweis
+            t.hinweise.append(f"Längssicke nicht prüfbar ({type(e_).__name__}): Querschnitt prüfen")
     kasten = t.profilform in ("Quadratrohr", "Rechteckrohr")
     hx, hy = bx / 2, by / 2
     enden = {"EA": [[], 0.0, []], "EB": [[], 0.0, []]}     # Flächen, Schnittlänge und Kanten je Ende
@@ -4238,6 +4465,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         topologie = ende_a_wertung(lok, zmin, zmax)
     except Exception:  # noqa: BLE001 – Prüfung darf die Messung nie stören
         topologie = None
+    schnitt_ende = [None]      # Strahlschnitt des Körpers für ende_schnittflaeche, für beide Enden einmal geladen
     for art_, name, z in (("EA", "Ende A", 0.0), ("EB", "Ende B", t.laenge)):
         fl, lg, kt = enden[art_]
         rund = t.profilform == "Rundrohr"
@@ -4264,6 +4492,7 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
                 zwei = _gegenrohre(fl, abw.cx, abw.cy, ref, art_[1], t.abm_a / 2 if t.profilform == "Rundrohr" else 0.0)
                 if zwei:
                     e["gegenrohre"] = zwei
+                    e["endart"] = ENDART_KNOTEN       # nur Anzeige/Text (Patrick 16.12.2026, F5), Preis unverändert
                     t.hinweise.append(f"{name}: {ZWEI_ROHRE_HINWEIS} (Ø " + " und Ø ".join(
                         f"{g['d']:g}".replace(".", ",") for g in zwei) + ")")
             um = _umriss_uv(kt, abw, zmin)      # z. B. Ausklinkung am Ende: echter Umriss für die Darstellung
@@ -4273,8 +4502,19 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
             e["schwenk"] = schwenk(fl, kt, abw)
         e["huellmass"] = _ende_huellmass(_punkte_kanten(kt)) if kt else None
         setattr(t, "ende_a_huelle" if art_ == "EA" else "ende_b_huelle", e["huellmass"] or 0.0)
+        flaeche = None
+        if e["form"] == "komplex" and kt and not e.get("fase") and not e.get("aufgebohrt"):
+            try:
+                if schnitt_ende[0] is None:
+                    from OCP.IntCurvesFace import IntCurvesFace_ShapeIntersector
+                    schnitt_ende[0] = IntCurvesFace_ShapeIntersector()
+                    schnitt_ende[0].Load(lok, 1e-4)
+                flaeche = ende_schnittflaeche(lok, kt, abw, zmin, zmax, art_[1], schnitt_ende[0])
+            except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören: Grund steht im Ergebnis
+                flaeche = dict(ok=False, fehler=f"{type(fehler_).__name__}: {fehler_}")
         try:
-            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None)
+            e["pruefung"] = ende_pruefen(e, kt, topologie[0 if art_ == "EA" else 1][0] if topologie else None,
+                                         flaeche)
         except Exception as fehler_:  # noqa: BLE001 – Prüfung darf die Messung nie stören
             e["pruefung"] = dict(vertrauen=None, gruende=[f"Prüfung fehlgeschlagen: {type(fehler_).__name__}"])
         kopf.append(dict(art=name, durchgehend=True, z=round(z, 2), winkel=None, u=None, seite=None, **e))
@@ -5561,6 +5801,111 @@ def _drehfraes(solid, t, datei, koerper):
 
 
 SICKE_HINWEIS = "nicht gelasert, Umformen als Zusatzarbeit prüfen"
+LAENGSSICKE_TIEFE_MIN = 0.2      # mm: flachere Abweichungen der Außenkontur von der Seite sind keine Sicke
+LAENGSSICKE_TIEFE_MAX = 0.25    # × kleinere Seite: tiefer ist es kein geprägtes Rohr mehr (z. B. T aus Rohr+Blech)
+LAENGSSICKE_ECKE = 3.5           # × Wand: so weit von der Ecke beginnt der gerade Teil einer Seite (Eckradius)
+LAENGSSICKE_PROBEN = (0.1, 0.9)  # Anteil der Länge: weitere Querschnitte für „über die ganze Länge“
+LAENGSSICKE_WAND = 0.15          # × Wand: Wand an der Sicke höchstens so viel dicker (schräge Flanken) als die Seite
+
+
+def _laengssicken(s_aussen, x0, y0, x1, y1, wand, s_innen=None):
+    """Längssicken (Prägung über die ganze Länge, Geometrie-Katalog D04, Phase 2 H4) eines Quadrat-/Rechteckrohrs:
+    Stellen, an denen die Außenkontur im geraden Teil einer Seite mehr als LAENGSSICKE_TIEFE_MIN nach innen springt.
+    [dict(seite (0..3: unten, rechts, oben, links im Messsystem), von, bis (Lage längs der Seite [mm], an der
+    Oberfläche), breite, tiefe [mm], mitte (x, y) = tiefste Stelle)]."""
+    seiten = (((x0, y0), (x1, y0)), ((x1, y0), (x1, y1)), ((x1, y1), (x0, y1)), ((x0, y1), (x0, y0)))
+    ecke = LAENGSSICKE_ECKE * wand
+    tief, flach = {i: [] for i in range(4)}, {i: [] for i in range(4)}
+    for x, y in {(s_[0], s_[1]) for s_ in s_aussen}:
+        ab = (y - y0, x1 - x, y1 - y, x - x0)       # Abstand von jeder Seite nach innen
+        i = min(range(4), key=lambda k: ab[k])
+        (ax, ay), (bx, by) = seiten[i]
+        lg = math.hypot(bx - ax, by - ay)
+        lage = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / lg
+        if ab[i] > LAENGSSICKE_TIEFE_MIN:
+            if ecke < lage < lg - ecke:
+                tief[i].append((lage, ab[i], x, y))
+        elif ab[i] <= 0.01:
+            flach[i].append(lage)
+    out = []
+    for i, liste in tief.items():
+        liste.sort()
+        gruppen = []
+        for q in liste:
+            if gruppen and q[0] - gruppen[-1][-1][0] <= 2.0:
+                gruppen[-1].append(q)
+            else:
+                gruppen.append([q])
+        lg = math.hypot(seiten[i][1][0] - seiten[i][0][0], seiten[i][1][1] - seiten[i][0][1])
+        for g in gruppen:
+            links = [r for r in flach[i] if r < g[0][0]]
+            rechts = [r for r in flach[i] if r > g[-1][0]]
+            if not links or not rechts or max(rechts) - min(links) < 0.6 * lg:
+                continue        # Seite nicht beiderseits eben (z. B. Anbaublech bestimmt die Hülle): keine Sicke
+            von, bis = max(links), min(rechts)
+            m = max(g, key=lambda q_: q_[1])
+            if bis - von > 0.5 * lg or m[1] > LAENGSSICKE_TIEFE_MAX * min(x1 - x0, y1 - y0):
+                continue        # mehr als die halbe Seite oder tiefer als ein Viertel des Rohrs: anderer Querschnitt
+            if s_innen and abs(min(_abst_strecke(m[2], m[3], s_) for s_ in s_innen) - wand) > \
+                    LAENGSSICKE_WAND * wand + TOL_WAND_GLEICH:
+                continue        # Innenwand folgt nicht mit Wandabstand: keine umgeformte Wand (z. B. Anbaublech)
+            out.append(dict(seite=i, von=round(von, 2), bis=round(bis, 2), breite=round(bis - von, 2),
+                            tiefe=round(m[1], 2), mitte=(m[2], m[3])))
+    return out
+
+
+def _seite_lage(x, y, x0, y0, x1, y1):
+    """Nächste Seite (0..3 wie _laengssicken) und Lage längs dieser Seite [mm] eines Punkts im Querschnitt."""
+    ab = (y - y0, x1 - x, y1 - y, x - x0)
+    i = min(range(4), key=lambda k: ab[k])
+    return i, (x - x0, y - y0, x1 - x, y1 - y)[i]
+
+
+def _laengssicken_melden(t, s_aussen, s_innen, x0, y0, x1, y1, abw, passend=None, schnitt=None):
+    """Quadrat-/Rechteckrohr mit Längssicke (Prägung, REF12): das Rohr bleibt Rohr, Schnitt und Schneidweg wie in der
+    STEP; je Sicke ein Hinweis (Umformen als Zusatzarbeit, kein Preis, Patrick 16.12.2026 F2). „Über die ganze
+    Länge“ nur, wenn die Sicke in jedem Querschnitt aus passend [(z, Schnitt)] an derselben Stelle liegt und diese
+    Querschnitte (dazu schnitt(Anteil der Länge) -> (z, Schnitt) bei LAENGSSICKE_PROBEN, nur wenn eine Sicke da ist) mindestens die
+    halbe Länge überspannen; sonst nennt der Hinweis, in wie vielen sie gefunden wurde.
+    Ist die Wand nur an den schrägen Flanken der Sicke etwas dicker (bis LAENGSSICKE_WAND × Wand) und überall sonst
+    gleich, ist das kein Widerspruch der Wandstärke: der Hinweis „Wandstärke nicht einheitlich“ wird zur
+    Sicken-Angabe, die Sicherheit „wahrscheinlich“ statt „unsicher“. t.laengssicken = Liste wie _laengssicken plus
+    winkel und ganze_laenge."""
+    sicken = _laengssicken(s_aussen, x0, y0, x1, y1, t.wandstaerke, s_innen)
+    if not sicken:
+        return
+    weitere = []        # (z, Sicken) je weiterem Querschnitt
+    proben = [schnitt(a_) for a_ in LAENGSSICKE_PROBEN] if schnitt else []
+    for z, ws in list(passend or ()) + [(z_, ws_) for z_, ws_ in proben if ws_]:
+        s_a = _strecken(ws[0][1])
+        s_i = [s_ for w in ws[1:] for s_ in _strecken(w[1])]
+        weitere.append((z, _laengssicken(s_a, x0, y0, x1, y1, t.wandstaerke, s_i)))
+    zs = [z for z, _ in weitere]
+    spanne = (max(zs) - min(zs)) if zs else 0.0
+    for s_ in sicken:
+        s_["winkel"] = round(abw.theta(*s_.pop("mitte")) / 90) % 4 * 90
+        treffer = sum(1 for _, liste in weitere if any(
+            w["seite"] == s_["seite"] and abs(w["von"] - s_["von"]) <= 0.5 and abs(w["bis"] - s_["bis"]) <= 0.5
+            for w in liste))
+        s_["ganze_laenge"] = bool(weitere) and treffer == len(weitere) and spanne >= 0.5 * (t.laenge or 0)
+        wo = "über die ganze Länge" if s_["ganze_laenge"] else \
+            f"in {treffer} von {len(weitere)} Querschnitten (Länge prüfen)" if weitere else "Länge nicht geprüft"
+        t.hinweise.append(f"Längssicke (Prägung) an der Seite {s_['winkel']}°: {_mm(s_['breite'])} mm breit, "
+                          f"{_mm(s_['tiefe'])} mm tief, {wo}: {SICKE_HINWEIS}")
+    t.laengssicken = sicken
+    if t.sicherheit.get("wandstaerke") != "unsicher":
+        return
+    flanke, sonst = [], [t.wandstaerke]
+    for m in t.wand_messungen:
+        i, lage = _seite_lage(m[1], m[2], x0, y0, x1, y1)
+        an_sicke = any(s_["seite"] == i and s_["von"] - 0.5 <= lage <= s_["bis"] + 0.5 for s_ in sicken)
+        (flanke if an_sicke else sonst).append(m[3])
+    if flanke and max(sonst) - min(sonst) <= TOL_WAND_GLEICH and \
+            min(flanke) >= t.wandstaerke - TOL_WAND_GLEICH and max(flanke) <= t.wandstaerke * (1 + LAENGSSICKE_WAND):
+        t.sicherheit["wandstaerke"] = "wahrscheinlich"
+        t.hinweise = [h if not h.startswith("Wandstärke nicht einheitlich") else
+                      f"Wandstärke {_mm(t.wandstaerke)} mm, an den Flanken der Längssicke bis {_mm(max(flanke))} mm"
+                      for h in t.hinweise]
 
 
 class _SickenMerker:
@@ -7379,13 +7724,14 @@ def dreiecksnetz(lok, faces, art_flaeche, konturen, zmin, groesse, kennung=None,
     return out
 
 
-def gewinde_vorschlag(bohrungen, tabelle=None, tol=0.05):
-    """Ordnet Bohrungsdurchmesser einem Kernloch zu. Ergebnis z. B. '4xM6' (so in Angebot AG übernehmbar). Nur Vorschlag."""
+def gewinde_vorschlag(bohrungen, tabelle=None, tol=0.05, d1_tol=0.02):
+    """Ordnet Bohrungsdurchmesser einem Kernloch zu. Ergebnis z. B. '4xM6' (so in Angebot AG übernehmbar). Nur Vorschlag.
+    Kern-Ø D1 nur ± d1_tol (Gewindeerkennung G1, 18.12.2026: Ø6,6 ist Durchgang M6, nicht D1 von M8 = 6,647)."""
     tabelle = tabelle or KERNLOCH
     out = []
     for d, n in bohrungen.items():
         for gew, kern in tabelle:
-            if abs(d - kern) <= tol or abs(d - GEWINDE_NENN.get(int(gew[1:]) if gew[1:].isdigit() else 0, -9)) <= tol:
+            if abs(d - kern) <= tol or abs(d - GEWINDE_NENN.get(int(gew[1:]) if gew[1:].isdigit() else 0, -9)) <= d1_tol:
                 out.append(f"{n}x{gew}")       # Kernloch nach DIN 336 oder Kern-Ø D1 (CAD-Modell)
                 break
     return "; ".join(out)
@@ -7450,6 +7796,24 @@ def _in_kammer(t, kern):
     return True
 
 
+def _boxen_deckungsgleich(b1, b2, anteil=0.9):
+    """True, wenn der kleinere von zwei Hüllquadern zu mindestens `anteil` je Richtung im größeren liegt (dasselbe
+    Rohr zweimal an einer Stelle). Rahmenecken, Stöße oder Kreuzungen (Rohre quer zueinander) zählen nicht."""
+    def ausdehnung(b):
+        return [b.CornerMax().Coord(n) - b.CornerMin().Coord(n) for n in (1, 2, 3)]
+
+    def inhalt(b):
+        a = ausdehnung(b)
+        return a[0] * a[1] * a[2]
+    klein, gross = (b1, b2) if inhalt(b1) <= inhalt(b2) else (b2, b1)
+    for n, d in zip((1, 2, 3), ausdehnung(klein)):
+        ueber = min(klein.CornerMax().Coord(n), gross.CornerMax().Coord(n)) - \
+            max(klein.CornerMin().Coord(n), gross.CornerMin().Coord(n))
+        if ueber < anteil * d - 0.01:
+            return False
+    return True
+
+
 def _verbund_pruefen(teile, koerper):
     """Verbundprofil (Patrick 22.10.2026, F6 a: nur melden): ein Körper, der ganz in der Kammer eines Hohlprofils
     liegt (Kern aus Kunststoff, Dämmung o. ä.), wird nicht als eigenes Teil übernommen (Profilform 'Verbundkern'),
@@ -7473,6 +7837,15 @@ def _verbund_pruefen(teile, koerper):
             bj = boxen[j]
             if abs((u.volumen or 0) - (t.volumen or 0)) <= 1e-6 * max(t.volumen or 0, 1.0):
                 continue    # gleiches Volumen: deckungsgleiche Kopie (doppelt eingefügt), kein Kern (step_qualitaet)
+            if u.kammern and abs((u.abm_a or 0) - (t.abm_a or 0)) <= 0.1 and \
+                    abs((u.abm_b or u.abm_a or 0) - (t.abm_b or t.abm_a or 0)) <= 0.1:
+                # selbst Hohlprofil mit gleichem Querschnitt: zweites Rohr an derselben Stelle (z. B. Variante links/
+                # rechts übereinander, Konturen verschieden), passt nie in die Kammer (Supportpaket 17.12.2026,
+                # 2501590-10-40Z: RE 40x15x2 als „Verbundkern“, Patrick: Rechteckrohr)
+                if j > i and _boxen_deckungsgleich(bi, bj):
+                    u.hinweise.append(f"Liegt an derselben Stelle wie Körper {t.koerper} (gleiches Profil, andere "
+                                      "Konturen): zwei Teile übereinander, Anzahl prüfen")
+                continue
             if i == j or u.verbund or bj.IsOut(bi) or not all(
                     bi.CornerMin().Coord(n) - 0.01 <= bj.CornerMin().Coord(n) and
                     bj.CornerMax().Coord(n) <= bi.CornerMax().Coord(n) + 0.01 for n in (1, 2, 3)):
@@ -7977,6 +8350,111 @@ def gewindeflaeche(shape):
         return None
 
 
+GEWINDE_ACHSE_TOL = 0.05       # mm: Achse der Gewindedarstellung so nah an der Achse der Bohrung
+
+
+def _gewinde_achse(shape):
+    """(Achse gp_Ax1, Durchmesser, (von, bis) längs der Achse) einer Gewindedarstellung (gewindeflaeche) oder None."""
+    zyl = [z for z in (_zylinder(f) for f in _liste(shape, TopAbs_FACE)) if z is not None]
+    if not zyl:
+        return None
+    ach = zyl[0].Axis()
+    werte = [_achslage(ach, BRep_Tool.Pnt_s(TopoDS.Vertex(v))) for v in _liste(shape, TopAbs_VERTEX)]
+    return (ach, 2 * zyl[0].Radius(), (min(werte), max(werte))) if werte else None
+
+
+def _achslage(ach, p):
+    """Lage des Punkts p längs der Achse ach [mm]."""
+    o, d = ach.Location(), ach.Direction()
+    return (p.X() - o.X()) * d.X() + (p.Y() - o.Y()) * d.Y() + (p.Z() - o.Z()) * d.Z()
+
+
+def _bohrung_auf_achse(k, ach, d_gew, bereich):
+    """Ø der Bohrungswand des Körpers k auf der Achse ach (gp_Ax1), kleiner als der Gewinde-Ø d_gew und längs der
+    Achse mit dem Bereich (von, bis) der Gewindedarstellung überlappend, oder None."""
+    beste = None
+    for f in _liste(k, TopAbs_FACE):
+        z = _zylinder(f)
+        if z is None or abs(abs(z.Axis().Direction().Dot(ach.Direction())) - 1) > 1e-6:
+            continue
+        if gp_Vec(ach.Location(), z.Axis().Location()).Crossed(_vec(ach.Direction())).Magnitude() > GEWINDE_ACHSE_TOL:
+            continue
+        d = 2 * z.Radius()
+        if not 0.6 * d_gew <= d < d_gew - 0.1 or not _zylinder_innen(f, z):
+            continue        # Außenfläche (Bolzen) oder Ø passt nicht zu einem Innengewinde
+        werte = [_achslage(ach, BRep_Tool.Pnt_s(TopoDS.Vertex(v))) for v in _liste(f, TopAbs_VERTEX)]
+        if not werte or max(werte) < bereich[0] - 0.01 or min(werte) > bereich[1] + 0.01:
+            continue
+        if beste is None or d > beste:
+            beste = d
+    return beste
+
+
+def _achspunkt(ach):
+    """Punkt der Achse (gp_Ax1) quer zur Richtung, auf 0,1 mm gerundet: gleiche Achse = gleicher Punkt."""
+    o, d = ach.Location(), ach.Direction()
+    t = o.X() * d.X() + o.Y() * d.Y() + o.Z() * d.Z()
+    return tuple(round(x, 1) + 0.0 for x in (o.X() - t * d.X(), o.Y() - t * d.Y(), o.Z() - t * d.Z()))
+
+
+def _merkmal_dazu(t, d, nenn, laenge, quelle, **mehr):
+    for e in t.gewinde_merkmale:
+        if e["d"] == d and e.get("nenn") == nenn and e["quelle"] == quelle and \
+                all(e.get(k) == v for k, v in mehr.items()):
+            e["anzahl"] += 1
+            e["laenge"] = max(e["laenge"] or 0, laenge or 0) or None
+            return
+    t.gewinde_merkmale.append(dict(d=d, nenn=nenn, laenge=laenge, anzahl=1, quelle=quelle, **mehr))
+
+
+def gewinde_zuordnen(teile, koerper, markiert=None):
+    """Gewindedarstellungen (gewindeflaeche, Creo/SolidWorks: Zylinderfläche ohne Volumen in der Bohrung) der
+    Bohrung des Körpers zuordnen, in dem sie stecken (gleiche Achse, Bohrung kleiner als der Gewinde-Ø): das Teil
+    bekommt in gewinde_merkmale je Bohrungs-Ø den Nenn-Ø (Ø der Darstellung), die Gewindelänge und die Anzahl, die
+    Darstellung einen Hinweis. Gewindeerkennung G3 (Patrick 18.12.2026): vorher wurden sie nur verworfen. Maße und
+    Schneidweg der Teile bleiben unverändert."""
+    darst = [(t, k) for t, (art, k) in zip(teile, koerper) if t.profilform == GEWINDEFLAECHE]
+    belegt = set()      # (Körper, Achspunkt) mit Gewindedarstellung
+    wirte = []
+    for t, (art, k) in zip(teile, koerper):
+        if art == "Flächenmodell offen" or t.profilform in (GEWINDEFLAECHE, VERBUNDKERN):
+            continue
+        b = Bnd_Box()
+        BRepBndLib.Add_s(k, b)
+        wirte.append((t, k, b))
+    for td, kd in darst:
+        a = _gewinde_achse(kd)
+        if a is None:
+            continue
+        ach, d_gew, bereich = a
+        bd = Bnd_Box()
+        BRepBndLib.Add_s(kd, bd)
+        for t, k, b in wirte:
+            if b.IsOut(bd):
+                continue
+            d = _bohrung_auf_achse(k, ach, d_gew, bereich)
+            if d is None:
+                continue
+            d, nenn, lang = round(d, 2), round(d_gew, 2), round(bereich[1] - bereich[0], 2)
+            _merkmal_dazu(t, d, nenn, lang, GEWINDEFLAECHE)
+            belegt.add((t.koerper, _achspunkt(ach)))
+            td.hinweise.append(f"gehört zur Bohrung Ø{d:g} in Körper {t.koerper}".replace(".", ","))
+            break
+    # Bohrungen mit eigener Farbe (_bohrungen_markiert, beim Lesen bestimmt): nur Hinweis
+    from OCP.gp import gp_Ax1
+    nach_nr = {t.koerper: t for t in teile}
+    for nr, liste in (markiert or {}).items():
+        t = nach_nr.get(nr)
+        if t is None or t.profilform in (GEWINDEFLAECHE, VERBUNDKERN):
+            continue
+        for e in liste:
+            a = e["achse"]
+            if (nr, _achspunkt(gp_Ax1(gp_Pnt(*a[:3]), gp_Dir(*a[3:])))) in belegt:
+                continue        # schon mit Gewindedarstellung
+            if e.get("farbe"):
+                _merkmal_dazu(t, e["d"], None, None, "Farbe", farbe=e["farbe"])
+
+
 def koerper_messen(gel, i, netz=False, flach_bis=FLACHSTAHL_BIS, auslassen=None):
     """Körper i (ab 1) einer gelesenen Datei messen: Teil mit Importdaten, Bauteilname und Rohnetz, wenn nicht
     messbar. Das Teil lässt sich zwischen Prozessen übergeben (ohne _rahmen, siehe teil_uebergeben)."""
@@ -8406,6 +8884,11 @@ def datei_abschliessen(gel, teile, netz=False, flach_bis=FLACHSTAHL_BIS, auslass
             _verbund_pruefen(teile_, koerper_)
         except Exception:  # wie oben
             pass
+        try:        # Gewindedarstellung der Bohrung zuordnen (Gewindeerkennung G3)
+            gewinde_zuordnen(teile_, koerper_, info.get("bohrungen_markiert"))
+        except Exception as e_:  # noqa: BLE001 – Zusatz: nie die Messung verhindern, Grund als Hinweis
+            if teile_:
+                teile_[0].hinweise.append(f"Gewinde nicht der Bohrung zuordenbar ({type(e_).__name__})")
         stand = dict(vollstaendig=True)
         try:
             naehte = _nahtkandidaten(teile_, koerper_, info.get("struktur"), rahmen, stand)

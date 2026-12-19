@@ -95,6 +95,15 @@ def punkte(kopf, positionen, status, stand, summen, staffeln_veraltet=0, gueltig
         if z:      # Bohrungen: „Hinspringen“ öffnet das Fenster für alle (Plan Angebotsablauf V3), nur eine: die Zeile
             out.append(Punkt(WARNUNG, f"{_n_pos(len(z))}: {text}", ziel if ziel and len(z) > 1 else f"pos:{z[0]}",
                              _pos_liste(z, positionen)))
+    # Gewindeerkennung G2 (18.12.2026): Gewinde der Position passt nicht zu ihren Bohrungen (nur Hinweis)
+    from .gewinde import widersprueche
+    wid = {i: widersprueche(positionen[i]) for i in aktiv}
+    z = [i for i in aktiv if wid[i]]
+    if z:
+        out.append(Punkt(WARNUNG, f"{_n_pos(len(z))}: Gewinde passt nicht zur Bohrung im STEP",
+                         "bohrungen" if len(z) > 1 else f"pos:{z[0]}",
+                         _pos_liste(z, positionen) + "\n" + "\n".join(
+                             f"Pos. {positionen[i].get('pos') or i + 1}: {wid[i][0]}" for i in z[:POSITIONEN_ZEIGEN])))
     # Plan Schweißbaugruppe Teil 2 (13.11.2026), A6: Schweißbaugruppen mit offenen Vorschlägen der Vorkalkulation
     # oder Zeiten aus ungeprüften Richtwerten; nur Hinweis, „Hinspringen“ öffnet die Baugruppe
     from . import baugruppe as _bg, vorkalk as _vk

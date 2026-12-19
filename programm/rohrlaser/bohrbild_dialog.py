@@ -8,14 +8,12 @@ Einnietmutter, Senkung, Bohren, nur lasern) mit ★ für den Vorschlag (bohrbild
 Vorschlag; unten „Alle M8 → …“ und „★ Vorschläge übernehmen“ (auch im Fenster für mehrere Positionen = ganzes
 Angebot). Eine geänderte Ausführung gilt als bestätigt."""
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QAbstractItemView, QButtonGroup, QComboBox, QDialog, QDialogButtonBox,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QPushButton, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QButtonGroup, QComboBox, QDialog, QDialogButtonBox,
+                               QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget)
 
 from . import design
 from . import hilfe
-from . import bohrbild, rechnen, stil
+from . import bohrbild, rechnen, zusatz_bausteine
 from .stammdaten import zahl_als_text
 
 KEIN_GEWINDE = "kein Gewinde"
@@ -332,33 +330,39 @@ class BohrbildDialog(QDialog):
                       "Senken, Flowdrill, Bohren und Einnietmuttern kommen als Zusatzarbeit (€/Stück) mit der Anzahl "
                       "je Teil in die Position.", schluessel="bohrbild")
         lay.addWidget(info)
-        self.tabelle = QTableWidget(len(self.liste), len(self.SPALTEN))
-        self.tabelle.setHorizontalHeaderLabels(self.SPALTEN)
-        self.tabelle.verticalHeader().setVisible(False)
-        self.tabelle.setSelectionMode(QAbstractItemView.NoSelection)
-        self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tabelle = zusatz_bausteine.Bohrungstafel(self.SPALTEN, len(self.liste))     # Baustein (Z2)
         self.zeilen = []
         for r, z in enumerate(self.liste):
             masse = bohrbild.dez(z.get("d")) + (f" / {bohrbild.dez(z.get('D'))}" if z.get("D") else "")
             art = ART_TEXT.get(z["art"], z["art"])
             if z.get("zeichnung"):      # Vorschlag aus der Zeichnung (zeichnung_hinweise, 03.11.2026)
                 art += " · Zeichnung"
+            gelb = (z["zeichnung"] + ("\nDie gelaserte Bohrung entfällt erst nach „Bestätigen“."
+                                      if z.get("aus_bohrung") else "")) if z.get("zeichnung") else None
+            if z.get("doppelsinn"):     # Gewindeerkennung G1 (18.12.2026): Kernloch und Durchgangsloch zugleich
+                art += " · doppeldeutig"
+                gelb = "\n".join(filter(None, [gelb, z["doppelsinn"]]))
+            if z.get("gelernt_wert") == "nein":     # G5: bei diesem Kunden zuletzt abgelehnt
+                art += " · Kunde: abgelehnt"
+                gelb = "\n".join(filter(None, [gelb, z["gelernt"]]))
+            elif z.get("gelernt"):
+                art += " · Kunde: bestätigt"
+            if z.get("sicher"):         # G3: Gewinde im STEP dargestellt (Gewindedarstellung in der Bohrung)
+                art += " · im STEP dargestellt"
+            elif z.get("markiert"):     # G3: Bohrung im STEP farbig markiert (nur Hinweis)
+                art += " · im STEP markiert"
+            tipp = "\n".join(filter(None, [z.get("sicher") or z.get("markiert"),
+                                            z.get("gelernt") if z.get("gelernt_wert") != "nein" else None]))
             for c, text in ((0, art), (1, masse), (2, str(z.get("anzahl") or ""))):
-                it = QTableWidgetItem(text)
-                if c:
-                    it.setTextAlignment(int(Qt.AlignRight | Qt.AlignVCenter))
-                if z.get("zeichnung"):
-                    it.setBackground(QBrush(QColor(stil.GELB_FLAECHE)))
-                    it.setToolTip(z["zeichnung"] + ("\nDie gelaserte Bohrung entfällt erst nach „Bestätigen“."
-                                                    if z.get("aus_bohrung") else ""))
-                self.tabelle.setItem(r, c, it)
+                it = self.tabelle.text(r, c, text, rechts=bool(c), gelb=gelb)
+                if tipp:
+                    it.setToolTip("\n".join(filter(None, [gelb, tipp])))
             zl = _Zeile(z, gewinde, wand, werkstoff or p.get("werkstoff_id"), grenzen, laser, self._auswirkung,
                         self.stamm_arbeit, stamm_gewinde=self.stamm_gewinde if katalog is not None else None)
             zl.gewinde.currentTextChanged.connect(lambda _=None, r=r: self._gewinde_platzhalter(r))
-            for c, w in ((self.AUS, zl.aus), (self.VORSCHLAG, zl.vorschlag), (self.GEW, zl.gewinde),
-                         (self.G_PREIS, zl.g_preis), (self.A_PREIS, zl.a_preis), (self.LASER_SP, zl.laser),
-                         (self.PRUEF, zl.knoepfe)):
-                self.tabelle.setCellWidget(r, c, w)
+            self.tabelle.elemente(r, {self.AUS: zl.aus, self.VORSCHLAG: zl.vorschlag, self.GEW: zl.gewinde,
+                                      self.G_PREIS: zl.g_preis, self.A_PREIS: zl.a_preis, self.LASER_SP: zl.laser,
+                                      self.PRUEF: zl.knoepfe})
             self.zeilen.append(zl)
         # Zugriff wie bisher (Tests, Bildschirmfotos)
         self.gruppen = [zl.gruppe for zl in self.zeilen]
@@ -366,10 +370,7 @@ class BohrbildDialog(QDialog):
         self.laser = [zl.laser for zl in self.zeilen]
         self.preise = [(zl.g_preis, zl.a_preis) for zl in self.zeilen]
         self.ausfuehrung = [zl.aus for zl in self.zeilen]
-        kopf = self.tabelle.horizontalHeader()
-        kopf.setSectionResizeMode(QHeaderView.ResizeToContents)
-        kopf.setStretchLastSection(True)
-        self.tabelle.verticalHeader().setDefaultSectionSize(46)
+        self.tabelle.kopf_setzen()
         lay.addWidget(self.tabelle, 1)
         if not self.liste:
             lay.addWidget(QLabel("Diese Position hat keine Gewinde-Vorschläge, Senkungen, Fließlochbohrungen oder "
@@ -439,8 +440,10 @@ class BohrbildDialog(QDialog):
         self._auswirkung()
 
     def alle_bestaetigen(self):
-        for nr in range(len(self.liste)):
-            self.setzen(nr, bohrbild.BESTAETIGT)
+        """Alle Zeilen bestätigen, außer doppeldeutigen (Gewindeerkennung G1, F1a: die wählt man einzeln)."""
+        for nr, z in enumerate(self.liste):
+            if not bohrbild.doppelt(z):
+                self.setzen(nr, bohrbild.BESTAETIGT)
 
     def _auswirkung(self, *_):
         if not hasattr(self, "auswirkung"):
@@ -508,34 +511,35 @@ class BohrbildSammelDialog(QDialog):
             "Bestätigen gerechnet; Senken, Flowdrill, Bohren und Einnietmuttern kommen als Zusatzarbeit (€/Stück) in "
             "die Position. Preise je Position und Gewinde von Hand: Doppelklick auf die Position im Angebot.",
             schluessel="bohrbild_sammel"))
-        self.tabelle = QTableWidget(n, len(self.SPALTEN))
-        self.tabelle.setHorizontalHeaderLabels(self.SPALTEN)
-        self.tabelle.verticalHeader().setVisible(False)
-        self.tabelle.setSelectionMode(QAbstractItemView.NoSelection)
-        self.tabelle.setEditTriggers(QAbstractItemView.NoEditTriggers)
+        self.tabelle = zusatz_bausteine.Bohrungstafel(self.SPALTEN, n)                   # Baustein (Z2)
         zeile = 0
         for r, p, wand in positionen:
             for i, z in enumerate(self.listen[r]):
                 masse = bohrbild.dez(z.get("d")) + (f" / {bohrbild.dez(z.get('D'))}" if z.get("D") else "")
                 for c, text in ((0, str(p.get("pos") or "") if i == 0 else ""),
                                 (1, str(p.get("artikel") or "") if i == 0 else ""),
-                                (2, ART_TEXT.get(z["art"], z["art"])), (3, masse), (4, str(z.get("anzahl") or ""))):
-                    it = QTableWidgetItem(text)
-                    if c in (0, 3, 4):
-                        it.setTextAlignment(int(Qt.AlignRight | Qt.AlignVCenter))
-                    self.tabelle.setItem(zeile, c, it)
+                                (2, ART_TEXT.get(z["art"], z["art"]) + (" · doppeldeutig" if z.get("doppelsinn")
+                                                                         else "")
+                                 + (" · im STEP dargestellt" if z.get("sicher") else
+                                    " · im STEP markiert" if z.get("markiert") else "")
+                                 + (" · Kunde: abgelehnt" if z.get("gelernt_wert") == "nein" else
+                                    " · Kunde: bestätigt" if z.get("gelernt") else "")),
+                                (3, masse), (4, str(z.get("anzahl") or ""))):
+                    warn = "\n".join(filter(None, [z.get("doppelsinn"), z.get("gelernt")
+                                                   if z.get("gelernt_wert") == "nein" else None]))
+                    it = self.tabelle.text(zeile, c, text, rechts=c in (0, 3, 4),
+                                           gelb=warn or None if c in (2, 3) else None)
+                    tipp = "\n".join(filter(None, [z.get("sicher") or z.get("markiert"),
+                                                   z.get("gelernt") if z.get("gelernt_wert") != "nein" else None]))
+                    if tipp and c == 2:
+                        it.setToolTip("\n".join(filter(None, [warn, tipp])))
                 zl = _Zeile(z, gewinde, wand, p.get("werkstoff_id"), grenzen, laser, self._stand, mit_preisen=False)
-                for c, w in ((5, zl.aus), (6, zl.vorschlag), (7, zl.gewinde), (8, zl.laser), (self.PRUEF, zl.knoepfe)):
-                    self.tabelle.setCellWidget(zeile, c, w)
+                self.tabelle.elemente(zeile, {5: zl.aus, 6: zl.vorschlag, 7: zl.gewinde, 8: zl.laser,
+                                              self.PRUEF: zl.knoepfe})
                 self.zeilen.append((r, i, zl.gewinde, zl.laser, zl.gruppe))
                 self._zeilen.append(zl)
                 zeile += 1
-        kopf = self.tabelle.horizontalHeader()
-        kopf.setSectionResizeMode(QHeaderView.ResizeToContents)
-        kopf.setSectionResizeMode(1, QHeaderView.Interactive)
-        self.tabelle.setColumnWidth(1, 200)
-        kopf.setStretchLastSection(True)
-        self.tabelle.verticalHeader().setDefaultSectionSize(46)
+        self.tabelle.kopf_setzen({1: 200})
         lay.addWidget(self.tabelle, 1)
         self.umstellen = _Umstellen(self._zeilen, gewinde, self._stand)
         lay.addWidget(self.umstellen)
@@ -562,8 +566,10 @@ class BohrbildSammelDialog(QDialog):
         self._stand()
 
     def alle_bestaetigen(self):
-        for nr in range(len(self.zeilen)):
-            self.setzen(nr, bohrbild.BESTAETIGT)
+        """Alle Zeilen bestätigen, außer doppeldeutigen (Gewindeerkennung G1, F1a: die wählt man einzeln)."""
+        for nr, (r, i, *_) in enumerate(self.zeilen):
+            if not bohrbild.doppelt(self.listen[r][i]):
+                self.setzen(nr, bohrbild.BESTAETIGT)
 
     def werte(self):
         """{Zeile der Position: Bohrbild nach der Wahl im Dialog}."""
