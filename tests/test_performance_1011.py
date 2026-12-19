@@ -68,7 +68,7 @@ t_deep = time.perf_counter() - t
 t = time.perf_counter()
 assert rechnen.kopie(gross) == gross
 t_kopie = time.perf_counter() - t
-assert t_kopie < t_deep, (t_kopie, t_deep)
+assert unter(t_kopie, t_deep), (t_kopie, t_deep)
 ok(f"kopie = deepcopy (Mehrfach-Verweise bleiben), {t_deep / t_kopie:.1f}× schneller")
 
 # ------------------------------------------------------------------ Merker
@@ -325,7 +325,7 @@ finally:
     rechnen.kalkulation = alt_k
 eigene = zaehler["kalk"]                   # vor Tempo Teil 2: 16 Kalkulationen je Klick
 assert eigene <= 6, zaehler
-assert dauer < GRENZE_PDF, dauer
+assert unter(dauer, GRENZE_PDF), dauer            # unter coverage ohne Zeitgrenze (SYS-011)
 ok(f"Knopf Angebots-PDF, 200 Positionen: {dauer:.2f} s (Grenze {GRENZE_PDF} s), Kalkulation des Angebots "
    f"{eigene}× (vorher 16×)")
 

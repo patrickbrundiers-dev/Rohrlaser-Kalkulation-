@@ -21,6 +21,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from rohrlaser import materialplattform as mp, rechnen  # noqa: E402
 from rohrlaser.datenbank import SCHEMA_VERSION, Datenbank  # noqa: E402
 from rohrlaser.stammdaten import Kontext  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 EPS = 1e-6
 HEUTE = datetime.date(2026, 11, 23)
@@ -304,7 +305,7 @@ t0 = time.perf_counter()
 mp.facetten(gross)
 mp.filtern(gross, {"kategorie": {"Aluminium"}})
 t_filter = time.perf_counter() - t0
-assert t_such < 1.0 and t_filter < 1.5 and t_bau < 8.0, (t_bau, t_such, t_filter)
+assert unter(t_such, 1.0) and unter(t_filter, 1.5) and unter(t_bau, 8.0), (t_bau, t_such, t_filter)
 ok(f"30.000 Varianten: aufbauen {t_bau:.2f} s, Suche {t_such:.2f} s, Filter + Facetten {t_filter:.2f} s")
 
 # ------------------------------------------------------------------ lokale Prüfvorschläge (Phase 6)

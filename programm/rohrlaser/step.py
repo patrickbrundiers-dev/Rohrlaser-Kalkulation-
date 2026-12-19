@@ -238,10 +238,11 @@ def bohrungen_text(text):
 
 
 def gewinde_vorschlag(text, gewinde):
-    """'4xM6; 2xM8' für die Bohrungen der Messung, deren Ø zum Kernloch (oder Kern-Ø D1) eines Gewindes passt."""
+    """'4xM6; 2xM8' für die Bohrungen der Messung, deren Ø zum Kernloch (oder Kern-Ø D1, enger, bohrbild.gewinde_neu)
+    eines Gewindes passt."""
     out = []
     for d, n in _paare(text):
-        g = bohrbild._gewinde(d, gewinde)
+        g = bohrbild.gewinde_neu(d, gewinde)
         if g:
             out.append(f"{int(n)}x{g}")
     return "; ".join(out)

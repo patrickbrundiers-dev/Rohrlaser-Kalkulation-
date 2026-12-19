@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "programm"))
 from rohrlaser import staffeln  # noqa: E402
 from rohrlaser.staffeln import _wert, _zahl, txt  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(text):
@@ -88,7 +89,7 @@ def test_hundert_stufen_schnell():
         for s in alle:
             assert staffeln.fehler(s, POSITIONEN, alle) == []
     dauer = time.perf_counter() - t
-    assert dauer < 0.5, dauer                        # vorher ~1,2 s, jetzt ~0,02 s
+    assert unter(dauer, 0.5), dauer                        # vorher ~1,2 s, jetzt ~0,02 s
     ok(f"100 Stufen, 500 Prüfungen in {dauer:.3f} s")
 
 

@@ -7853,6 +7853,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # Stand beim Öffnen je Position (Plan Zusatzarbeiten zusammenführen, Z0): ändert „Bohrungen prüfen …“ aus dem
         # offenen Fenster die Position, darf das OK des Fensters das nicht mit seinem alten Stand überschreiben
         beim_oeffnen = {self.positionen[r]["id"]: zusatz_dialog.stand_merken(self.positionen[r]) for r in zeilen}
+        if werte is None and len(zeilen) == 1 and not satz:        # gemeinsames Fenster (Plan Z3)
+            return self.zusatz_fenster(zeilen[0])
         if werte is None:
             weitere = {}
             if len(zeilen) == 1 and not kein_laserteil(self.positionen[zeilen[0]]):
@@ -7898,6 +7900,36 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                        f"Zusatzarbeiten für {len(zeilen)} Position(en) gespeichert.")
         self.neu_laden()
         return True
+
+    def zusatz_fenster(self, r, reiter=None, dialog=None):
+        """Gemeinsames Fenster „Zusatzarbeiten“ für die Position in Zeile r (Plan „Zusatzarbeiten, Bohrungen prüfen
+        und Vorschläge zusammenführen“, Z3): Reiter Offen, Bohrungen und Gewinde, Zusatzarbeiten auf einem Entwurf;
+        OK speichert nur die geänderten Felder. dialog(d) bedient das Fenster statt exec (Tests).
+        Ergebnis: True = gespeichert."""
+        from .zusatz_fenster import ZusatzFenster
+        if r >= len(self.positionen):
+            return False
+        p = self.positionen[r]
+        weitere = {} if kein_laserteil(p) else {"Schweißnaht …": lambda: self.schweissnaht([r])}
+        neu = None if self.fremd() or self.db.nur_lesen else lambda: self._zusatz_neu_eintrag(p)
+        with tempo.abschnitt("Zusatzarbeiten: Fenster aufbauen"):
+            d = ZusatzFenster(self, r, reiter, weitere, neu)
+        if dialog is not None:
+            dialog(d)
+        elif d.exec() != QDialog.Accepted:
+            return False
+        if d.ergebnis is None:
+            return False
+        for name, wert in d.ergebnis.items():
+            self.db.position_aendern(p["id"], name, wert)
+        fehlt = sorted(d.fehlt)
+        self.f.meldung((f"Zusatzarbeiten von Pos. {p.get('pos') or ''} gespeichert." if d.ergebnis else
+                        f"Pos. {p.get('pos') or ''}: nichts geändert.")
+                       + (f" Zusatzarbeit {', '.join(fehlt)} fehlt in den Stammdaten (Einstellungen › "
+                          "Zusatzarbeiten)." if fehlt else ""), fehler=bool(fehlt))
+        if d.ergebnis:
+            self.neu_laden()
+        return bool(d.ergebnis)
 
     # ------------------------------------------------------- Vorschläge und Schnellmenü (Plan 03.11.2026)
     def _vorschlag_zeilen(self, zeilen):
@@ -9655,20 +9687,15 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             zeilen = mit or zeilen[:1]
         p = self.positionen[zeilen[0]]
         katalog = self.tabellen.get("zusatzarbeiten") or []
-        if werte is None:
-            from .bohrbild_dialog import BohrbildDialog
-            d = BohrbildDialog(self, p, gewinde, rechnen.wand_position(p, self.k),
-                               self.db.einstellung("bohren_laser"), katalog, rechnen.stundensaetze(self.tabellen),
-                               {g["gewinde"]: g.get("preis") for g in self.tabellen["gewinde"] if g.get("gewinde")},
-                               grenzen=bohrbild.grenzen_aus(self.db.einstellung))
-            if d.exec() != QDialog.Accepted:
-                return False
-            werte = d.ergebnis
+        if werte is None:                   # gemeinsames Fenster, Reiter Bohrungen und Gewinde (Plan Z3, F5a)
+            from . import zusatz_fenster
+            return self.zusatz_fenster(zeilen[0], zusatz_fenster.BOHRUNGEN)
         liste, hand = werte
         felder = bohrbild.anwenden(p, liste, hand, katalog, rechnen.stundensaetze(self.tabellen))
         fehlt = felder.pop("_fehlt", None)
         for name, wert in felder.items():
             self.db.position_aendern(p["id"], name, wert)
+        self._gewinde_merken(p, liste)
         arbeiten = bohrbild.arbeiten_text(liste)
         hinweis = bohrbild.step_hinweis(liste)
         self.f.meldung(f"Bohrungen von Pos. {p.get('pos') or ''} gespeichert"
@@ -9679,6 +9706,19 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                           if fehlt else ""), fehler=bool(fehlt))
         self.neu_laden()
         return True
+
+    def _gewinde_merken(self, p, liste):
+        """Gewindeerkennung G5: Bestätigen/Ablehnen von Gewindezeilen je Kunde merken (gewinde_lernen, nur Hinweis
+        beim nächsten Import). Nie an der Bedienung scheitern."""
+        from . import bohrbild, gewinde_lernen
+        if self.fremd() or self.db.nur_lesen:
+            return
+        try:
+            gewinde_lernen.merken(self.db, self.kopf.get("kundennr"), self.id, bohrbild.lesen(p.get("bohrbild")),
+                                  liste)
+        except Exception:  # noqa: BLE001 – Lernen ist Zusatz: Grund ins Protokoll statt still
+            from . import protokoll
+            protokoll.warnung("Gewinde je Kunde merken fehlgeschlagen")
 
     def bohrungen_offen(self):
         """Zeilen der Positionen mit ungeprüften Gewinde-Vorschlägen, Senkungen, Flowdrill oder Bohren."""
@@ -9717,6 +9757,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             fehlt |= set(felder.pop("_fehlt", None) or ())
             for name, wert in felder.items():
                 self.db.position_aendern(p["id"], name, wert)
+            self._gewinde_merken(p, liste)
             offen += bohrbild.offen(liste)
         self.f.meldung(f"Bohrungen von {len(werte)} Position(en) gespeichert"
                        + (f", {offen} Zeile(n) noch offen" if offen else "") + "."
@@ -12323,6 +12364,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             stege_bericht = self._stege_messen(messwerte)
         m = rechnen.maschine(self.kopf, self.k)
         with tempo.abschnitt("STEP: Teile übernehmen"):
+            uhr = tempo.weiter(None, "STEP: Übernehmen: Positionen bilden")   # Performance-Plan P2: Teilschritte
             erg = step.uebernehmen(messwerte, self.positionen, self.k, self.tabellen["gewinde"], m, werkstoff, stueck,
                                    neue_profile, erneut, saetze=list(mehr) if als_satz else (), zukauf_liste=zukauf_liste,
                                    fliessloch_laser=self.db.einstellung("fliessloch_laser"),
@@ -12331,7 +12373,9 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                    zusatz_katalog=self.db.zeilen("zusatzarbeiten"),
                                    drehfraes_einst=self.db.drehfraes_einstellungen()
                                    if funktionen.an("funktion_zukauf", self.db) else None)
+            uhr = tempo.weiter(uhr, "STEP: Übernehmen: Profile anlegen")
             self.db.profile_anlegen(erg["profile"])
+            uhr = tempo.weiter(uhr, "STEP: Übernehmen: Zukaufartikel anlegen")
             if zk_stamm:
                 neue_ids = {schl: self.db.zukauf_speichern(None, werte, bezuege, bemerkung="aus STEP-Import angelegt")
                             for schl, (werte, bezuege) in erg["zukauf_neu"].items()}
@@ -12340,6 +12384,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                 neue_ids = {}
                 neue_frei = {schl: self.db.zukauf_frei(werte, bezuege)
                              for schl, (werte, bezuege) in erg["zukauf_neu"].items()}
+            tempo.weiter(uhr, None)
         from . import drehfraes
         df_neu = [w for w, _ in erg["zukauf_neu"].values() if w.get("artikeltyp") in drehfraes.ARTEN]
         bleche_neu = [b for w, b in erg["zukauf_neu"].values() if not vollmaterial.ist_voll(w)

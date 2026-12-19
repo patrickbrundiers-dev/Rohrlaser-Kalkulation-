@@ -36,6 +36,7 @@ from PySide6.QtWidgets import QApplication, QDialog, QWidget  # noqa: E402
 app = QApplication.instance() or QApplication([])
 from rohrlaser import ansicht3d, hand_geaendert, herkunft, schneidweg as sw, teile_editor as te  # noqa: E402
 from rohrlaser.ansicht3d import Ansicht3D, netz_pruefen  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
 
 
 def ok(t):
@@ -184,7 +185,7 @@ assert len(g["t"]["A"]) // 3 == 40000
 t0 = time.perf_counter()
 assert netz_pruefen(g)[0] is g
 dauer = time.perf_counter() - t0
-assert dauer < 0.5, dauer
+assert unter(dauer, 0.5), dauer
 
 
 import gc  # noqa: E402

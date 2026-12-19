@@ -23,7 +23,6 @@ import beispiel_angebot  # noqa: E402
 from rohrlaser import bohrbild as bb, rechnen, zusatz_dialog as zd  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
-from rohrlaser.zusatz_dialog import ZusatzDialog  # noqa: E402
 
 
 def ok(t):
@@ -72,35 +71,30 @@ r = next(i for i, x in enumerate(s.positionen) if x["id"] == pos[2]["id"])
 gew = [(x["gewinde"], x.get("kernloch")) for x in s.tabellen["gewinde"] if x.get("gewinde")]
 
 
-def bohrungen_bestaetigen():
-    liste = bb.aus_position(s.positionen[r], gew, rechnen.wand_position(s.positionen[r], s.k))
-    assert s.bohrungen_pruefen([r], werte=([dict(z, status=bb.BESTAETIGT) for z in liste], None))
+from rohrlaser import zusatz_fenster as zf  # noqa: E402
 
 
 def fenster_ok(aendern=None):
-    """Zusatz-Fenster öffnen, darin „Bohrungen prüfen …“ bestätigen, optional ändern, OK."""
-    def exec_(d):
-        d.weitere_knoepfe["Bohrungen prüfen …"].click()
+    """Gemeinsames Fenster (Z3) auf dem Reiter Zusatzarbeiten öffnen, im Reiter Bohrungen und Gewinde alles
+    bestätigen, zurück zu den Zusatzarbeiten, optional ändern, OK (früher Weg B3: „Bohrungen prüfen …“ aus dem
+    offenen Zusatz-Fenster)."""
+    def bedienen(d):
+        assert d.reiter.currentIndex() == zf.OFFEN          # Senkung ist offen
+        d.reiter.setCurrentIndex(zf.ZUSATZ)
+        d.reiter.setCurrentIndex(zf.BOHRUNGEN)
+        d.bohr.alle_bestaetigen()
+        d.reiter.setCurrentIndex(zf.ZUSATZ)
+        assert "Senken" in d.zusatz.gewaehlt(), d.zusatz.gewaehlt()     # Folge der Bohrungsprüfung sofort sichtbar
         if aendern:
-            aendern(d)
+            aendern(d.zusatz)
         d._ok()
-        return 1 if d.ergebnis is not None else 0
-    alt = ZusatzDialog.exec
-    ZusatzDialog.exec = exec_
-    s.bohrungen_pruefen_alt = s.bohrungen_pruefen
-    try:
-        s.bohrungen_pruefen = lambda zeilen=None, werte=None: (s.bohrungen_pruefen_alt(zeilen, werte) if werte
-                                                                 else bohrungen_bestaetigen())
-        assert s.zusatzarbeiten([r])
-    finally:
-        ZusatzDialog.exec = alt
-        s.bohrungen_pruefen = s.bohrungen_pruefen_alt
+    assert s.zusatz_fenster(r, dialog=bedienen)
 
 
 fenster_ok()
 namen = [e["name"] for e in rechnen.zusatz_liste(s.positionen[r])]
 assert namen == ["Entgraten", "Senken"], namen
-ok("Z0 B3: „Bohrungen prüfen …“ aus dem offenen Zusatz-Fenster, dann OK: Senken bleibt erhalten")
+ok("Z0/Z3 B3: Bohrungen im selben Fenster bestätigt, dann OK: Senken bleibt erhalten")
 
 # Änderung im Fenster gilt trotzdem: Entgraten entfernen
 db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([sk]))
@@ -116,7 +110,7 @@ def entgraten_weg(d):
 fenster_ok(entgraten_weg)
 namen = [e["name"] for e in rechnen.zusatz_liste(s.positionen[r])]
 assert namen == ["Senken"], namen
-ok("Z0 B3: im Fenster entfernte Zusatzarbeit fällt weg, inzwischen bestätigte bleibt")
+ok("Z0/Z3 B3: im Fenster entfernte Zusatzarbeit fällt weg, bestätigte Senkung bleibt")
 
 # ------------------------------------------------------------------ Z1 eine Zählung, Senkung oder Einnietmuttern
 from rohrlaser import arbeitsgaenge as ag, bedienmodus as bm, einfach_seite, zusatz_offen  # noqa: E402
@@ -193,4 +187,66 @@ assert s.unter_knopf(r, a, True)
 namen = [e["name"] for e in rechnen.zusatz_liste(s._position_frisch(pos[2]["id"]))]
 assert "Senken" in namen and NIET not in namen and zeile(pos[2]) not in s.offen_paare(), namen
 ok("Z1 „Alle übernehmen“ und ✓ an der Senkung: Senken ohne zusätzliche Einnietmuttern")
+
+# ------------------------------------------------------------------ Z3 gemeinsames Fenster, Reiter Offen
+vorbereiten()
+r = zeile(pos[2])
+
+
+def offen_ansehen(d):
+    texte = [t for _a, t, _s in d.offene()]
+    assert d.reiter.currentIndex() == zf.OFFEN and d.reiter.tabText(zf.OFFEN) == "Offen (2)", texte
+    assert any("Senkung" in t and "Einnietmuttern" in t for t in texte), texte      # eine Entscheidung, nicht zwei
+    assert not any(t.startswith(NIET) for t in texte), texte
+    d.reject()
+
+
+assert not s.zusatz_fenster(r, dialog=offen_ansehen)
+assert s._position_frisch(pos[2]["id"]).get("zusatz") is None, "Abbrechen speichert nichts"
+
+
+def senkung_ja(d):
+    i = next(k for a, t, k in d.offene() if a == "bohr" and "Senkung" in t)
+    d.entscheiden("bohr", i, True)
+    assert d.reiter.tabText(zf.OFFEN) == "Offen (1)" and not any(NIET in t for _a, t, _s in d.offene())
+    d._ok()
+    assert set(d.ergebnis) <= {"arbeitsgaenge", "bohrbild", "gewinde", "zusatz", "schneidweg", "innen", "einstiche",
+                               "gravur", "konturen", "kontur_grenzen", "konturklassen", "gewinde_vorschlag"}, d.ergebnis
+
+
+assert s.zusatz_fenster(r, dialog=senkung_ja)
+q = s._position_frisch(pos[2]["id"])
+namen = [e["name"] for e in rechnen.zusatz_liste(q)]
+assert "Senken" in namen and NIET not in namen, namen
+assert NIET in str(q.get("arbeitsgaenge") or "")
+assert [z["status"] for z in bb.lesen(q["bohrbild"]) if z["art"] == "Senkung"] == [bb.BESTAETIGT]
+ok("Z3 Reiter Offen: Senkung oder Einnietmuttern als eine Karte; ✓ Senkung = Senken, Einnietmuttern abgelehnt; "
+   "Abbrechen speichert nichts")
+
+# doppeldeutige Bohrung (Gewindeerkennung F1a): einzeln entscheiden, „Alle übernehmen“ lässt sie aus
+vorbereiten()
+db.position_aendern(pos[2]["id"], "bohrbild", bb.schreiben([dict(m8, doppelsinn="Kernloch M8 oder Durchgang M6")]))
+s.neu_laden()
+r = zeile(pos[2])
+
+
+def doppelt_offen(d):
+    texte = [t for a, t, _k in d.offene() if a == "bohr"]
+    assert len(texte) == 1 and "doppeldeutig" in texte[0], texte
+    d.alle_uebernehmen()
+    assert [t for a, t, _k in d.offene() if a == "bohr"] == texte, d.offene()
+    d.reject()
+
+
+assert not s.zusatz_fenster(r, dialog=doppelt_offen)
+ok("Z3 doppeldeutige Bohrung: als doppeldeutig gezeigt, „Alle übernehmen“ lässt sie offen")
+
+# Bohrungen prüfen einer Position öffnet das Fenster auf dem Reiter Bohrungen und Gewinde (F5a)
+gesehen = []
+assert not s.zusatz_fenster(r, zf.BOHRUNGEN, dialog=lambda d: gesehen.append(d.reiter.currentIndex()) or d.reject())
+assert gesehen == [zf.BOHRUNGEN]
+quelle = (HIER.parent / "programm" / "rohrlaser" / "angebot_fenster.py").read_text(encoding="utf-8")
+assert "return self.zusatz_fenster(zeilen[0], zusatz_fenster.BOHRUNGEN)" in quelle
+assert "return self.zusatz_fenster(zeilen[0])" in quelle
+ok("Z3 Einsprünge: „Zusatzarbeiten …“ und „Bohrungen prüfen …“ einer Position öffnen das gemeinsame Fenster")
 print("OK: Zusatzarbeiten-Fenster")

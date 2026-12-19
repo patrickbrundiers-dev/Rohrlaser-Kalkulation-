@@ -1847,6 +1847,9 @@ EINSTELLUNGEN = (
     # Sofortige 3D-Vorschau (Patrick 01.12.2026, sofort3d.py): grobes Modell schon während der Messung, nur Darstellung
     Einstellung("step_3d_vorschau", "STEP-Import: 3D-Vorschau sofort zeigen, während gemessen wird, und Vorschaubilder "
                 "neuer STEP-Dateien vorab rechnen (nur Darstellung, Werte kommen aus der Messung)", "STEP-Import", "auswahl", "ja", auswahl="janein"),
+    Einstellung("step_vorschau_dienst", "STEP-Vorschau: Vorschau-Dienst nach dem ersten Klick 10 Minuten offen halten "
+                "(nächstes 3D-Bild ohne Startzeit, rund 300 MB Arbeitsspeicher)", "STEP-Import", "auswahl", "ja",
+                auswahl="janein"),
     # Schnellimport (Patrick 24.11.2026 „Schneidweg & Zusatzarbeiten ohne editierbare 3D-Geometrie“, schnellimport.py)
     Einstellung("step_importmodus", "STEP-Import: Importmodus als Vorgabe (vollständig oder Schnellkalkulation)",
                 "STEP-Import", "auswahl", "vollständig", auswahl="importmodus"),
@@ -1917,6 +1920,10 @@ EINSTELLUNGEN = (
     Einstellung("step_tol_profil", "Toleranz Profil aus den Stammdaten ± [mm]", "STEP-Import", "zahl", 0.15, 0, 5),
     Einstellung("step_tol_gleich", "Toleranz gleiche Teile einer Baugruppe ± [mm]", "STEP-Import", "zahl", 0.2, 0, 5),
     Einstellung("step_tol_kernloch", "Toleranz Kernloch für Gewinde-Vorschlag ± [mm]", "STEP-Import", "zahl", 0.05, 0,
+                1),
+    # Gewindeerkennung G1 (18.12.2026): CAD-Gewindebohrung mit Kern-Ø D1 (M8: 6,647) enger als das Kernloch, damit
+    # Durchgangslöcher (M6: 6,6) kein Gewinde-Vorschlag werden
+    Einstellung("step_tol_d1", "Toleranz Kern-Ø D1 für Gewinde-Vorschlag ± [mm]", "STEP-Import", "zahl", 0.02, 0,
                 1),
     Einstellung("biegerohr_faktor", "Biegerohr: Faktor neutrale Faser für die gestreckte Länge (1,0 = Rohrmitte)",
                 "STEP-Import", "zahl", 1.0, 0.5, 1.5),
