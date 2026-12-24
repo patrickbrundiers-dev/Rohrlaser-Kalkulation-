@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.809", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
+    ["0.9.810", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
                 "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
                 "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
                 "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
@@ -29,6 +29,13 @@ NEUERUNGEN = [
                 "Schritte kommen aus den Eingaben (Konturen wie die STEP), in der Abwicklung immer, im 3D beim "
                 "geschlossenen Querschnitt. Reihenfolge, Zeiten und Preise bleiben unverändert ([[schneidvorschau]]).",
      "Schneidfolge in der Abwicklung auch für Bleche und mit STEP-Modell"],
+    ["0.9.809", "<b>Gewinde je Stufe</b> (Plan Zusatzarbeiten je Staffel, Paket H): Im Fenster der Stufe "
+                "(Einstellungen → Zusatzarbeiten) und unter Staffeln → Zusatzarbeiten je Stufe … stehen die Gewinde "
+                "der Positionen als eigene Zeilen „Gewinde M8“. Ein Preis je Gewinde der Stufe (z. B. 0,90 € für M8 "
+                "ab 1000 Stück), auf Wunsch je Position, geht dort dem Preis aus „Bohrungen prüfen“, der Gewindeliste "
+                "und den Einstellungen vor; das Einzelangebot der Stufe übernimmt ihn. Gewinde bleiben € je Stück, die "
+                "Gewindezeit bleibt gleich; ohne Eingabe rechnet jedes Angebot wie bisher ([[zusatz_staffel]]).",
+     "Gewinde: eigener Preis je Stück in jeder Staffelstufe"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "
