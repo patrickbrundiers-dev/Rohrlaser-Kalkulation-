@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.812", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
+    ["0.9.813", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
                 "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
                 "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
                 "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
@@ -36,6 +36,20 @@ NEUERUNGEN = [
                 "0,012 mm an ihr. Abwicklung, 3D und Griffe am Ende wie beim Rohr; bestehende Teile rechnen "
                 "unverändert ([[schneidweg_rechner]]).",
      "Gegenrohr auch an U-, L-, C-, T-Profilen und I-/H-Trägern"],
+    ["0.9.811", "<b>Mehrere Konturen gemeinsam bearbeiten, Messen in der Abwicklung</b> (Plan „Jede Kontur "
+                "bearbeitbar“, S4 Teil 2): Umschalt+Klick wählt im Fenster Abwicklung mehrere Konturen (Rohr und "
+                "Blech). Zieht man eine, wandern die anderen mit; Rechtsklick richtet sie längs oder am Umfang aus "
+                "bzw. verteilt sie gleichmäßig (Blech: waagerecht/senkrecht). Das Häkchen Messen misst mit zwei "
+                "Klicks längs, am Umfang und direkt, gefangen auf Mitten und Ecken der Konturen. Rechnung und Preise "
+                "unverändert.",
+     "Mehrfachauswahl mit Ausrichten/Verteilen und Messwerkzeug in der Abwicklung"],
+    ["0.9.810", "<b>Bezugsmaße und Fangpunkte im Editor</b> (Plan „Jede Kontur bearbeitbar“, S4 Teil 1): Die gewählte "
+                "Kontur zeigt in der Abwicklung ihre Maßkette (ab Ende A, bis Ende B, zur Teilmitte, zum Nachbarn, "
+                "quer ab den Kanten der Fläche; beim Blech zu den Rändern des Zuschnitts). Doppelklick auf eine Zahl "
+                "setzt genau dieses Maß. Beim Verschieben fängt die Kontur auf der Teilmitte, auf der Lage anderer "
+                "Konturen und auf der Mitte der Fläche (Alt = frei). Im 3D gibt es zusätzlich das Maß zur Teilmitte. "
+                "Rechnung und Preise unverändert.",
+     "Bezugsmaße mit Doppelklick und Fangpunkte beim Verschieben"],
     ["0.9.809", "<b>Prüfung beim Ziehen einer Kontur</b> (Plan „Jede Kontur bearbeitbar“, S3): Wer im Rohr- oder "
                 "Blech-Editor eine Kontur verschiebt oder an einem Griff zieht, sieht sofort, wenn eine Prüfregel "
                 "verletzt ist: Steg zum Nachbarn zu schmal, zu nah am Ende, an der freien Kante oder an der "

@@ -578,13 +578,15 @@ class Werkzeug:
                 nachbar = o
         if nachbar is not None and abs(nachbar["x"] - x) > 1e-6:
             liste.append(("nachbar", min(x, nachbar["x"]), max(x, nachbar["x"]), abs(nachbar["x"] - x)))
+        if abs(x - L / 2) > 0.05 and (nachbar is None or abs(nachbar["x"] - L / 2) > 0.05):     # S4: Teilmitte
+            liste.append(("mitte", min(x, L / 2), max(x, L / 2), abs(x - L / 2)))
         p.setPen(QPen(MASS, 1.0))
         f = QFont(p.font())
         f.setPointSizeF(max(7.0, f.pointSizeF() - 0.5))
         p.setFont(f)
         fm = p.fontMetrics()
         for art, x0, x1, wert in liste:
-            h = 1.0 + (1.8 if art == "nachbar" else 0.0)
+            h = 1.0 + {"nachbar": 1.8, "mitte": 3.6}.get(art, 0.0)
             ua, va = u + n[0] * hoch * h, v + n[1] * hoch * h
             a, b = self._punkt(bild, x0, ua, va), self._punkt(bild, x1, ua, va)
             p.setPen(QPen(MASS, 1.0))
@@ -607,7 +609,8 @@ class Werkzeug:
             p.fillRect(rect, stil.farbe(design.WEISS, 215))
             p.drawText(rect, Qt.AlignCenter, text)
             self._mass_felder.append(dict(art=art, rect=rect, wert=wert,
-                                          bezug=nachbar["x"] if art == "nachbar" else None))
+                                          bezug=nachbar["x"] if art == "nachbar" else L / 2 if art == "mitte"
+                                          else None))
 
     # ------------------------------------------------------------------ Maus
     def treffer(self, pos):
