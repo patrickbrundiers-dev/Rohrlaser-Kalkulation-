@@ -91,11 +91,11 @@ class BlechSkizze(QWidget):
         self._maus = None
         self._k_griffe = []             # P5: [(QPointF, Zeile, Griff)] der gewählten Innenkontur
         self.live = ""                  # P5: Maß am Mauszeiger beim Ziehen eines Griffs
-        self.folge, self.folge_akt = [], None   # S5 Teil 3: Schneidfolge in der Abwicklung (blech3d.folge_2d)
         self.mehrfach = []              # S4 Teil 2: Zeilen der Mehrfachauswahl (Umschalt+Klick), erste = Bezug
         self._bezug_felder = []         # S4: [(QRectF, Maß aus bezug_kern, Zeile)] der Maßkette der Auswahl
         self.verletzt = []              # S3: verletzte Regeln der gezogenen Kontur (live_pruefung)
         self._live_pr = None
+        self.folge, self.folge_akt = [], None   # S5 Teil 3: Schneidfolge in der Abwicklung (blech3d.folge_2d)
         self.setMinimumHeight(0 if mini else 260)
         if not mini:
             self.setMouseTracking(True)

@@ -26,44 +26,20 @@ NEUERUNGEN = [
                 "umrandet („Kontur in der Biegezone“) und fängt am Rand der Zone; mit Alt geht sie trotzdem hinein. "
                 "Abnahme von Stufe 2 mit Bericht ([[biegerohre]]).",
      "Biegerohr: Kontur in der Biegezone schon beim Ziehen gemeldet"],
-    ["0.9.816", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
-                "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
-                "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
-                "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
-                "(zurückgefaltet). Beim Rohr mit eingeschaltetem STEP-Modell gibt es die Vorschau jetzt auch: die "
-                "Schritte kommen aus den Eingaben (Konturen wie die STEP), in der Abwicklung immer, im 3D beim "
-                "geschlossenen Querschnitt. Reihenfolge, Zeiten und Preise bleiben unverändert ([[schneidvorschau]]).",
-     "Schneidfolge in der Abwicklung auch für Bleche und mit STEP-Modell"],
-    ["0.9.809", "<b>Gegenrohr an offenen Profilen</b> (Plan „Jede Kontur bearbeitbar“, S2 Teil 4): Das Ende eines U-, "
-                "L-, C-, T-Profils oder I-/H-Trägers lässt sich auf ein Gegenrohr setzen (Knopf <i>Gegenrohr …</i>). "
-                "Die ganze Wand liegt auf dem Gegenrohr, die Schnittlänge zählt den halben Rand wie bei offenen "
-                "Profilen üblich: U 60 × 30 × 4 an Rundrohr Ø 88,9 = 121,86 mm wie die STEP, die Abwicklung liegt bis "
-                "0,012 mm an ihr. Abwicklung, 3D und Griffe am Ende wie beim Rohr; bestehende Teile rechnen "
-                "unverändert ([[schneidweg_rechner]]).",
-     "Gegenrohr auch an U-, L-, C-, T-Profilen und I-/H-Trägern"],
-    ["0.9.811", "<b>Mehrere Konturen gemeinsam bearbeiten, Messen in der Abwicklung</b> (Plan „Jede Kontur "
-                "bearbeitbar“, S4 Teil 2): Umschalt+Klick wählt im Fenster Abwicklung mehrere Konturen (Rohr und "
-                "Blech). Zieht man eine, wandern die anderen mit; Rechtsklick richtet sie längs oder am Umfang aus "
-                "bzw. verteilt sie gleichmäßig (Blech: waagerecht/senkrecht). Das Häkchen Messen misst mit zwei "
-                "Klicks längs, am Umfang und direkt, gefangen auf Mitten und Ecken der Konturen. Rechnung und Preise "
-                "unverändert.",
-     "Mehrfachauswahl mit Ausrichten/Verteilen und Messwerkzeug in der Abwicklung"],
-    ["0.9.810", "<b>Bezugsmaße und Fangpunkte im Editor</b> (Plan „Jede Kontur bearbeitbar“, S4 Teil 1): Die gewählte "
-                "Kontur zeigt in der Abwicklung ihre Maßkette (ab Ende A, bis Ende B, zur Teilmitte, zum Nachbarn, "
-                "quer ab den Kanten der Fläche; beim Blech zu den Rändern des Zuschnitts). Doppelklick auf eine Zahl "
-                "setzt genau dieses Maß. Beim Verschieben fängt die Kontur auf der Teilmitte, auf der Lage anderer "
-                "Konturen und auf der Mitte der Fläche (Alt = frei). Im 3D gibt es zusätzlich das Maß zur Teilmitte. "
-                "Rechnung und Preise unverändert.",
-     "Bezugsmaße mit Doppelklick und Fangpunkte beim Verschieben"],
-    ["0.9.809", "<b>Prüfung beim Ziehen einer Kontur</b> (Plan „Jede Kontur bearbeitbar“, S3): Wer im Rohr- oder "
-                "Blech-Editor eine Kontur verschiebt oder an einem Griff zieht, sieht sofort, wenn eine Prüfregel "
-                "verletzt ist: Steg zum Nachbarn zu schmal, zu nah am Ende, an der freien Kante oder an der "
-                "Blechkante, Überlappung. Die Kontur wird rot umrandet, der engste Abstand steht als rotes Maß im "
-                "Bild (z. B. „Steg 2,1 mm &lt; 4,5 mm“). Beim Verschieben bleibt sie genau am Mindestabstand "
-                "stehen; mit Alt geht es näher, die Warnung bleibt. Gilt in der Abwicklung und im 3D; Rechnung und "
-                "Preise unverändert ([[pruefregeln]]).",
-     "Prüfregeln schon beim Ziehen einer Kontur, mit Fangen am Mindestabstand"],
-    ["0.9.809", "<b>Editor wie die STEP: Restfälle und Rundreise</b> (Plan „Jede Kontur im Editor bearbeitbar“, "
+    ["0.9.817", "<b>Im Satz und in der Schweißbaugruppe direkt bearbeiten</b> (Plan „Jede Kontur im Editor "
+                "bearbeitbar machen“, S8): Knopf <i>Konturen bearbeiten</i> über dem 3D von „Satz in 3D“ und im Editor "
+                "der Schweißbaugruppe. Rohr anklicken, dann Kontur oder Ende: die Griffe des Rohr-Editors sitzen am "
+                "Teil in seiner Einbaulage. Nur das gewählte Teil ändert sich; passt eine Durchdringung danach nicht "
+                "mehr zum Nachbarteil, wird dieser rot. Mit OK rechnet der Schneidweg-Rechner die Teile neu "
+                "([[satz_3d]]).",
+     "Konturen im Satz und in der Baugruppe direkt am Teil bearbeiten"],
+    ["0.9.816", "<b>Biegerohr im 3D bearbeiten</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6): Der "
+                "Rohr-Editor zeigt ein Biegerohr im 3D jetzt aus den Eingaben, entlang der Mittellinie gebogen; es "
+                "liegt wie die STEP. Konturen lassen sich anklicken und mit den Griffen am gebogenen Rohr ziehen "
+                "(Lage am gestreckten Rohr, Winkel), wie beim geraden Rohr. Die gemessene STEP bleibt über "
+                "Ansicht → STEP-Modell. Preise und Rechnung unverändert ([[biegerohre]]).",
+     "Biegerohr im 3D gebogen mit Griffen bearbeiten"],
+    ["0.9.815", "<b>Editor wie die STEP: Restfälle und Rundreise</b> (Plan „Jede Kontur im Editor bearbeitbar“, "
                 "S7): Ebene Gehrungen ab 80° zeichnet der Editor wie in der STEP statt gerade, der Rand einer "
                 "Senkung am Rundrohr folgt dem Kegel, ein Sattel über die ganze Breite eines Kastenrohrs ist im 3D "
                 "genauer, eine Fase am Ende zählt beim Übernehmen nicht als Abweichung, und ein Sattel am Rundrohr "
@@ -71,19 +47,50 @@ NEUERUNGEN = [
                 "Drehung, Eckpunkt, Gehrung, Gegenrohr) kommen nach STEP-Export und Import genau so zurück. "
                 "Schnittlängen und Preise unverändert ([[step]]).",
      "Editor zeichnet Gehrung ab 80°, Senkung am Rundrohr und Sattel wie die STEP"],
-    ["0.9.810", "<b>Im Satz und in der Schweißbaugruppe direkt bearbeiten</b> (Plan „Jede Kontur im Editor "
-                "bearbeitbar machen“, S8): Knopf <i>Konturen bearbeiten</i> über dem 3D von „Satz in 3D“ und im Editor "
-                "der Schweißbaugruppe. Rohr anklicken, dann Kontur oder Ende: die Griffe des Rohr-Editors sitzen am "
-                "Teil in seiner Einbaulage. Nur das gewählte Teil ändert sich; passt eine Durchdringung danach nicht "
-                "mehr zum Nachbarteil, wird dieser rot. Mit OK rechnet der Schneidweg-Rechner die Teile neu "
-                "([[satz_3d]]).",
-     "Konturen im Satz und in der Baugruppe direkt am Teil bearbeiten"],
-    ["0.9.809", "<b>Biegerohr im 3D bearbeiten</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6): Der "
-                "Rohr-Editor zeigt ein Biegerohr im 3D jetzt aus den Eingaben, entlang der Mittellinie gebogen; es "
-                "liegt wie die STEP. Konturen lassen sich anklicken und mit den Griffen am gebogenen Rohr ziehen "
-                "(Lage am gestreckten Rohr, Winkel), wie beim geraden Rohr. Die gemessene STEP bleibt über "
-                "Ansicht → STEP-Modell. Preise und Rechnung unverändert ([[biegerohre]]).",
-     "Biegerohr im 3D gebogen mit Griffen bearbeiten"],
+    ["0.9.814", "<b>Mehrere Konturen gemeinsam bearbeiten, Messen in der Abwicklung</b> (Plan „Jede Kontur "
+                "bearbeitbar“, S4 Teil 2): Umschalt+Klick wählt im Fenster Abwicklung mehrere Konturen (Rohr und "
+                "Blech). Zieht man eine, wandern die anderen mit; Rechtsklick richtet sie längs oder am Umfang aus "
+                "bzw. verteilt sie gleichmäßig (Blech: waagerecht/senkrecht). Das Häkchen Messen misst mit zwei "
+                "Klicks längs, am Umfang und direkt, gefangen auf Mitten und Ecken der Konturen. Rechnung und Preise "
+                "unverändert.",
+     "Mehrfachauswahl mit Ausrichten/Verteilen und Messwerkzeug in der Abwicklung"],
+    ["0.9.813", "<b>Bezugsmaße und Fangpunkte im Editor</b> (Plan „Jede Kontur bearbeitbar“, S4 Teil 1): Die gewählte "
+                "Kontur zeigt in der Abwicklung ihre Maßkette (ab Ende A, bis Ende B, zur Teilmitte, zum Nachbarn, "
+                "quer ab den Kanten der Fläche; beim Blech zu den Rändern des Zuschnitts). Doppelklick auf eine Zahl "
+                "setzt genau dieses Maß. Beim Verschieben fängt die Kontur auf der Teilmitte, auf der Lage anderer "
+                "Konturen und auf der Mitte der Fläche (Alt = frei). Im 3D gibt es zusätzlich das Maß zur Teilmitte. "
+                "Rechnung und Preise unverändert.",
+     "Bezugsmaße mit Doppelklick und Fangpunkte beim Verschieben"],
+    ["0.9.812", "<b>Prüfung beim Ziehen einer Kontur</b> (Plan „Jede Kontur bearbeitbar“, S3): Wer im Rohr- oder "
+                "Blech-Editor eine Kontur verschiebt oder an einem Griff zieht, sieht sofort, wenn eine Prüfregel "
+                "verletzt ist: Steg zum Nachbarn zu schmal, zu nah am Ende, an der freien Kante oder an der "
+                "Blechkante, Überlappung. Die Kontur wird rot umrandet, der engste Abstand steht als rotes Maß im "
+                "Bild (z. B. „Steg 2,1 mm &lt; 4,5 mm“). Beim Verschieben bleibt sie genau am Mindestabstand "
+                "stehen; mit Alt geht es näher, die Warnung bleibt. Gilt in der Abwicklung und im 3D; Rechnung und "
+                "Preise unverändert ([[pruefregeln]]).",
+     "Prüfregeln schon beim Ziehen einer Kontur, mit Fangen am Mindestabstand"],
+    ["0.9.811", "<b>Gegenrohr an offenen Profilen</b> (Plan „Jede Kontur bearbeitbar“, S2 Teil 4): Das Ende eines U-, "
+                "L-, C-, T-Profils oder I-/H-Trägers lässt sich auf ein Gegenrohr setzen (Knopf <i>Gegenrohr …</i>). "
+                "Die ganze Wand liegt auf dem Gegenrohr, die Schnittlänge zählt den halben Rand wie bei offenen "
+                "Profilen üblich: U 60 × 30 × 4 an Rundrohr Ø 88,9 = 121,86 mm wie die STEP, die Abwicklung liegt bis "
+                "0,012 mm an ihr. Abwicklung, 3D und Griffe am Ende wie beim Rohr; bestehende Teile rechnen "
+                "unverändert ([[schneidweg_rechner]]).",
+     "Gegenrohr auch an U-, L-, C-, T-Profilen und I-/H-Trägern"],
+    ["0.9.810", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
+                "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
+                "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
+                "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
+                "(zurückgefaltet). Beim Rohr mit eingeschaltetem STEP-Modell gibt es die Vorschau jetzt auch: die "
+                "Schritte kommen aus den Eingaben (Konturen wie die STEP), in der Abwicklung immer, im 3D beim "
+                "geschlossenen Querschnitt. Reihenfolge, Zeiten und Preise bleiben unverändert ([[schneidvorschau]]).",
+     "Schneidfolge in der Abwicklung auch für Bleche und mit STEP-Modell"],
+    ["0.9.809", "<b>Gewinde je Stufe</b> (Plan Zusatzarbeiten je Staffel, Paket H): Im Fenster der Stufe "
+                "(Einstellungen → Zusatzarbeiten) und unter Staffeln → Zusatzarbeiten je Stufe … stehen die Gewinde "
+                "der Positionen als eigene Zeilen „Gewinde M8“. Ein Preis je Gewinde der Stufe (z. B. 0,90 € für M8 "
+                "ab 1000 Stück), auf Wunsch je Position, geht dort dem Preis aus „Bohrungen prüfen“, der Gewindeliste "
+                "und den Einstellungen vor; das Einzelangebot der Stufe übernimmt ihn. Gewinde bleiben € je Stück, die "
+                "Gewindezeit bleibt gleich; ohne Eingabe rechnet jedes Angebot wie bisher ([[zusatz_staffel]]).",
+     "Gewinde: eigener Preis je Stück in jeder Staffelstufe"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "
