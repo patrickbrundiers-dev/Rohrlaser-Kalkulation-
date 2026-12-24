@@ -53,16 +53,16 @@ try:
     raise AssertionError("Durchbruch am Flachoval darf (noch) nicht gehen")
 except ValueError:
     pass
-U = sw.mit_radius(dict(form="U-Profil", a=60, b=30, wand=4), {})
+FL = sw.mit_radius(dict(form="Flachstahl", a=60, wand=4), {})     # offene Profile seit S2 Teil 4 (GK09) mit Gegenrohr
 try:
-    sw.ende(U, 0, sw.ACHSEN[0], None, None, G)
-    raise AssertionError("offenes Profil ohne Meldung")
+    sw.ende(FL, 0, sw.ACHSEN[0], None, None, G)
+    raise AssertionError("Flachstahl ohne Meldung")
 except ValueError as f:
     assert "Flachoval" in str(f), f
 QR = sw.mit_radius(dict(form="Quadratrohr", a=40, b=40, wand=3), {})
 assert sw.ende(QR, 0, sw.ACHSEN[0], None, None, dict(d=60)) == \
     (dd.ende(dd.querschnitt_rohr(sk.Querschnitt(QR)), dd.querschnitt_gegen(dict(d=60)), 90.0, 0.0)["laenge"], False)
-ok("K2 Durchbruch/STEP-Erkennung unverändert, offene Profile mit Meldung, Quadratrohr bitgleich")
+ok("K2 Durchbruch/STEP-Erkennung unverändert, Flachstahl mit Meldung, Quadratrohr bitgleich")
 
 # ------------------------------------------------------------------ K3
 e = dict(gegen=dict(G))
