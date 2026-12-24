@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.809", "<b>Gegenrohr an offenen Profilen</b> (Plan „Jede Kontur bearbeitbar“, S2 Teil 4): Das Ende eines U-, "
+                "L-, C-, T-Profils oder I-/H-Trägers lässt sich auf ein Gegenrohr setzen (Knopf <i>Gegenrohr …</i>). "
+                "Die ganze Wand liegt auf dem Gegenrohr, die Schnittlänge zählt den halben Rand wie bei offenen "
+                "Profilen üblich: U 60 × 30 × 4 an Rundrohr Ø 88,9 = 121,86 mm wie die STEP, die Abwicklung liegt bis "
+                "0,012 mm an ihr. Abwicklung, 3D und Griffe am Ende wie beim Rohr; bestehende Teile rechnen "
+                "unverändert ([[schneidweg_rechner]]).",
+     "Gegenrohr auch an U-, L-, C-, T-Profilen und I-/H-Trägern"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "

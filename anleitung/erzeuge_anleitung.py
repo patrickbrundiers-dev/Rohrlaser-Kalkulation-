@@ -7925,7 +7925,13 @@ def kapitel_optimieren(i):
             "setzen (Knopf <i>Gegenrohr …</i>); gerechnet wird wie beim Rechteckrohr mit Eckradius H/2, also mit "
             "der echten Schnittkurve am Oval (Prüfteil Flachoval 60×30 an Rundrohr Ø 88,9: 162,93 mm wie die STEP). "
             "Ein Durchbruch im Flachoval und die automatische Gegenrohr-Erkennung beim STEP-Import bleiben bei Rund-, "
-            "Quadrat- und Rechteckrohr; offene Profile (U, L, C) melden weiterhin, dass kein Gegenrohr geht.",
+            "Quadrat- und Rechteckrohr.",
+            "<b>Gegenrohr an offenen Profilen</b> (seit 0.9.809): U-, L-, C-, T-Profile und I-/H-Träger lassen sich "
+            "ebenso auf ein Gegenrohr setzen. Die ganze Wand liegt auf dem Gegenrohr (Außen- und Innenkante und die "
+            "Stirnseiten der Schenkel), die Schnittlänge zählt wie bei offenen Profilen üblich den halben Rand "
+            "(U 60 × 30 × 4 an Rundrohr Ø 88,9: 121,86 mm wie die STEP). Abwicklung, 3D und die Griffe am Ende gehen "
+            "wie beim Rohr. Ein zweites Gegenrohr (Y-/K-Knoten) und Kontakt innen gibt es dort nicht; Flachstahl "
+            "meldet weiterhin, dass kein Gegenrohr geht.",
             "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
             "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
             "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
