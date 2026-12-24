@@ -5462,7 +5462,10 @@ def kapitel_step(i):
             "<b>Konturen</b>: Lage x ab Ende A am gestreckten Rohr, Winkel um die Rohrachse (0° = Innenseite der "
             "ersten Biegung). Liegt eine Kontur in einem Bogen, meldet die Fertigungsprüfung <i>Kontur in der "
             "Biegezone</i>; eine zu kurze Gerade zwischen zwei Biegungen meldet <i>Gerade zwischen Biegungen zu "
-            "kurz</i> (Vorgabe 1,5 × Außen-Ø, [[pruefregeln]]).",
+            "kurz</i> (Vorgabe 1,5 × Außen-Ø, [[pruefregeln]]). Seit 0.9.818 prüft der Editor die Biegezone schon "
+            "beim Ziehen (in der Abwicklung und am gebogenen Rohr im 3D): die Kontur wird rot umrandet, der Text "
+            "<i>Kontur in der Biegezone (Biegung n)</i> steht am Mauszeiger, und sie fängt am Rand der Zone (mit "
+            "Grenzwert × Wand Abstand); mit Alt geht sie trotzdem hinein.",
             "<b>Biegedaten</b>: LRA je Biegung (L = Gerade davor, R = Drehung der Biegeebene gegen die vorige, A = "
             "Biegewinkel) und XYZ = Eckpunkte der verlängerten Geraden ab Ende A. Sie stehen im Teile-Editor "
             "([[teile_editor]]) und im Messergebnis (JSON).",

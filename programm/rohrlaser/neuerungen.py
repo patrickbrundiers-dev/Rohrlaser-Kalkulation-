@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.818", "<b>Biegezone schon beim Ziehen geprüft</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6 "
+                "Teil 2 und Abnahme S9): Zieht man beim Biegerohr eine Kontur in einen Bogen, wird sie sofort rot "
+                "umrandet („Kontur in der Biegezone“) und fängt am Rand der Zone; mit Alt geht sie trotzdem hinein. "
+                "Abnahme von Stufe 2 mit Bericht ([[biegerohre]]).",
+     "Biegerohr: Kontur in der Biegezone schon beim Ziehen gemeldet"],
     ["0.9.817", "<b>Im Satz und in der Schweißbaugruppe direkt bearbeiten</b> (Plan „Jede Kontur im Editor "
                 "bearbeitbar machen“, S8): Knopf <i>Konturen bearbeiten</i> über dem 3D von „Satz in 3D“ und im Editor "
                 "der Schweißbaugruppe. Rohr anklicken, dann Kontur oder Ende: die Griffe des Rohr-Editors sitzen am "

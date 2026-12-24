@@ -156,6 +156,11 @@ class Rohr(_Kern):
         self.enden = dfm._endlinien(qs, eingaben)
         self.kanten = dfm._profilkanten(qs, qs.form)
         self._sk, self._sw = sk, sw
+        # S6 Teil 2: Biegerohr – Regel „Kontur in der Biegezone“ (wie dfm._biegerohr, Grenzwert × Wand Abstand)
+        from . import biegerohr as bg
+        br = bg.lesen(eingaben or {})
+        self.biegungen = bg.biegungen(br) if br and dfm.BIEGEZONE in r else []
+        self.g_biege = (r[dfm.BIEGEZONE][0] or 0.0) * w if self.biegungen else None
 
     def _linien(self, z):
         from . import skizze as sk
@@ -178,6 +183,31 @@ class Rohr(_Kern):
         if self.g_rand and not offen:
             for pts in eigene:
                 out += self._rand(pts)
+        if self.biegungen:
+            for pts in eigene:
+                out += self._biegezone(pts)
+        return out
+
+    def _biegezone(self, pts):
+        """S6 Teil 2: Kontur in einer Biegezone bzw. näher als der Grenzwert daran (dfm.BIEGEZONE); geschoben wird
+        längs zur näheren Seite der Zone."""
+        g = self.g_biege or 0.0
+        x0, x1 = min(p[0] for p in pts), max(p[0] for p in pts)
+        s_m = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
+        out = []
+        for b in self.biegungen:
+            za, zb = b["x0"] - g, b["x1"] + g
+            if not (x1 > za + 1e-6 and x0 < zb - 1e-6):
+                continue
+            links, rechts = x1 - za, zb - x0
+            if links <= rechts:
+                weg, richtung, a, gegen = links, (-1.0, 0.0), (x1, s_m), (b["x0"], s_m)
+            else:
+                weg, richtung, a, gegen = rechts, (1.0, 0.0), (x0, s_m), (b["x1"], s_m)
+            v = _verletzung(dfm.BIEGEZONE, g - weg, g, a, gegen, "Abstand zur Biegezone", richtung, pts)
+            if x1 > b["x0"] + 1e-6 and x0 < b["x1"] - 1e-6:
+                v["text"] = f"Kontur in der Biegezone (Biegung {b['nr']})"
+            out.append(v)
         return out
 
     def _rand(self, pts):

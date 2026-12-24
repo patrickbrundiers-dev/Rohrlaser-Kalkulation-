@@ -196,7 +196,8 @@ pm = gl["b"]                    # am Pfeil anfassen (die Mitte verschiebt frei)
 x_alt = z["x"]
 schritte = ed.verlauf.count()
 assert w.druck(pm, Qt.LeftButton)
-w.ziehen(pm + gl["richtung"] * 6.0)         # 6 mm längs, fängt auf das Raster
+w.ziehen(pm + gl["richtung"] * 6.0, Qt.AltModifier)   # 6 mm längs; Alt = frei (die Bohrung liegt im Bogen,
+#                                                   ohne Alt schiebt die Biegezonen-Regel sie heraus, S6 Teil 2)
 w.loslassen()
 warten()
 x_neu = d.eingaben()["konturen"][i_bogen]["x"]
