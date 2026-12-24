@@ -177,7 +177,7 @@ class AvReiter(QWidget):
                              "„Vorschläge übernehmen“ legt ihn fest." if self.vorschlag else
                              "Häkchen = Arbeitsgang wird gemacht. Doppelklick auf eine Zelle zum Ändern; "
                              "alles wird sofort gespeichert.")
-        self.hinweis.setStyleSheet(f"background:{design.GELB_FLAECHE}; padding:4px; border-radius:4px;" if self.vorschlag else "")
+        stil.flaeche(self.hinweis, "warn" if self.vorschlag else None)
         self.ag.setRowCount(len(self.liste))
         for r, x in enumerate(self.liste):
             haken = QTableWidgetItem()

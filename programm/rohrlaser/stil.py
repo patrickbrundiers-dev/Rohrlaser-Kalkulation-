@@ -112,6 +112,12 @@ QLabel#nebentext { color: #5F6B7A; }
 *[textrolle="ok"] { color: #1E6B34; }
 *[textrolle="akzent"] { color: #1F4E78; }
 *[textfett="true"] { font-weight: bold; }
+*[flaeche="warn"] { background: #FFF4CE; color: #7A5A00; }
+*[flaeche="fehler"] { background: #FDECEA; color: #B42318; }
+*[flaeche="ok"] { background: #E3F4E8; color: #1E6B34; }
+*[flaeche="info"] { background: #EAF1F8; color: #1F4E78; }
+*[flaeche="betont"] { background: #DDEBF7; color: #1F2937; }
+QLabel[flaeche="warn"], QLabel[flaeche="fehler"], QLabel[flaeche="ok"], QLabel[flaeche="info"], QLabel[flaeche="betont"] { padding: 4px 8px; border-radius: 4px; }
 *[zustand="geaendert"] { font-weight: bold; color: #1F4E78; }
 *[zustand="gesperrt"] { color: #9AA3AF; }
 QFrame#auswahlleiste { background: #EAF1F8; border: 1px solid #C5CCD6; border-radius: 8px; }
@@ -482,6 +488,30 @@ def textrolle(w, rolle=None, fett=None):
         f.setBold(bool(fett))
         w.setFont(f)
     if sichtbar:                    # schon gezeichnet: neu polieren, damit die Regel greift
+        w.style().polish(w)
+    return w
+
+
+FLAECHEN = ("warn", "fehler", "ok", "info", "betont")
+
+
+def flaeche(w, art=None, fett=None):
+    """Hinweisfläche eines Elements über das gemeinsame Stylesheet statt eines eigenen setStyleSheet (Update-Plan
+    24.12.2026, Paket 2 = UI 3.0 U11): art warn | fehler | ok | info | betont hinterlegt Fläche und Schrift im
+    Themeton (Labels zusätzlich mit Innenabstand und runden Ecken), None nimmt die Fläche weg; fett True/False.
+    Folgt Hell/Dunkel ohne eigene Umsetzung."""
+    if art is not None and art not in FLAECHEN:
+        raise ValueError(art)
+    sichtbar = w.isVisible()
+    if sichtbar:
+        w.style().unpolish(w)
+    w.setProperty("flaeche", art)
+    if fett is not None:
+        w.setProperty("textfett", bool(fett))
+        f = w.font()
+        f.setBold(bool(fett))
+        w.setFont(f)
+    if sichtbar:
         w.style().polish(w)
     return w
 

@@ -20,7 +20,6 @@ from . import design
 from . import rechnen
 from .stammdaten import (ZUSATZ_KATEGORIEN, ZUSATZ_VORLAGEN, ZUSATZARBEITEN, zahl_als_text, zahl_aus_text,
                          zusatz_vorlage)
-from .stil import GELB_FLAECHE, GELB_TEXT
 
 # Abrechnung in Klartext (Knopf -> Abrechnung der Stammdaten)
 ARTEN = (("je Stück", "€/Stück"), ("je kg", "€/kg"), ("je m² Außenfläche", "€/m²"), ("je m Länge", "€/m"),
@@ -114,7 +113,8 @@ class ZusatzNeuDialog(QDialog):
         lay.addWidget(self.mehr_box)
         self.vorschau = QLabel()
         self.vorschau.setWordWrap(True)
-        self.vorschau.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT}; padding: 6px;")
+        from . import stil
+        stil.flaeche(self.vorschau, "warn")
         lay.addWidget(self.vorschau)
         self.stammdaten = QCheckBox("Auch in die Einstellungen übernehmen (für alle Angebote)")
         self.stammdaten.setEnabled(not gesperrt)

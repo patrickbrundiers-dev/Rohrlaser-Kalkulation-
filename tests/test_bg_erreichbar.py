@@ -170,9 +170,9 @@ d.vorkalkulation()
 sp = [x.schluessel for x in d.naht_tab.spalten]
 f = d.naht_tab.cellWidget(0, sp.index("zugang"))
 assert f.currentText() == "eingeschränkt" and GELB_FLAECHE in f.styleSheet()
-assert d.wenden.value() == 1 and GELB_FLAECHE in d.wenden.styleSheet() and "STEP" in d.wenden.toolTip()
+assert d.wenden.value() == 1 and d.wenden.property("flaeche") == "warn" and "STEP" in d.wenden.toolTip()
 d.wenden.setValue(2)
-assert d.wenden.styleSheet() == "" and vorkalk.wenden_status(d.bg) == vorkalk.HAND
+assert not d.wenden.property("flaeche") and vorkalk.wenden_status(d.bg) == vorkalk.HAND
 linien = d.naht_linien()
 assert linien.get("SX") == [[0, 0, 0, 100, 0, 0]] and linien.get("SN") == [[0, 50, 0, 100, 50, 0]], linien
 d.reject()

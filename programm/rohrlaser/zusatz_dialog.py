@@ -22,7 +22,6 @@ from . import hilfe, rechnen, stil, tempo, zusatz_bausteine, zusatz_erkennung, z
 from .angebot import POSITIONEN
 from .stammdaten import ZUSATZ_EINHEIT, wert_aus_text, zahl_als_text, zahl_aus_text
 from .eingabe import RechenSpinGanz
-from .stil import GELB_FLAECHE, GELB_TEXT
 from .zahlen import float_oder_0 as _n
 
 SPALTEN = ("Zusatzarbeit", "Abrechnung", "Menge je Teil", "Preis je Einheit", "€ je Teil", "Text (z. B. RAL-Farbe)",
@@ -273,7 +272,7 @@ class ZusatzDialog(QDialog):
         self.vorschlag_knopf = QPushButton("Alle übernehmen")
         self.vorschlag_knopf.clicked.connect(self.vorschlaege_uebernehmen)
         vl.addWidget(self.vorschlag_knopf)
-        self.vorschlag_leiste.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT};")
+        stil.flaeche(self.vorschlag_leiste, "warn")
         lay.addWidget(self.vorschlag_leiste)
         # links: Suche und Liste mit Häkchen, rechts: gewählte mit € je Teil
         links = QWidget()
@@ -297,8 +296,7 @@ class ZusatzDialog(QDialog):
         rl.setContentsMargins(0, 0, 0, 0)
         self.satz_info = QLabel()
         self.satz_info.setWordWrap(True)
-        self.satz_info.setStyleSheet(stil.umsetzen(f"background: {design.AKZENT_FLAECHE}; color: #285F9E; padding: 4px 8px; "
-                                                   "border-radius: 3px;"))
+        stil.flaeche(self.satz_info, "info")
         if not satz:  # nur ausblenden (geister.py)
             self.satz_info.hide()
         if satz:
@@ -366,7 +364,7 @@ class ZusatzDialog(QDialog):
         with tempo.abschnitt("Zusatzarbeiten: automatische Arbeitsgänge"):
             self.automatisch = QLabel(automatisch_text(p, k, tabellen, kopf) if anzahl == 1 else "")
         self.automatisch.setWordWrap(True)
-        self.automatisch.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT}; padding: 4px;")
+        stil.flaeche(self.automatisch, "warn")
         if not self.automatisch.text():  # nur ausblenden (geister.py)
             self.automatisch.hide()
         lay.addWidget(self.automatisch)

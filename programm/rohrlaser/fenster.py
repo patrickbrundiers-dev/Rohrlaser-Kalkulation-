@@ -1615,8 +1615,7 @@ class EinstellungenSeite(QScrollArea):
         self.warnung = QLabel("")
         self.warnung.setWordWrap(True)
         self.warnung.setObjectName("einstellungen_warnung")
-        self.warnung.setStyleSheet(stil.umsetzen(f"background: {design.GELB_FLAECHE}; color: {design.GELB_TEXT}; border-radius: 4px; "
-                                                 "padding: 6px;"))
+        stil.flaeche(self.warnung, "warn")
         self.warnung.hide()
         aussen.addWidget(self.warnung)
         lay = QHBoxLayout()
@@ -4913,16 +4912,14 @@ class Hauptfenster(QMainWindow):
         if z is None:
             if self.db.nur_lesen:           # Lizenzprüfung fehlgeschlagen (Stufe 2): Lesemodus mit Grund anzeigen
                 self.lizenz_hinweis.setText(f"Lesemodus: {self.db.nur_lesen}")
-                self.lizenz_hinweis.setStyleSheet(f"background: {design.ROT_FLAECHE}; color: {design.ROT}; padding: 1px 8px;")
+                stil.flaeche(self.lizenz_hinweis, "fehler")
                 self.lizenz_hinweis.setVisible(True)
                 self.lesemodus_anwenden()
             return
         farbe = "rot" if z.nur_lesen else z.farbe
         self.lizenz_hinweis.setText(z.hinweis if not z.nur_lesen else f"Lesemodus: {z.nur_lesen}")
         self.lizenz_hinweis.setToolTip("Hilfe → Lizenz …")
-        self.lizenz_hinweis.setStyleSheet({"gelb": f"background: {design.GELB_FLAECHE}; color: {design.GELB_TEXT}; padding: 1px 8px;",
-                                           "rot": f"background: {design.ROT_FLAECHE}; color: {design.ROT}; padding: 1px 8px;"}
-                                          .get(farbe, ""))
+        stil.flaeche(self.lizenz_hinweis, {"gelb": "warn", "rot": "fehler"}.get(farbe))
         self.lizenz_hinweis.setVisible(bool(self.lizenz_hinweis.text()) and not z.admin)
         self.bereich.admin = z.admin
         info = admin_schutz.lizenz_info(z)       # für die Seite Arbeitsplätze und Rechte (über den Ordner)

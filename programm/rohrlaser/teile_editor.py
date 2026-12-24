@@ -1766,7 +1766,7 @@ class EditorRahmen(QObject):
         d = self.d
         for s in ("a", "b"):
             gleich = s in d._ende_step and d._ende_werte(s) == d._ende_step[s][0]
-            d.winkel[s].setStyleSheet(f"background: {stil.GRUEN_FLAECHE};" if gleich else "")
+            stil.flaeche(d.winkel[s], "ok" if gleich else None)
         d.tabelle.blockSignals(True)
         for r in range(d.tabelle.rowCount()):
             it = d.tabelle.item(r, 1)

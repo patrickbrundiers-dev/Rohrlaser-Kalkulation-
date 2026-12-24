@@ -3036,7 +3036,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # erkannte bzw. vorgeschlagene Zusatzarbeiten (Plan Zusatzarbeiten erkennen 03.11.2026, 1a): gelb, nur mit
         # offenen Vorschlägen sichtbar; gerechnet wird erst nach Übernehmen
         self.vorschlag_knopf = QPushButton()
-        self.vorschlag_knopf.setStyleSheet(f"QPushButton {{ background: {stil.GELB_FLAECHE}; color: {stil.GELB_TEXT}; }}")
+        stil.flaeche(self.vorschlag_knopf, "warn")
         self.vorschlag_knopf.setToolTip("Erkannte Zusatzarbeiten (Erkennungswörter in Bezeichnung, Artikelnummer, "
                                         "STEP-Name, Anfrage-Mail, Zeichnung) und Vorschläge der Arbeitsgang-Regeln: "
                                         "noch nicht gerechnet")
