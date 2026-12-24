@@ -164,7 +164,7 @@ def laenge_bezug(bezug, p, k):
         return None
     r = rechnen.profil_im_angebot(pr, None, p.get("profil_id"), p.get("werkstoff_id"), k).get("r_aussen")
     u = umfang(pr.get("form"), _n(pr.get("a")), _n(pr.get("b")) or None, _n(pr.get("wand")) or None,
-               _n(pr.get("flaeche")) or None, p.get("profil_id"), _n(r) or None)
+               _n(pr.get("flaeche")) or None, p.get("profil_id"), _n(r) or None, wand_flansch=_n(pr.get("wand_max")) or None)
     return 2 * u / 1000 if u else None
 
 

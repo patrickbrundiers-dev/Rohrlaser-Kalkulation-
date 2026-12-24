@@ -280,7 +280,8 @@ def naht_laenge_aus(art, p, k):
     try:
         u = opt.umfang(pr.get("form"), pr["a"], pr.get("b"), pr.get("wand"), rechnen.flaeche_wirksam(pr),
                        p.get("profil_id"), rechnen.profil_im_angebot(pr, None, p.get("profil_id"),
-                                                                     p.get("werkstoff_id"), k).get("r_aussen"))
+                                                                     p.get("werkstoff_id"), k).get("r_aussen"),
+                       wand_flansch=pr.get("wand_max"))
     except (TypeError, ValueError, KeyError, ZeroDivisionError, AttributeError):
         u = None
     if not _zahl(u) or u <= 0:

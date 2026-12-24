@@ -30,7 +30,8 @@ def _z(v):
 def schneidweg(profil, bohrungen=0, bohr_d=0.0, konturen=0, kontur_mm=0.0, gehrung=0):
     """(Schneidweg je Teil [mm], Einstiche je Teil). gehrung = Anzahl Enden mit 45°-Gehrung (0-2)."""
     gerade = opt.schnittlaenge(profil.get("form"), _z(profil.get("a")), profil.get("b"), profil.get("wand"),
-                               flaeche_wirksam(profil), profil.get("profil_id"), profil.get("r_aussen"))
+                               flaeche_wirksam(profil), profil.get("profil_id"), profil.get("r_aussen"),
+                               profil.get("wand_max"))
     g = max(0, min(2, int(gehrung or 0)))
     enden = gerade * (2 - g) + gerade * GEHRUNG_45 * g
     weg = enden + max(0, int(bohrungen or 0)) * math.pi * _z(bohr_d) + max(0.0, _z(kontur_mm))

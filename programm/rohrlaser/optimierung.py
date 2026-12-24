@@ -2097,11 +2097,27 @@ def aussenradius(form, a, b=None, wand=None, r=None):
     return max(0.0, min(wert, min(a, b or a) / 2))
 
 
-def umfang(form, a, b, wand=None, flaeche=None, pid=None, r=None):
+def flansch_dicke(form, wand, wand_flansch=None, pid=None):
+    """Flanschdicke eines U-Profils, wenn sie sich vom Steg (Wandstärke) unterscheidet: Wandstärke max. der
+    Stammdaten bzw. die Flanschdicke der Normtabelle (UPN); sonst None (eine Wandstärke). Update-Plan 24.12.2026,
+    Paket 3, E5: Steg und Flansch getrennt rechnen."""
+    if form != "U-Profil" or not isinstance(wand, (int, float)) or wand <= 0:
+        return None
+    tf = wand_flansch if isinstance(wand_flansch, (int, float)) and not isinstance(wand_flansch, bool) else None
+    if tf is None and pid:
+        n = normprofile.daten(pid)
+        tf = n["tf"] if n and n["form"] == form else None
+    return tf if tf and tf > wand + 0.05 else None
+
+
+def umfang(form, a, b, wand=None, flaeche=None, pid=None, r=None, wand_flansch=None):
     """Umfang des Querschnitts (Außenfläche je m Länge). Offene Profile: beide Seiten, aus Querschnittsfläche und
     Blechdicke (dünnwandig: 2 × Fläche / Dicke + 2 × Dicke an den Kanten), damit gilt es auch für C-Profile mit
     Abkantung und Profile mit Radien. RP-Profil: Außenkontur aus der RP-Bibliothek (pid = Profil-ID). Quadrat- und
-    Rechteckrohr mit Außenradius (aussenradius, r = Wert der Stammdaten/Position): je Ecke (2 − π/2) × r kürzer."""
+    Rechteckrohr mit Außenradius (aussenradius, r = Wert der Stammdaten/Position): je Ecke (2 − π/2) × r kürzer.
+    U-Profil mit dickerem Flansch (wand_flansch = Wandstärke max. bzw. Normtabelle, flansch_dicke): die Formel über
+    die Fläche gilt nur bei einer Dicke und rechnete z. B. U 60×30 Steg 4/Flansch 8 mit 336 statt 232 mm; dann
+    scharfkantig 2·A + 4·B − 2·Steg (unabhängig von der Flanschdicke)."""
     if form == rp_profile.FORM:
         r = rp_profile.daten(pid)
         return r["umfang"] if r else 0.0
@@ -2115,6 +2131,8 @@ def umfang(form, a, b, wand=None, flaeche=None, pid=None, r=None):
         return 2 * a + 4 * b - 2 * (wand or 0)
     if form == "T-Profil" and b:
         return 2 * a + 2 * b
+    if form == "U-Profil" and b and flansch_dicke(form, wand, wand_flansch, pid):
+        return 2 * a + 4 * b - 2 * wand
     if form in OFFEN and wand and flaeche:
         return 2 * flaeche / wand + 2 * wand
     if form in ovalprofile.FORMEN:      # Flachoval, Halbflachoval, Elliptisch (Plan ArTube G1)
@@ -2124,14 +2142,14 @@ def umfang(form, a, b, wand=None, flaeche=None, pid=None, r=None):
     return 0.0
 
 
-def schnittlaenge(form, a, b, wand=None, flaeche=None, pid=None, r=None):
+def schnittlaenge(form, a, b, wand=None, flaeche=None, pid=None, r=None, wand_flansch=None):
     """Länge eines geraden Trennschnitts: Rohre = Außenumfang, offene Profile = halber Umfang (der Laser schneidet
     jede Wand nur einmal). RP-Profil: aus der Kontur, der doppelt liegende Anschlag zählt einmal (rp_profile).
     r = Außenradius von Quadrat-/Rechteckrohr (leer = Vorgabe nach Norm, aussenradius)."""
     if form == rp_profile.FORM:
         rp = rp_profile.daten(pid)
         return rp["schnitt"] if rp else 0.0
-    u = umfang(form, a, b, wand, flaeche, r=r)
+    u = umfang(form, a, b, wand, flaeche, pid if form == "U-Profil" else None, r=r, wand_flansch=wand_flansch)
     return u / 2 if form in OFFEN else u
 
 

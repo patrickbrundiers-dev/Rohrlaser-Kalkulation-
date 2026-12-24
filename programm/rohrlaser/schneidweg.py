@@ -205,7 +205,7 @@ def zerlegung(profil):
     optimierung.schnittlaenge; None für unbekannte Formen. Höhe = Maß a, Breite = Maß b."""
     form, a, b = profil.get("form"), _z(profil.get("a")), _z(profil.get("b"))
     gerade = opt.schnittlaenge(form, a, profil.get("b"), profil.get("wand"), flaeche_wirksam(profil),
-                               profil.get("profil_id"), profil.get("r_aussen"))
+                               profil.get("profil_id"), profil.get("r_aussen"), profil.get("wand_max"))
     if gerade <= 0:
         return None
     r = radius(profil)          # Rohre mit Außenradius: nur die geraden Stücke, die Ecken rechnet schraeg
@@ -246,7 +246,7 @@ def schraeg(profil, th, tb):
     achsparallele Kanten); unbekannte Form: gerade Schnittlänge × √(1 + th² + tb²) (Schätzung)."""
     form, a = profil.get("form"), _z(profil.get("a"))
     gerade = opt.schnittlaenge(form, a, profil.get("b"), profil.get("wand"), flaeche_wirksam(profil),
-                               profil.get("profil_id"), profil.get("r_aussen"))
+                               profil.get("profil_id"), profil.get("r_aussen"), profil.get("wand_max"))
     if not th and not tb:
         return gerade, False
     if form == "Rundrohr":

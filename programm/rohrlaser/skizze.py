@@ -101,8 +101,12 @@ class Querschnitt:
                                  Flaeche("Steg", (u1, v1), (u1, -v1), (1, 0)),
                                  Flaeche("Flansch unten", (u1, -v1), (-u1, -v1), (0, -1))]
             elif form == "U-Profil":    # Steg senkrecht vorne, Flansche nach hinten
-                self.umriss = [[(u1, -v1), (-u1, -v1), (-u1, -v1 + t), (u1 - t, -v1 + t), (u1 - t, v1 - t),
-                                (-u1, v1 - t), (-u1, v1), (u1, v1)]]
+                # Flansch dicker als der Steg (Wandstärke max. bzw. UPN-Tabelle): eigene Dicke (Update-Plan 24.12.,
+                # Paket 3, E5); die Außenflächen und damit die Lagen der Konturen bleiben gleich
+                tu = min(opt.flansch_dicke(form, t, _z(profil.get("wand_max")), profil.get("profil_id")) or t, v1)
+                self.dicke = max(t, tu)
+                self.umriss = [[(u1, -v1), (-u1, -v1), (-u1, -v1 + tu), (u1 - t, -v1 + tu), (u1 - t, v1 - tu),
+                                (-u1, v1 - tu), (-u1, v1), (u1, v1)]]
                 self.flaechen = [Flaeche("Flansch oben", (-u1, v1), (u1, v1), (0, 1)),
                                  Flaeche("Steg", (u1, v1), (u1, -v1), (1, 0)),
                                  Flaeche("Flansch unten", (u1, -v1), (-u1, -v1), (0, -1))]

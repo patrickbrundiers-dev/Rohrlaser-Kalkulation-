@@ -2918,7 +2918,7 @@ def von_hand(m, form, profil_id, profile):
     a = float(pr.get("a") or h[1])
     b = float(pr.get("b") or (h[2] if form in MIT_B else 0) or 0)
     wand = float(pr.get("wand") or 0)
-    ende = schnittlaenge(form, a, b, wand, pr.get("flaeche_manuell")) or 2 * (a + b)
+    ende = schnittlaenge(form, a, b, wand, pr.get("flaeche_manuell"), wand_flansch=pr.get("wand_max")) or 2 * (a + b)
     netz = m.get("_netz")
     # Konturen der Messung übernehmen (Patrick 23.10.2026), wenn sie längs zum Hüllmaß passen (Länge gemessen)
     try:
@@ -4567,7 +4567,7 @@ def fase_vorschlag(p, m, katalog):
     from . import optimierung
     try:
         a_, b_ = profil_masse(m)
-        u = optimierung.umfang(m.get("profilform"), a_, b_ or a_, _wand(m))
+        u = optimierung.umfang(m.get("profilform"), a_, b_ or a_, _wand(m), wand_flansch=wand_max(m))
     except Exception:           # noqa: BLE001 – unbekannte Profilform: je Ende statt je m
         u = 0.0
     wo = " und ".join(f"Ende {e}" for e in enden)
