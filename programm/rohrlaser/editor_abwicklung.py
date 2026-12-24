@@ -72,28 +72,29 @@ class AbwicklungFenster(QDialog):
             self.original.setToolTip("Konturen wie aus STEP/DXF importiert gestrichelt grau über die bearbeitete "
                                      "Abwicklung legen (Vergleich Original gegen bearbeitet)")
             self.original.toggled.connect(lambda _a: self.auffrischen())
-            # P4 (15.12.2026): Schneidfolge auch hier, dieselben Schritte wie die Schneidvorschau im 3D
-            self.folge = QCheckBox("Schneidfolge")
-            self.folge.setToolTip("Reihenfolge des Lasers in der Abwicklung zeigen, wie die Schneidvorschau im 3D: "
-                                  "Nummer je Schritt, Einstich (grün), Mikrostege (gelb), Abfallschnitte (rot) und "
-                                  "Leerweg (gestrichelt); schaltet die Schneidvorschau im Editor mit")
-            self.folge.toggled.connect(self._folge_umschalten)
-            self.folge_zurueck = QPushButton("◀")
-            self.folge_zurueck.setToolTip("Schneidfolge: einen Schritt zurück")
-            self.folge_zurueck.clicked.connect(lambda: self._folge_schritt(-1))
-            self.folge_vor = QPushButton("▶")
-            self.folge_vor.setToolTip("Schneidfolge: nächster Schritt")
-            self.folge_vor.clicked.connect(lambda: self._folge_schritt(1))
-            for k in (self.folge_zurueck, self.folge_vor):
-                k.setMaximumWidth(36)
-                k.setEnabled(False)
-            for w in (self.folge, self.folge_zurueck, self.folge_vor, self.original, self.mit_mass, k_dxf, k_pdf):
-                unten.addWidget(w)
-            self.folge_text = QLabel("")
-            self.folge_text.setObjectName("nebentext")
-            self.folge_text.setWordWrap(True)
-            self.folge_text.hide()
-            lay.addWidget(self.folge_text)
+        # P4 (15.12.2026): Schneidfolge auch hier, dieselben Schritte wie die Schneidvorschau im 3D; S5 Teil 3 auch Blech
+        self.folge = QCheckBox("Schneidfolge")
+        self.folge.setToolTip("Reihenfolge des Lasers in der Abwicklung zeigen, wie die Schneidvorschau im 3D: "
+                              "Nummer je Schritt, Einstich (grün), Mikrostege (gelb), Abfallschnitte (rot) und "
+                              "Leerweg (gestrichelt); schaltet die Schneidvorschau im Editor mit")
+        self.folge.toggled.connect(self._folge_umschalten)
+        self.folge_zurueck = QPushButton("◀")
+        self.folge_zurueck.setToolTip("Schneidfolge: einen Schritt zurück")
+        self.folge_zurueck.clicked.connect(lambda: self._folge_schritt(-1))
+        self.folge_vor = QPushButton("▶")
+        self.folge_vor.setToolTip("Schneidfolge: nächster Schritt")
+        self.folge_vor.clicked.connect(lambda: self._folge_schritt(1))
+        for k in (self.folge_zurueck, self.folge_vor):
+            k.setMaximumWidth(36)
+            k.setEnabled(False)
+        for w in (self.folge, self.folge_zurueck, self.folge_vor) + (
+                (self.original, self.mit_mass, k_dxf, k_pdf) if rahmen.art == "rohr" else ()):
+            unten.addWidget(w)
+        self.folge_text = QLabel("")
+        self.folge_text.setObjectName("nebentext")
+        self.folge_text.setWordWrap(True)
+        self.folge_text.hide()
+        lay.addWidget(self.folge_text)
         lay.addLayout(unten)
         g = d.geometry()
         self.resize(max(700, int(g.width() * 0.8)), max(420, int(g.height() * 0.6)))
@@ -133,8 +134,6 @@ class AbwicklungFenster(QDialog):
 
     def folge_anzeigen(self):
         """Häkchen, Knöpfe und Textzeile zur Schneidfolge nach dem Stand des Editors."""
-        if self.r.art != "rohr":
-            return
         from . import schneidfolge as sf
         an = bool(getattr(self.r, "folge_an", False))
         liste = getattr(self.r, "folge_liste", None) or []
@@ -148,8 +147,8 @@ class AbwicklungFenster(QDialog):
             return
         if liste and self.bild.folge:
             text = sf.text_schritt(liste, getattr(self.r, "folge_i", None)).replace(" – ◀ ▶ Schritt, ▶▶ Ablauf", "")
-        elif liste and hasattr(self.r, "_modell_aus_eingaben") and not self.r._modell_aus_eingaben():
-            text = "Schneidfolge: in der Abwicklung nur mit dem 3D-Modell aus den Eingaben (STEP-Modell aus)"
+        elif liste and hasattr(self.r, "_folge_2d_moeglich") and not self.r._folge_2d_moeglich():
+            text = "Schneidfolge: beim Biegerohr in der Abwicklung nicht darstellbar"
         elif liste:
             text = "Schneidfolge: in der Abwicklung nicht darstellbar"
         else:
