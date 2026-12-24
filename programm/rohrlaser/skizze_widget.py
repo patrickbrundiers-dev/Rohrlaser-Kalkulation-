@@ -33,6 +33,7 @@ FARBE_BIEGUNG = stil.farbe_fest("#7F6000")      # Biegezone (Biegerohr)
 FARBE_PRUEFEN = stil.farbe_fest("#F2C200")      # P3.1: unsicheres Merkmal (gelb wie im 3D)
 FARBE_ORIGINAL = stil.farbe_fest("#7A7A7A")     # P6.3: Konturen wie importiert (gestrichelt)
 FARBE_HOVER = stil.farbe_fest("#0070C0")        # P5.2: Kontur unter der Maus (hier oder im 3D), blau wie im 3D
+FANG_PX = 6                                     # S4: Fangpunkte beim Verschieben so nah [Bildpunkte]
 NUR_MARKE = GRAVUREN + (sw.FLOWDRILL,)           # in der Abwicklung nicht ausgeschnitten (nur Laser-Marke)
 
 
@@ -69,6 +70,8 @@ class Skizze(QWidget):
         self.druck = False          # True: ohne Bedienhinweise und Markierung (Zeichnung als PDF)
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
+        self._bezug_felder = []     # S4: [(QRectF, Maß aus bezug_kern, Lage-dict)] der Maßkette der Auswahl
+        self._fang_linien = []      # S4: Hilfslinien der Fangpunkte beim Verschieben [(achse, Wert)]
         self._griffe = []           # P1: [(QPointF, Griff (griff_kern), Lage-dict, Mitte QPointF)] der Auswahl
         self._end_griffe = []       # P3: [(QPointF, Seite, Griff (ende_kern))] der Enden
         self.live = ""              # P1: Maß beim Ziehen eines Griffs (am Mauszeiger, Tests)
@@ -192,6 +195,8 @@ class Skizze(QWidget):
                 self._griffe_zeichnen(g, a)
             if a[0] == "abw" and self.verletzt and not self.druck:
                 self._live_zeichnen(g, a)
+            if a[0] == "abw" and not self.druck:
+                self._bezug_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
         self._bemassung(g, ansichten, lagen)
@@ -1251,6 +1256,9 @@ class Skizze(QWidget):
             return
         neu = self.neue_lage(z, pos)
         z["jetzt"] = pos
+        self._fang_linien = []
+        if neu and not (ereignis.modifiers() & Qt.AltModifier):
+            neu = self._fang_anwenden(z, neu)
         if neu:
             z["neu"] = neu
             e = self.eingaben["konturen"][z["lage"]["zeile"]]
@@ -1265,6 +1273,7 @@ class Skizze(QWidget):
         z, self._ziehen = self._ziehen, None
         self.live = ""
         self.verletzt, self._live_pr = [], None
+        self._fang_linien = []
         if z and z["art"] in ("kontur", "griff", "ecke") and z.get("neu"):
             self.verschoben.emit(z["lage"]["zeile"], z["neu"])     # ein Rückgängig-Schritt für den ganzen Zug
         if z and z["art"] == "ende":
@@ -1346,6 +1355,131 @@ class Skizze(QWidget):
         g.drawText(r, Qt.AlignCenter, text)
         g.restore()
 
+    # ------------------------------------------------------------------ S4 Bezugsmaße und Fangpunkte
+    def _bezug_zeichnen(self, g, a):
+        """Maßkette der gewählten Kontur: ab Ende A, bis Ende B, zur Teilmitte, zur Nachbarkontur (längs) und ab den
+        Kanten der Fläche (quer). Doppelklick auf eine Zahl ändert das Maß (bezug_kern.setzen_rohr)."""
+        from . import bezug_kern as bk
+        self._bezug_felder = []
+        z = self._ziehen
+        if self.markiert is None or (z and z.get("art") in ("griff", "ecke")):
+            for art, wert in self._fang_linien:
+                self._fang_linie(g, a, art, wert)
+            return
+        lagen = self.lagen()
+        lage = next((d for d in lagen if d["zeile"] == self.markiert), None)
+        if lage is None:
+            return
+        kette = bk.kette_rohr(self.qs, lagen, self.markiert, self.L)
+        ss = [s_ for _, s_ in self._abw_kontur(lage)] or [sk.s_lage(self.qs, lage["eingabe"])]
+        s_oben = min(ss)
+        xs = [x_ for x_, _ in self._abw_kontur(lage)] or [lage["x"]]
+        g.save()
+        f = QFont(self.font())
+        f.setPointSizeF(max(7.0, f.pointSizeF() - 1))
+        g.setFont(f)
+        fm = g.fontMetrics()
+        stufe = {"a": 1, "b": 1, "mitte": 2, "nachbar": 3}
+        for mass in kette:
+            if mass["achse"] == "x":
+                y = self._bild(a, 0, s_oben).y() - (10 + 13 * stufe[mass["art"]])
+                pa, pb = QPointF(self._bild(a, mass["von"], s_oben).x(), y), QPointF(self._bild(a, mass["bis"], s_oben).x(), y)
+                for xx in (mass["von"], mass["bis"]):
+                    px_ = self._bild(a, xx, s_oben).x()
+                    g.setPen(QPen(FARBE_HOVER, 0.6, Qt.DotLine))
+                    g.drawLine(QPointF(px_, y - 3), QPointF(px_, self._bild(a, xx, s_oben).y()))
+            else:
+                x_r = self._bild(a, max(xs), 0).x() + 10 + (14 if mass["art"] == "kante_2" else 0)
+                pa = QPointF(x_r, self._bild(a, lage["x"], mass["von"]).y())
+                pb = QPointF(x_r, self._bild(a, lage["x"], mass["bis"]).y())
+            if abs(pb.x() - pa.x()) + abs(pb.y() - pa.y()) < 2:
+                continue
+            g.setPen(QPen(FARBE_HOVER, 1.0))
+            g.drawLine(pa, pb)
+            for sp, ge in ((pa, pb), (pb, pa)):
+                dx_, dy_ = ge.x() - sp.x(), ge.y() - sp.y()
+                lg = math.hypot(dx_, dy_) or 1.0
+                ux, uy = dx_ / lg, dy_ / lg
+                g.drawLine(sp, QPointF(sp.x() + ux * 6 - uy * 2.5, sp.y() + uy * 6 + ux * 2.5))
+                g.drawLine(sp, QPointF(sp.x() + ux * 6 + uy * 2.5, sp.y() + uy * 6 - ux * 2.5))
+            t = rechnen.zahl(mass["wert"], 1)
+            br = fm.horizontalAdvance(t) + 6
+            c = (pa + pb) / 2
+            r = QRectF(c.x() - br / 2, c.y() - 13, br, 12) if mass["achse"] == "x" else \
+                QRectF(c.x() + 2, c.y() - 6, br, 12)
+            g.fillRect(r, stil.farbe(design.WEISS, 225))
+            g.setPen(FARBE_HOVER)
+            g.drawText(r, Qt.AlignCenter, t)
+            self._bezug_felder.append((r, mass, lage))
+        for art, wert in self._fang_linien:
+            self._fang_linie(g, a, art, wert)
+        g.restore()
+
+    def _fang_linie(self, g, a, achse, wert):
+        """Hilfslinie eines Fangpunkts beim Verschieben (x = senkrecht über die Abwicklung, s = waagerecht)."""
+        g.save()
+        g.setPen(QPen(FARBE_HOVER, 1.0, Qt.DashLine))
+        if achse == "x":
+            g.drawLine(self._bild(a, wert, a[3]), self._bild(a, wert, a[4]))
+        else:
+            g.drawLine(self._bild(a, 0, wert), self._bild(a, self.L, wert))
+        g.restore()
+
+    def _fang_anwenden(self, z, neu):
+        """S4: beim Verschieben auf Teilmitte, Lage der übrigen Konturen und Mitte der Fläche fangen (FANG_PX)."""
+        from . import bezug_kern as bk
+        lage = z["lage"]
+        e = dict(lage["eingabe"], **{k_: v for k_, v in neu.items()})
+        lagen = [d for d in self.lagen() if d["zeile"] != lage["zeile"]]
+        tol = FANG_PX / max(self.massstab(), 1e-9)
+        neu = dict(neu)
+        if neu.get("x") is not None and lage["eingabe"].get("x") is not None:
+            x, ziel = bk.fangen(neu["x"], bk.ziele_rohr_x(lagen, lage["zeile"], self.L), tol)
+            if ziel is not None:
+                neu["x"] = round(x, 3)
+                self._fang_linien.append(("x", ziel))
+        if not self.qs.r and self.qs.flaechen:
+            seite = e.get("seite") or self.qs.seiten()[0]
+            q, ziel = bk.fangen(_z(e.get("q")), bk.ziele_rohr_q(lagen, lage["zeile"], e.get("seite")), tol)
+            if ziel is not None:
+                neu.update(self._seite_werte(seite, round(q, 3)))
+                self._fang_linien.append(("s", sk.s_lage(self.qs, dict(e, q=q))))
+        return neu
+
+    def bezug_bei(self, pos):
+        return next(((r, m_, d) for r, m_, d in self._bezug_felder if r.adjusted(-3, -3, 3, 3).contains(pos)), None)
+
+    def bezug_bearbeiten(self, bf):
+        """Doppelklick auf ein Maß der Kette: Eingabefeld (Enter übernimmt, Esc bricht ab, Rechnungen gehen)."""
+        from . import bezug_kern as bk
+        from .rechenfeld import RechenFeld
+        r, mass, lage = bf
+        f = RechenFeld(mass["wert"], dict(L=self.L), einheit="mm", parent=self)
+        f.setFixedWidth(90)
+        f.setToolTip(f"Maß {bk.text(mass)} (Zeile {lage['zeile'] + 1}); Enter übernimmt, Esc bricht ab")
+        f.move(int(r.center().x() - 45), int(r.top() - 4))
+        f.selectAll()
+        f.show()
+        f.setFocus()
+        self._feld = f
+
+        def fertig(wert):
+            self.bezug_setzen(mass, lage, wert)
+            f.deleteLater()
+            self._feld = None
+        f.wert_geaendert.connect(fertig)
+        return f
+
+    def bezug_setzen(self, mass, lage, wert):
+        """Maß der Kette auf wert setzen: Kontur rückt (Signal verschoben, ein Rückgängig-Schritt im Editor)."""
+        from . import bezug_kern as bk
+        neu = bk.setzen_rohr(self.qs, self.eingaben["konturen"][lage["zeile"]], lage, mass, wert, self.L)
+        if not neu:
+            return False
+        self.verschoben.emit(lage["zeile"], neu)
+        self.update()
+        return True
+
     def hover_setzen(self, zeile):
         """Kontur zeile hervorheben (Hover hier oder über derselben Kontur im 3D) oder None."""
         if zeile != self.hover:
@@ -1359,6 +1493,10 @@ class Skizze(QWidget):
         super().leaveEvent(e)
 
     def mouseDoubleClickEvent(self, ereignis):
+        bf = self.bezug_bei(ereignis.position()) if self.modus == ABWICKLUNG else None
+        if bf is not None:                      # S4: Maß der Maßkette eingeben
+            self.bezug_bearbeiten(bf)
+            return
         gr = self.griff_bei(ereignis.position()) if self.modus == ABWICKLUNG else None
         if gr:
             if gr[1]["feld"] != "ecke":
