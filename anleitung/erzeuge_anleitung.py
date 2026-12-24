@@ -5080,6 +5080,14 @@ def kapitel_step(i):
             "rund 100 Teilen deutlich früher. Seit 0.9.764 sucht die Gegenprobe die nächste Kante nur dort, wo sie "
             "näher liegen kann (etwa doppelt so schnell, gleiches Ergebnis); offene Profile (L, U, C, Flachstahl) "
             "zählen beim Verteilen vierfach, drei davon laufen also schon auf mehreren Prozessoren.",
+            "<b>Editor wie die STEP: Restfälle (seit 0.9.809):</b> Eine ebene Gehrung ab 80° (die Rechnung nimmt "
+            "solche Winkel nicht, die Schnittlänge kommt aus der Messung) zeichnet der Editor jetzt wie in der STEP "
+            "statt gerade. Der Rand einer Senkung am Rundrohr folgt dem Senkkegel auf dem gewölbten Mantel, ein "
+            "Sattel über die ganze Breite eines Kastenrohrs ist im 3D feiner geteilt, und eine Fase am Ende zählt "
+            "beim Übernehmen wie im Prüfdialog nicht mit (sie wird nicht gelasert). Ein Sattel am Rundrohr, dessen "
+            "Gegenrohr die STEP nicht als Zylinderfläche enthält (z. B. eine STEP aus dem eigenen Export), kommt als "
+            "Rohranschluss mit Ø zurück, wenn er den gemessenen Verlauf überall trifft. Schnittlängen und Preise "
+            "bleiben gleich.",
             "Nach der Messung zeigt der Dialog <b>STEP-Import prüfen</b> die Rohre einer STEP-Datei, gegliedert "
             "nach Profil, mit drehbarer 3D-Ansicht des markierten Teils (siehe unten). Bei mehreren Dateien stehen alle "
             "Dateien untereinander in einer Liste (Gruppenzeile mit dem Dateinamen); die Pfeil-Knöpfe oben springen "

@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.813", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
+    ["0.9.815", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
                 "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
                 "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
                 "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
@@ -58,6 +58,14 @@ NEUERUNGEN = [
                 "stehen; mit Alt geht es näher, die Warnung bleibt. Gilt in der Abwicklung und im 3D; Rechnung und "
                 "Preise unverändert ([[pruefregeln]]).",
      "Prüfregeln schon beim Ziehen einer Kontur, mit Fangen am Mindestabstand"],
+    ["0.9.809", "<b>Editor wie die STEP: Restfälle und Rundreise</b> (Plan „Jede Kontur im Editor bearbeitbar“, "
+                "S7): Ebene Gehrungen ab 80° zeichnet der Editor wie in der STEP statt gerade, der Rand einer "
+                "Senkung am Rundrohr folgt dem Kegel, ein Sattel über die ganze Breite eines Kastenrohrs ist im 3D "
+                "genauer, eine Fase am Ende zählt beim Übernehmen nicht als Abweichung, und ein Sattel am Rundrohr "
+                "ohne Zylinderfläche in der STEP wird als Rohranschluss erkannt. Bearbeitete Teile (Maß, Lage, "
+                "Drehung, Eckpunkt, Gehrung, Gegenrohr) kommen nach STEP-Export und Import genau so zurück. "
+                "Schnittlängen und Preise unverändert ([[step]]).",
+     "Editor zeichnet Gehrung ab 80°, Senkung am Rundrohr und Sattel wie die STEP"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "
