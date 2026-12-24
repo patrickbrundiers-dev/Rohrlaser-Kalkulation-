@@ -8685,6 +8685,16 @@ def kapitel_optimieren(i):
             "Quadrat- und Rechteckrohr liegt die Naht in der Mitte der angeklickten Wand, beim Rundrohr genau an der "
             "Stelle. Die Naht ist dann eine feste Position mit Quelle <i>manuell</i> (wie im Dialog Schweißnaht, "
             "[[schweissnaht]]) und im 3D rot. Messen schaltet die Auswahl aus.",
+            "<b>Konturen bearbeiten</b> (Leiste über dem 3D, seit 0.9.817): einschalten und ein Rohr anklicken (blau), "
+            "dann eine Kontur oder nahe an ein Ende. Die Griffe des Rohr-Editors sitzen am Teil in seiner Einbaulage: "
+            "Lage, Maße, Drehung, Eckpunkte, Gehrung und Endkontur wie im 3D des Rohr-Editors ([[teile_editor]]); "
+            "ein Zug ist ein Schritt für Rückgängig. Nur das gewählte Teil ändert sich (alle gleichen Teile dieser "
+            "Position mit), Nachbarteile werden nie nachgezogen. Passt eine Durchdringung danach nicht mehr zum "
+            "Nachbarn (eine geänderte Kontur oder ein geändertes Ende lag vorher an einem anderen Rohr), wird der "
+            "Nachbar rot und die Zeile unter dem 3D nennt beide; den Nachbarn dann selbst anpassen. Mit OK rechnet "
+            "der Schneidweg-Rechner die geänderten Teile neu (wie OK im Rohr-Editor); Teile aus dem STEP-Import "
+            "sind danach als von Hand geändert gekennzeichnet. Biegerohre, Knickrahmen und Teile mit Anbauteilen "
+            "bearbeitet weiter der Editor.",
             "Die Rohre stehen im 3D so, wie sie gerechnet werden: mit den Schlitzen und Nasen, auch der noch nicht "
             "gespeicherten.",
             "<b>STEP speichern …</b> (Reiter Teile) schreibt den ganzen Satz als STEP-Baugruppe wie im Editor der "
@@ -11592,7 +11602,9 @@ def kapitel_baugruppen(i):
            "Maße bleiben stehen, bis "
            "<i>Maße löschen</i>. Messen und Naht zeichnen schalten sich gegenseitig aus. <i>Längsnaht wählen</i>: "
            "die Fläche eines Rohrs anklicken, die Längsnaht liegt dann dort (wie im Fenster Satz in 3D, "
-           "[[satz_3d]]); sie ist im 3D rot.")
+           "[[satz_3d]]); sie ist im 3D rot. <i>Konturen bearbeiten</i> (seit 0.9.817): Konturen und Enden eines "
+           "Rohrs direkt am Teil ziehen, Nachbarn mit nicht mehr passender Durchdringung rot (wie im Fenster Satz "
+           "in 3D, [[satz_3d]]).")
     i.text("<b>Teile im 3D wählen</b>: Ein Klick auf ein Teil wählt es (blau), auch nahe an einer Kante; der Baum "
            "springt auf das Teil und der Reiter Struktur und Teile markiert es mit. Strg+Klick nimmt weitere Teile "
            "dazu oder wieder weg, ein Klick im Baum wählt neu. Doppelklick und Rechtsklick-Menü wie im Fenster Satz "

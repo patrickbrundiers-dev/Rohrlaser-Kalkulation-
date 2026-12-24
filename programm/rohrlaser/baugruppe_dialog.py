@@ -29,6 +29,7 @@ from .muster_haken import MusterHaken
 from .eingabe import RechenSpinGanz
 from .baugruppe_step import StepBaugruppe
 from .bg_verlauf import BgVerlauf
+from .verbund_kontur import VerbundKonturen
 from .bg_varianten_seite import VariantenEditor
 from .editor_ursprung import URSPRUNG, UrsprungEditor
 from .kostenbalken import Kostenbalken
@@ -1898,7 +1899,7 @@ class LaengsnahtEditor:
         return out
 
 
-class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, MontageEditor, AuswahlEditor,
+class BaugruppeDialog(VerbundKonturen, SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, MontageEditor, AuswahlEditor,
                       StepBaugruppe, UrsprungEditor, BgVerlauf, VariantenEditor, QDialog):
     """p: Position der Art Schweißbaugruppe (neu: leeres dict mit pos); positionen: alle Positionen des Angebots;
     tabellen: Stammdaten (Schweißverfahren, -kennwerte, -faktoren); saetze: Stundensätze des Angebots {ID: €/h}.
@@ -4035,6 +4036,7 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
             self.ansicht3d = BaugruppenAnsicht(geaendert=self.baum_gewaehlt, vor_messen=self._vor_messen)
             self.laengsnaht_knopf_anlegen(self.nur_lesen)
             self.montage_knopf_anlegen()
+            self.kontur_knopf_anlegen(self.nur_lesen)   # S8: Konturen am Teil im 3D bearbeiten (verbund_kontur)
             self.verlauf_anlegen(self.nur_lesen)        # Rückgängig der 3D-Schritte (Plan 3D-Viewer V4)
             self.ansicht3d.ansicht.angeklickt.connect(self._3d_geklickt)
             self.auswahl_signale()
@@ -4250,6 +4252,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                          "Nahtgruppen angelegt oder älterer STEP-Import: neu importieren oder im 3D zeichnen).")
         if ohne:
             info += f" {ohne} Teil{'e' if ohne != 1 else ''} ohne 3D-Daten fehlen."
+        if netz:
+            info += self.kb_einsetzen(netz, bereiche, lagen)       # S8: bearbeitetes Teil, Konflikte rot
         weniger = self.weniger_im_3d(besitzer) if not nur else []
         if weniger:
             info += (" Nicht alle Stück im 3D (die STEP-Datei enthält weniger Körper, z. B. Menge von Hand erhöht oder "
@@ -4293,6 +4297,8 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
         pid, lage, modell = lagen[nr]
         if self.laengsnaht_knopf.isChecked():
             return None if self.nur_lesen else self.laengsnaht_setzen(pid, treffer["punkt"], lage, modell)
+        if self.kb_klick(pid, lage, treffer):      # S8: Konturen bearbeiten
+            return pid
         if strg is None:
             strg = bool(QApplication.keyboardModifiers() & Qt.ControlModifier)
         wahl = list(self.wahl_3d) if strg else []
@@ -4302,6 +4308,12 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
 
     def auswahl(self):
         return list(self.wahl_3d)
+
+    def zeigen_neu(self):
+        self.baum_gewaehlt()
+
+    def teil_waehlen_3d(self, pid):
+        self.teile_waehlen([pid])
 
     def auswahl_setzen(self, ids):
         self.teile_waehlen(ids)
@@ -4600,4 +4612,4 @@ class BaugruppeDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEdito
                     knicke=list(self.knicke), familien=list(getattr(self, "familien", [])),
                     teilen=list(getattr(self, "steck_getrennt", [])),
                     lagen=dict(getattr(self, "steck_lagen", {})), einkauf=self.einkauf.geaendert(),
-                    zusatz_neu=dict(getattr(self, "zusatz_neu", None) or {}))
+                    zusatz_neu=dict(getattr(self, "zusatz_neu", None) or {}), technik=self.technik_geaendert())
