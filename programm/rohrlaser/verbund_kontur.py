@@ -19,6 +19,8 @@ bleibt der Knopf aus.
 """
 import math
 
+from PySide6.QtCore import Qt
+
 from . import editor_griffe, schneidweg as sw, skizze as sk, steckverbindung as stv
 from .baugruppe_ansicht import in_lage
 
@@ -171,9 +173,11 @@ class VerbundKonturen:
             self.ansicht3d.messen_aus()
             self.ansicht3d.ansicht.messen_setzen(False)
             self.ansicht3d.mass.setText("Rohr anklicken, dann Kontur oder Ende")
+            self.ansicht3d.ansicht.setCursor(Qt.PointingHandCursor)     # Teil wählen (Griffe setzen ihren eigenen)
         else:
             self._kb_beenden()
             self.ansicht3d.mass.setText("")
+            self.ansicht3d.ansicht.setCursor(Qt.ArrowCursor)
 
     def _kb_beenden(self):
         kb, self._kb = getattr(self, "_kb", None), None
