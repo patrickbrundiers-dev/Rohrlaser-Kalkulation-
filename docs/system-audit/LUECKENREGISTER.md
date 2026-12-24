@@ -13,7 +13,7 @@ Prio: P1 zuerst (gefährdet Ergebnis oder Betrieb) · P2 bald (spürbar im Allta
 
 | Nr. | Prio | Bereich | Lücke | Paket | Stand |
 | --- | --- | --- | --- | --- | --- |
-| L01 | P1 | Tests | Wöchentlicher Lauf `Pruefung/abdeckung` rot seit 14.12.2026 (Issue #911) | 1 | behoben im PR zu Paket 1, siehe unten; grün erst nach dem nächsten Wochenlauf |
+| L01 | P1 | Tests | Wöchentlicher Lauf `Pruefung/abdeckung` rot seit 14.12.2026 (Issue #911) | 1 | behoben im PR zu Paket 1, siehe unten; Wochenlauf 21.12. danach im Zeitlimit 120 min abgebrochen (ganze Suite unter coverage auf einem Rechner) -> abdeckung in drei Teilen + abdeckung_bericht, Fortschritt je Test; grün erst nach dem nächsten Wochenlauf |
 | L02 | P2 | Tests | Abdeckungsmessung 17.12. (statt Namensbezug): AV 79 %, Produktion 74 %, Auswertung 97 % werden über die Oberfläche in `test_auftraege.py` bedient. Ohne Klickweg waren Qualität/Auslieferung (57 %), Versand (52 %) und Teile des Rahmenfensters (69 %). Offen bleiben Anfragen-Karte (68 %, Klickwege mit Outlook-Akten) und Import-Assistent | 2 | teilweise: `test_klickweg_auftragskette.py`, `test_klickweg_rahmen.py` (Paket 2, Fund: stornierte Lieferung ließ sich nicht neu erfassen, behoben in `auftrag_qs.lieferung_stornieren`) |
 | L03 | P3 | Tests | Preisgegenprobe Staffel = Angebot ohne Blech-/Zukaufaufschlag | 1 | behoben im PR zu Paket 1 |
 | L04 | P2 | Daten | Gelöschtes Angebot ohne Rückweg (nur ganze Datensicherung); Anfragen haben einen Papierkorb | 3 | behoben (0.9.800): Papierkorb 30 Tage (`angebot_papierkorb.py`, Fenster Vorgang → Papierkorb, Rückgängig in der Meldung, endgültig nur Admin, Schema 116), Prüfung `test_angebot_papierkorb.py` |
