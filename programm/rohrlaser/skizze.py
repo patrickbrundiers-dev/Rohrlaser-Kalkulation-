@@ -382,7 +382,7 @@ def schnitt_x(qs, e, u, v, aussen=False):
     s, c = math.sin(math.radians(th)), math.cos(math.radians(th))
     ext = qs.ausdehnung(th)
     tw = math.tan(math.radians(w))
-    x = max(0.0, (ext - (u * s + v * c)) * tw)
+    x = _gehrung_x(qs, e, u, v, w)
     # 'aussen_mass' nur für Gehrungen, die schon in der STEP 2D (90° zur Oberfläche) sind; eine ebene STEP-Gehrung
     # ('schwenk' ab 0,5°, auch ältere Importe) wird in 2D wie gefertigt kürzer (Patrick 28.10.2026, Variante a)
     if not aussen and not e.get("d3") and not (e.get("aussen_mass") and _z(e.get("schwenk")) < 0.5):
@@ -391,6 +391,31 @@ def schnitt_x(qs, e, u, v, aussen=False):
         elif qs.dicke > 0 and not qs.r and len(qs.umriss) == 1:
             x = max(x, (ext - wand_lage_offen(qs, u, v, s, c)) * tw)
     return x
+
+
+def _gehrung_x(qs, e, u, v, w):
+    """Ebene Gehrung mit dem Winkel w [°]: Abstand der Außenkante an der Stelle (u, v) hinter der Spitze (wie in der
+    STEP konstruiert, 3D)."""
+    th = _richtung(qs, e)
+    s, c = math.sin(math.radians(th)), math.cos(math.radians(th))
+    return max(0.0, (qs.ausdehnung(th) - (u * s + v * c)) * math.tan(math.radians(w)))
+
+
+def gehrung_umriss(qs, e, schritt=0.5):
+    """Ebene Gehrung ab 80° aus dem STEP-Import (Befund E08) als Umriss [[s, Abstand vom Ende]] der Außenkante: die
+    Rechnung nimmt solche Winkel nicht (schneidweg.ende), die Schnittlänge kommt aus der Messung; Skizze und 3D
+    zeichnen den Verlauf wie in der STEP. None, wenn der Winkel nicht zwischen 80° und 90° liegt."""
+    w = abs(_z((e or {}).get("winkel")))
+    if not 80 <= w < 90:
+        return None
+    n = max(72, int(qs.umfang / schritt))
+    out = []
+    for i in range(n):
+        (u, v), _ = qs.s_zu_uv(qs.umfang * i / n)
+        ur, vr, _ = rund_ort(qs, u, v)
+        out.append([round(uv_zu_s(qs, ur, vr), 4), round(_gehrung_x(qs, e, ur, vr, w), 4)])
+    out.sort()
+    return out
 
 
 def wand_lage_offen(qs, u, v, s, c):
@@ -637,7 +662,7 @@ def ende_umriss_von(qs, e):
     Endkontur ('kontur', endkontur.umriss: V, U, S, Bogen, Stufen, Freiform …); sonst None. Eine Gehrung (winkel)
     geht vor (wie bisher)."""
     e = e or {}
-    if _z(e.get("winkel")):
+    if 0 < abs(_z(e.get("winkel"))) < 80:       # ab 80° gilt der Umriss (Befund E08, wie schnitt_x)
         return None
     if e.get("kontur"):
         from . import endkontur
