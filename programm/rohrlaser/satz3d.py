@@ -35,6 +35,7 @@ from .baugruppe_dialog import (FEHLER_FARBE, GRAU, AuswahlEditor, KnickEditor, L
                                _text, teile_markieren)
 from .baugruppe_step import StepBaugruppe
 from .bg_verlauf import BgVerlauf
+from .verbund_kontur import VerbundKonturen
 
 TEIL = "teil:"              # Kennung der Dreiecke im 3D: teil:<Nummer des Körpers>
 
@@ -75,12 +76,13 @@ class _Teile(QTableWidget):
 
 
 class Satz3dDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, MontageEditor, AuswahlEditor,
-                   StepBaugruppe, UrsprungEditor, BgVerlauf, QDialog):
+                   StepBaugruppe, UrsprungEditor, BgVerlauf, VerbundKonturen, QDialog):
     """satz: Name des Satzes; positionen: alle Positionen des Angebots; daten: gespeicherte Daten des Satzes
     (db.satz_daten); netze {Positions-ID: Netz-Bytes}. Ergebnis nach OK in self.ergebnis: dict(stecken = dict(weg,
     dazu), naehte = {Positions-ID: Nahtfelder}, daten = Daten des Satzes zum Speichern, knicke = neue Knickrahmen
     [dict(koerper = [(Positions-ID, Nr. der Lage)], leit, eingaben, netz, text)])."""
     STECK_WAS = "Satz"
+    AKTUALISIEREN_ZEIGT = True      # verbund_kontur: aktualisieren() zeichnet das 3D neu
     STECK_MARKIEREN = "im Reiter „Teile“ (oder im 3D mit Strg+Klick)"
     STECK_OHNE_STOESSE = ("Die Lage der Rohrenden kennt nur ein Satz, der mit diesem Programmstand aus der STEP-Datei "
                           "eingelesen wurde (Datei neu einlesen).")
@@ -160,6 +162,7 @@ class Satz3dDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, 
         self.ansicht3d.naehte_knopf.hide()          # im Satz keine Nahtgruppen
         self.laengsnaht_knopf_anlegen(nur_lesen)
         self.montage_knopf_anlegen()
+        self.kontur_knopf_anlegen(nur_lesen)        # S8: Konturen am Teil im 3D bearbeiten (verbund_kontur)
         self.verlauf_anlegen(nur_lesen)             # Rückgängig der 3D-Schritte (Plan 3D-Viewer V4)
         self.ansicht3d.ansicht.angeklickt.connect(self.geklickt)
         self.auswahl_signale()
@@ -453,6 +456,8 @@ class Satz3dDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, 
                 info += " Rohre aus den Eingaben (mit Schlitzen und Nasen der Steckverbindungen)."
         if ohne:
             info += f" {ohne} Teil{'e' if ohne != 1 else ''} ohne 3D-Daten (nicht aus dem STEP-Import) fehlen."
+        if netz:
+            info += self.kb_einsetzen(netz, bereiche, self._koerper)        # S8: bearbeitetes Teil, Konflikte rot
         self.ansicht3d.setzen(netz, f"Satz {self.satz}", info)
         if getattr(self, "kopplung_3d", None) is not None:
             self.kopplung_3d.nach_zeigen()
@@ -472,10 +477,18 @@ class Satz3dDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, 
         pid, lage, modell = self._koerper[nr]
         if self.laengsnaht_knopf.isChecked():
             return self.laengsnaht_setzen(pid, treffer["punkt"], lage, modell)
+        if self.kb_klick(pid, lage, treffer):      # S8: Konturen bearbeiten
+            return pid
         strg = bool(QApplication.keyboardModifiers() & Qt.ControlModifier)
         ids = [self.teile[r]["_id"] for r in self.teile_tab.markierte() if r < len(self.teile)] if strg else []
         self.auswahl_setzen([x for x in ids if x != pid] if pid in ids else ids + [pid])
         return pid
+
+    def zeigen_neu(self):
+        self.zeigen()
+
+    def teil_waehlen_3d(self, pid):
+        self.auswahl_setzen([pid])
 
     def auswahl(self):
         """Markierte Teile (Positions-IDs) in Klickfolge."""
@@ -544,7 +557,7 @@ class Satz3dDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, 
                     daten=dict(steckverbindungen=verbindungen, stoesse=self.bg["stoesse"],
                                **({"explosionen": self.bg["explosionen"]} if self.bg.get("explosionen") else {})),
                     einkauf=self.einkauf.geaendert(), zusatz_neu=dict(getattr(self, "zusatz_neu", None) or {}),
-                    **self.muster_haken.geaendert(), **self.saetze_geaendert())
+                    technik=self.technik_geaendert(), **self.muster_haken.geaendert(), **self.saetze_geaendert())
 
     def saetze_geaendert(self):
         """{'saetze': n}, wenn die Anzahl Sätze geändert wurde, sonst {}."""
