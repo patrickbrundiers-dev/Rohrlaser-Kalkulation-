@@ -5458,6 +5458,12 @@ def kapitel_step(i):
             "<b>Biegedaten</b>: LRA je Biegung (L = Gerade davor, R = Drehung der Biegeebene gegen die vorige, A = "
             "Biegewinkel) und XYZ = Eckpunkte der verlängerten Geraden ab Ende A. Sie stehen im Teile-Editor "
             "([[teile_editor]]) und im Messergebnis (JSON).",
+            "<b>Biegerohr im 3D bearbeiten</b> (seit 0.9.809): der Rohr-Editor zeigt das Biegerohr im 3D aus den "
+            "Eingaben, entlang der Mittellinie gebogen (Titel <i>3D-Modell (aus den Eingaben, gebogen)</i>); es liegt "
+            "wie die STEP. Konturen wählt ein Klick, die Griffe sitzen am gebogenen Rohr, Ziehen ändert Lage x am "
+            "gestreckten Rohr und Winkel wie beim geraden Rohr (ein Schritt zum Rückgängigmachen). "
+            "<i>Ansicht → STEP-Modell</i> zeigt weiter die gemessene STEP. Biegerohre aus älteren Messungen ohne "
+            "Mittellinie zeigen die STEP ohne Griffe.",
             "<b>Zusatzarbeit Biegen</b>: € je Biegung (Beispielpreis 1,50 €, Stammdaten Zusatzarbeiten); der Import "
             "trägt die Zahl der Biegungen als Menge ein.")
     i.abschnitt("Bleche erkennen", marke="bleche")
@@ -8833,7 +8839,7 @@ def kapitel_optimieren(i):
             "Teil. Rechtsklick auf ein Rechteck oder eine Ausklinkung: <i>Ecken → Runden, Fasen, Scharf</i>; auf ein "
             "Ende: <i>Gegenrohr …</i>. Rundungen (Rundrohr, Eckradius, Bohrungen) sind mit "
             "OpenGL glatt schattiert, Kanten bleiben scharf. <i>Ansicht → STEP-Modell</i> zeigt stattdessen das "
-            "gemessene Modell aus dem STEP-Import (Biegerohre immer).",
+            "gemessene Modell aus dem STEP-Import; ein Biegerohr zeigt das Modell aus den Eingaben gebogen (seit 0.9.809).",
             "<b>Ansichtswürfel</b> oben rechts im 3D: Klick auf eine Fläche (oben, vorne, A, B …), eine Kante oder "
             "Ecke dreht das Modell in diese Richtung; ⌂ stellt die Ausgangsansicht wieder her.",
             "<b>Kennzahlen</b> unten: beim Rohr Schneidweg, Einstiche, Schneidzeit und Konturklassen, beim Blech "
@@ -9029,7 +9035,7 @@ def kapitel_optimieren(i):
             "außer dem gewählten Merkmal blass. Gewähltes ist grün umrandet. Konturen auf der Rückseite sind in "
             "<i>Schattiert</i> und <i>Mit Kanten</i> verdeckt; bis 0.9.349 schienen sie beim Zeichnen ohne "
             "Grafikkarte (Software, z. B. über Remote-Desktop) als rote Striche durch die Wand.",
-            "Griffe und Maße gibt es im Modell aus den Eingaben (nicht im STEP-Modell und nicht beim Biegerohr). "
+            "Griffe und Maße gibt es im Modell aus den Eingaben (nicht im STEP-Modell), beim Biegerohr am gebogenen Rohr. "
             "Darstellung, Schnittebenen, Maße und Raster merkt sich das Programm je Benutzer. Beim Blech gibt es "
             "Darstellung und Rechtsklick-Menü; Griffe für das Blech kommen später.")
     i.abschnitt("Kontur aus Kanten und Kontur skalieren", marke="kanten_kontur")
