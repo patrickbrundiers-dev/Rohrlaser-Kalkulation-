@@ -292,6 +292,26 @@ assert not (o / "bestellung.eml").exists() and k2["versand"][-1]["art"] == "best
     v.get("art") == "bestellung" for v in k2["versand"])
 ok("Anfragen-Karte: Nachtrag liegt im Angebotsordner, Bestellung prüfen setzt Beauftragt, Nummer, Termin, Mengen")
 
+# Anfragen-Karte: Wiederholanfrage als Zeile mit Link, Artikel übernehmen = neues Angebot (Update-Plan 24.12., Paket 4)
+(o / "wiederholung.eml").write_bytes(mail_testdateien.eml("Preisanfrage", "Bitte Preis wie letztes Mal für\n"
+                                                          "4711-001: 30 Stk\nGruß", "Max Muster",
+                                                          "max@beispiel-metallbau.de",
+                                                          datetime.datetime(2026, 11, 3, 13, 0)))
+w_ = o / "wiederholung.eml"
+os.utime(w_, (w_.stat().st_mtime - 3600, w_.stat().st_mtime - 3600))
+karte.neu_laden(erzwingen=True)
+assert "Wiederholanfrage</b>" in karte.hinweis.text(), karte.hinweis.text()
+link = next(k_ for k_ in karte._links if k_.startswith("wdh:"))
+assert link in karte.hinweis.text()
+info = next(v for v in karte._ohne.values() if v.get("art") == "wiederholung")
+assert info["kundennr"] == "K-1001" and [r["artikel"] for r in info["treffer"]] == ["4711-001"], info
+assert karte.wiederholanfrage(w_, info, auswahl=[]) is None and w_.exists()
+neu = karte.wiederholanfrage(w_, info, auswahl=[0])
+assert neu and neu != aid and db.angebot(neu)["kundennr"] == "K-1001"
+assert [(p["artikel"], p["stueck"]) for p in db.positionen(neu)] == [("4711-001", 30)], db.positionen(neu)
+assert not w_.exists() and any(Path(fenster.angebot_ordner(db.angebot(neu)), "Anfrage").glob("wiederholung*.eml"))
+ok("Anfragen-Karte: Wiederholanfrage-Link, Auswahl übernimmt Positionen des letzten Angebots mit 30 Stk, Mail im Ordner")
+
 fenster.close()
 db.schliessen() if hasattr(db, "schliessen") else None
 print("Alle Tests der Automationen bestanden.")

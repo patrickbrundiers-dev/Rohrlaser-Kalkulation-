@@ -181,8 +181,9 @@ class VorschlaegeMixin:
         try:
             var.append(("doppelte Menge (Preis je Stück, auf die Anfrage)", verkauf(pos=doppelt,
                                                                                    neu_optimieren=True) / 2))
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Vorschläge: Variante doppelte Menge nicht gerechnet ({type(ausnahme).__name__}: {ausnahme})")
         return angebot_mehr.hebel_text(ziel, jetzt, angebot_mehr.hebel(ziel, jetzt, var))
 
     def zielpreis_menge(self, zeile, ziel_stueck):
@@ -211,8 +212,9 @@ class VorschlaegeMixin:
             pass
         try:
             out += self._grundwerte_punkte(summen)
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Vorschläge: Grundwerte-Hinweise nicht gerechnet ({type(ausnahme).__name__}: {ausnahme})")
         return out
 
     def _grundwerte_punkte(self, summen):

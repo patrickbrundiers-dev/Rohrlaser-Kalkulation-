@@ -27,8 +27,9 @@ def merken(db, schritte):
         return
     try:
         db.einstellung_setzen(EINSTELLUNG, " ".join(s for s, _ in SCHRITTE if s in set(schritte)))
-    except Exception:
-        pass
+    except Exception as ausnahme:
+        from . import protokoll
+        protokoll.warnung(f"Auftrag starten: gewählte Schritte nicht gemerkt ({type(ausnahme).__name__}: {ausnahme})")
 
 
 def ausfuehren(f, angebot_id, schritte):
@@ -44,8 +45,9 @@ def ausfuehren(f, angebot_id, schritte):
             and seite.stand_optimierung() != "aktuell":
         try:
             seite.optimieren()
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Auftrag starten: Optimieren vor dem Start fehlgeschlagen ({type(ausnahme).__name__}: {ausnahme})")
     out = []
     for nr, s in enumerate(schritte, 1):
         try:

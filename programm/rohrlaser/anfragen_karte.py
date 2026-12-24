@@ -670,8 +670,9 @@ class AnfragenKarte:
         if seite is not None and kontakt and str(seite.kopf.get("kundennr")) == str(kontakt["kundennr"]):
             try:
                 anfragen.kontakt_uebernehmen(self.f.db, kontakt)
-            except Exception:
-                pass
+            except Exception as ausnahme:
+                from . import protokoll
+                protokoll.warnung(f"Anfragen: Kontakt des Kunden nicht übernommen ({type(ausnahme).__name__}: {ausnahme})")
         if seite is None:
             for a in gesperrt:
                 anfragen.freigeben(a)
@@ -682,8 +683,9 @@ class AnfragenKarte:
             from . import vertrieb
             eingaenge = [e for e in (anfrage_vorab.eingang(a) for a in gesperrt) if e]
             vertrieb.eingang_merken(self.f.db, seite.id, min(eingaenge) if eingaenge else None)
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: Eingang der Anfrage am Angebot nicht gemerkt ({type(ausnahme).__name__}: {ausnahme})")
         try:
             ziel = self.f.angebot_ordner(seite.kopf)
         except OSError as e:

@@ -22,8 +22,9 @@ def _schreiben(db, d):
         return
     try:
         db.einstellung_setzen(EINSTELLUNG, d)
-    except Exception:
-        pass
+    except Exception as ausnahme:
+        from . import protokoll
+        protokoll.warnung(f"Nacharbeit: Einstellung nicht gespeichert ({type(ausnahme).__name__}: {ausnahme})")
 
 
 def _schluessel(kundennr, art, wert):

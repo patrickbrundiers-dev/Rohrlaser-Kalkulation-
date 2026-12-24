@@ -4,7 +4,8 @@
 Stellen sollen mindestens protokollieren (protokoll.warnung: WARNING mit Stacktrace, Verhalten bleibt). Dieser
 Wächter zählt beide Muster im Programm und schlägt fehl, wenn es mehr werden als die Grenze; sinkt die Zahl, wird die
 Grenze im selben PR gesenkt (Zähler sinkt je Paket, Abnahme Maßnahmenplan).
-Stand 09.12.2026: 61 → 57 `except Exception: pass` (vier Hinweis-Stellen im Angebotsfenster protokollieren jetzt),
+Stand 09.12.2026: 61 → 57 `except Exception: pass` (vier Hinweis-Stellen im Angebotsfenster protokollieren jetzt);
+24.12.2026 (Update-Plan Paket 4): 57 → 43 (Anfragen, Auftrag starten, Versand, Vorschläge, Dynamik u. a.),
 54 `suppress(Exception)`.
 
 Aufruf: python tests/test_ausnahmen_zaehler.py
@@ -13,7 +14,7 @@ import re
 from pathlib import Path
 
 PROGRAMM = Path(__file__).resolve().parent.parent / "programm"
-GRENZE_PASS = 57
+GRENZE_PASS = 43
 GRENZE_SUPPRESS = 54
 
 PASS = re.compile(r"except Exception(?: as \w+)?:[^\n]*\n\s*pass\b")

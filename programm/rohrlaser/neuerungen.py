@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.820", "<b>Fehler im Hintergrund werden protokolliert</b> (Update-Plan 24.12., Paket 4): 14 Stellen, an "
+                "denen ein Fehler bisher still übergangen wurde (u. a. Anfragen, Auftrag starten, Versand, "
+                "Vorschläge), schreiben ihn jetzt ins Protokoll. Das Verhalten bleibt gleich, ein Supportpaket zeigt "
+                "aber die Ursache.",
+     "Still übergangene Fehler stehen jetzt im Protokoll"],
     ["0.9.819", "<b>Satz in 3D stürzt beim Klick in die Struktur nicht mehr ab</b>: Ein Klick auf ein Teil in der "
                 "Liste <i>Struktur</i> (links im Fenster Satz in 3D) baute die Liste noch während des Klicks neu auf; "
                 "das konnte das Programm gelegentlich beenden. Die Zeilen bleiben jetzt stehen, nur Texte und "

@@ -297,8 +297,9 @@ class AnfragenSeite(QWidget):
         try:
             for k, n in teilen.kollegen(self.db).items():
                 namen[k] = f"{k} – {n}" if n else k
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: Kollegennamen nicht gelesen ({type(ausnahme).__name__}: {ausnahme})")
         for a in self.akten:
             for k in (a.bearbeiter, a.stand["zugewiesen"]):
                 if k and k not in namen:
@@ -766,8 +767,9 @@ class AnfragenSeite(QWidget):
             i = self.f.reiter.indexOf(self)
             if i >= 0:
                 self.f.reiter.setTabText(i, f"Anfragen ({z['neu']})" if z["neu"] else "Anfragen")
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: Reitertext nicht gesetzt ({type(ausnahme).__name__}: {ausnahme})")
 
     def _auswahl_fuellen(self):
         namen = self.mitarbeiter_liste()
@@ -1064,8 +1066,9 @@ class AnfragenSeite(QWidget):
         kunden = {}
         try:
             kunden = {str(k.get("kundennr")): k.get("name") or "" for k in self.db.zeilen("kunden")}
-        except Exception:
-            pass
+        except Exception as ausnahme:
+            from . import protokoll
+            protokoll.warnung(f"Anfragen: Kundennamen für die Liste nicht gelesen ({type(ausnahme).__name__}: {ausnahme})")
         ich = self.ich()                # je Liste einmal (19.11.2026: vorher je Zelle eine Abfrage)
         for r, a in enumerate(liste):
             arten = {}

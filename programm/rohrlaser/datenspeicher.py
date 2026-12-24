@@ -448,8 +448,9 @@ def _pg_leeren(pfad):
             v._roh("CREATE SCHEMA public")
         finally:
             v.schliessen()
-    except Exception:
-        pass
+    except Exception as ausnahme:
+        from . import protokoll
+        protokoll.warnung(f"Datenspeicher: Prüfschema nicht geleert ({type(ausnahme).__name__}: {ausnahme})")
 
 
 def status(db):
