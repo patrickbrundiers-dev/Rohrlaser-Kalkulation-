@@ -15,7 +15,7 @@ Alles nur Anzeige und Bedienung: Ebenen blenden nur im Bild aus, die Statuszeile
 from PySide6.QtCore import QObject, QSize, Qt, QTimer
 from PySide6.QtGui import QAction, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QTabWidget, QToolBar,
-                               QToolButton, QUndoView, QVBoxLayout, QWidget)
+                               QSizePolicy, QToolButton, QUndoView, QVBoxLayout, QWidget)
 
 from . import design
 from . import stil, symbole
@@ -225,10 +225,8 @@ class Statuszeile(QWidget):
         self.links.setToolTip("Linke Seitenleiste (Merkmale, Verlauf, Ebenen) ein-/ausblenden (Strg+1)")
         self.links.setAutoRaise(True)
         lay.addWidget(self.links)
-        grau = f"color: {stil.umsetzen(stil.TEXT_GRAU)};"
         self.koordinaten = QLabel()
         self.koordinaten.setToolTip("Punkt auf dem Modell unter der Maus (Modellkoordinaten in mm)")
-        self.koordinaten.setMinimumWidth(230)
         self.auswahl = QLabel()
         self.auswahl.setToolTip("Gewähltes Merkmal bzw. markierte Konturen")
         self.modell = QLabel()
@@ -236,8 +234,13 @@ class Statuszeile(QWidget):
         self.einheit = QLabel(f"Einheit: {EINHEIT}")
         self.pruefung = QLabel()
         self.pruefung.setToolTip("Prüfstatus des Teils (Fertigungsprüfung und 3D-Modell)")
+        # Mauskoordinaten und Auswahl dürfen schrumpfen (Text gekürzt, voll im Tooltip), damit Modellmaß und Einheit bei schmalem Fenster
+        # nicht übereinander liegen (Dialog-Rundgang 24.12.2026)
+        for w, breite in ((self.koordinaten, 120), (self.auswahl, 60)):
+            w.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            w.setMinimumWidth(breite)
         for w in (self.koordinaten, self.auswahl, self.modell, self.einheit):
-            w.setStyleSheet(grau)
+            stil.textrolle(w, "neben")
             lay.addWidget(w)
         lay.addStretch(1)
         lay.addWidget(self.pruefung)
@@ -522,6 +525,7 @@ class Arbeitsbereich(QObject):
         if a3 is not None:
             self.status.modell_setzen(a3.modell, r.art == "rohr" and not (a3.netz or {}).get("global"))
         self.status.auswahl.setText("Auswahl: " + self.auswahl_text())
+        self.status.auswahl.setToolTip("Gewähltes Merkmal bzw. markierte Konturen: " + self.auswahl_text())
         stufen = list(getattr(r.leiste_unten, "_stufen", []))
         from . import dfm
         fehler, warn = dfm.FEHLER in stufen, dfm.WARNUNG in stufen

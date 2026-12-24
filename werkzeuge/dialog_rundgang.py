@@ -13,7 +13,7 @@ werden in tests/ui_fensterregister.json die erreichten Klassen ohne Funde von �
 
 Aufruf (nicht als root, braucht PostgreSQL):
   python werkzeuge/mit_pg.py -- python werkzeuge/dialog_rundgang.py AUSGABE.json [--register] [--thema Dunkel]
-      [--groesse 1366x728]
+      [--groesse 1366x728] [--tief]
 """
 import argparse
 import json
@@ -35,6 +35,43 @@ from PySide6.QtWidgets import (QAbstractButton, QAbstractItemView, QAbstractScro
 
 QLocale.setDefault(QLocale(QLocale.German, QLocale.Germany))
 app = QApplication.instance() or QApplication([])
+
+# Direkt erzeugte Fenster und Menüs (Register „Adhoc:“ und „Menü:“, Update-Plan 24.12. Paket 2): die Qt-Klassen werden
+# vor dem Laden des Programms durch gleichnamige Unterklassen ersetzt, die sich ihre Erzeugungsstelle merken (Datei und
+# Funktion wie in werkzeuge/fenster_inventar.py). Programmklassen erben davon nur mit, gemerkt werden nur direkte.
+ERZEUGT = {}            # Registerschlüssel -> Objekt (zuletzt erzeugt)
+_PROGRAMM = str(Path(__file__).resolve().parent.parent / "programm") + os.sep
+
+
+def _stelle():
+    import inspect
+    rahmen = inspect.currentframe()
+    while rahmen is not None:
+        datei = rahmen.f_code.co_filename
+        if datei.startswith(_PROGRAMM) and rahmen.f_code.co_name not in ("<lambda>", "<listcomp>", "<genexpr>"):
+            teil = datei[len(_PROGRAMM):].replace(os.sep, "/")
+            if teil.split("/")[0] in ("rohrlaser", "rl_auslastung"):
+                name = rahmen.f_code.co_name
+                return f"{teil}:{'<modul>' if name == '<module>' else name}"
+        rahmen = rahmen.f_back
+    return None
+
+
+def _spur(basis, art):
+    def __init__(self, *a, **k):
+        basis.__init__(self, *a, **k)
+        if type(self).__name__ == basis.__name__ and type(self).__module__ == __name__:
+            stelle = _stelle()
+            if stelle:
+                self._rg_stelle = f"{art}:{stelle}"
+                ERZEUGT[self._rg_stelle] = self
+    return type(basis.__name__, (basis,), {"__init__": __init__, "__module__": __name__})
+
+
+import PySide6.QtWidgets as _qw  # noqa: E402
+for _n in ("QDialog", "QMainWindow", "QWizard", "QProgressDialog"):
+    setattr(_qw, _n, _spur(getattr(_qw, _n), "Adhoc"))
+_qw.QMenu = _spur(_qw.QMenu, "Menü")
 
 for _n in ("information", "warning", "critical", "question"):
     setattr(QMessageBox, _n, staticmethod(lambda *a, **k: QMessageBox.No))
@@ -154,11 +191,13 @@ class Rundgang:
         self.gesehen = set()
         self.gedrueckt = set()
         self.stapel_gesehen = set()
+        self.tief = False
+        self.ebene = 0
 
     def merken(self, d, weg):
         if isinstance(d, QMessageBox) or d is self.f:
             return
-        name = type(d).__name__
+        name = getattr(d, "_rg_stelle", None) or type(d).__name__
         e = self.klassen.setdefault(name, {"wege": [], "funde": []})
         if len(e["wege"]) < 5:
             e["wege"].append(weg)
@@ -168,6 +207,16 @@ class Rundgang:
             QApplication.processEvents()
             e["funde"] = fenster_pruefen(d)
             e["lebenszyklus"] = lebenszyklus(d, self.f)
+            if self.tief and self.ebene < 1:        # --tief: Knöpfe und Kontextmenüs im Fenster eine Ebene weiter
+                self.ebene += 1
+                try:
+                    d.show()
+                    QApplication.processEvents()
+                    self.knoepfe(d, weg, fenster=d)
+                except RuntimeError:
+                    pass
+                finally:
+                    self.ebene -= 1
 
     def ausloesen(self, weg, tun):
         vorher = set(QApplication.topLevelWidgets())
@@ -180,15 +229,23 @@ class Rundgang:
 
         def menue_exec(m, *a, **k):
             return None
-        alt = QDialog.exec, QMessageBox.exec, QMenu.exec
-        QDialog.exec, QMessageBox.exec, QMenu.exec = exec_, exec_, menue_exec
+        # auch auf den Spur-Klassen: das Programm (fenster_wache) setzt dort beim Laden ein eigenes exec
+        ziele = [(QDialog, exec_), (QMessageBox, exec_), (QMenu, menue_exec), (_qw.QDialog, exec_),
+                 (_qw.QMenu, menue_exec)]
+        alt = [(k, k.__dict__.get("exec")) for k, _f in ziele]
+        for k, fn in ziele:
+            k.exec = fn
         try:
             tun()
             QApplication.processEvents()
         except Exception as e:  # noqa: BLE001 – Rundgang läuft weiter, Fehler kommt in den Bericht
             self.fehler.append(f"{weg}: {type(e).__name__}: {e}")
         finally:
-            QDialog.exec, QMessageBox.exec, QMenu.exec = alt
+            for k, fn in alt:
+                if fn is None:
+                    del k.exec
+                else:
+                    k.exec = fn
         self.ausgeloest += 1
         for w in QApplication.topLevelWidgets():
             if w not in vorher and w is not self.f and w.isVisible() and not isinstance(w, QMenu):
@@ -226,10 +283,27 @@ class Rundgang:
                 continue
         QApplication.processEvents()
 
-    def knoepfe(self, wurzel, pfad, ausser=()):
+    def kontextmenues(self, wurzel, pfad, fenster=None):
+        """Kontextmenü jeder sichtbaren Liste einmal anfordern (rechte Maustaste auf die gewählte Zeile)."""
+        from PySide6.QtCore import QPoint, Qt
+        for v in wurzel.findChildren(QAbstractItemView):
+            try:
+                if (not v.isVisible() or v.window() is not (fenster or self.f) or id(v) in self.gedrueckt
+                        or v.contextMenuPolicy() != Qt.CustomContextMenu):
+                    continue
+                self.gedrueckt.add(id(v))
+                idx = v.currentIndex()
+                punkt = v.visualRect(idx).center() if idx.isValid() else QPoint(5, 5)
+            except RuntimeError:
+                continue
+            self.ausloesen(f"{pfad}/Kontextmenü {type(v).__name__}", lambda v=v, p=punkt:
+                           v.customContextMenuRequested.emit(p))
+
+    def knoepfe(self, wurzel, pfad, ausser=(), fenster=None):
         self.zeile_waehlen(wurzel)
+        self.kontextmenues(wurzel, pfad, fenster)
         knoepfe = [k for k in wurzel.findChildren(QAbstractButton) if k.isVisible() and k.isEnabled()
-                   and k.window() is self.f and not k.isCheckable() and id(k) not in self.gedrueckt
+                   and k.window() is (fenster or self.f) and not k.isCheckable() and id(k) not in self.gedrueckt
                    and not any(t.isAncestorOf(k) for t in ausser)]
         if os.environ.get("RUNDGANG_DEBUG"):
             print("knoepfe", pfad, len(knoepfe), [(k.text() or k.toolTip())[:20] for k in knoepfe], flush=True)
@@ -290,6 +364,7 @@ def main():
     ap.add_argument("--register", action="store_true")
     ap.add_argument("--thema", default="Hell")
     ap.add_argument("--groesse", default="1366x728")
+    ap.add_argument("--tief", action="store_true", help="auch Knöpfe in geöffneten Fenstern (eine Ebene)")
     arg = ap.parse_args()
     from abnahme_angebote import ANGEBOTE
     from rohrlaser import angebot_fenster, stil
@@ -334,6 +409,7 @@ def main():
         if isinstance(getattr(w, "stumm", None), bool):
             w.stumm = False
     r = Rundgang(f)
+    r.tief = arg.tief
     for i in range(f.reiter.count()):
         try:
             f.show()
@@ -348,8 +424,9 @@ def main():
         if act.menu():
             r.menue(act.menu(), "Menü " + act.menu().title().replace("&", ""))
     print(f"Menüs: {len(r.klassen)} Fensterklassen", flush=True)
+    erzeugt = sorted(ERZEUGT)
     bericht = dict(thema=arg.thema, groesse=arg.groesse, ausgeloest=r.ausgeloest, klassen=r.klassen,
-                   fehler=r.fehler)
+                   fehler=r.fehler, erzeugt=erzeugt)
     Path(arg.ausgabe).write_text(json.dumps(bericht, ensure_ascii=False, indent=1), encoding="utf-8")
     ohne = sorted(k for k, e in r.klassen.items() if not e["funde"])
     abw = {k: e["lebenszyklus"] for k, e in r.klassen.items() if e.get("lebenszyklus")}
@@ -358,16 +435,20 @@ def main():
         print(f"  {k}: {'; '.join(x)}", flush=True)
     print(f"{r.ausgeloest} Auslöser, {len(r.klassen)} Fensterklassen, davon {len(ohne)} ohne Funde, "
           f"{len(r.fehler)} Fehler beim Auslösen")
+    print(f"Erzeugt: {sum(k.startswith('Adhoc:') for k in erzeugt)} direkt erzeugte Fenster, "
+          f"{sum(k.startswith('Menü:') for k in erzeugt)} Menü-Stellen", flush=True)
     if arg.register:
         reg = json.loads(fenster_inventar.REGISTER.read_text(encoding="utf-8"))
         n = 0
-        for k in ohne:
-            e = reg.get(f"Klasse:{k}")
+        # direkt erzeugte Fenster: geöffnet und ohne Funde; Menüs: beim Auslösen fehlerfrei aufgebaut
+        menues = [k for k in erzeugt if k.startswith("Menü:")]
+        for k in ohne + menues:
+            e = reg.get(k if ":" in k else f"Klasse:{k}")
             if e and e["stand"] == "offen" and e["paket"] not in GESCHUETZT:
                 e["stand"] = "geprüft"
                 n += 1
         fenster_inventar.register_schreiben(reg)
-        print(f"Register: {n} Fensterklassen auf „geprüft“")
+        print(f"Register: {n} Einträge auf „geprüft“")
     f.close()
     db.schliessen()
 

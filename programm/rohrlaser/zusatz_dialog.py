@@ -14,7 +14,7 @@ import re
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout,
-                               QHeaderView, QLabel, QLineEdit, QPushButton, QSplitter,
+                               QLabel, QLineEdit, QPushButton, QSplitter,
                                QTableWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -324,7 +324,10 @@ class ZusatzDialog(QDialog):
             self.tabelle.setColumnWidth(i, b)
         self.tabelle.setColumnWidth(STAFFEL, 170)
         self.tabelle.setColumnWidth(FIX, 95)
-        kopf_.setSectionResizeMode(TEXT, QHeaderView.Stretch)
+        # Text fest breit statt „Stretch“: bei schmalem Fenster schrumpfte die Spalte auf wenige Pixel (Dialog-Rundgang
+        # 24.12.2026); die letzte Spalte füllt den Rest, sonst rollt die Tabelle waagrecht
+        self.tabelle.setColumnWidth(TEXT, 170)
+        kopf_.setStretchLastSection(True)
         rl.addWidget(self.tabelle, 1)
         self.summe = QLabel()
         self.summe.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
