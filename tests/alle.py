@@ -349,15 +349,20 @@ def main(argv=None):
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.j)) as pool:
         # langsamste zuerst starten (sonst wartet am Ende alles auf einen spät gestarteten langen Test)
         reihe = sorted(liste, key=lambda e: -dauer_alt.get(e[0], UNBEKANNT_S))
-        laeufe = {n: pool.submit(ausfuehren, n, u, args.coverage) for n, u in reihe}
-        ergebnisse = []
-        for n, _ in liste:                   # Ausgabe in fester Reihenfolge
-            name, code, dauer, ausgabe = laeufe[n].result()
-            ergebnisse.append((name, code, dauer))
+        laeufe = [pool.submit(ausfuehren, n, u, args.coverage) for n, u in reihe]
+        fertig = {}
+        # Ausgabe, sobald ein Test fertig ist, mit Zähler (Lückenplan L01, Wochenlauf 21.12.2026): in fester
+        # Reihenfolge stand der kurze erste Test der Liste erst am Ende an, und der Lauf mit coverage gab zwei Stunden
+        # lang keine Zeile aus
+        for i, lauf in enumerate(concurrent.futures.as_completed(laeufe), 1):
+            name, code, dauer, ausgabe = lauf.result()
+            fertig[name] = (name, code, dauer)
             print(f"{'OK    ' if code == 0 else 'FEHLER'}  {dauer:7.1f} s  {name}"
-                  + (f"  (Rückgabe {code})" if code else ""), flush=True)
+                  + (f"  (Rückgabe {code})" if code else "")
+                  + f"  [{i}/{len(laeufe)}, {time.monotonic() - start:.0f} s]", flush=True)
             if code != 0:
                 print("\n".join("        | " + z for z in ausgabe.rstrip().splitlines()[-60:]), flush=True)
+        ergebnisse = [fertig[n] for n, _ in liste]     # Bericht in fester Reihenfolge
     # rote Tests einmal allein wiederholen (ohne Last der anderen): grün = instabil, nicht rot
     instabil = []
     umgebung = dict(liste)
