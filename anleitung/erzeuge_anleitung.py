@@ -5458,7 +5458,7 @@ def kapitel_step(i):
             "<b>Biegedaten</b>: LRA je Biegung (L = Gerade davor, R = Drehung der Biegeebene gegen die vorige, A = "
             "Biegewinkel) und XYZ = Eckpunkte der verlängerten Geraden ab Ende A. Sie stehen im Teile-Editor "
             "([[teile_editor]]) und im Messergebnis (JSON).",
-            "<b>Biegerohr im 3D bearbeiten</b> (seit 0.9.809): der Rohr-Editor zeigt das Biegerohr im 3D aus den "
+            "<b>Biegerohr im 3D bearbeiten</b> (seit 0.9.816): der Rohr-Editor zeigt das Biegerohr im 3D aus den "
             "Eingaben, entlang der Mittellinie gebogen (Titel <i>3D-Modell (aus den Eingaben, gebogen)</i>); es liegt "
             "wie die STEP. Konturen wählt ein Klick, die Griffe sitzen am gebogenen Rohr, Ziehen ändert Lage x am "
             "gestreckten Rohr und Winkel wie beim geraden Rohr (ein Schritt zum Rückgängigmachen). "
@@ -7469,14 +7469,21 @@ def kapitel_optimieren(i):
             "Außenkontur.",
             "Der Einstich liegt ohne Vorgabe an der Stelle der Kontur, die dem vorigen Einstich am nächsten ist "
             "(kürzester Leerweg).",
-            "Die Vorschau gibt es am Modell aus den Eingaben; mit eingeschaltetem STEP-Modell (Rohr) sagt die "
-            "Zeile unten, dass sie dort fehlt.",
+            "Mit eingeschaltetem STEP-Modell (Rohr) kommen die Schritte aus den Eingaben, deren Konturen mit der "
+            "STEP übereinstimmen (seit 0.9.810, vorher fehlte die Vorschau dort). Im 3D steht sie beim geschlossenen "
+            "Querschnitt über der STEP; ein offenes Profil liegt in der STEP in eigener Lage, dann zeigt nur die "
+            "Abwicklung die Folge und die Zeile unten sagt es.",
             "<b>Schneidfolge in der Abwicklung</b> (Rohr, seit 0.9.726): Im Fenster <b>Abwicklung</b> schaltet das "
             "Häkchen <b>Schneidfolge</b> dieselbe Vorschau ein (der Knopf im Menüband schaltet mit). Nummern, "
             "Einstich, Mikrostege, Abfallschnitte und Leerweg stehen auf der aufgerollten Außenhaut; jede Kontur "
             "leuchtet genau dort, wo die Abwicklung sie zeichnet. Ein Leerweg über die Naht der Abwicklung geht "
             "oben hinaus und unten wieder hinein (kürzerer Weg um das Rohr). Mit ◀ und ▶ im Fenster geht es Schritt "
             "für Schritt, im 3D gleichzeitig. Die Abwicklung als DXF oder PDF bleibt ohne Schneidfolge.",
+            "<b>Schneidfolge in der Abwicklung des Blechs</b> (seit 0.9.810): Im Blech-Editor zeigen die Skizze und das "
+            "Fenster <b>Abwicklung</b> (Häkchen <b>Schneidfolge</b>) dieselben Schritte auf dem Zuschnitt. Beim "
+            "Kantteil faltet das Programm die Punkte der 3D-Vorschau genau zurück auf die Abwicklung; der Anfahrweg "
+            "zur Außenkontur liegt neben dem Blech, der zu einer Innenkontur innen. Der Leerweg ist eine gerade "
+            "Linie, weil das Blech flach geschnitten wird. Reihenfolge, Zeiten und Preis bleiben unverändert.",
             "<b>Kürzeste Leerwege</b> (seit 0.9.358): Die Konturen zwischen Anfangs- und Endschnitt (bzw. vor der "
             "Außenkontur) folgen so, dass Kopf und Drehachse möglichst wenig leer fahren, z. B. erst alle Löcher oben, "
             "dann alle unten statt bei jedem Loch umzudrehen. Mit eingetragener Dynamik der Maschine rechnet die "
@@ -7931,7 +7938,13 @@ def kapitel_optimieren(i):
             "setzen (Knopf <i>Gegenrohr …</i>); gerechnet wird wie beim Rechteckrohr mit Eckradius H/2, also mit "
             "der echten Schnittkurve am Oval (Prüfteil Flachoval 60×30 an Rundrohr Ø 88,9: 162,93 mm wie die STEP). "
             "Ein Durchbruch im Flachoval und die automatische Gegenrohr-Erkennung beim STEP-Import bleiben bei Rund-, "
-            "Quadrat- und Rechteckrohr; offene Profile (U, L, C) melden weiterhin, dass kein Gegenrohr geht.",
+            "Quadrat- und Rechteckrohr.",
+            "<b>Gegenrohr an offenen Profilen</b> (seit 0.9.811): U-, L-, C-, T-Profile und I-/H-Träger lassen sich "
+            "ebenso auf ein Gegenrohr setzen. Die ganze Wand liegt auf dem Gegenrohr (Außen- und Innenkante und die "
+            "Stirnseiten der Schenkel), die Schnittlänge zählt wie bei offenen Profilen üblich den halben Rand "
+            "(U 60 × 30 × 4 an Rundrohr Ø 88,9: 121,86 mm wie die STEP). Abwicklung, 3D und die Griffe am Ende gehen "
+            "wie beim Rohr. Ein zweites Gegenrohr (Y-/K-Knoten) und Kontakt innen gibt es dort nicht; Flachstahl "
+            "meldet weiterhin, dass kein Gegenrohr geht.",
             "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
             "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
             "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
@@ -8664,7 +8677,7 @@ def kapitel_optimieren(i):
             "Quadrat- und Rechteckrohr liegt die Naht in der Mitte der angeklickten Wand, beim Rundrohr genau an der "
             "Stelle. Die Naht ist dann eine feste Position mit Quelle <i>manuell</i> (wie im Dialog Schweißnaht, "
             "[[schweissnaht]]) und im 3D rot. Messen schaltet die Auswahl aus.",
-            "<b>Konturen bearbeiten</b> (Leiste über dem 3D, seit 0.9.810): einschalten und ein Rohr anklicken (blau), "
+            "<b>Konturen bearbeiten</b> (Leiste über dem 3D, seit 0.9.817): einschalten und ein Rohr anklicken (blau), "
             "dann eine Kontur oder nahe an ein Ende. Die Griffe des Rohr-Editors sitzen am Teil in seiner Einbaulage: "
             "Lage, Maße, Drehung, Eckpunkte, Gehrung und Endkontur wie im 3D des Rohr-Editors ([[teile_editor]]); "
             "ein Zug ist ein Schritt für Rückgängig. Nur das gewählte Teil ändert sich (alle gleichen Teile dieser "
@@ -8849,7 +8862,7 @@ def kapitel_optimieren(i):
             "Teil. Rechtsklick auf ein Rechteck oder eine Ausklinkung: <i>Ecken → Runden, Fasen, Scharf</i>; auf ein "
             "Ende: <i>Gegenrohr …</i>. Rundungen (Rundrohr, Eckradius, Bohrungen) sind mit "
             "OpenGL glatt schattiert, Kanten bleiben scharf. <i>Ansicht → STEP-Modell</i> zeigt stattdessen das "
-            "gemessene Modell aus dem STEP-Import; ein Biegerohr zeigt das Modell aus den Eingaben gebogen (seit 0.9.809).",
+            "gemessene Modell aus dem STEP-Import; ein Biegerohr zeigt das Modell aus den Eingaben gebogen (seit 0.9.816).",
             "<b>Ansichtswürfel</b> oben rechts im 3D: Klick auf eine Fläche (oben, vorne, A, B …), eine Kante oder "
             "Ecke dreht das Modell in diese Richtung; ⌂ stellt die Ausgangsansicht wieder her.",
             "<b>Kennzahlen</b> unten: beim Rohr Schneidweg, Einstiche, Schneidzeit und Konturklassen, beim Blech "
@@ -9027,6 +9040,35 @@ def kapitel_optimieren(i):
             "Rand. Der Umriss aus dem Profil (Ausschnitt, Durchbruch, V-Ausschnitt) wird nach dem Loslassen neu "
             "berechnet; während des Ziehens steht der neue Wert am Mauszeiger. Doppelklick auf einen Griff öffnet "
             "wie immer ein Eingabefeld.",
+            "<b>Prüfung beim Ziehen</b> (seit 0.9.812, Rohr und Blech, Abwicklung und 3D): Während man eine Kontur "
+            "verschiebt oder an einem Griff zieht, prüft das Programm dieselben Regeln wie die Fertigungsprüfung "
+            "([[pruefregeln]]): <i>Steg zu schmal</i> zum Nachbarn, <i>Kontur zu nah am Rand</i> (Ende A/B, freie "
+            "Kante des offenen Profils, Blechkante) und Überlappung. Ist eine Regel verletzt, wird die Kontur rot "
+            "umrandet, der engste Abstand steht als rote Maßlinie im Bild und der Text am Mauszeiger nennt ihn, z. B. "
+            "<i>Steg 2,1 mm &lt; 4,5 mm</i>. Beim Verschieben bleibt die Kontur genau am Mindestabstand stehen (sie "
+            "„fängt“); mit gedrückter <b>Alt</b>-Taste lässt sie sich trotzdem näher legen, die rote Warnung bleibt "
+            "dann stehen. Die Grenzwerte kommen aus Stammdaten → Prüfregeln. Rechnung und Preis ändern sich dadurch "
+            "nicht; die Prüfung sieht nur auf die Kontur, die man gerade zieht.",
+            "<b>Bezugsmaße und Fangpunkte</b> (seit 0.9.813): Ist im Fenster <b>Abwicklung</b> eine Kontur gewählt, "
+            "steht über ihr blau die Maßkette: ab Ende A, bis Ende B, zur Teilmitte und zur nächsten Kontur "
+            "derselben Seite; rechts daneben quer der Abstand ihrer Mitte zu den beiden Kanten der Fläche (eckige "
+            "und offene Profile, scharfkantig wie die Spalte <i>quer</i>). Doppelklick auf eine Zahl öffnet ein "
+            "Eingabefeld (Rechnungen wie <i>L/2</i> gehen); die Kontur rückt so, dass genau dieses Maß stimmt. Im 3D "
+            "steht zusätzlich das Maß <i>zur Teilmitte</i>. Im Blech-Editor zeigt die Abwicklung die Abstände der "
+            "Mitte zum linken, rechten, unteren und oberen Rand des Zuschnitts und zum Nachbarn. Beim Verschieben "
+            "fängt die Kontur auf der Teilmitte, auf der Lage anderer Konturen (untereinander ausrichten) und auf "
+            "der Mitte der Fläche; eine blau gestrichelte Linie zeigt den Fangpunkt. Alt schaltet das Fangen ab.",
+            "<b>Mehrere Konturen und Messen</b> (seit 0.9.814, Fenster <b>Abwicklung</b>, Rohr und Blech): "
+            "<b>Umschalt+Klick</b> nimmt Konturen in die Auswahl auf bzw. heraus (gestrichelt umrandet; die zuerst "
+            "gewählte ist der Bezug). Zieht man eine davon, wandern die anderen um denselben Weg mit, auch am Umfang "
+            "über die Naht; beim Loslassen ist das ein Rückgängig-Schritt. Rechtsklick auf die Auswahl: <i>Längs "
+            "ausrichten</i> (gleiche Lage wie der Bezug), <i>Am Umfang ausrichten</i> (gleiche Seite und gleiches "
+            "quer), <i>Längs gleichmäßig verteilen</i> (ab drei Konturen, erste und letzte bleiben); im Blech-Editor "
+            "<i>Waagerecht ausrichten</i>, <i>Senkrecht ausrichten</i>, <i>Waagerecht gleichmäßig verteilen</i> und "
+            "<i>Senkrecht gleichmäßig verteilen</i>. Ein Klick ohne Ziehen auf eine Kontur der Auswahl wählt "
+            "nur noch diese. Das Häkchen <b>Messen</b> (Rohr) schaltet das Messwerkzeug ein: zwei Klicks in die "
+            "Abwicklung zeigen den Abstand längs, am Umfang (echte Außenhaut mit Eckradien) und direkt; die Punkte "
+            "fangen auf Mitten und Ecken der Konturen und an den Enden.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "
@@ -10226,6 +10268,9 @@ def kapitel_staffeln(i):
             "und Fracht bleiben.",
             "Gewinde, Senken, Flowdrill und Bohren bleiben € je Stück: je Stufe nur ein anderer Preis, kein Fixanteil, "
             "kein Mindestbetrag.",
+            "Gewinde der Positionen stehen in beiden Tabellen als eigene Zeilen „Gewinde M8“ (eine Zeile je Größe, "
+            "darunter je Position). Der Preis je Gewinde der Stufe geht dem Preis aus „Bohrungen prüfen“, der "
+            "Gewindeliste der Position und den Einstellungen › Gewinde vor; die Gewindezeit bleibt unverändert.",
             "Ohne Gewinn auf Zukauf: Fremdleistungen bekommen wie im Angebot nur den Zuschlag Fremdleistung.",
             "Eigene Zusatzarbeiten ohne Zeitaufwand: die Zeit folgt dem wirksamen Preis (Preis ÷ Stundensatz).",
             "Das Einzelangebot einer Stufe übernimmt die Preise der Stufe; im Fenster Zusatzarbeiten steht dann grau "
@@ -11549,7 +11594,7 @@ def kapitel_baugruppen(i):
            "Maße bleiben stehen, bis "
            "<i>Maße löschen</i>. Messen und Naht zeichnen schalten sich gegenseitig aus. <i>Längsnaht wählen</i>: "
            "die Fläche eines Rohrs anklicken, die Längsnaht liegt dann dort (wie im Fenster Satz in 3D, "
-           "[[satz_3d]]); sie ist im 3D rot. <i>Konturen bearbeiten</i> (seit 0.9.810): Konturen und Enden eines "
+           "[[satz_3d]]); sie ist im 3D rot. <i>Konturen bearbeiten</i> (seit 0.9.817): Konturen und Enden eines "
            "Rohrs direkt am Teil ziehen, Nachbarn mit nicht mehr passender Durchdringung rot (wie im Fenster Satz "
            "in 3D, [[satz_3d]]).")
     i.text("<b>Teile im 3D wählen</b>: Ein Klick auf ein Teil wählt es (blau), auch nahe an einer Kante; der Baum "

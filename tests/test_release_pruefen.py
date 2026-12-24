@@ -124,7 +124,14 @@ assert "gh release" not in win and "softprops" not in win and "contents: write" 
 kopf = ver.split("\n    steps:", 1)[0]
 assert "environment: produktiv" in kopf and "needs: [windows]" in kopf and "contents: write" in kopf, kopf
 pruef = (wf_dir / "pruefung.yml").read_text(encoding="utf-8")
-assert "issues: write" in pruef.split("\n  abdeckung:\n", 1)[1].split("\n    steps:", 1)[0]
+assert "issues: write" in pruef.split("\n  abdeckung_bericht:\n", 1)[1].split("\n    steps:", 1)[0]
+assert "issues: write" not in pruef.split("\n  abdeckung:\n", 1)[1].split("\n  abdeckung_bericht:\n", 1)[0]
+# Wochenlauf 21.12.2026: abdeckung in drei Teilen wie paket.yml, Bericht und Meldung danach auch bei roten Teilen
+_abd = pruef.split("\n  abdeckung:\n", 1)[1].split("\n  abdeckung_bericht:\n", 1)[0]
+assert "teil: [1, 2, 3]" in _abd and "--teil ${{ matrix.teil }}/3 --coverage" in _abd and "fail-fast: false" in _abd
+_ber = pruef.split("\n  abdeckung_bericht:\n", 1)[1].split("\n  abhaengigkeiten:\n", 1)[0]
+assert "needs: abdeckung" in _ber and "!cancelled()" in _ber and "coverage combine abdeckung-teil-*.dat" in _ber
+assert "Roter Wochenlauf als Issue melden" in _ber and "needs.abdeckung.result }}\" = success" in _ber
 ok("Workflow: main nach Merge geprüft, PFX-Kennwort nur aus dem Secret, Auslastung nur nach Freigabe (produktiv), "
    "Server-Befehle am fertigen Programm, roter Wochenlauf meldet sich (SYS-010/011/012/021/023)")
 

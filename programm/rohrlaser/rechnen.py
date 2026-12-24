@@ -3220,9 +3220,10 @@ def _gewinde_modul():
     return gewinde
 
 
-def gewinde_preise_position(p):
+def gewinde_preise_position(p, kopf=None):
     """{Gewinde: € je Stück}, die in 'Bohrungen prüfen' (bohrbild.py) oder in der Gewindeliste der Position
-    (gewinde.py, Preis von Hand je Zeile, geht vor) für diese Position geändert wurden."""
+    (gewinde.py, Preis von Hand je Zeile, geht vor) für diese Position geändert wurden. Mit kopf: der Preis der Stufe
+    (Paket H Gewinde je Stufe, zusatz_mehr.GEWINDE_PREISE) geht allem vor; ohne Eintrag bitgleich."""
     out = {}
     if not _leer(p.get("bohrbild")):
         from .bohrbild import gewinde_preise
@@ -3230,6 +3231,12 @@ def gewinde_preise_position(p):
     if not _leer(p.get("gewinde_liste")):
         from . import gewinde as gw
         out = dict(out, **gw.preise(gw.lesen(p["gewinde_liste"])))
+    stufe = zusatz_mehr.gewinde_preise_im_kopf(kopf) if kopf else None
+    if stufe:
+        for g in stufe:
+            w = zusatz_mehr.preis_fuer(stufe, g, p.get("pos")).get("preis")
+            if w is not None:
+                out[g] = w
     return out
 
 
@@ -5856,7 +5863,7 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
                                           satz_abweichung(p, positionen), gew=gew if selbst_basis else 0.0,
                                           zk_gewinn=not neu,
                                           zus=zus[i], zuschlaege=(zf, zfl),
-                                          gewinde=blech_gewinde_preis(p, tabellen.get("gewinde") or ()))
+                                          gewinde=blech_gewinde_preis(p, tabellen.get("gewinde") or (), kopf))
             if p.get("gewinde") and _blech_technik(p):
                 # Gewinde eines Blechs schneiden wir selbst: Zeit für die Zeiten, Preis bleibt € je Stück
                 zeilen[i]["gewindezeit"] = _gewinde_modul().zeit_teil(p, k, tab_gew, c)
@@ -5904,7 +5911,7 @@ def _kalkulation(kopf, positionen, ergebnis, k, tabellen, einstellungen):
         pz = 0.0        # Gewinde nur mit € je Stück, keine Zeit im Preis (Patrick 22.10.2026)
         # Gewindezeit nur für die Zeiten (Plan Gewinde mit Zeiten, F3a, 16.12.2026): nie im Preis (pz bleibt 0)
         gew_s = _gewinde_modul().zeit_teil(p, k, tab_gew, c) if p.get("gewinde") else 0.0
-        gp = gewinde_preis(p.get("gewinde"), tabellen["gewinde"], gewinde_preise_position(p))
+        gp = gewinde_preis(p.get("gewinde"), tabellen["gewinde"], gewinde_preise_position(p, kopf))
         # Schneidgas je Stunde Laserzeit nach dem Gas der Schneiddaten (Plan B1)
         gz, gas_m3, gas_m3h = gas_kosten(sd, zb_je.get(mid(p), zb)["maschine"], einstellungen, v["gas_s"], oz)
         qz = _n(oz) / 3600 * s_laser + pz / 3600 * s_gew + gp + gz
@@ -6174,14 +6181,14 @@ def gewinn_fracht(selbst, basis, fracht, gewinn):
     return gw, selbst + gw + fracht
 
 
-def blech_gewinde_preis(p, gewinde):
+def blech_gewinde_preis(p, gewinde, kopf=None):
     """Gewinde eines Blechs (Zukaufteil aus dem Blech-Editor bzw. der STEP) in € je Teil: Gewinde geprüft × Preis je
     Stück (Einstellungen › Gewinde bzw. Bohrungen prüfen). Wir schneiden sie selbst (Patrick 03.11.2026), sie kommen
     zum Blech-EK als Fertigung dazu. Andere Zukaufteile 0."""
     from . import blech
     if _leer(p.get("gewinde")) or blech.lesen(p.get("technik")) is None:
         return 0.0
-    return gewinde_preis(p.get("gewinde"), gewinde, gewinde_preise_position(p))
+    return gewinde_preis(p.get("gewinde"), gewinde, gewinde_preise_position(p, kopf))
 
 
 def _zukaufteil_zeile(p, c, zk, fr, skonto, satz_text=None, gew=0.0, zus=(), zuschlaege=(0.0, 0.0), zk_gewinn=True,

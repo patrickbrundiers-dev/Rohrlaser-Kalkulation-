@@ -5,9 +5,11 @@ einem nackten `assert dauer < 30` prüften: Unter coverage läuft alles zwei- bi
 obwohl nichts langsamer geworden war (ohne coverage: Angebots-PDF 3,1 s bei Grenze 6 s). tests/zeitgrenzen.py setzt
 die Grenzen nur unter coverage aus; im Pflicht-Check `tests` gelten sie unverändert.
 
-Diese Prüfung sucht in allen Testdateien `assert <Zeitwert> < <Grenze>` (auch mit <=, auch in `and`-Ketten), bei
-denen der Zeitwert eine gemessene Laufzeit ist (Name wie dauer, mitte, zeit…, laufzeit… oder t_…, zugewiesen aus
-perf_counter, monotonic oder time.time). Ausnahme: Tests, die eine Zeitgrenze
+Diese Prüfung sucht in allen Testdateien `assert <Zeitwert> < <Grenze>` und `pruef(<Zeitwert> < <Grenze>, …)`
+(auch mit <=, auch in `and`-Ketten), bei denen der Zeitwert eine gemessene Laufzeit ist (Name wie dauer, mitte,
+zeit…, laufzeit…, dt… oder t_…, zugewiesen aus
+perf_counter, monotonic oder time.time). Der Wochenlauf 21./24.12.2026 war an
+test_kontur_erkennung rot, weil `pruef(dt < 2.0, …)` an der alten Suche vorbeiging. Ausnahme: Tests, die eine Zeitgrenze
 des Programms selbst prüfen (Messung bricht rechtzeitig ab) – dort ist die Zeit das fachliche Ergebnis.
 
 Aufruf: python tests/test_zeitgrenzen_regel.py
@@ -17,7 +19,9 @@ import re
 from pathlib import Path
 
 HIER = Path(__file__).resolve().parent
-ZEITNAME = re.compile(r"^(dauer\w*|mitte|zeit\w*|laufzeit\w*|t_\w+)$")
+ZEITNAME = re.compile(r"^(dauer\w*|mitte|zeit\w*|laufzeit\w*|t_\w+|dt\w*)$")
+# Prüfhelfer der Tests, deren erstes Argument wie ein assert wirkt (z. B. pruef(dt < 2.0, text))
+PRUEFHELFER = {"pruef", "check", "pruefe"}
 # fachliche Zeitgrenzen des Programms (Abbruch einer Messung nach X s), keine Tempo-Grenze des Testrechners
 AUSNAHMEN = {"test_messung_zeitlimit.py", "test_zeitgrenzen_regel.py"}
 
@@ -43,9 +47,14 @@ def zeitvergleiche(baum):
     gemessen = uhr_namen(baum)
     funde = []
     for knoten in ast.walk(baum):
-        if not isinstance(knoten, ast.Assert):
+        if isinstance(knoten, ast.Assert):
+            test = knoten.test
+        elif (isinstance(knoten, ast.Call) and isinstance(knoten.func, ast.Name) and knoten.func.id in PRUEFHELFER
+              and knoten.args):
+            test = knoten.args[0]
+        else:
             continue
-        teile = knoten.test.values if isinstance(knoten.test, ast.BoolOp) else [knoten.test]
+        teile = test.values if isinstance(test, ast.BoolOp) else [test]
         for t in teile:
             if (isinstance(t, ast.Compare) and isinstance(t.left, ast.Name) and t.left.id in gemessen
                     and ZEITNAME.match(t.left.id) and all(isinstance(o, (ast.Lt, ast.LtE)) for o in t.ops)):
@@ -55,8 +64,9 @@ def zeitvergleiche(baum):
 
 # Selbstprobe: die Suche erkennt nackte Grenzen und lässt unter(...) stehen
 probe = ast.parse("dauer = time.perf_counter() - t0\nt_bau = time.time() - t\nt_zeit = 3.0\n"
-                  "assert dauer < 30, dauer\nassert unter(dauer, 30)\nassert t_bau < 8 and ok\nassert t_zeit < 3.2\n")
-assert [z for z, _ in zeitvergleiche(probe)] == [4, 6], zeitvergleiche(probe)
+                  "assert dauer < 30, dauer\nassert unter(dauer, 30)\nassert t_bau < 8 and ok\nassert t_zeit < 3.2\n"
+                  "dt = time.perf_counter() - t0\npruef(dt < 2.0, 'x')\npruef(unter(dt, 2.0), 'x')\n")
+assert [z for z, _ in zeitvergleiche(probe)] == [4, 6, 9], zeitvergleiche(probe)
 
 fehler = []
 for datei in sorted(HIER.glob("test_*.py")):

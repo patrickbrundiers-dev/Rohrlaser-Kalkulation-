@@ -4,7 +4,8 @@
 #   wie im Programm). Läuft wöchentlich und von Hand, nicht mehr bei Pull Requests (A-2026-009/C-2026-006 P1,
 #   Patrick 05.12.2026): jeder PR läuft ohnehin mit allen Tests gegen PostgreSQL durch den Pflicht-Check „tests“
 #   (paket.yml), der zusätzliche Lauf kostete rund 6.000 Minuten im Monat.
-# - abdeckung: alle Tests mit coverage, Bericht als Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
+# - abdeckung: alle Tests mit coverage in drei Teilen (wie paket.yml), abdeckung_bericht fügt sie zusammen; Bericht als
+#   Artefakt und in der Zusammenfassung (wöchentlich, von Hand).
 #   Zeitgrenzen gelten unter coverage nicht (tests/zeitgrenzen.py). Ist der wöchentliche Lauf rot, legt der Job ein
 #   Issue „Wöchentliche Prüfung rot“ an (oder ergänzt das offene), damit es nicht unbemerkt bleibt (Systemaudit SYS-011);
 #   der nächste grüne Wochenlauf schließt es wieder. Der Abdeckungsbericht entsteht auch bei roten Tests.
@@ -90,10 +91,16 @@ jobs:
   abdeckung:
     runs-on: ${{ (github.event.repository.private && vars.CI_RUNNER) || 'ubuntu-24.04' }}   # C-2026-006 P4: eigener Runner nur im privaten Repo
     if: github.event_name != 'pull_request'
+    # In drei Teilen wie paket.yml (tests/alle.py --teil, Wochenlauf 21.12.2026: alle Tests auf einem Rechner unter
+    # coverage brauchten länger als 120 Minuten und wurden abgebrochen, ohne Bericht und ohne Issue). Jeder Teil
+    # liefert seine Abdeckungsdaten; abdeckung_bericht fügt sie zusammen und meldet rot/grün.
     timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3]
     permissions:
       contents: read
-      issues: write       # nur für die Meldung bei rotem Wochenlauf
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Python-Pakete
@@ -105,19 +112,46 @@ jobs:
             libxcb-xkb1 libxkbcommon-x11-0
           /usr/bin/python3 -m pip install --break-system-packages -r requirements.txt -r programm/requirements.txt \
             -r requirements-dev.txt
-      - name: Alle Tests mit coverage (gegen PostgreSQL)
+      - name: Tests Teil ${{ matrix.teil }} von 3 mit coverage (gegen PostgreSQL)
         env:
           ROHRLASER_PG_BIN: /usr/lib/postgresql/16/bin
-        # Bericht auch bei roten Tests (Lückenplan 17.12.2026, L01): vorher brach der Schritt beim ersten roten Test ab
-        # und der Abdeckungsbericht fehlte; das Ergebnis der Tests entscheidet am Ende trotzdem über rot/grün
+        # Daten auch bei roten Tests (Lückenplan 17.12.2026, L01); das Ergebnis der Tests entscheidet am Ende über rot/grün
         run: |
           status=0
-          /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --coverage --markdown "$GITHUB_STEP_SUMMARY" || status=$?
+          /usr/bin/python3 werkzeuge/mit_pg.py -- /usr/bin/python3 tests/alle.py --teil ${{ matrix.teil }}/3 --coverage \
+            --markdown "$GITHUB_STEP_SUMMARY" || status=$?
           /usr/bin/python3 -m coverage combine
+          mv .coverage abdeckung-teil-${{ matrix.teil }}.dat
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Abdeckung-Teil-${{ matrix.teil }}
+          path: abdeckung-teil-${{ matrix.teil }}.dat
+          retention-days: 7
+
+  abdeckung_bericht:
+    runs-on: ubuntu-24.04
+    needs: abdeckung
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write       # nur für die Meldung bei rotem Wochenlauf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Abdeckung-Teil-*
+          merge-multiple: true
+      - name: Abdeckung zusammenfügen
+        run: |
+          /usr/bin/python3 -m pip install --break-system-packages -r requirements-dev.txt
+          ls abdeckung-teil-*.dat
+          /usr/bin/python3 -m coverage combine abdeckung-teil-*.dat
           /usr/bin/python3 -m coverage report --sort=cover > abdeckung.txt
           /usr/bin/python3 -m coverage html -d abdeckung_html
-          { echo '### Abdeckung (gesamt)'; echo '```'; tail -n 1 abdeckung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit "$status"
+          { echo '### Abdeckung (gesamt, drei Teile)'; echo '```'; tail -n 1 abdeckung.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -126,6 +160,10 @@ jobs:
             abdeckung.txt
             abdeckung_html
           retention-days: 30
+      - name: Tests aller Teile grün?
+        run: |
+          echo "Teile: ${{ needs.abdeckung.result }}"
+          test "${{ needs.abdeckung.result }}" = success
       - name: Roter Wochenlauf als Issue melden
         if: failure() && github.event_name == 'schedule'
         env:
