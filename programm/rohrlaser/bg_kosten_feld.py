@@ -134,8 +134,7 @@ class KostenFeld(QFrame):
             f.setText(zahl_als_text(w, 2) if isinstance(w, (int, float)) else "")
             f.setModified(False)
             f.blockSignals(False)
-            f.setStyleSheet(f"background: {stil.umsetzen(stil.GELB_FLAECHE)}; font-weight: bold;"
-                            if isinstance(w, (int, float)) else "")
+            stil.flaeche(f, "warn" if isinstance(w, (int, float)) else None, fett=isinstance(w, (int, float)))
             self.felder[n][2].setVisible(isinstance(w, (int, float)) and (
                 self.felder[n][0].isVisibleTo(self) or (n == "preis" and getattr(self, "_preis_aussen", False))))
 

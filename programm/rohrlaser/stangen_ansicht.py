@@ -145,33 +145,33 @@ def stange_zeichnen(p, s, x0, yb, hb, m, farben, markiert=None, rest_verwertbar=
             p.setBrush(Qt.NoBrush)
             p.drawRect(r)
         return r
-    ganz = rechteck(0, s["stange"], stil.farbe("#EDEDED"))
+    ganz = rechteck(0, s["stange"], stil.farbe(design.Z_GRAU_STANGE))
     letzte = max((t["bis"] for t in s["teile"]), default=s["end"])
     rest_von = letzte + letzter_schnitt(s) if s["teile"] else float(s["end"])
     rest_bis = s["stange"] - s["greif"]
     if rest_bis > rest_von:
         if rest_verwertbar is True:
-            rechteck(rest_von, rest_bis, stil.farbe("#A5D6A7"))
+            rechteck(rest_von, rest_bis, stil.farbe(design.Z_GRUEN_HELL))
         elif rest_verwertbar is False:
             r = QRectF(x0 + rest_von * m, yb, max(1.0, (rest_bis - rest_von) * m), hb)
             p.fillRect(r, stil.farbe(design.ROT_FLAECHE))
-            p.fillRect(r, QBrush(stil.farbe("#E15759"), Qt.BDiagPattern))
-    rechteck(0, s["end"], stil.farbe("#A6A6A6"))
-    greif = rechteck(rest_bis, s["stange"], stil.farbe("#E06666"))
+            p.fillRect(r, QBrush(stil.farbe(design.Z_ROT_HELL), Qt.BDiagPattern))
+    rechteck(0, s["end"], stil.farbe(design.Z_GRAU_HELL))
+    greif = rechteck(rest_bis, s["stange"], stil.farbe(design.Z_ROSA))
     if s.get("greif_3d") and greif.width() > 14:
         p.setPen(stil.farbe("#FFFFFF"))
         p.drawText(greif, Qt.AlignCenter, "3D")
     vorher = None
     for platz, t in enumerate(s["teile"]):
-        farbe = farben.get(t["ref"], stil.farbe("#4E79A7")) if isinstance(farben, dict) else stil.farbe("#4E79A7")
+        farbe = farben.get(t["ref"], stil.farbe(design.Z_BLAU)) if isinstance(farben, dict) else stil.farbe(design.Z_BLAU)
         farbe = QColor(farbe)
-        rand = QPen(stil.farbe("#202020"), 1.5)
+        rand = QPen(stil.farbe(design.Z_SCHWARZ), 1.5)
         if ruhig:
             from .nesting_abwicklung_bild import ruhig as aufhellen
             rand = QPen(stil.farbe(farbe.darker(150).name()), 1.2)
             farbe = stil.farbe(aufhellen(farbe, 0.45).name())
         if vorher is not None and t["von"] - vorher["bis"] > 0 and (t["von"] - vorher["bis"]) * m >= 1.5:
-            p.fillRect(QRectF(x0 + vorher["bis"] * m, yb, (t["von"] - vorher["bis"]) * m, hb), stil.farbe("#3C4650"))
+            p.fillRect(QRectF(x0 + vorher["bis"] * m, yb, (t["von"] - vorher["bis"]) * m, hb), stil.farbe(design.Z_SCHIEFER))
         if t.get("kante_a") or t.get("kante_b"):
             ol, or_, ur, ul = rechnen.umriss(t)
             form = QPolygonF([QPointF(x0 + ol * m, yb), QPointF(x0 + or_ * m, yb), QPointF(x0 + ur * m, yb + hb),
@@ -207,7 +207,7 @@ def stange_zeichnen(p, s, x0, yb, hb, m, farben, markiert=None, rest_verwertbar=
         strich = rechnen.naht_strich(t, 270 if t.get("ansicht") == "von oben" else 0)
         if strich and r.width() > 6:
             hy = yb + hb / 2 - strich[0] * (hb / 2 - 3)
-            stift = QPen(stil.farbe("#D0021B"), 2.5)
+            stift = QPen(stil.farbe(design.Z_ROT), 2.5)
             if not strich[1]:
                 stift.setStyle(Qt.DashLine)
             p.setPen(stift)
@@ -320,19 +320,19 @@ class AbwicklungBild(QWidget):
         klein = QFont(self.font())
         klein.setPointSizeF(max(7.0, klein.pointSizeF() - 1.5))
         p.setFont(klein)
-        p.fillRect(band, stil.farbe("#EDEDED"))
-        p.fillRect(QRectF(x0, y0, d["end"] * mx, self.BAND), stil.farbe("#A6A6A6"))
-        p.fillRect(QRectF(x0 + (d["laenge"] - d["greif"]) * mx, y0, d["greif"] * mx, self.BAND), stil.farbe("#E06666"))
+        p.fillRect(band, stil.farbe(design.Z_GRAU_STANGE))
+        p.fillRect(QRectF(x0, y0, d["end"] * mx, self.BAND), stil.farbe(design.Z_GRAU_HELL))
+        p.fillRect(QRectF(x0 + (d["laenge"] - d["greif"]) * mx, y0, d["greif"] * mx, self.BAND), stil.farbe(design.Z_ROSA))
         p.setRenderHint(QPainter.Antialiasing, True)
         self.flaechen = []
         for t in d["teile"]:
             poly = QPolygonF([pkt(x, s) for x, s in t["umriss"]])
-            farbe = QColor(self.farben.get(t["ref"], stil.farbe("#4E79A7")))
+            farbe = QColor(self.farben.get(t["ref"], stil.farbe(design.Z_BLAU)))
             flaeche = QColor(farbe)
             flaeche.setAlpha(120)
             p.setBrush(flaeche)
             wahl = self.markiert is not None and t["ref"] == self.markiert
-            p.setPen(QPen(stil.farbe(stil.ORANGE), 2.5) if wahl else QPen(stil.farbe("#202020"), 1.2))
+            p.setPen(QPen(stil.farbe(stil.ORANGE), 2.5) if wahl else QPen(stil.farbe(design.Z_SCHWARZ), 1.2))
             p.drawPolygon(poly)
             self.flaechen.append((poly, t))
         p.setBrush(Qt.NoBrush)
@@ -340,7 +340,7 @@ class AbwicklungBild(QWidget):
         p.setClipRect(band)
         for t in d["teile"]:
             for k in t["konturen"]:
-                farbe = stil.farbe("#2E7D32") if k["gravur"] else stil.farbe(design.ROT)
+                farbe = stil.farbe(design.Z_GRUEN) if k["gravur"] else stil.farbe(design.ROT)
                 p.setPen(QPen(farbe, 1.2, Qt.DashLine if k["verteilt"] else Qt.SolidLine))
                 for stueck in sa.kontur_teile(k["punkte"], d["umfang"]):
                     poly = QPolygonF([pkt(x, s) for x, s in stueck])
@@ -355,12 +355,12 @@ class AbwicklungBild(QWidget):
         p.setRenderHint(QPainter.Antialiasing, False)
         for i, (name, s0, s1) in enumerate(d["streifen"]):
             if i:
-                p.setPen(QPen(stil.farbe("#7F7F7F"), 0.8, Qt.DashLine))
+                p.setPen(QPen(stil.farbe(design.Z_GRAU), 0.8, Qt.DashLine))
                 p.drawLine(pkt(0, s0), pkt(d["laenge"], s0))
             p.setPen(stil.farbe(stil.TEXT_GRAU))
             p.drawText(QRectF(2, y0 + s0 * my, self.LINKS - 8, (s1 - s0) * my), Qt.AlignRight | Qt.AlignVCenter, name)
         if d["naht"] is not None:
-            p.setPen(QPen(stil.farbe("#D0021B"), 1.6, Qt.DashDotLine))
+            p.setPen(QPen(stil.farbe(design.Z_ROT), 1.6, Qt.DashDotLine))
             p.drawLine(pkt(0, d["naht"]), pkt(d["laenge"], d["naht"]))
             p.drawText(QRectF(x0 + 4, y0 + d["naht"] * my - 14, 40, 13), Qt.AlignLeft | Qt.AlignVCenter, "SN")
         p.setPen(QPen(stil.farbe(design.TEXT_GRAU), 1))

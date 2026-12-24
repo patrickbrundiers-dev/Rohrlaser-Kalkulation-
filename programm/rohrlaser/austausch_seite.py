@@ -414,7 +414,8 @@ class Info(QScrollArea):
         lay.addWidget(QLabel("<b>Zuordnung</b>"))
         self.vorschlag = QLabel()
         self.vorschlag.setWordWrap(True)
-        self.vorschlag.setStyleSheet(f"background: {design.GELB_FLAECHE}; padding: 4px; border-radius: 3px;")
+        from . import stil
+        stil.flaeche(self.vorschlag, "warn")
         lay.addWidget(self.vorschlag)
         vk = QHBoxLayout()
         self.k_bestaetigen = QPushButton("Vorschlag bestätigen")

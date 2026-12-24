@@ -139,7 +139,7 @@ assert kb.felder["aufschlag_blech"].value() == 10
 w = kb.felder["aufschlag_blech"]
 w.setValue(25)
 w.editingFinished.emit()
-assert db.angebot(ohne)["aufschlag_blech"] == 25 and "background" in kb.felder["aufschlag_blech"].styleSheet()
+assert db.angebot(ohne)["aufschlag_blech"] == 25 and kb.felder["aufschlag_blech"].property("flaeche") == "warn"
 s.kalkulation_zuruecksetzen()
 assert db.angebot(ohne)["aufschlag_blech"] == 10
 # älteres Angebot: leeres Feld steht unter Erweiterte Einstellungen (nicht der Wert der Einstellungen)

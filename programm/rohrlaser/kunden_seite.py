@@ -453,8 +453,7 @@ class Profil(QWidget):
         lay.addWidget(self.unter)
         self.hinweis = QLabel()
         self.hinweis.setWordWrap(True)
-        self.hinweis.setStyleSheet(f"background: {stil.GELB_FLAECHE}; color: {stil.GELB_TEXT}; padding: 4px 8px;"
-                                   " border-radius: 3px;")
+        stil.flaeche(self.hinweis, "warn")
         self.hinweis.hide()
         lay.addWidget(self.hinweis)
         self.reiter = QTabWidget()
@@ -1079,8 +1078,7 @@ class KundenFormular(QDialog):
         self.dub = QLabel()
         self.dub.setTextFormat(Qt.RichText)
         self.dub.setWordWrap(True)
-        self.dub.setStyleSheet(f"background: {stil.GELB_FLAECHE}; color: {stil.GELB_TEXT}; padding: 6px;"
-                               " border-radius: 3px;")
+        stil.flaeche(self.dub, "warn")
         self.dub.linkActivated.connect(lambda nr: self.oeffnen_kunde.emit(nr))
         self.dub.hide()
         lay.addWidget(self.dub)

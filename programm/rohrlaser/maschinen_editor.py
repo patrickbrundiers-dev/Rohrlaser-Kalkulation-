@@ -360,8 +360,7 @@ def _widgets():
                 lay.addWidget(e)
                 erg = QLabel()
                 erg.setWordWrap(True)
-                erg.setStyleSheet(f"background: {design.BLAU_FLAECHE}; color: {design.TEXT}; padding: 4px 8px; "
-                                  "border-radius: 4px;")
+                stil.flaeche(erg, "betont")
                 self.ergebnisse[schl] = erg
                 lay.addWidget(erg)
                 raster = QGridLayout()

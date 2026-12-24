@@ -191,7 +191,7 @@ class Leinwand(QWidget):
         # Überstandszonen
         if u:
             p.setPen(Qt.NoPen)
-            p.setBrush(QBrush(stil.farbe("#E15759", 110), Qt.BDiagPattern))
+            p.setBrush(QBrush(stil.farbe(design.Z_ROT_HELL, 110), Qt.BDiagPattern))
             p.drawRect(R(-u, 0, 0, B))
             p.drawRect(R(L, L + u, 0, B))
         # Ladungsträger, freie Fläche grün

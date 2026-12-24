@@ -36,6 +36,7 @@ from pathlib import Path
 
 from . import konturrolle as kr
 from .netz_daten import genaue_linien
+from . import design
 
 STANDARD, EXPERTE = "Standard", "Experte"
 STUFEN = (STANDARD, EXPERTE)
@@ -60,27 +61,27 @@ KONTURFARBEN = (
     ("Rechteck", "Rechteck / Ausschnitt", "#8E44AD"),
     ("Sonder", "Sonderkontur", "#E91E63"),
     ("Ende", "Ende gerade", "#F28E2B"),
-    ("Schräg", "Gehrung / Schrägschnitt", "#C62828"),
-    ("Gravur", "Gravur", "#2E7D32"),
+    ("Schräg", "Gehrung / Schrägschnitt", design.Z_ROT_DUNKEL),
+    ("Gravur", "Gravur", design.Z_GRUEN),
     ("Nicht", "nicht gelasert", "#7F8C8D"),
 )
 FARBE_JE = {k: f for k, _, f in KONTURFARBEN}
 # Konturfarben nach Rolle (konturrolle.ROLLEN, Master-Auftrag 25.11.2026): Anfang und Ende verschieden
 ROLLENFARBEN = (
     ("Anfangsschnitt", "Anfangsschnitt (Ende A)", "#F28E2B"),
-    ("Endeschnitt", "Endeschnitt (Ende B)", "#C62828"),
+    ("Endeschnitt", "Endeschnitt (Ende B)", design.Z_ROT_DUNKEL),
     ("Anschlusskontur", "Anschlusskontur (Sattel)", "#6D4C41"),
     ("Innenkontur", "Innenkontur", "#1F6FD1"),
     ("Durchbruch", "Durchbruch (beide Wände)", "#00A3A3"),
     ("Ausschnitt", "Ausschnitt", "#8E44AD"),
     ("Freiformkontur", "Freiformkontur", "#E91E63"),
     ("nicht eindeutig", "nicht eindeutig", "#7F8C8D"),
-    ("kein Schnitt", "Gravur / nicht gelasert", "#2E7D32"),
+    ("kein Schnitt", "Gravur / nicht gelasert", design.Z_GRUEN),
 )
 ROLLE_FARBE = {k: f for k, _, f in ROLLENFARBEN}
 # Farben nach Schneidbarkeit (konturrolle.STUFEN)
-STUFENFARBEN = ((1, "1 eindeutig", "#2E7D32"), (2, "2 wahrscheinlich", "#1F6FD1"), (3, "3 problematisch", "#E67E22"),
-                (4, "4 nicht sicher", "#C62828"))
+STUFENFARBEN = ((1, "1 eindeutig", design.Z_GRUEN), (2, "2 wahrscheinlich", "#1F6FD1"), (3, "3 problematisch", "#E67E22"),
+                (4, "4 nicht sicher", design.Z_ROT_DUNKEL))
 FARBEN_NACH = ("Art", "Rolle", "Schneidbarkeit")
 # Kantenebenen (K4): Ebene -> Linienart im Netz (ansicht3d.ARTEN KA/KU/KW)
 KANTEN_AUS, KANTEN_ALLE, KANTEN_UNGEPRUEFT, KANTEN_WARNUNG = "Kanten aus", "Alle Kanten", "Ungeprüfte Kanten", \

@@ -2990,7 +2990,7 @@ class BaugruppeDialog(VerbundKonturen, SteckEditor, LaengsnahtEditor, KnickEdito
     def _wenden_zeigen(self):
         """Wendevorgänge aus STEP als Vorschlag gelb mit Begründung (wie die Felder der Tabellen)."""
         st = vorkalk.wenden_status(self.bg)
-        self.wenden.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT};" if st == vorkalk.VORSCHLAG else "")
+        stil.flaeche(self.wenden, "warn" if st == vorkalk.VORSCHLAG else None)
         grund = ((self.bg.get("vk") or {}).get("wenden") or {}).get("text")
         tipp = ("Wie oft die Baugruppe beim Schweißen gewendet oder umgespannt wird (Vorkalkulation: Zeit je Wenden × "
                 "Faktor nach Gewicht; Vorschlag aus der Erreichbarkeit der Nähte im STEP)")

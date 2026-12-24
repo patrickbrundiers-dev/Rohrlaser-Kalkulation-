@@ -61,7 +61,7 @@ ok("K1 Rüstzeit je Maschine (Angebot) mit 0 min ausgeblendet, mit Wert sichtbar
 
 # ------------------------------------------------------------------ K2 Stangenwechsel je Angebot
 sw = kb.stangenwechsel
-assert sw.value() == 24 and "background" not in sw.styleSheet(), (sw.value(), sw.styleSheet())
+assert sw.value() == 24 and not sw.property("flaeche"), (sw.value(), sw.property("flaeche"))
 assert kb.maschine_kalk["stangenwechsel_sn"][1].text() == "29 s"
 vorher = s._verkauf()
 sw.setValue(40)
@@ -70,7 +70,7 @@ m = db.angebot(a)["zeitbasis"]["maschine"]
 assert m["stangenwechsel"] == 40 and m["stangenwechsel_sn"] == 29, m
 _, su = s._rechnung()
 assert su["stangenwechsel"] == 40 and su["stangenwechsel_sn"] == 29 and s._verkauf() > vorher, su["stangenwechsel"]
-assert kb.stangenwechsel.value() == 40 and "background" in kb.stangenwechsel.styleSheet()
+assert kb.stangenwechsel.value() == 40 and kb.stangenwechsel.property("flaeche") == "warn"
 assert kb.maschine_kalk["stangenwechsel_sn"][1].text() == "29 s"
 kalk, zeiten = kb.abweichungen()
 assert any(t.startswith("Stangenwechsel 40 statt 24") for t in zeiten), zeiten

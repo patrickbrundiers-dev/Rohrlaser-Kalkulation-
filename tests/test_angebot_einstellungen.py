@@ -91,8 +91,8 @@ fenster = Hauptfenster(db, stumm=True)
 s = fenster.angebot_oeffnen(a)
 kb = s.kopf_bereich
 assert kb.felder["gewinn"].value() == 12.0
-assert "background" in kb.felder["gewinn"].styleSheet() and "Standard (Einstellungen) 20 %" in kb.felder["gewinn"].toolTip()
-assert kb.felder["angebotsaufschlag"].styleSheet() == "" and "mindestpreis" not in kb.felder
+assert kb.felder["gewinn"].property("flaeche") == "warn" and "Standard (Einstellungen) 20 %" in kb.felder["gewinn"].toolTip()
+assert not kb.felder["angebotsaufschlag"].property("flaeche") and "mindestpreis" not in kb.felder
 assert "zuschlag_material" not in kb.felder and "zuschlag_fertigung" not in kb.felder
 text = kb.abweichung_text.text()
 assert text.startswith("3 Werte weichen von den Einstellungen ab") and "Gewinn 12 % statt 20 %" in text, text
@@ -106,7 +106,7 @@ assert s.kopf["gewinn"] == 25.0 and s._verkauf() > vorher
 assert "Verkaufspreis netto" in fenster.statusBar().currentMessage() and "→" in fenster.statusBar().currentMessage()
 kb.felder["gewinn"].setValue(20.0)                 # zurück auf den Standard: Markierung weg
 kb.felder["gewinn"].editingFinished.emit()
-assert kb.felder["gewinn"].styleSheet() == "" and "Gewinn" not in kb.abweichung_text.text()
+assert not kb.felder["gewinn"].property("flaeche") and "Gewinn" not in kb.abweichung_text.text()
 ok("E3 Angebotsseite: abweichende Werte gelb mit Standard im Tooltip, Liste und Kurzfassung, Preisänderung in der Statuszeile")
 
 # ------------------------------------------------------------------ E4 Vorgaben aus Einstellungen

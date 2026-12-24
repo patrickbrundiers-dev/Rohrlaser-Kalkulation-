@@ -2418,7 +2418,7 @@ class Stangenbild(QWidget):
         if lage is not None:
             nx, ny = rechnen.naht_punkt(q, lage)
             p.setPen(Qt.NoPen)
-            p.setBrush(stil.farbe("#D0021B"))
+            p.setBrush(stil.farbe(design.Z_ROT))
             p.drawEllipse(QPointF(mx + nx * g, my - ny * g), 2.6, 2.6)
             p.setBrush(Qt.NoBrush)
         p.setRenderHint(QPainter.Antialiasing, False)
@@ -2445,7 +2445,7 @@ class Stangenbild(QWidget):
                        "Ersparnis ist in Rest und Ausnutzung schon enthalten.")
             y += self.LEGENDE
         for s, nummern in self.muster:
-            p.setPen(stil.farbe("#202020"))
+            p.setPen(stil.farbe(design.Z_SCHWARZ))
             p.setFont(fett)
             anz = len(nummern)
             nr_text = ", ".join(map(str, nummern)) if anz <= 6 else f"{nummern[0]}–{nummern[-1]}"
@@ -2458,13 +2458,13 @@ class Stangenbild(QWidget):
                 xs = x0 + p.fontMetrics().horizontalAdvance(kopf) + 12
                 self._symbol(p, q, lage, xs, y + 2)
                 p.setFont(klein)
-                p.setPen(stil.farbe("#202020"))
+                p.setPen(stil.farbe(design.Z_SCHWARZ))
                 p.drawText(QRectF(xs + 17, y, 400, 16), Qt.AlignLeft | Qt.AlignVCenter, zeichen)
             summe = sum(t["laenge"] for t in s["teile"])
             rest = s["stange"] - s["end"] - summe - s["verlust"]
             gespart = rechnen.gehrung_gespart(s)
             p.setFont(klein)
-            p.setPen(stil.farbe("#202020"))
+            p.setPen(stil.farbe(design.Z_SCHWARZ))
             werte = f"{len(s['teile'])} Teile · Rest {_z(rest, 1)} mm · Ausnutzung {_z(100 * summe / s['stange'], 1)} %"
             p.drawText(x0 + breite - 330, y, 330, 16, Qt.AlignRight | Qt.AlignVCenter, werte)
             if gespart > 0:                 # Ersparnis einmal je Stange, links neben Rest und Ausnutzung
@@ -2554,7 +2554,7 @@ def laengen_html(erg, kopf, positionen, k, tabellen, einst, nur=None):
                 + (f" ({_z(vk['je_teil'], 3)} € je Teil)" if vk.get("je_teil") is not None else "")
                 + f"<br><b>Empfehlung: {l12 + '-m-Material verwenden' if vk['lohnt'] else lb + '-m-Material verwenden'}"
                   "</b></p>")
-        html.append(f"<p><span style='color:{farbe.get(b['empfehlung'], '#202020')}'><b>{b['titel']}</b></span><br>"
+        html.append(f"<p><span style='color:{farbe.get(b['empfehlung'], design.Z_SCHWARZ)}'><b>{b['titel']}</b></span><br>"
                     f"{b['begruendung']}</p>")
         mi = b.get("mischung")
         if mi:      # Vorschlag Mischen: nur zum Ansehen, der Schnittplan bleibt (Patrick 28.10.2026)
@@ -3036,7 +3036,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         # erkannte bzw. vorgeschlagene Zusatzarbeiten (Plan Zusatzarbeiten erkennen 03.11.2026, 1a): gelb, nur mit
         # offenen Vorschlägen sichtbar; gerechnet wird erst nach Übernehmen
         self.vorschlag_knopf = QPushButton()
-        self.vorschlag_knopf.setStyleSheet(f"QPushButton {{ background: {stil.GELB_FLAECHE}; color: {stil.GELB_TEXT}; }}")
+        stil.flaeche(self.vorschlag_knopf, "warn")
         self.vorschlag_knopf.setToolTip("Erkannte Zusatzarbeiten (Erkennungswörter in Bezeichnung, Artikelnummer, "
                                         "STEP-Name, Anfrage-Mail, Zeichnung) und Vorschläge der Arbeitsgang-Regeln: "
                                         "noch nicht gerechnet")

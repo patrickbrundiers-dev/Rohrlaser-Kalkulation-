@@ -423,4 +423,5 @@ class VariantenEditor:
             return
         w = (self.erg or {}).get("reihenfolge") or []
         self.folge_info.setText("Reihenfolge: " + ("; ".join(w) if w else "keine Widersprüche"))
-        self.folge_info.setStyleSheet(f"background: {GELB_FLAECHE};" if w else "")
+        from . import stil
+        stil.flaeche(self.folge_info, "warn" if w else None)

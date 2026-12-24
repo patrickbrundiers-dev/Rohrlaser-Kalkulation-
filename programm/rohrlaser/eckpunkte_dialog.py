@@ -82,7 +82,7 @@ class Form(QWidget):
             q = self.bild(*self.fehler_punkt)
             p.setPen(QPen(stil.farbe(design.ROT), 2))
             p.drawEllipse(q, 8, 8)
-        p.setPen(stil.farbe("#595959"))
+        p.setPen(stil.farbe(design.Z_GRAU_DUNKEL))
         p.drawText(8, self.height() - 8, "Griff ziehen · Doppelklick auf Kante: einfügen · Entf: löschen · "
                                          "orange: vorher")
         p.end()

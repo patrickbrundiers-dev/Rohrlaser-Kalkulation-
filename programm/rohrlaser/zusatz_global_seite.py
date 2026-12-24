@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 from . import design
 from . import rechnen, stil, zusatz_global as zg
 from .stammdaten import zahl_als_text, zahl_aus_text
-from .stil import GELB_FLAECHE, GELB_TEXT
 
 SPALTEN = (("Bezeichnung", 190), ("Menge", 60), ("Einheit", 90), ("Preis/Einheit [€]", 110), ("Gesamt [€]", 90),
            ("Beschreibung (Kundenangebot)", 200), ("Kosten/Einheit intern [€]", 140),
@@ -130,7 +129,7 @@ class ZusatzGlobalSeite(QWidget):
         lay.addWidget(self.tabelle, 2)
         self.warnung = QLabel()
         self.warnung.setWordWrap(True)
-        self.warnung.setStyleSheet(f"background: {GELB_FLAECHE}; color: {GELB_TEXT}; padding: 4px;")
+        stil.flaeche(self.warnung, "warn")
         self.warnung.hide()
         lay.addWidget(self.warnung)
         lay.addWidget(angebot_ui.abschnitt("Zusatzarbeiten je Position", "Ändern über die Position (Rechtsklick → "

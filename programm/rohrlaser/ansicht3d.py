@@ -34,8 +34,8 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("I", "Innenwand", "#8A96A3", None),
     ("EA", "Anfangsschnitt", "#F28E2B", "#D9660A"),
     ("EB", "Endschnitt", "#B07AA1", "#8E4F80"),
-    ("K", "Innenkonturen", "#E15759", "#C00000"),
-    ("G", "Gravur", "#59A14F", "#2E7D32"),
+    ("K", "Innenkonturen", design.Z_ROT_HELL, "#C00000"),
+    ("G", "Gravur", "#59A14F", design.Z_GRUEN),
     ("AN", "Anbauteile", "#E8C77A", None),            # aufgeschweißte Teile (nicht gelasert)
     ("GA", "Gravur Anbauteile", "#59A14F", "#00897B"),
     ("S", "gewählte Teile", "#2E75B6", None),       # nur in der Baugruppen-Ansicht
@@ -45,14 +45,14 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("KD", "Dreh-/Frästeil (Zukauf, nicht gelasert)", "#C9A227", None),  # STEP-Prüfdialog: Art Dreh-/Frästeil
     ("NT", "Normteil/Zukaufteil", "#3F4650", None),   # Baugruppe im STEP-Prüfdialog: Schrauben, Muttern … (21.11.2026)
     ("RS", "Stange: Endbeschnitt, Rest, Greiferrest", "#C5CCD6", None),  # Nesting-Arbeitsplatz 3D (24.11.2026)
-    ("VS", "Verschnitt zwischen den Teilen", "#E15759", None),  # Nesting 3D: Flächen zwischen den Schnittkanten
-    ("B", "Biegelinien", "#2E7D32", "#2E7D32"),
+    ("VS", "Verschnitt zwischen den Teilen", design.Z_ROT_HELL, None),  # Nesting 3D: Flächen zwischen den Schnittkanten
+    ("B", "Biegelinien", design.Z_GRUEN, design.Z_GRUEN),
     ("SN", "Schweißnähte", "#1A1A1A", "#1A1A1A"),        # Baugruppen-Ansicht: Nahtgruppen (schwarz: auf allen
     ("SV", "Nahtvorschläge (STEP)", "#D000D0", "#D000D0"),  # Teilfarben sichtbar), offene Nahtkandidaten magenta
     ("SH", "gewählte Naht", "#FF0000", "#FF0000"),
     ("SX", "Naht nicht erreichbar (STEP)", "#FF8C00", "#FF8C00"),   # Brenner kommt nicht hin (Erreichbarkeit)
     ("NL", "Schweißnaht (Längsnaht)", "#E00000", "#E00000"),     # Rohr-Editor: Lage der Naht im Rohr
-    ("GB", "3D über Grenze (begrenzt)", "#F2C200", "#C79A00"),  # Schnitt braucht mehr als die Schwenkgrenze
+    ("GB", "3D über Grenze (begrenzt)", design.Z_GELB, "#C79A00"),  # Schnitt braucht mehr als die Schwenkgrenze
     ("HK", "Hilfskörper (Gegenrohr, Tiefe)", "#E377C2", "#E377C2"),   # Rohr-Editor: Gegenrohr am Ende / Durchbruch
     ("GK", "Nachbar passt nicht mehr", design.ROT, design.ROT),   # S8: Satz/Baugruppe bearbeitet
     ("EW", "Ringe bzw. Spalt (aus dem Rohr)", "#E00000", None),   # STEP: Rohr mit Spalt gezeichnet, Spalt geschlossen
@@ -69,17 +69,17 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     ("WU", "Schnittkörper Sonderkontur", "#FF1493", "#C2006E"),       # unbekannte Kontur, Form wie STEP
     ("WV", "Schnittkörper V-Ausschnitt", "#8D6E63", "#5D4037"),
     # Kostentreiber (CAD-005, kostenfarben.py): Teile einer Baugruppe/eines Satzes nach ihrem €-Anteil
-    ("KO0", "Kosten ab 50 %", "#C62828", None),
+    ("KO0", "Kosten ab 50 %", design.Z_ROT_DUNKEL, None),
     ("KO1", "Kosten 25 bis 50 %", "#EF6C00", None),
     ("KO2", "Kosten 10 bis 25 %", "#F9A825", None),
-    ("KO3", "Kosten unter 10 %", "#2E7D32", None),
+    ("KO3", "Kosten unter 10 %", design.Z_GRUEN, None),
     # Geometrieprüfung des Imports (step_qualitaet, STEP-Viewer „Farben nach Prüfung“, 24.11.2026)
-    ("QK", "Geometrie korrekt", "#2E7D32", None),
+    ("QK", "Geometrie korrekt", design.Z_GRUEN, None),
     ("QU", "Geometrie unsicher", "#F2A900", None),
     ("QR", "Geometrie reparierbar", "#2B6CB0", None),
-    ("QF", "Geometrie fehlerhaft", "#C62828", None),
+    ("QF", "Geometrie fehlerhaft", design.Z_ROT_DUNKEL, None),
     # Klassifizierung (A-2026-007 P1d, STEP-Viewer „Farben nach Art“): je Klasse, von Hand geändert, Näherung
-    ("ZR", "Rohr/Profil (Rohrlaser)", "#4E79A7", None),
+    ("ZR", "Rohr/Profil (Rohrlaser)", design.Z_BLAU, None),
     ("ZB", "Blech/Kantteil", "#59A14F", None),
     ("ZD", "Dreh-/Frästeil", "#C9A227", None),
     ("ZH", "Art von Hand geändert", "#F28E2B", None),
@@ -88,7 +88,7 @@ ARTEN = (  # (Art, Bezeichnung, Farbe Fläche, Farbe Linie)
     # Kantenebenen im STEP-Viewer (Kantenkatalog, K4, 30.11.2026)
     ("KA", "alle Kanten der STEP", "#5B6B7C", "#5B6B7C"),
     ("KU", "Kante ungeprüft", "#E67E22", "#E67E22"),
-    ("KW", "Kante mit Warnung", "#C62828", "#C62828"),
+    ("KW", "Kante mit Warnung", design.Z_ROT_DUNKEL, design.Z_ROT_DUNKEL),
 )
 FARBE = {a: QColor(f) for a, _, f, _ in ARTEN}
 REIHE = [a for a, *_ in ARTEN]          # Reihenfolge der Legende
@@ -116,7 +116,7 @@ LICHT = (-0.35, 0.45, 0.82)
 LICHT2 = (0.55, -0.35, 0.76)
 LICHT_WERTE = (0.38, 0.06, 0.16, 0.22, 36.0)
 MARKIERT = stil.farbe_fest("#00A040")       # Teile-Editor: gewähltes Merkmal (grün umrandet wie im CAM, Plan G3)
-KANTE = stil.farbe_fest("#3C4650")          # Darstellung „Mit Kanten“: Körperkanten
+KANTE = stil.farbe_fest(design.Z_SCHIEFER)          # Darstellung „Mit Kanten“: Körperkanten
 # Darstellungsarten (Plan 3D-Editor A4): Schattiert = Flächen und Schnittkonturen (wie bisher), Mit Kanten = dazu die
 # Körperkanten dunkel, Durchsichtig = Röntgen (Rückseiten und verdeckte Konturen sichtbar)
 SCHATTIERT, MIT_KANTEN, DURCHSICHTIG = "Schattiert", "Mit Kanten", "Durchsichtig"
@@ -187,8 +187,8 @@ MESSEN = stil.farbe_fest(design.ROT)
 FANG = stil.farbe_fest("#0070C0")            # Messen: gefangenes Element unter der Maus
 VORHER = stil.farbe_fest("#E07000")          # Vorher-Nachher: Stand beim Öffnen gestrichelt
 SCHNITT = stil.farbe_fest(design.AKZENT)        # Querschnitt-Stelle (editor_schnitt)
-PRUEFEN = stil.farbe_fest("#F2C200")        # P3.1: unsicher erkanntes Merkmal (STEP-Import)
-PRUEFEN_TEXT = stil.farbe_fest("#1F3864")
+PRUEFEN = stil.farbe_fest(design.Z_GELB)        # P3.1: unsicher erkanntes Merkmal (STEP-Import)
+PRUEFEN_TEXT = stil.farbe_fest(design.Z_DUNKELBLAU)
 HOVER = stil.farbe_fest("#0070C0")         # P5.2: Kontur, über der die Maus in Skizze/Abwicklung steht
 FOLGE_AKTUELL = stil.farbe_fest("#E07000")  # Schneidvorschau: aktueller Schritt
 FOLGE_FERTIG = stil.farbe_fest("#9AA3AD")   # bereits geschnitten
@@ -196,7 +196,7 @@ FOLGE_OFFEN = stil.farbe_fest("#2F6FB0")    # noch offen bzw. Übersicht
 FOLGE_START = stil.farbe_fest("#00A040")    # Einstich (Anschnitt)
 FOLGE_LEER = stil.farbe_fest("#5A6470")     # Leerweg des Kopfs
 FOLGE_HUB = stil.farbe_fest("#8E44AD")      # Leerweg mit Kopf heben (Sprung bzw. Drehen über die Kante)
-FOLGE_STEG = stil.farbe_fest("#F2C200")     # Mikrosteg
+FOLGE_STEG = stil.farbe_fest(design.Z_GELB)     # Mikrosteg
 FOLGE_ZERTEILT = stil.farbe_fest("#C0392B")  # Schnitte, die den Abfall zerteilen
 # Vorschau bei Anbauteilen: Original = Rohr mit Anbauteilen, Rohrgeometrie = nur was der Laser bearbeitet,
 # Gravurkonturen = Rohr mit allen Gravurlinien (ohne Schnittlinien)
@@ -2216,7 +2216,7 @@ class Ansicht3D(QWidget):
                     feld.setAlpha(210)
                     h = 16 * (len(zeilen) - 1)
                     p.fillRect(QRectF(x + r_k + 3, y - 8, breite + 8, h), feld)
-                    p.setPen(stil.farbe("#202020"))
+                    p.setPen(stil.farbe(design.Z_SCHWARZ))
                     for i, z in enumerate(zeilen[1:]):
                         p.drawText(QRectF(x + r_k + 7, y - 8 + 16 * i, breite + 4, 16), Qt.AlignLeft | Qt.AlignVCenter,
                                    z)
@@ -2467,7 +2467,7 @@ class Ansicht3D(QWidget):
             feld = QColor(HINTERGRUND_OBEN)
             feld.setAlpha(220)
             p.fillRect(QRectF(6, self.height() - 44, breite, 20), feld)
-            p.setPen(stil.farbe("#202020"))
+            p.setPen(stil.farbe(design.Z_SCHWARZ))
             p.drawText(QRectF(12, self.height() - 44, self.width() - 24, 20), Qt.AlignLeft | Qt.AlignVCenter,
                        fm.elidedText(self.folge_text, Qt.ElideRight, int(self.width() - 24)))
 
@@ -2983,7 +2983,7 @@ class Ansicht3D(QWidget):
             self._fehler_zeigen(p)
             return
         if self.modell is None:
-            p.setPen(stil.farbe("#7F7F7F"))
+            p.setPen(stil.farbe(design.Z_GRAU))
             p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, getattr(self, "leer_text", LEER_TEXT))
             return
         grob = self._eilig or self._maus is not None
@@ -3016,12 +3016,12 @@ class Ansicht3D(QWidget):
     def _beschriften(self, p):
         """Titel, Legende der Flächenarten und Bedienhinweis über dem Bild (QPainter und OpenGL)."""
         if self.modell is None:
-            p.setPen(stil.farbe("#7F7F7F"))
+            p.setPen(stil.farbe(design.Z_GRAU))
             p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, getattr(self, "leer_text", LEER_TEXT))
             return
         p.setRenderHint(QPainter.Antialiasing, False)
         y = 8
-        p.setPen(stil.farbe("#202020"))
+        p.setPen(stil.farbe(design.Z_SCHWARZ))
         if self.titel:
             p.drawText(QRectF(10, y, self.width() - 20, 18), Qt.AlignLeft | Qt.AlignVCenter, self.titel)
             y += 20
@@ -3030,7 +3030,7 @@ class Ansicht3D(QWidget):
             p.drawText(QRectF(10, y, self.width() - 20, 18), Qt.AlignLeft | Qt.AlignVCenter,
                        p.fontMetrics().elidedText(self.pruef_meldung, Qt.ElideRight, int(self.width() - 20)))
             y += 20
-            p.setPen(stil.farbe("#202020"))
+            p.setPen(stil.farbe(design.Z_SCHWARZ))
         legende = [(text, linie or visualisierung.flaechenfarbe(art) or farbe) for art, text, farbe, linie in ARTEN
                    if art in self.modell.arten and not (art in WK_ARTEN and not self.koerper_an)] \
             if getattr(self, "legende_an", True) else []
@@ -3066,7 +3066,7 @@ class Ansicht3D(QWidget):
             breite = 0
             for k, (text, farbe) in enumerate(legende[i0:i0 + je_spalte]):
                 p.fillRect(QRectF(x, y + 18 * k + 3, 12, 12), QColor(farbe))
-                p.setPen(stil.farbe("#202020"))
+                p.setPen(stil.farbe(design.Z_SCHWARZ))
                 p.drawText(QRectF(x + 18, y + 18 * k, 220, 18), Qt.AlignLeft | Qt.AlignVCenter, text)
                 breite = max(breite, fm.horizontalAdvance(text))
             x += min(220, breite) + 34
@@ -3086,7 +3086,7 @@ class Ansicht3D(QWidget):
             p.setPen(stil.farbe("#7A4B00"))
             p.drawText(r, Qt.AlignCenter, text)
             p.restore()
-        p.setPen(stil.farbe("#7F7F7F"))
+        p.setPen(stil.farbe(design.Z_GRAU))
         hinweis = self.werkzeug.hinweis() if self.werkzeug is not None and not self.messen else None
         if self.wahl.an and not self.messen:
             hinweis = ("Auswahl: Klick wählt, Strg+Klick dazu/weg, Umschalt+Ziehen = Fenster, Esc hebt auf · "
@@ -3134,7 +3134,7 @@ class Ansicht3D(QWidget):
             p.setBrush(stil.farbe("#FFFFFF"))
             p.drawRoundedRect(r, 4, 4)
             p.drawLine(QPointF(x, r.bottom()), QPointF(x, y))
-            p.setPen(stil.farbe("#202020"))
+            p.setPen(stil.farbe(design.Z_SCHWARZ))
             p.drawText(r, Qt.AlignCenter, text)
         p.restore()
 

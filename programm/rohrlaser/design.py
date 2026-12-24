@@ -65,3 +65,22 @@ CHIPS = {
 # Preisbalken der Kalkulation (UI Next Level Phase 3): Kostengruppen von dunkel (Material) nach hell, Gewinn grün
 PREIS_BALKEN = ("#1F4E78", "#2E6DA4", "#5B8FC7", "#8DB3DC", "#A6C2E0", "#BCCAD9", "#9AA7B6", "#C5CCD6")
 PREIS_BALKEN_GEWINN = ("#2E8B4A", "#8CCB9E")       # Gewinn, Skonto/Rundung
+
+# Zeichenfarben (UI 3.0 U11): Farben, die beim Zeichnen von Skizzen, Stangen-, Nesting- und 3D-Bildern sowie in PDFs
+# entstehen. Einmal hier festgelegt statt als Wert im Code; Bedeutung steht am Ort der Verwendung (Legende, Kommentar).
+# Dunkelmodus über stil.farbe() / stil.farbe_fest().
+Z_GRAU_STANGE = "#EDEDED"    # Rohstange (Grund)
+Z_GRAU_HELL = "#A6A6A6"      # Endbeschnitt am Stangenanfang
+Z_GRAU = "#7F7F7F"           # Hilfslinien, Greiferrest im PDF
+Z_GRAU_DUNKEL = "#595959"    # Maßlinien und Maßtext
+Z_SCHIEFER = "#3C4650"       # Schnittfuge, Körperkanten
+Z_SCHWARZ = "#202020"        # dunkler Umriss, Schrift auf hellen Zeichenflächen
+Z_ROSA = "#E06666"           # Greiferrest am Stangenende
+Z_ROT_HELL = "#E15759"       # Verschnitt, Innenkonturen im 3D
+Z_ROT = "#D0021B"            # rote Markierung (Schnitt, Achtung)
+Z_ROT_DUNKEL = "#C62828"     # Fehler- und Konfliktlinie
+Z_GRUEN_HELL = "#A5D6A7"     # verwertbarer Rest
+Z_GRUEN = "#2E7D32"          # Gravur, Biegelinien, „korrekt“
+Z_GELB = "#F2C200"           # unsicher / über Grenze (gelb in 2D und 3D)
+Z_BLAU = "#4E79A7"           # Teil ohne eigene Farbe
+Z_DUNKELBLAU = "#1F3864"     # Rohrkörper in Skizze und 3D

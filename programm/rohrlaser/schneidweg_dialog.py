@@ -821,14 +821,14 @@ class SchneidwegDialog(QDialog):
                 self._ende_step[s] = (self._ende_werte(s), {k_: v for k_, v in x.items() if v is not None
                                                             and k_ not in ENDE_FELDER
                                                             and not (eben_3d and k_ == "aussen_mass")})
-                self.winkel[s].setStyleSheet(f"background: {design.GRUEN_FLAECHE};")
+                stil.flaeche(self.winkel[s], "ok")
                 er = self._erkannt(s)
                 gm.setText(f"<span style='color:{design.GRUEN}'>gemessen {rechnen.zahl(x['gemessen'], 1)} mm"
                            + (f", {x['form']}" if x.get("form") else "")
                            + (f", erkannt: {er[0]} (± {rechnen.zahl(er[1], 2)} mm)" if er else "")
                            + (" (3D-Ende, für andere Profile gerechnet)" if x.get("flaechen") else "") + "</span>")
             else:
-                self.winkel[s].setStyleSheet("")
+                stil.flaeche(self.winkel[s], None)
                 gm.setText("<span style='color:#595959'>–</span>")
             if s in getattr(self, "kontur_knopf", {}):
                 self._kontur_text(s)            # Hinweis „aus der STEP erkannt“ am Knopf Endkontur
@@ -1917,7 +1917,7 @@ class SchneidwegDialog(QDialog):
         m = self.maschine or {}
         lo, hi = dreid.grenzen(m)
         if not dreid.kann_3d(m):
-            self.d3_info.setText(f"<span style='color:{design.ROT if an else '#595959'}'>Maschine "
+            self.d3_info.setText(f"<span style='color:{design.ROT if an else design.Z_GRAU_DUNKEL}'>Maschine "
                                  f"{m.get('maschinen_id') or '–'} kann keine 3D-Bearbeitung (Einstellungen › Stammdaten › "
                                  "Maschinen: 3D: Bearbeitung verfügbar)</span>")
         else:

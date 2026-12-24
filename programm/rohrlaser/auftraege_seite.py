@@ -227,7 +227,8 @@ class KopfDialog(QDialog):
             self.felder[f] = e
             form.addRow(titel + ":", e)
         self.grund = QLineEdit()
-        self.grund.setPlaceholderText("Grund der Änderung (steht in der Historie)")
+        self.grund.setPlaceholderText("Grund der Änderung")
+        self.grund.setToolTip("Grund der Änderung, steht in der Historie des Auftrags")
         form.addRow("Bemerkung:", self.grund)
         k = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         k.button(QDialogButtonBox.Cancel).setText("Abbrechen")

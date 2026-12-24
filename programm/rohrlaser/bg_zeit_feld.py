@@ -404,7 +404,7 @@ class ZeitFeld(QFrame):
 
     @staticmethod
     def _hand_stil(f, hand):
-        f.setStyleSheet(f"background: {stil.umsetzen(stil.GELB_FLAECHE)}; font-weight: bold;" if hand else "")
+        stil.flaeche(f, "warn" if hand else None, fett=bool(hand))
 
     # -------------------------------------------------------------- Eingaben
     def werte(self):

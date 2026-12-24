@@ -624,7 +624,7 @@ class StepPruefDialog(QDialog):
                               f"Enden, {bohr} schräge Bohrung{'en' if bohr != 1 else ''}" +
                               (f", {sonder} schräge Kontur{'en' if sonder != 1 else ''}" if sonder else "") +
                               (" – 3D prüfen" if bohr else ""))
-        self.d3_info.setStyleSheet(f"color: {design.GELB_TEXT};" if bohr else f"color: {stil.farbe(design.TEXT_GRAU).name()};")
+        stil.textrolle(self.d3_info, "warn" if bohr else "neben")
         zeile_3d.addWidget(self.d3)
         zeile_3d.addWidget(self.d3_info, 1)
         self.anbau_weg = QCheckBox("Anbauteile nicht ins Angebot übernehmen")
@@ -2065,8 +2065,7 @@ class StepPruefDialog(QDialog):
                              f"{n['hand']} von Hand eingeordnet" if n["hand"] else "",
                              f"{n['nicht']} nicht verwendet" if n["nicht"] else "") if t]
         self.pdf_info.setText(f"📄 {len(self._pdf_formulare)} PDF-Dateien: " + ", ".join(teile))
-        self.pdf_info.setStyleSheet(f"color: {stil.farbe(stil.GELB_TEXT).name()};" if n["unklar"]
-                                    else f"color: {stil.farbe(design.TEXT_GRAU).name()};")
+        stil.textrolle(self.pdf_info, "warn" if n["unklar"] else "neben")
         self.pdf_info.setToolTip("Formular: Stückzahlen, Anfrage-Nr. und Termin daraus lesen. Zeichnung: nur das "
                                  "Schriftfeld für das passende Teil. „Einzeln anzeigen“ zeigt jede PDF.")
         return bool(n["unklar"])
@@ -2092,8 +2091,7 @@ class StepPruefDialog(QDialog):
             w = wahl.currentData()
             text.setText("📄 " + (f"{g.get('datei')}: nicht verwendet" if w == pdf_art.NICHT
                                  else pdf_art.beschreibung(dict(g, wahl=w))))
-            text.setStyleSheet(f"color: {stil.farbe(stil.GELB_TEXT).name()};" if unklar and w == pdf_art.AUTO
-                               else f"color: {stil.farbe(design.TEXT_GRAU).name()};")
+            stil.textrolle(text, "warn" if unklar and w == pdf_art.AUTO else "neben")
 
         def geaendert():
             zeigen()
@@ -2257,7 +2255,7 @@ class StepPruefDialog(QDialog):
             grund = self.satz_grund.get(d)
             self.satz_info.setText((f"Satz „{satzname(d)}“" if satz else f"{koerper} Einzelteile")
                                    + (f" – vorgewählt: „{grund[1]}“" if grund and satz else ""))
-            self.satz_info.setStyleSheet(f"color: {stil.farbe(stil.GELB_TEXT).name()};" if grund and satz else "")
+            stil.textrolle(self.satz_info, "warn" if grund and satz else None)
             self.satz_info.setToolTip("Im Datei- bzw. Baugruppennamen steht „Satz“ (→ Als Satz) oder „schweiß…“ "
                                       "(→ Als Satz und als Schweißbaugruppe). Mit dem Knopf „Als Satz“ abwählbar."
                                       if grund else "")

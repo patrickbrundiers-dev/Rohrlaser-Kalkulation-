@@ -1393,10 +1393,12 @@ class KopfBereich(QWidget):
                     continue
                 fd = KOPF_FELD[name]
                 if name in abw:
-                    w.setStyleSheet(f"background: {GELB};")
+                    from . import stil
+                    stil.flaeche(w, "warn")
                     w.setToolTip(f"Weicht ab: Standard (Einstellungen) {_wert_text(fd, abw[name])}")
                 else:
-                    w.setStyleSheet("")
+                    from . import stil
+                    stil.flaeche(w, None)
                     w.setToolTip("wie in den Einstellungen")
         teile = [f"{_kurz(f.titel)} {_wert_text(f, w)} statt {_wert_text(f, std)}" for f, w, std in kalk] + zeiten
         n = len(teile)
@@ -1556,7 +1558,8 @@ class KopfBereich(QWidget):
                 w.setValue(int(round(rechnen._n(v))))
                 w.blockSignals(False)
                 abw = rechnen._n(v) != rechnen._n(vorgabe.get(name))
-                w.setStyleSheet(f"background: {GELB};" if abw else "")
+                from . import stil
+                stil.flaeche(w, "warn" if abw else None)
                 w.setToolTip(f"Weicht ab: Standard (Stammdaten Maschine) {_z(vorgabe.get(name), 0)} s" if abw else
                              "Stangenwechsel je Stange ohne feste Schweißnaht, nur für dieses Angebot; Vorgabe aus den "
                              "Stammdaten Maschinen")

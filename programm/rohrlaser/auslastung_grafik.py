@@ -9,11 +9,12 @@ from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from . import einlastung, stil
 from . import wochen as auslastung
+from . import design
 
 # Lückenplan Paket 5 (Design 17.12.2026): Auslastung blau (frei) / orange (ab 80 %) / rot (über 100 %); die Schlüssel
 # heißen weiter „gruen“/„gelb“ (Stufen aus stufe()), damit Aufrufer unverändert bleiben
 BALKEN = {"gruen": "#1F5FA8", "gelb": "#C77700", "rot": "#C8372D", "ist": "#7F8A99", "angebot": "#7FA7CF",
-          "auftrag": "#4E79A7"}
+          "auftrag": design.Z_BLAU}
 STUFE_TEXT = {"gruen": "blau", "gelb": "orange", "rot": "rot"}
 RISIKO_TEXT = {einlastung.OK: "ok", einlastung.KNAPP: "knapp", einlastung.UEBER: "überschritten",
                einlastung.OHNE: "ohne Termin"}
