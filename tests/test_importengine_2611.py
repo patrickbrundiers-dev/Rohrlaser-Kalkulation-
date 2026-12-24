@@ -29,6 +29,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 
 from rohrlaser import cad_import, dateiformat, lst_bahn  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402
 
 fehler = 0
 TMP = Path(tempfile.mkdtemp())
@@ -203,7 +204,7 @@ def _n1():
     t0 = time.perf_counter()
     s = sb._occ_dreiecke_koerper(tri)
     dt = time.perf_counter() - t0
-    assert s is not None and BRepCheck_Analyzer(s).IsValid() and dt < 3.0, dt
+    assert s is not None and BRepCheck_Analyzer(s).IsValid() and unter(dt, 3.0), dt
     assert abs(sb.volumen(s) - 0.5 * (n - 1) * 0.2 * 5.0) < 1e-6, sb.volumen(s)
 
 
