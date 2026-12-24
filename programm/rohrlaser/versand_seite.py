@@ -276,8 +276,9 @@ class VersandSeite(QWidget):
             for i in ids:
                 try:
                     vorbelegt += bool(nachkalk_vorbelegen.vorbelegen(self.db, i))
-                except Exception:
-                    pass
+                except Exception as ausnahme:
+                    from . import protokoll
+                    protokoll.warnung(f"Versand: Nachkalkulation nicht vorbelegt ({type(ausnahme).__name__}: {ausnahme})")
         self.f.meldung(f"{len(ids)} Auftrag/Aufträge: {status}."
                        + (f" Nachkalkulation bei {vorbelegt} Auftrag/Aufträgen vorbelegt (Laserzeit aus den Scans, "
                           "Rest wie geplant)." if vorbelegt else ""))

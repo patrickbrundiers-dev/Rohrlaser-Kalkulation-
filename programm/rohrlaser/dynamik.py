@@ -182,8 +182,9 @@ def _flaeche_abstand(profil, w):
         qs = sk.Querschnitt(profil)
         if _n(qs.B) > 0 and _n(qs.H) > 0:
             return (_n(qs.H) if oben else _n(qs.B)) / 2
-    except Exception:       # unbekanntes Profil: wie bisher aus A und B
-        pass
+    except Exception as ausnahme:       # unbekanntes Profil: wie bisher aus A und B
+        from . import protokoll
+        protokoll.warnung(f"Dynamik: Querschnitt unbekannt, Abstand aus A und B ({type(ausnahme).__name__}: {ausnahme})")
     a = _n(profil.get("a"))
     b = _n(profil.get("b")) or a
     return (a if oben else b) / 2

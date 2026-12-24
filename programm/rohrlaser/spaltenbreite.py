@@ -61,8 +61,9 @@ def _merken(schluessel, breiten):
         alle.pop(schluessel, None)
     try:
         _db.einstellung_setzen(SPEICHER_NAME, alle)
-    except Exception:
-        pass
+    except Exception as ausnahme:
+        from . import protokoll
+        protokoll.warnung(f"Spaltenbreite: Breiten nicht gespeichert ({type(ausnahme).__name__}: {ausnahme})")
 
 
 SPALTEN_NAME = "ansicht_spalten"     # {Tabelle: {"aus": [Spaltentitel], "folge": [Spaltentitel]}}; nur dieser Platz
