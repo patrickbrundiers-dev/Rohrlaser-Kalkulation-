@@ -13,16 +13,21 @@ Prio: P1 zuerst (gefährdet Ergebnis oder Betrieb) · P2 bald (spürbar im Allta
 
 | Nr. | Prio | Bereich | Lücke | Paket | Stand |
 | --- | --- | --- | --- | --- | --- |
-| L01 | P1 | Tests | Wöchentlicher Lauf `Pruefung/abdeckung` rot seit 14.12.2026 (Issue #911) | 1 | behoben im PR zu Paket 1, siehe unten; Wochenlauf 21.12. danach im Zeitlimit 120 min abgebrochen (ganze Suite unter coverage auf einem Rechner) -> abdeckung in drei Teilen + abdeckung_bericht, Fortschritt je Test; grün erst nach dem nächsten Wochenlauf |
+| L01 | P1 | Tests | Wöchentlicher Lauf `Pruefung/abdeckung` rot seit 14.12.2026 (Issue #911) | 1 | behoben im PR zu Paket 1, siehe unten; Wochenlauf 21.12. danach im Zeitlimit 120 min abgebrochen (ganze Suite unter coverage auf einem Rechner) -> abdeckung in drei Teilen + abdeckung_bericht, Fortschritt je Test (#1013, #1022); erledigt: Prüfung auf main 24.12.2026 komplett grün (Lauf 51597209984, Teile 25–33 min), Issues #911/#836 geschlossen |
 | L02 | P2 | Tests | Abdeckungsmessung 17.12. (statt Namensbezug): AV 79 %, Produktion 74 %, Auswertung 97 % werden über die Oberfläche in `test_auftraege.py` bedient. Ohne Klickweg waren Qualität/Auslieferung (57 %), Versand (52 %) und Teile des Rahmenfensters (69 %). Offen bleiben Anfragen-Karte (68 %, Klickwege mit Outlook-Akten) und Import-Assistent | 2 | teilweise: `test_klickweg_auftragskette.py`, `test_klickweg_rahmen.py` (Paket 2, Fund: stornierte Lieferung ließ sich nicht neu erfassen, behoben in `auftrag_qs.lieferung_stornieren`) |
 | L03 | P3 | Tests | Preisgegenprobe Staffel = Angebot ohne Blech-/Zukaufaufschlag | 1 | behoben im PR zu Paket 1 |
 | L04 | P2 | Daten | Gelöschtes Angebot ohne Rückweg (nur ganze Datensicherung); Anfragen haben einen Papierkorb | 3 | behoben (0.9.800): Papierkorb 30 Tage (`angebot_papierkorb.py`, Fenster Vorgang → Papierkorb, Rückgängig in der Meldung, endgültig nur Admin, Schema 116), Prüfung `test_angebot_papierkorb.py` |
 | L05 | P3 | Rechte | Serverbetrieb: Login „Bearbeiten“ kann am Programm vorbei fremde Angebote ändern und einzeln löschen (Rest C8-17); Recht „Einkaufspreise anzeigen“ nur im Programm | 6 | teilweise: Löschprotokoll am Server (`server_rechte.loeschprotokoll_einrichten`, 0.9.798); Umbau als Konzept in [KONZEPT_SCHREIBEN_UEBER_SERVERFUNKTIONEN.md](KONZEPT_SCHREIBEN_UEBER_SERVERFUNKTIONEN.md), Entscheidung bei Patrick |
 | L06 | P2 | Anfragen | Vertriebskarte (P1) und „Heute zu erledigen“ (P2) aus dem Plan 02.12.2026 nicht gebaut | 4 | behoben (0.9.802): Karte „Vertrieb / Angebotsentscheidung“ (anfrage_vertrieb.py) und Fenster „Heute zu erledigen“ (heute_korb.py, heute_dialog.py), Test test_anfrage_vertrieb_heute. Nicht Teil davon: Board-Ansicht (P2 A), Abweichungen Bestellung/Angebot markieren, Wahrscheinlichkeit |
 | L07 | P3 | Auslastung | Zwei Auslastungen (Programm eigene `auslastung*.py`, NexTube Auslastung `rl_auslastung`); Paket 5 aus A-2026-005 | 5 | erledigt (0.9.805, Auslastung 3.19.0): Design freigegeben 17.12., Teil 1 gebaut (blau/orange/rot, Konfliktband, Seitenfeld, Maschinenwoche); Teil 2 (0.9.807): Seite Fertigung → Auslastung zeigt verbunden die Rohrlaser Auslastung selbst (auslastung_modul, Lazy Load); Teil 3 (0.9.808): verbunden rechnet die Kalkulation mit dem Schichtplan der Auslastung (D-6 a), Stundensatz unverändert |
-| L08 | P3 | Material | Ausbauplan Materialdatenbank Pakete B–D | 7 | offen: gegen heute prüfen |
-| L09 | P3 | Abwicklung | P3.2 Verschneidungen in der Abwicklung, P2.1 gleiche Teile als Instanzen, P7 Referenzteile (Plan 20.11.2026) | 7 | offen: gegen heute prüfen |
-| L10 | P3 | Fertigung | N3 Fristen Schweißer/Prüfmittel (EN 1090) mit AV-Prüfliste, N5 Normteil-Lager und Materialbündelung | 7 | offen: bauen oder streichen |
+| L08 | P3 | Material | Ausbauplan Materialdatenbank Pakete B–D | 7 | geprüft (Paket 7): Rest 2.1 Meldung am Stichtag, 3.2 Anfrage aus dem Lieferantenvergleich, 5.1 Dubletten -> Update-Plan 24.12., Paket 5; 1.4/1.5/5.3 gestrichen (niedriger Nutzen) |
+| L09 | P3 | Abwicklung | P3.2 Verschneidungen in der Abwicklung, P2.1 gleiche Teile als Instanzen, P7 Referenzteile (Plan 20.11.2026) | 7 | geprüft (Paket 7): P7 durch Rohrgeometrie Phase 3 erledigt; P3.2 -> Update-Plan 24.12., Paket 5; P2.1 -> Paket 1f (nur mit Messung) |
+| L10 | P3 | Fertigung | N3 Fristen Schweißer/Prüfmittel (EN 1090) mit AV-Prüfliste, N5 Normteil-Lager und Materialbündelung | 7 | gestrichen (Patrick 24.12.2026, Update-Plan E1/E2: N3 gehört ins ERP/QM, N5 widerspricht „kein Restelager“); Lizenzdienst L2-3 zurückgestellt (E3), Server-Rechte nur messen (E4) |
+| L12 | P2 | Tempo | Wartezeiten am PC laut Supportpaketen 16./17.12.: Start 80 s, Schneidweg-Fenster 12,2 s, Positionstabelle 13,9 s, Übernehmen 17,5 s, Staffeln 320 Teile 14 s, Prüfdialog 25,9 s | Plan 24.12., 1 | offen: wartet auf Supportpaket nach Update 0.9.819 |
+| L13 | P3 | Oberfläche | UI 3.0 U11: 182 eigene Stylesheets, 702 feste Farben, 74 direkt erzeugte Fenster + 68 Menüstellen ohne automatischen Prüfweg | Plan 24.12., 2 | offen, freigegeben |
+| L14 | P2 | Geometrie | U-Profil mit Steg und Flansch verschieden dick (P03) mit einer Wand gerechnet; Längsfasen (REF08); sich genau berührende Bohrungen; Varianten-Matrix ohne Ausklinkung/Schlitz am Ende; Kant-C-Biegeradien fehlen in der Skizze | Plan 24.12., 3 | offen, freigegeben (E5: Steg/Flansch getrennt rechnen) |
+| L15 | P3 | Tests | Wackler `test_satz3d` (Absturz -11 bei setSelected), `test_lesemodus`; 57 × `except Exception: pass`, 54 × `suppress` | Plan 24.12., 4 | offen, freigegeben |
+| L16 | P3 | Speicher | M7 Mail-Anhänge doppelt (Akte + Angebotsordner); doppelte Programm-Bibliotheken 505 MiB nur als Befund | Plan 24.12., 6 | offen: wartet auf Nachmessung |
 | L11 | P2 | Steuerung | Kein aktuelles Register offener Punkte im Repo | 1 | erledigt mit dieser Datei |
 
 ## L01 im Einzelnen (Paket 1)
@@ -70,9 +75,10 @@ Messung). Bei Patrick: N3 Fristen EN 1090, N5 Normteil-Lager (Regel „kein Rest
 
 ## Laufende Aufträge (nur Verweis, keine Lücke)
 
-UI 3.0 (U6, U8–U10), STEP-Import-Dialog S2–S10, Zusatzarbeiten in einem Fenster Z2–Z6, Zusatzarbeiten je Staffel,
-Gewinde mit Zeiten, Rohrgeometrie Phase 3 (inkl. H2–H4), Algorithmus 4.0, Performance P2–P8, STEP sofort beim Klick
-V0–V7, Editor jede Kontur 2D/3D bearbeitbar.
+Update-Plan 24.12.2026 (Pakete 0–6, freigegeben von Patrick am 24.12.2026 „Ganzen Plan nach Empfehlung“): Abschluss nach
+Update 0.9.819, Tempo am PC, Oberfläche U11, Geometrie-Reste, Prüfstand, Material/Abwicklung, Speicher. Alle Dezember-Pläne
+(UI 3.0 U0–U10, STEP-Import-Dialog, Zusatz-Fenster, Zusatzarbeiten je Staffel, Gewinde, Rohrgeometrie Phase 3,
+Algorithmus 4.0, Performance P0–P4, STEP sofort beim Klick, Kontur-Editor Stufe 1+2, Lückenplan 1–7) sind gemergt (bis 0.9.819).
 
 ## Erledigt
 
