@@ -7463,14 +7463,21 @@ def kapitel_optimieren(i):
             "Außenkontur.",
             "Der Einstich liegt ohne Vorgabe an der Stelle der Kontur, die dem vorigen Einstich am nächsten ist "
             "(kürzester Leerweg).",
-            "Die Vorschau gibt es am Modell aus den Eingaben; mit eingeschaltetem STEP-Modell (Rohr) sagt die "
-            "Zeile unten, dass sie dort fehlt.",
+            "Mit eingeschaltetem STEP-Modell (Rohr) kommen die Schritte aus den Eingaben, deren Konturen mit der "
+            "STEP übereinstimmen (seit 0.9.810, vorher fehlte die Vorschau dort). Im 3D steht sie beim geschlossenen "
+            "Querschnitt über der STEP; ein offenes Profil liegt in der STEP in eigener Lage, dann zeigt nur die "
+            "Abwicklung die Folge und die Zeile unten sagt es.",
             "<b>Schneidfolge in der Abwicklung</b> (Rohr, seit 0.9.726): Im Fenster <b>Abwicklung</b> schaltet das "
             "Häkchen <b>Schneidfolge</b> dieselbe Vorschau ein (der Knopf im Menüband schaltet mit). Nummern, "
             "Einstich, Mikrostege, Abfallschnitte und Leerweg stehen auf der aufgerollten Außenhaut; jede Kontur "
             "leuchtet genau dort, wo die Abwicklung sie zeichnet. Ein Leerweg über die Naht der Abwicklung geht "
             "oben hinaus und unten wieder hinein (kürzerer Weg um das Rohr). Mit ◀ und ▶ im Fenster geht es Schritt "
             "für Schritt, im 3D gleichzeitig. Die Abwicklung als DXF oder PDF bleibt ohne Schneidfolge.",
+            "<b>Schneidfolge in der Abwicklung des Blechs</b> (seit 0.9.810): Im Blech-Editor zeigen die Skizze und das "
+            "Fenster <b>Abwicklung</b> (Häkchen <b>Schneidfolge</b>) dieselben Schritte auf dem Zuschnitt. Beim "
+            "Kantteil faltet das Programm die Punkte der 3D-Vorschau genau zurück auf die Abwicklung; der Anfahrweg "
+            "zur Außenkontur liegt neben dem Blech, der zu einer Innenkontur innen. Der Leerweg ist eine gerade "
+            "Linie, weil das Blech flach geschnitten wird. Reihenfolge, Zeiten und Preis bleiben unverändert.",
             "<b>Kürzeste Leerwege</b> (seit 0.9.358): Die Konturen zwischen Anfangs- und Endschnitt (bzw. vor der "
             "Außenkontur) folgen so, dass Kopf und Drehachse möglichst wenig leer fahren, z. B. erst alle Löcher oben, "
             "dann alle unten statt bei jedem Loch umzudrehen. Mit eingetragener Dynamik der Maschine rechnet die "

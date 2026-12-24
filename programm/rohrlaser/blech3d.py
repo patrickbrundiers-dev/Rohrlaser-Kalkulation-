@@ -676,3 +676,98 @@ def gegenprobe_passt(g):
     """True, wenn das Ergebnis von gegenprobe innerhalb der Grenzen liegt (None: nicht vergleichbar -> False)."""
     return bool(g) and g[0] <= g[1] and abs(g[2] - 1) <= GEGEN_FLAECHE
 
+
+
+def _oben(q, bg, s):
+    """Punkt (x, y) der Abwicklung -> Punkt der Oberseite in Achsen der 3D-Ansicht, genau wie die Linien des Netzes
+    (haut(q, 1.02) in netz)."""
+    v, n = falten(q, bg)
+    return _ansicht(tuple(v[i] + n[i] * s / 2 * 1.02 for i in range(3)))
+
+
+def flach(e, zs):
+    """S5 Teil 3 (Plan „Jede Kontur bearbeitbar“ Stufe 2): Rückweg vom gefalteten Netz in die Abwicklung. Liefert
+    eine Funktion Punkt der 3D-Ansicht (x, y, z) -> (x, y) der Abwicklung (System der Skizze, ab (0, 0)) oder None
+    ohne Zuschnitt. Punkte der Konturen und der Außenkontur (genau die Stützpunkte von netz) kommen exakt zurück,
+    andere (Einstich, Anfahrweg, Stege, Abfallschnitte) über Gauß-Newton auf der Faltung (falten) von der nächsten
+    bekannten Stelle aus. Nur Anzeige, die Schneidfolge selbst rechnet unverändert im 3D."""
+    if not zs:
+        return None
+    s = max(_z(e.get("dicke")), 0.1)
+    kontur = aussenkontur(e, zs)
+    bg = biegungen(e, zs, kontur)
+    bekannt, stuetzen = {}, []
+    for q in list(kontur) + [q for _, zug in konturzuege(e, zs) for q in zug]:
+        p = tuple(round(c, 3) for c in _oben(q, bg, s))
+        bekannt[p] = q
+        stuetzen.append((p, q))
+
+    def zurueck(p):
+        p = tuple(float(c) for c in p)
+        q = bekannt.get(tuple(round(c, 3) for c in p))
+        if q is not None:
+            return q
+        if not stuetzen:
+            return (p[2], p[0])
+        q = min(stuetzen, key=lambda sq: math.dist(sq[0], p))[1]
+        h = 1e-4
+        for _ in range(30):
+            f0 = _oben(q, bg, s)
+            r = [p[i] - f0[i] for i in range(3)]
+            fx, fy = _oben((q[0] + h, q[1]), bg, s), _oben((q[0], q[1] + h), bg, s)
+            jx = [(fx[i] - f0[i]) / h for i in range(3)]
+            jy = [(fy[i] - f0[i]) / h for i in range(3)]
+            a11, a12 = sum(c * c for c in jx), sum(jx[i] * jy[i] for i in range(3))
+            a22 = sum(c * c for c in jy)
+            b1, b2 = sum(jx[i] * r[i] for i in range(3)), sum(jy[i] * r[i] for i in range(3))
+            det = a11 * a22 - a12 * a12
+            if abs(det) < 1e-12:
+                break
+            dx, dy = (a22 * b1 - a12 * b2) / det, (a11 * b2 - a12 * b1) / det
+            q = (q[0] + dx, q[1] + dy)
+            if math.hypot(dx, dy) < 1e-6:
+                break
+        return q
+    return zurueck
+
+
+def folge_2d(e, zs, schritte):
+    """S5 Teil 3: Schneidfolge des Blechs (schneidfolge.schritte mit dem gefalteten Netz, wie im 3D) in der
+    Abwicklung. Gleicher Aufbau wie abwicklung.folge_2d (Punkte (x, y) der Skizze statt (x, s)): je Schritt
+    dict(nr, mid, text, trenn, gravur, zuege, mitte, start, weiter, anfahrt, stege, schnitte, hub). Nur Anzeige."""
+    zurueck = flach(e, zs) if schritte else None
+    if zurueck is None:
+        return []
+
+    def zug(pk):
+        return [zurueck(p) for p in pk]
+    out = []
+    for x in schritte:
+        zuege = [zug(pk) for pk in x.get("punkte") or () if len(pk) >= 2]
+        roh = [p for z in zuege for p in z]
+        mitte = (sum(p[0] for p in roh) / len(roh), sum(p[1] for p in roh) / len(roh)) if roh else None
+        start = zurueck(x["start"]) if x.get("start") is not None else None
+        weiter = roh[-1] if x.get("trenn") and roh else start
+        out.append(dict(
+            nr=x.get("nr"), mid=x.get("mid") or "", text=x.get("text") or "", trenn=bool(x.get("trenn")),
+            gravur=bool(x.get("gravur")), zuege=zuege, mitte=mitte, start=start, weiter=weiter,
+            anfahrt=_anfahrt_2d(x, start, mitte),
+            stege=[zug(st) for st in x.get("stege") or ()],
+            schnitte=[zug(st) for st in x.get("schnitte") or ()], hub=x.get("hub")))
+    return out
+
+
+def _anfahrt_2d(x, start, mitte):
+    """Anfahrweg in der Abwicklung wie schneidfolge.schritte ihn im 3D baut (gleiche Länge, vom Einstich zur Mitte
+    der Kontur, bei der Außenkontur von ihr weg): der Punkt im 3D liegt bei der Außenkontur eines gekanteten Teils
+    neben dem Blech und hat keinen Ort in der Abwicklung."""
+    an = x.get("anfahrt")
+    if not an or start is None or mitte is None:
+        return None
+    weg = math.dist(an[0], an[1])
+    dx, dy = mitte[0] - start[0], mitte[1] - start[1]
+    ld = math.hypot(dx, dy)
+    if ld <= 1e-9 or weg <= 0:
+        return None
+    f = (-weg if x.get("mid") == "teil" else min(weg, ld)) / ld
+    return [(start[0] + f * dx, start[1] + f * dy), start]
