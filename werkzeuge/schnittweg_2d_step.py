@@ -412,10 +412,12 @@ def _uebernehmen(step_pfad):
     return ms, erg, db.kontext()
 
 
-def abgleich(step_pfad, grenze_lage=GRENZE_LAGE, grenze_laenge=GRENZE_LAENGE):
+def abgleich(step_pfad, grenze_lage=GRENZE_LAGE, grenze_laenge=GRENZE_LAENGE, anpassen=None):
     """Schnittweg in 2D gegen die STEP für alle Rohre der Datei: dict(lage_max [mm], laenge_abw_proz [%, betragsmäßig
     größte], befunde [str], teile [dict(artikel, profil, lage_max, laenge_step, laenge_2d, laenge_abw_proz)],
-    nicht_vergleichbar [str]). Ohne vergleichbares Rohr sind lage_max und laenge_abw_proz None."""
+    nicht_vergleichbar [str]). Ohne vergleichbares Rohr sind lage_max und laenge_abw_proz None.
+    anpassen(artikel, eingaben) -> eingaben: Eingaben vor dem Vergleich ändern (z. B. ein gemessenes Ende als
+    konstruiertes Gegenrohr eintragen)."""
     _pfade()
     from rohrlaser import abwicklung as ab
     from rohrlaser import netz_daten
@@ -437,6 +439,8 @@ def abgleich(step_pfad, grenze_lage=GRENZE_LAGE, grenze_laenge=GRENZE_LAENGE):
             eingaben = json.loads(p.get("technik") or "{}")
         except ValueError:
             eingaben = {}
+        if anpassen is not None:
+            eingaben = anpassen(artikel, eingaben)
         profil = profile.get(p.get("profil_id"))
         if m is None or profil is None or profil.get("form") not in gp.FORMEN + gp.OFFEN \
                 or not gp.vergleichbar(m, profil, eingaben):

@@ -5080,7 +5080,7 @@ def kapitel_step(i):
             "rund 100 Teilen deutlich früher. Seit 0.9.764 sucht die Gegenprobe die nächste Kante nur dort, wo sie "
             "näher liegen kann (etwa doppelt so schnell, gleiches Ergebnis); offene Profile (L, U, C, Flachstahl) "
             "zählen beim Verteilen vierfach, drei davon laufen also schon auf mehreren Prozessoren.",
-            "<b>Editor wie die STEP: Restfälle (seit 0.9.809):</b> Eine ebene Gehrung ab 80° (die Rechnung nimmt "
+            "<b>Editor wie die STEP: Restfälle (seit 0.9.815):</b> Eine ebene Gehrung ab 80° (die Rechnung nimmt "
             "solche Winkel nicht, die Schnittlänge kommt aus der Messung) zeichnet der Editor jetzt wie in der STEP "
             "statt gerade. Der Rand einer Senkung am Rundrohr folgt dem Senkkegel auf dem gewölbten Mantel, ein "
             "Sattel über die ganze Breite eines Kastenrohrs ist im 3D feiner geteilt, und eine Fase am Ende zählt "
@@ -7471,14 +7471,21 @@ def kapitel_optimieren(i):
             "Außenkontur.",
             "Der Einstich liegt ohne Vorgabe an der Stelle der Kontur, die dem vorigen Einstich am nächsten ist "
             "(kürzester Leerweg).",
-            "Die Vorschau gibt es am Modell aus den Eingaben; mit eingeschaltetem STEP-Modell (Rohr) sagt die "
-            "Zeile unten, dass sie dort fehlt.",
+            "Mit eingeschaltetem STEP-Modell (Rohr) kommen die Schritte aus den Eingaben, deren Konturen mit der "
+            "STEP übereinstimmen (seit 0.9.810, vorher fehlte die Vorschau dort). Im 3D steht sie beim geschlossenen "
+            "Querschnitt über der STEP; ein offenes Profil liegt in der STEP in eigener Lage, dann zeigt nur die "
+            "Abwicklung die Folge und die Zeile unten sagt es.",
             "<b>Schneidfolge in der Abwicklung</b> (Rohr, seit 0.9.726): Im Fenster <b>Abwicklung</b> schaltet das "
             "Häkchen <b>Schneidfolge</b> dieselbe Vorschau ein (der Knopf im Menüband schaltet mit). Nummern, "
             "Einstich, Mikrostege, Abfallschnitte und Leerweg stehen auf der aufgerollten Außenhaut; jede Kontur "
             "leuchtet genau dort, wo die Abwicklung sie zeichnet. Ein Leerweg über die Naht der Abwicklung geht "
             "oben hinaus und unten wieder hinein (kürzerer Weg um das Rohr). Mit ◀ und ▶ im Fenster geht es Schritt "
             "für Schritt, im 3D gleichzeitig. Die Abwicklung als DXF oder PDF bleibt ohne Schneidfolge.",
+            "<b>Schneidfolge in der Abwicklung des Blechs</b> (seit 0.9.810): Im Blech-Editor zeigen die Skizze und das "
+            "Fenster <b>Abwicklung</b> (Häkchen <b>Schneidfolge</b>) dieselben Schritte auf dem Zuschnitt. Beim "
+            "Kantteil faltet das Programm die Punkte der 3D-Vorschau genau zurück auf die Abwicklung; der Anfahrweg "
+            "zur Außenkontur liegt neben dem Blech, der zu einer Innenkontur innen. Der Leerweg ist eine gerade "
+            "Linie, weil das Blech flach geschnitten wird. Reihenfolge, Zeiten und Preis bleiben unverändert.",
             "<b>Kürzeste Leerwege</b> (seit 0.9.358): Die Konturen zwischen Anfangs- und Endschnitt (bzw. vor der "
             "Außenkontur) folgen so, dass Kopf und Drehachse möglichst wenig leer fahren, z. B. erst alle Löcher oben, "
             "dann alle unten statt bei jedem Loch umzudrehen. Mit eingetragener Dynamik der Maschine rechnet die "
@@ -7933,7 +7940,13 @@ def kapitel_optimieren(i):
             "setzen (Knopf <i>Gegenrohr …</i>); gerechnet wird wie beim Rechteckrohr mit Eckradius H/2, also mit "
             "der echten Schnittkurve am Oval (Prüfteil Flachoval 60×30 an Rundrohr Ø 88,9: 162,93 mm wie die STEP). "
             "Ein Durchbruch im Flachoval und die automatische Gegenrohr-Erkennung beim STEP-Import bleiben bei Rund-, "
-            "Quadrat- und Rechteckrohr; offene Profile (U, L, C) melden weiterhin, dass kein Gegenrohr geht.",
+            "Quadrat- und Rechteckrohr.",
+            "<b>Gegenrohr an offenen Profilen</b> (seit 0.9.811): U-, L-, C-, T-Profile und I-/H-Träger lassen sich "
+            "ebenso auf ein Gegenrohr setzen. Die ganze Wand liegt auf dem Gegenrohr (Außen- und Innenkante und die "
+            "Stirnseiten der Schenkel), die Schnittlänge zählt wie bei offenen Profilen üblich den halben Rand "
+            "(U 60 × 30 × 4 an Rundrohr Ø 88,9: 121,86 mm wie die STEP). Abwicklung, 3D und die Griffe am Ende gehen "
+            "wie beim Rohr. Ein zweites Gegenrohr (Y-/K-Knoten) und Kontakt innen gibt es dort nicht; Flachstahl "
+            "meldet weiterhin, dass kein Gegenrohr geht.",
             "<b>Ende an zwei Rohren (Y-/K-Knoten)</b> (seit 0.9.755): im Dialog <i>Gegenrohr …</i> das Häkchen "
             "<i>Zweites Gegenrohr (Y-/K-Knoten)</i> setzen und Ø (bzw. Breite und Tiefe), Winkel, Versatz, Lage, "
             "beim Rundrohr Drehung und den <i>Abstand längs</i> eintragen (Kreuzungspunkt seiner Achse auf der "
@@ -9019,6 +9032,24 @@ def kapitel_optimieren(i):
             "Rand. Der Umriss aus dem Profil (Ausschnitt, Durchbruch, V-Ausschnitt) wird nach dem Loslassen neu "
             "berechnet; während des Ziehens steht der neue Wert am Mauszeiger. Doppelklick auf einen Griff öffnet "
             "wie immer ein Eingabefeld.",
+            "<b>Prüfung beim Ziehen</b> (seit 0.9.812, Rohr und Blech, Abwicklung und 3D): Während man eine Kontur "
+            "verschiebt oder an einem Griff zieht, prüft das Programm dieselben Regeln wie die Fertigungsprüfung "
+            "([[pruefregeln]]): <i>Steg zu schmal</i> zum Nachbarn, <i>Kontur zu nah am Rand</i> (Ende A/B, freie "
+            "Kante des offenen Profils, Blechkante) und Überlappung. Ist eine Regel verletzt, wird die Kontur rot "
+            "umrandet, der engste Abstand steht als rote Maßlinie im Bild und der Text am Mauszeiger nennt ihn, z. B. "
+            "<i>Steg 2,1 mm &lt; 4,5 mm</i>. Beim Verschieben bleibt die Kontur genau am Mindestabstand stehen (sie "
+            "„fängt“); mit gedrückter <b>Alt</b>-Taste lässt sie sich trotzdem näher legen, die rote Warnung bleibt "
+            "dann stehen. Die Grenzwerte kommen aus Stammdaten → Prüfregeln. Rechnung und Preis ändern sich dadurch "
+            "nicht; die Prüfung sieht nur auf die Kontur, die man gerade zieht.",
+            "<b>Bezugsmaße und Fangpunkte</b> (seit 0.9.813): Ist im Fenster <b>Abwicklung</b> eine Kontur gewählt, "
+            "steht über ihr blau die Maßkette: ab Ende A, bis Ende B, zur Teilmitte und zur nächsten Kontur "
+            "derselben Seite; rechts daneben quer der Abstand ihrer Mitte zu den beiden Kanten der Fläche (eckige "
+            "und offene Profile, scharfkantig wie die Spalte <i>quer</i>). Doppelklick auf eine Zahl öffnet ein "
+            "Eingabefeld (Rechnungen wie <i>L/2</i> gehen); die Kontur rückt so, dass genau dieses Maß stimmt. Im 3D "
+            "steht zusätzlich das Maß <i>zur Teilmitte</i>. Im Blech-Editor zeigt die Abwicklung die Abstände der "
+            "Mitte zum linken, rechten, unteren und oberen Rand des Zuschnitts und zum Nachbarn. Beim Verschieben "
+            "fängt die Kontur auf der Teilmitte, auf der Lage anderer Konturen (untereinander ausrichten) und auf "
+            "der Mitte der Fläche; eine blau gestrichelte Linie zeigt den Fangpunkt. Alt schaltet das Fangen ab.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "
@@ -10218,6 +10249,9 @@ def kapitel_staffeln(i):
             "und Fracht bleiben.",
             "Gewinde, Senken, Flowdrill und Bohren bleiben € je Stück: je Stufe nur ein anderer Preis, kein Fixanteil, "
             "kein Mindestbetrag.",
+            "Gewinde der Positionen stehen in beiden Tabellen als eigene Zeilen „Gewinde M8“ (eine Zeile je Größe, "
+            "darunter je Position). Der Preis je Gewinde der Stufe geht dem Preis aus „Bohrungen prüfen“, der "
+            "Gewindeliste der Position und den Einstellungen › Gewinde vor; die Gewindezeit bleibt unverändert.",
             "Ohne Gewinn auf Zukauf: Fremdleistungen bekommen wie im Angebot nur den Zuschlag Fremdleistung.",
             "Eigene Zusatzarbeiten ohne Zeitaufwand: die Zeit folgt dem wirksamen Preis (Preis ÷ Stundensatz).",
             "Das Einzelangebot einer Stufe übernimmt die Preise der Stufe; im Fenster Zusatzarbeiten steht dann grau "

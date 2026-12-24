@@ -1425,12 +1425,10 @@ class EditorRahmen(QObject):
 
     def _folge_2d(self):
         """P4 (15.12.2026): Schneidfolge auch in der Abwicklung (eigenes Fenster und Skizze im Modus Abwicklung),
-        aus denselben Schritten wie im 3D (abwicklung.folge_2d legt nur die Punkte auf die Abwicklung). Rohr."""
-        if self.art != "rohr":
-            return
-        # nur mit dem Modell aus den Eingaben: das STEP-Netz liegt nicht sicher im Bezug der Abwicklung
-        an = bool(getattr(self, "folge_an", False) and getattr(self, "folge_liste", None)) and \
-            self._modell_aus_eingaben()
+        aus denselben Schritten wie im 3D (abwicklung.folge_2d legt nur die Punkte auf die Abwicklung). S5 Teil 3
+        (Stufe 2): auch beim Blech (blech3d.folge_2d faltet die Punkte zurück in den Zuschnitt) und beim Rohr mit
+        STEP-Modell, wenn der Querschnitt geschlossen ist (das STEP-Netz liegt dann im Bezug der Abwicklung, S5)."""
+        an = bool(getattr(self, "folge_an", False) and getattr(self, "folge_liste", None)) and self._folge_2d_moeglich()
         f = getattr(self, "abwicklung_fenster", None)
         for b in (getattr(self.d, "skizze", None), getattr(f, "bild", None)):
             if b is None or not hasattr(b, "folge_setzen"):
@@ -1438,14 +1436,37 @@ class EditorRahmen(QObject):
             if not an:
                 b.folge_setzen()
                 continue
-            from . import abwicklung
+            from . import abwicklung, blech3d
             try:
-                liste = abwicklung.folge_2d(b.qs, self.folge_liste)
-            except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError):
-                liste = []      # Querschnitt ohne Flächen o. ä.: in der Abwicklung keine Folge
+                if self.art == "rohr":
+                    liste = abwicklung.folge_2d(b.qs, self.folge_liste)
+                else:
+                    liste = blech3d.folge_2d(b.eingaben, b.zuschnitt, self.folge_liste)
+            except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError, AttributeError):
+                liste = []      # Querschnitt ohne Flächen, Blech ohne Zuschnitt o. ä.: in der Abwicklung keine Folge
             b.folge_setzen(liste, self.folge_i)
         if f is not None and hasattr(f, "folge_anzeigen"):
             f.folge_anzeigen()
+
+    def _folge_2d_moeglich(self):
+        """Schneidfolge in der Abwicklung darstellbar: Blech immer, Rohr außer dem Biegerohr (die Schritte kommen beim
+        Rohr immer aus dem Netz der Eingaben, siehe _folge_netz)."""
+        if self.art != "rohr":
+            return self.art == "blech"
+        return not getattr(self.d, "biegerohr", None)
+
+    def _folge_netz(self, a):
+        """(Netz für die Schritte der Schneidvorschau, im 3D zeigen). Rohr mit STEP-Modell (S5 Teil 3): die Schritte
+        aus dem Netz der Eingaben (die Konturen stimmen mit der STEP überein; das STEP-Netz trägt Innen- und Außenkanten
+        ohne Enden); im 3D über der STEP nur beim geschlossenen Querschnitt, ein offenes Profil liegt im STEP in eigener
+        Lage (werkzeuge/schnittweg_2d_step.lage_offen) – dann nur in der Abwicklung."""
+        if self.art != "rohr" or self._modell_aus_eingaben():
+            return a.netz, True
+        if getattr(self.d, "biegerohr", None):
+            return None, False
+        from . import skizze as sk
+        qs = getattr(self.d, "qs", None)
+        return self._netz_eingaben(self.d.eingaben()), qs is not None and not sk._offen(qs)
 
     def _folge_zeigen_3d(self, neu=True):
         """Schneidvorschau (V1/V2) im 3D: Schritte aus schneidfolge.schritte mit dem Netz der Ansicht und den Zeiten
@@ -1463,8 +1484,9 @@ class EditorRahmen(QObject):
             zeiten = {mid: s_ for mid, (s_, _) in (b[0] if b else {}).items()}
             try:
                 rg, wand = self._folge_regel()
-                self.folge_liste = sf.schritte(self.d.eingaben(), a.netz, self.art, zeiten, rg, wand,
-                                               profil=getattr(self.d, "profil", None))
+                netz, self._folge_3d = self._folge_netz(a)
+                self.folge_liste = sf.schritte(self.d.eingaben(), netz, self.art, zeiten, rg, wand,
+                                               profil=getattr(self.d, "profil", None)) if netz else []
             except Exception:       # unvollständige Eingaben: keine Vorschau
                 self.folge_liste = []
             if self.folge_i is not None and self.folge_i >= len(self.folge_liste):
@@ -1475,6 +1497,11 @@ class EditorRahmen(QObject):
                               if self.art == "rohr" and not self._modell_aus_eingaben() else
                               "Schneidvorschau: keine Konturen")
             return []
+        if not getattr(self, "_folge_3d", True):
+            a.folge_setzen()
+            self.mass.setText("Schneidvorschau: beim offenen Profil mit STEP-Modell nur in der Abwicklung "
+                              "(Fenster Abwicklung, Häkchen Schneidfolge)")
+            return self.folge_liste
         a.folge_setzen(self.folge_liste, self.folge_i, sf.text_schritt(self.folge_liste, self.folge_i))
         return self.folge_liste
 
@@ -1493,6 +1520,20 @@ class EditorRahmen(QObject):
             einst = None
         return sf.regel(einst), sw._z(d.dicke.value()) if hasattr(d, "dicke") else None
 
+    def _netz_eingaben(self, e):
+        """Rohr: 3D-Netz aus den Eingaben e (wie das Modell aus den Eingaben, gemerkt in rohr3d.netz) oder None."""
+        d = self.d
+        laenge = d.k_laenge.value() if getattr(d, "neu", False) and hasattr(d, "k_laenge") else d.p.get("laenge")
+        try:
+            nw = d.naht_werte() if hasattr(d, "naht_werte") else {}
+            from .anbau import eingaben_mit_gravur
+            netz = rohr3d.netz(eingaben_mit_gravur(e, getattr(d, "p", None)), d.profil, laenge,
+                               nw.get("naht_winkel") if nw.get("naht_vorgabe") == naht.FEST else None,
+                               d.schwenk_grenze() if hasattr(d, "schwenk_grenze") else None)
+            return rohr3d.mit_step(netz, self.step_netz, e, d.profil, laenge)   # unbekannte Konturen wie STEP
+        except (ValueError, TypeError, ZeroDivisionError):
+            return None
+
     def _modell_zeigen(self, e):
         """Rohr: Netz der 3D-Ansicht setzen, Blickrichtung behalten."""
         d = self.d
@@ -1507,17 +1548,7 @@ class EditorRahmen(QObject):
         if self.modell_step or getattr(d, "biegerohr", None):
             netz, titel = self.step_netz, "3D-Ansicht (STEP-Import)"
         else:
-            laenge = d.k_laenge.value() if getattr(d, "neu", False) and hasattr(d, "k_laenge") else d.p.get("laenge")
-            try:
-                nw = d.naht_werte() if hasattr(d, "naht_werte") else {}
-                from .anbau import eingaben_mit_gravur
-                netz = rohr3d.netz(eingaben_mit_gravur(e, getattr(d, "p", None)), d.profil, laenge,
-                                   nw.get("naht_winkel") if nw.get("naht_vorgabe") == naht.FEST else None,
-                                   d.schwenk_grenze() if hasattr(d, "schwenk_grenze") else None)
-                netz = rohr3d.mit_step(netz, self.step_netz, e, d.profil, laenge)   # unbekannte Konturen wie STEP
-            except (ValueError, TypeError, ZeroDivisionError):
-                netz = None
-            netz, titel = netz or self.step_netz, "3D-Modell (aus den Eingaben)"
+            netz, titel = self._netz_eingaben(e) or self.step_netz, "3D-Modell (aus den Eingaben)"
         if netz is a.netz or (netz is not None and netz == a.netz):     # gleiches Netz: nicht neu aufbauen
             return
         alt = a.netz is not None
