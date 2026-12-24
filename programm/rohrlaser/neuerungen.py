@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.809", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
+                "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
+                "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
+                "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
+                "(zurückgefaltet). Beim Rohr mit eingeschaltetem STEP-Modell gibt es die Vorschau jetzt auch: die "
+                "Schritte kommen aus den Eingaben (Konturen wie die STEP), in der Abwicklung immer, im 3D beim "
+                "geschlossenen Querschnitt. Reihenfolge, Zeiten und Preise bleiben unverändert ([[schneidvorschau]]).",
+     "Schneidfolge in der Abwicklung auch für Bleche und mit STEP-Modell"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "
