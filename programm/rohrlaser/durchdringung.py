@@ -160,7 +160,38 @@ KONTAKTE = (KONTAKT_AUSSEN, KONTAKT_INNEN)
 GESCHLOSSEN = ("Rundrohr", "Quadratrohr", "Rechteckrohr")
 # Ende auf einem Gegenrohr (Stufe 2 S2, Katalog B08): auch Flachoval = Rechteck mit Eckradius H/2, wie es der Editor
 # rechnet (skizze.KASTEN_RUND). Durchbruch und STEP-Erkennung bleiben bei GESCHLOSSEN.
-ENDE_FORMEN = GESCHLOSSEN + ("Flachoval",)
+# Offene Profile (Stufe 2 S2 Teil 4, Katalog GK09): das Ende schneidet die ganze Wand auf dem Gegenrohr; jeder Punkt
+# des Wandquerschnitts (skizze.Querschnitt.umriss: außen, innen und die Stirnseiten der Schenkel) liegt auf ihm. Die
+# Schnittlänge zählt wie bei offenen Profilen üblich den halben Umfang: (Außenkante + Innenkante + 2 × Stirn) / 2
+# (step_geometrie._offen_konturen; U 60×30×4 an RR 88,9: 121,8616 mm wie das Prüfteil).
+OFFEN = ("U-Profil", "L-Profil", "C-Profil", "T-Profil", "I-/H-Träger")
+ENDE_FORMEN = GESCHLOSSEN + ("Flachoval",) + OFFEN
+
+
+class Vieleck:
+    """Wandquerschnitt eines offenen Profils im System der Durchdringung (x, y) als geschlossenes Vieleck."""
+    __slots__ = ("form", "quer", "tief", "r", "punkte")
+
+    def __init__(self, punkte):
+        self.form, self.r, self.punkte = "vieleck", 0.0, [(float(x), float(y)) for x, y in punkte]
+        self.tief = max(p[0] for p in self.punkte) - min(p[0] for p in self.punkte)
+        self.quer = max(p[1] for p in self.punkte) - min(p[1] for p in self.punkte)
+
+    def umriss(self, schritte=SCHRITTE):
+        """Punkte entlang des Vielecks, jede Ecke dabei, die Kanten je nach Länge unterteilt (zusammen ≈ schritte)."""
+        pk = self.punkte
+        kanten = [(pk[i], pk[(i + 1) % len(pk)]) for i in range(len(pk))]
+        umfang = sum(math.dist(a, b) for a, b in kanten) or 1.0
+        out = []
+        for a, b in kanten:
+            n = max(1, math.ceil(schritte * math.dist(a, b) / umfang))
+            out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+        return out
+
+
+def offen(qs):
+    """True beim offenen Profil mit Wandquerschnitt als Vieleck (Gegenrohr: siehe OFFEN)."""
+    return qs.form in OFFEN and not qs.r and len(qs.umriss) == 1 and len(qs.umriss[0]) >= 3
 
 
 def gegen_lesen(e):
@@ -189,7 +220,9 @@ def querschnitt_gegen(g, mit_spalt=True):
 
 
 def wand_innen(qs, g):
-    """Wanddicke für Kontakt innen, sonst 0."""
+    """Wanddicke für Kontakt innen, sonst 0 (offenes Profil: jeder Punkt der Wand liegt auf, immer 0)."""
+    if offen(qs):
+        return 0.0
     return float(qs.wand or 0) if (g or {}).get("kontakt") == KONTAKT_INNEN else 0.0
 
 
@@ -198,6 +231,8 @@ def querschnitt_rohr(qs, lage=WAAGERECHT):
     Gegenrohrs (waagerecht u, senkrecht v), y = quer dazu."""
     if qs.r:
         return Querschnitt(RUND, 2 * qs.r)
+    if offen(qs):
+        return Vieleck([_xy(u, v, lage) for u, v in qs.umriss[0]])
     if lage == SENKRECHT:
         return Querschnitt(RECHTECK, qs.B, qs.H, qs.radius)
     return Querschnitt(RECHTECK, qs.H, qs.B, qs.radius)
@@ -292,7 +327,14 @@ def ende_gegen(qs, g):
     """Ende auf dem Gegenrohr g: dict(laenge, tiefe, kurve) wie ende(); ValueError bei unmöglichen Maßen. Mit
     zweitem Gegenrohr (Y-/K-Knoten): echte Länge der Schnittkante an der inneren Hülle beider Rohre (E7)."""
     if qs.form not in ENDE_FORMEN:
-        raise ValueError("Gegenrohr nur bei Rund-, Quadrat-, Rechteckrohr und Flachoval.")
+        raise ValueError("Gegenrohr nur bei Rund-, Quadrat-, Rechteckrohr, Flachoval und offenen Profilen "
+                         "(U, L, C, T, I/H).")
+    if offen(qs):
+        if zweites(g):
+            raise ValueError("Zweites Gegenrohr (Y-/K-Knoten) nur bei geschlossenen Profilen.")
+        k = kurve(querschnitt_rohr(qs, g.get("lage")), querschnitt_gegen(g), _alpha(g), _f(g.get("versatz")))
+        zs = [p[2] for p in k]
+        return dict(laenge=_laenge(k) / 2, tiefe=max(zs) - min(zs), kurve=k)
     if zweites(g):
         k = _kante_zwei(qs, g)
         zs = [p[2] for p in k]
