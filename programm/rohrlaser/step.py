@@ -929,6 +929,69 @@ def gehrung_aus_umriss(qs, umriss):
 
 ROHRANSCHLUSS = "Rohranschluss"     # Form eines Endes, das auf einem Gegenrohr sitzt (aus der STEP erkannt)
 GEGEN_TOL = 0.1           # mm: so genau muss das Gegenrohr den gemessenen Umriss treffen (wie GEHRUNG_2D_TOL)
+SATTEL_TOL = 0.03         # mm: Sattel aus dem Umriss allein (sattel_aus_umriss, Punkte auf 0,01 mm gerundet)
+
+
+def sattel_aus_umriss(qs, umriss):
+    """Sattel (Gegenrohr rechtwinklig, ohne Versatz) aus dem Umriss eines komplexen Rundrohr-Endes, wenn die Messung
+    keine Zylinderfläche des Gegenrohrs liefert (Netz-/B-Spline-Fläche, z. B. STEP aus dem eigenen Export: S7
+    Rundreise, ein Sattel Ø 76,1 kam als „komplex“ zurück). Ø aus der Tiefe t: R = (r² + t²) / 2t; die Achse zeigt
+    auf die tiefsten Stellen. Gilt nur, wenn das Gegenrohr den Umriss überall auf GEGEN_TOL trifft
+    (gegen_aus_messung) – sonst None und das Ende bleibt komplex wie gemessen."""
+    if not qs.r or not umriss or len(umriss) < 3:
+        return None
+    xs = [float(p[1]) for p in umriss]
+    t = max(xs) - min(xs)
+    if t <= 0.5 or min(xs) > 0.05:
+        return None
+    rg = (qs.r ** 2 + t * t) / (2 * t)
+    if rg < qs.r - 1e-6:
+        return None
+    s_tief = float(max(umriss, key=lambda p: float(p[1]))[0])
+    (u, v), _ = qs.s_zu_uv(s_tief % qs.umfang)
+    # die tiefste Stelle liegt in Richtung der Achse des Gegenrohrs ((sin θ, cos θ) = (u, v), wie eine Gehrung)
+    a = math.degrees(math.atan2(u, v))
+    for th in sorted({round((a + k) % 360, 2) for k in (0, 180)}):
+        g = gegen_aus_messung(qs, dict(d=round(2 * rg, 2), richtung=th), umriss)
+        g = _sattel_d_nachziehen(qs, g, umriss) if g else None
+        if g:
+            return g
+    return None
+
+
+def _sattel_d_nachziehen(qs, g, umriss):
+    """Ø des Gegenrohrs an den Punkten des Umrisses nachziehen (die Tiefe allein ist auf 0,01 mm gerundet, der Ø lag
+    so 0,03 mm daneben): kleinste Fehlerquadratsumme (mittelt die Rundung der Punkte), ±1 mm um den Startwert, auf
+    0,01 mm; gegen_aus_messung hat den Umriss schon auf GEGEN_TOL geprüft."""
+    from . import durchdringung as dd, skizze as sk
+    orte = []
+    for s_, x in umriss:
+        (u, v), _ = qs.s_zu_uv(float(s_) % qs.umfang)
+        ur, vr, _ = sk.rund_ort(qs, u, v)
+        orte.append((ur, vr, float(x)))
+
+    def fehler(d):
+        h = dict(g, d=d)
+        try:
+            return sum((dd.schnitt_x(qs, h, u, v) - x) ** 2 for u, v, x in orte)
+        except (ValueError, ZeroDivisionError):
+            return math.inf
+    lo, hi = max(2 * qs.r, g["d"] - 1.0), g["d"] + 1.0
+    for _ in range(40):                         # Goldener Schnitt
+        m1, m2 = hi - (hi - lo) * 0.618, lo + (hi - lo) * 0.618
+        if fehler(m1) <= fehler(m2):
+            hi = m2
+        else:
+            lo = m1
+    d = round((lo + hi) / 2, 2)
+    g = dict(g, d=d) if fehler(d) <= fehler(g["d"]) else g
+    try:
+        weit = max(abs(dd.schnitt_x(qs, g, u, v) - x) for u, v, x in orte)
+    except (ValueError, ZeroDivisionError):
+        return None
+    # ohne Zylinderfläche der Messung strenger als GEGEN_TOL: ein Fischmaul mit Langloch am Ende (S08) passte sonst
+    # „auf 0,1 mm“ und lag im Editor 0,27 mm neben der STEP
+    return g if weit <= SATTEL_TOL else None
 
 
 def gegen_aus_messung(qs, gm, umriss):
@@ -1190,6 +1253,16 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                         e["d3"] = True
                 else:
                     e["aussen_mass"] = True     # schon 2D in der STEP: Außenkante auf der Gehrungsfläche wie dort
+                if d.get("form") == "Gehrung" and abs(e["winkel"]) >= 80 and (mform == "Rundrohr" or mkasten):
+                    # ab 80° rechnet schneidweg keine Gehrung (Schnittlänge = Messung): Verlauf als Umriss, damit
+                    # Skizze und 3D wie die STEP zeichnen (Befund E08, vorher gerade gezeichnet)
+                    try:
+                        from . import skizze as sk_
+                        um = sk_.gehrung_umriss(sk_querschnitt(mform, ma, mb, _wand(m), r_mess), e)
+                    except (ValueError, TypeError, ZeroDivisionError):
+                        um = None
+                    if um:
+                        e["umriss"] = um
             if d.get("schwenk") is not None:
                 e["schwenk"] = round(float(d["schwenk"]), 2)
             if d.get("fase") and _z(d, "fase_tiefe") > 0:
@@ -1225,6 +1298,8 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
                 g2 = gg = None
                 if um and not ausflug and d.get("gegenrohr"):  # Rohranschluss: als Gegenrohr bearbeitbar
                     gg = gegen_aus_messung(sk_querschnitt(mform, ma, mb, _wand(m), r_mess), d["gegenrohr"], um)
+                elif um and not ausflug and mform == "Rundrohr":
+                    gg = sattel_aus_umriss(sk_querschnitt(mform, ma, mb, _wand(m), r_mess), um)
                 if gg:
                     e.update(gegen=gg, form=ROHRANSCHLUSS)
                     e.pop("schwenk", None)
@@ -4247,6 +4322,16 @@ def uebernehmen(messwerte, positionen, k, gewinde_zeilen, maschine, werkstoff=No
                     from . import step_gegenprobe, tempo
                     with tempo.abschnitt("STEP: Gegenprobe Rohr"):
                         ab = step_gegenprobe.abweichung(m, profile[pid], vergleich_wie_step(rechner), p["laenge"])
+                        fasen = fase_zonen(m, p["laenge"])
+                        if ab and fasen and step_gegenprobe.hinweis(*ab) and \
+                                profile[pid].get("form") in step_gegenprobe.FORMEN:
+                            # Fase am Ende wird nicht gelasert: wie vor dem Prüfdialog (rohr_gegenprobe) nicht
+                            # vergleichen, sonst stand an der Position eine Abweichung, die der Prüfdialog nicht
+                            # zeigte (Befund T09/REF08)
+                            ohne_fase = step_gegenprobe.abweichung(m, profile[pid], vergleich_wie_step(rechner),
+                                                                   p["laenge"], fasen)
+                            if ohne_fase and not step_gegenprobe.hinweis(*ohne_fase):
+                                ab = ohne_fase
                     if ab:
                         p["_step_abweichung"] = round(ab[0], 2)
                         h = step_gegenprobe.hinweis(*ab)

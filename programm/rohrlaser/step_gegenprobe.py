@@ -308,7 +308,8 @@ def _abweichung(st, profil, eingaben, laenge, ohne=()):
         return None
     if profil.get("form") in OFFEN:
         return _abweichung_offen(lin(st, "EA"), sk_, lin(st, "EB"), lin(mod, "EA"), mk, lin(mod, "EB"),
-                                 float(profil.get("wand") or 0), rohr3d.ABSTAND)
+                                 float(profil.get("wand") or 0), rohr3d.ABSTAND,
+                                 senkung=any(k.get("art") == "Senkung" for k in eingaben.get("konturen") or ()))
     weite, ab = WEITE, rohr3d.ABSTAND
     # Konturlinien liegen in beiden Netzen um ABSTAND über der Wand, Linien der Enden auf der Kante; eine Kante kann
     # in der STEP zur Kontur und im Editor zum Ende gehören (Ausklinkung) – darum gegen beide Arten
@@ -407,7 +408,7 @@ def _ausrichten(mod_a, st_a, abstand, mod_rest=(), st_rest=()):
     return dd, c, s, sp, sh
 
 
-def _abweichung_offen(st_a, st_k, st_b, mod_a, mod_k, mod_b, wand, abstand):
+def _abweichung_offen(st_a, st_k, st_b, mod_a, mod_k, mod_b, wand, abstand, senkung=False):
     """Offenes Profil: Modell an Ende A ausrichten, dann Ende B und Konturen vergleichen. Konturkanten der STEP liegen
     auf beiden Seiten der Wand: STEP → Modell darf um die Wandstärke weiter weg liegen. Ergebnis wie abweichung,
     der Wert über GRENZE_OFFEN auf GRENZE umgerechnet (Hinweis ab GRENZE)."""
@@ -426,7 +427,11 @@ def _abweichung_offen(st_a, st_k, st_b, mod_a, mod_k, mod_b, wand, abstand):
         mod, st = (mk, st_k) if ist_k else (mb, st_b)
         if not st and not mod:
             continue
-        if ist_k:
+        if ist_k and senkung:
+            # Senkung: die Bohrung liegt unter dem Kegel, nicht auf der Wand (wie bei Rohren; Befund K06)
+            hin, wo_h = 0.0, None
+            zurueck, wo_z = _weitester(st, mk, mb, WEITE + wand, abstand)
+        elif ist_k:
             hin, wo_h = _weitester(mod, st_k + st_b, [], WEITE + wand, abstand)
             zurueck, wo_z = _weitester(st, mk, mb, WEITE + wand, abstand)
         else:
