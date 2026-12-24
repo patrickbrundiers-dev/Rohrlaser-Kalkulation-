@@ -257,6 +257,7 @@ TESTS = [
     "test_offen_gegen_s2d_2412.py",
     "test_live_pruefung_s3_2412.py",
     "test_bezug_s4_2412.py",
+    "test_mehrfach_s4b_2412.py",
     "test_konturvorlagen.py", "test_dxf_import.py", "test_dxf_ansichten.py", "test_dxf_rohr.py", "test_dxf_varianten.py", "test_dxf_robust.py", "test_schnittflaeche.py", "test_innenkante.py", "test_bohrung_scharfkantig.py", "test_varianten_matrix.py", "test_gegenrohr.py", "test_editor_griffe.py", "test_gehrung_beide_richtungen.py", "test_modell_schnitte.py", "test_schneidfolge.py", "test_biegerohr.py", "test_knickrahmen.py",
     "test_enden_s2_1612.py",
     "test_yk_knoten_s2_1612.py",

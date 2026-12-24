@@ -70,6 +70,9 @@ class Skizze(QWidget):
         self.druck = False          # True: ohne Bedienhinweise und Markierung (Zeichnung als PDF)
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
+        self.mehrfach = []          # S4 Teil 2: Zeilen der Mehrfachauswahl (Umschalt+Klick), erste = Bezug
+        self.messen = False         # S4 Teil 2: Messwerkzeug der Abwicklung an (zwei Klicks)
+        self._mess = []             # Messpunkte [(x, t)] in mm (t = echte Außenhaut ab Rand oben)
         self._bezug_felder = []     # S4: [(QRectF, Maß aus bezug_kern, Lage-dict)] der Maßkette der Auswahl
         self._fang_linien = []      # S4: Hilfslinien der Fangpunkte beim Verschieben [(achse, Wert)]
         self._griffe = []           # P1: [(QPointF, Griff (griff_kern), Lage-dict, Mitte QPointF)] der Auswahl
@@ -197,6 +200,8 @@ class Skizze(QWidget):
                 self._live_zeichnen(g, a)
             if a[0] == "abw" and not self.druck:
                 self._bezug_zeichnen(g, a)
+                self._mehrfach_zeichnen(g, a)
+                self._mess_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
         self._bemassung(g, ansichten, lagen)
@@ -1159,6 +1164,17 @@ class Skizze(QWidget):
 
     def mousePressEvent(self, ereignis):
         pos = ereignis.position()
+        if self.messen and self.modus == ABWICKLUNG and ereignis.button() == Qt.LeftButton:
+            p_ = self._mess_punkt(pos)                  # S4: Messwerkzeug, zwei Klicks
+            if p_ is not None:
+                self._mess = [p_] if len(self._mess) != 1 else self._mess + [p_]
+                self.update()
+            return
+        if ereignis.button() == Qt.RightButton and self.modus == ABWICKLUNG and len(self.mehrfach) >= 2:
+            t_ = self.treffer_bei(pos)
+            if t_ and t_[0]["zeile"] in self.mehrfach:
+                self.gruppe_menue(ereignis.globalPosition().toPoint())
+                return
         if ereignis.button() == Qt.RightButton and self.modus == ABWICKLUNG:
             gr = self.griff_bei(pos)
             if gr and gr[1]["feld"] == "ecke":      # P2: Rechtsklick auf einen Eckpunkt löscht ihn
@@ -1191,11 +1207,19 @@ class Skizze(QWidget):
                                 e0=dict(self.eingaben.get(eg[1]) or {}))
             return
         t = self.treffer_bei(pos) if ereignis.button() == Qt.LeftButton else None
+        if t and ereignis.modifiers() & Qt.ShiftModifier and self.modus == ABWICKLUNG:
+            self.mehrfach_umschalten(t[0]["zeile"])     # S4: Umschalt+Klick nimmt in die Auswahl auf bzw. heraus
+            return
         if t:
             d, a = t
+            if d["zeile"] not in self.mehrfach:
+                self.mehrfach = []
             self.markieren(d["zeile"])
             self.gewaehlt.emit(d["zeile"])
-            self._ziehen = dict(art="kontur", start=pos, lage=d, ansicht=a, e=dict(d["eingabe"]))
+            gruppe = [r for r in self.mehrfach if r != d["zeile"]]
+            ks = self.eingaben.get("konturen") or []
+            self._ziehen = dict(art="kontur", start=pos, lage=d, ansicht=a, e=dict(d["eingabe"]), gruppe=gruppe,
+                                g0={r: dict(ks[r]) for r in gruppe if r < len(ks)})
             self._live_start(d["zeile"])
         else:
             self._ziehen = dict(art="bild", start=pos, pan=QPointF(self.pan))
@@ -1267,6 +1291,8 @@ class Skizze(QWidget):
                 if v is None:
                     e.pop(k_, None)
             self._live_pruefen(z, fangen=not (ereignis.modifiers() & Qt.AltModifier))
+            if z.get("gruppe"):
+                self._gruppe_mitziehen(z)
             self.update()
 
     def mouseReleaseEvent(self, ereignis):
@@ -1276,6 +1302,11 @@ class Skizze(QWidget):
         self._fang_linien = []
         if z and z["art"] in ("kontur", "griff", "ecke") and z.get("neu"):
             self.verschoben.emit(z["lage"]["zeile"], z["neu"])     # ein Rückgängig-Schritt für den ganzen Zug
+        if z and z["art"] == "kontur" and z.get("neu"):
+            for r, neu in (z.get("gruppe_neu") or {}).items():   # S4: Gruppe (gleicher Rückgängig-Schritt)
+                self.verschoben.emit(r, neu)
+        elif z and z["art"] == "kontur" and z.get("gruppe"):
+            self.mehrfach = []          # Klick ohne Ziehen auf ein Glied der Auswahl: nur noch diese Kontur
         if z and z["art"] == "ende":
             if z.get("neu"):
                 self.ende_geaendert.emit(z["seite"], z["neu"])     # P3: ein Schritt für den ganzen Zug
@@ -1445,6 +1476,154 @@ class Skizze(QWidget):
                 neu.update(self._seite_werte(seite, round(q, 3)))
                 self._fang_linien.append(("s", sk.s_lage(self.qs, dict(e, q=q))))
         return neu
+
+    # ------------------------------------------------------------------ S4 Teil 2: Mehrfachauswahl und Messen
+    def mehrfach_umschalten(self, zeile):
+        """Kontur zeile in die Mehrfachauswahl aufnehmen bzw. herausnehmen (die gewählte Kontur ist der Bezug)."""
+        if not self.mehrfach and self.markiert is not None and self.markiert != zeile:
+            self.mehrfach = [self.markiert]
+        if zeile in self.mehrfach:
+            self.mehrfach.remove(zeile)
+        else:
+            self.mehrfach.append(zeile)
+        if self.mehrfach and self.markiert not in self.mehrfach:
+            self.markieren(self.mehrfach[0])
+            self.gewaehlt.emit(self.mehrfach[0])
+        self.update()
+
+    def _gruppe_mitziehen(self, z):
+        """Die übrigen Konturen der Auswahl wandern um denselben Weg wie die gezogene (längs und am Umfang)."""
+        from . import bezug_kern as bk
+        e0, e = z["e"], self.eingaben["konturen"][z["lage"]["zeile"]]
+        dx = (_z(e.get("x")) - _z(e0.get("x"))) if e.get("x") is not None and e0.get("x") is not None else 0.0
+        ds = 0.0
+        if z["ansicht"][0] == "abw":
+            ds = sk.s_lage(self.qs, e) - sk.s_lage(self.qs, e0)
+            u = self.qs.umfang
+            if u and not sk._offen(self.qs):
+                ds = (ds + u / 2) % u - u / 2
+        tmp = dict(konturen=[z["g0"].get(r, {}) for r in range(len(self.eingaben["konturen"]))])
+        neu = bk.gruppe_rohr(self.qs, tmp, z["gruppe"], dx, ds, self.L)
+        for r in z["gruppe"]:
+            k = dict(z["g0"][r])
+            for k_, v in (neu.get(r) or {}).items():
+                if v is None:
+                    k.pop(k_, None)
+                else:
+                    k[k_] = v
+            self.eingaben["konturen"][r] = k
+        z["gruppe_neu"] = neu
+
+    def gruppe_menue(self, wo):
+        """Rechtsklick auf die Mehrfachauswahl: längs/quer ausrichten (auf die zuerst gewählte), längs verteilen."""
+        from PySide6.QtWidgets import QMenu
+        m = QMenu(self)
+        bezug = self.mehrfach[0]
+        m.addAction(f"Längs ausrichten (Lage wie Zeile {bezug + 1})", lambda: self.gruppe_ausrichten("x"))
+        m.addAction(f"Am Umfang ausrichten (Seite/quer wie Zeile {bezug + 1})", lambda: self.gruppe_ausrichten("s"))
+        a = m.addAction("Längs gleichmäßig verteilen", self.gruppe_verteilen)
+        a.setEnabled(len(self.mehrfach) >= 3)
+        m.addSeparator()
+        m.addAction("Auswahl aufheben", self.mehrfach_aufheben)
+        m.popup(wo)
+        return m
+
+    def gruppe_ausrichten(self, achse):
+        from . import bezug_kern as bk
+        neu = bk.ausrichten_rohr(self.qs, self.lagen(), self.mehrfach, self.mehrfach[0], achse)
+        for r, n in neu.items():
+            self.verschoben.emit(r, n)
+        self.update()
+        return neu
+
+    def gruppe_verteilen(self):
+        from . import bezug_kern as bk
+        neu = bk.verteilen_rohr(self.lagen(), self.mehrfach)
+        for r, n in neu.items():
+            self.verschoben.emit(r, n)
+        self.update()
+        return neu
+
+    def mehrfach_aufheben(self):
+        self.mehrfach = []
+        self.update()
+
+    def _mehrfach_zeichnen(self, g, a):
+        if len(self.mehrfach) < 2:
+            return
+        g.save()
+        g.setBrush(Qt.NoBrush)
+        g.setPen(QPen(FARBE_WAHL, 2.2, Qt.DashLine))
+        for d in self.lagen():
+            if d["zeile"] in self.mehrfach:
+                pts = self._abw_kontur(d)
+                if len(pts) >= 2:
+                    g.drawPolygon(QPolygonF([self._bild(a, x_, s_) for x_, s_ in pts]))
+        g.restore()
+
+    def _mess_ansicht(self):
+        return next((a for a in self._ansichten() if a[0] == "abw"), None)
+
+    def _mess_punkt(self, pos):
+        """Bildpunkt -> (x, t) in mm der Abwicklung, gefangen auf Mitten und Ecken der Konturen und die Enden."""
+        a = self._mess_ansicht()
+        if a is None:
+            return None
+        m = self.massstab()
+        o = self._bild(a, 0, a[3])
+        x, t = (pos.x() - o.x()) / m, (pos.y() - o.y()) / m
+        tm = self.mantel.t(a[3])
+        kand = [(0.0, t), (self.L, t)]
+        for d in self.lagen():
+            pts = self._abw_kontur(d)
+            if pts:
+                kand += [(x_, self.mantel.t(s_) - tm) for x_, s_ in pts]
+                xs, ss = [p_[0] for p_ in pts], [p_[1] for p_ in pts]
+                kand.append(((min(xs) + max(xs)) / 2, self.mantel.t((min(ss) + max(ss)) / 2) - tm))
+        tol = FANG_PX / max(m, 1e-9)
+        best = min(kand, key=lambda k: (k[0] - x) ** 2 + (k[1] - t) ** 2)
+        if (best[0] - x) ** 2 + (best[1] - t) ** 2 <= tol * tol:
+            return best
+        return (x, t)
+
+    def mess_text(self):
+        from . import bezug_kern as bk
+        if len(self._mess) != 2:
+            return ""
+        (x0, t0), (x1, t1) = self._mess
+        return bk.messen_text(x1 - x0, t1 - t0)
+
+    def _mess_zeichnen(self, g, a):
+        if not self.messen or not self._mess:
+            return
+        m = self.massstab()
+        o = self._bild(a, 0, a[3])
+        pk = [QPointF(o.x() + x_ * m, o.y() + t_ * m) for x_, t_ in self._mess]
+        g.save()
+        g.setPen(QPen(FARBE_HOVER, 1.6))
+        for p_ in pk:
+            g.drawLine(QPointF(p_.x() - 5, p_.y()), QPointF(p_.x() + 5, p_.y()))
+            g.drawLine(QPointF(p_.x(), p_.y() - 5), QPointF(p_.x(), p_.y() + 5))
+        if len(pk) == 2:
+            g.setPen(QPen(FARBE_HOVER, 1.4, Qt.DashLine))
+            g.drawLine(pk[0], pk[1])
+            g.drawLine(pk[0], QPointF(pk[1].x(), pk[0].y()))
+            g.drawLine(QPointF(pk[1].x(), pk[0].y()), pk[1])
+            t = self.mess_text()
+            fm = g.fontMetrics()
+            r = QRectF((pk[0].x() + pk[1].x()) / 2 + 8, (pk[0].y() + pk[1].y()) / 2 - 22,
+                       fm.horizontalAdvance(t) + 10, 18)
+            g.setPen(QPen(FARBE_HOVER, 1.0))
+            g.setBrush(QBrush(QColor(Qt.white)))
+            g.drawRect(r)
+            g.drawText(r, Qt.AlignCenter, t)
+        g.restore()
+
+    def messen_setzen(self, an):
+        self.messen = bool(an)
+        self._mess = []
+        self.setCursor(Qt.CrossCursor if self.messen else Qt.ArrowCursor)
+        self.update()
 
     def bezug_bei(self, pos):
         return next(((r, m_, d) for r, m_, d in self._bezug_felder if r.adjusted(-3, -3, 3, 3).contains(pos)), None)

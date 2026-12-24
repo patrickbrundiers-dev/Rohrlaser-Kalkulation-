@@ -39,12 +39,19 @@ class AbwicklungFenster(QDialog):
             self.bild.geaendert.connect(d.skizze_geaendert)
         self.bild.setToolTip("Abwicklung des Teils: Klick wählt eine Kontur, Ziehen verschiebt sie; Griffe an den Enden "
                              "ändern Gehrung und Endkontur; Mausrad zoomt, "
-                             "Doppelklick passt ein. Esc schließt das Fenster, der Editor bleibt offen.")
+                             "Doppelklick passt ein; Umschalt+Klick wählt mehrere Konturen (gemeinsam ziehen, Rechtsklick: "
+                             "ausrichten, verteilen). Esc schließt das Fenster, der Editor bleibt offen.")
         lay.addWidget(self.bild, 1)
         unten = QHBoxLayout()
         hinweis = QLabel("Esc schließt dieses Fenster, der Editor bleibt offen.")
         hinweis.setObjectName("nebentext")
         unten.addWidget(hinweis, 1)
+        if rahmen.art == "rohr":            # S4 Teil 2 (24.12.2026): Messen in der Abwicklung, zwei Klicks
+            self.messen = QCheckBox("Messen")
+            self.messen.setToolTip("Zwei Klicks in die Abwicklung messen den Abstand längs, am Umfang (echte "
+                                   "Außenhaut) und direkt; fängt auf Mitten und Ecken der Konturen und an den Enden")
+            self.messen.toggled.connect(self.bild.messen_setzen)
+            unten.addWidget(self.messen)
         self.gegenprobe = QLabel("")
         self.gegenprobe.setWordWrap(True)
         self.gegenprobe.hide()

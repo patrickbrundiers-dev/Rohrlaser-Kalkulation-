@@ -91,6 +91,7 @@ class BlechSkizze(QWidget):
         self._maus = None
         self._k_griffe = []             # P5: [(QPointF, Zeile, Griff)] der gewählten Innenkontur
         self.live = ""                  # P5: Maß am Mauszeiger beim Ziehen eines Griffs
+        self.mehrfach = []              # S4 Teil 2: Zeilen der Mehrfachauswahl (Umschalt+Klick), erste = Bezug
         self._bezug_felder = []         # S4: [(QRectF, Maß aus bezug_kern, Zeile)] der Maßkette der Auswahl
         self.verletzt = []              # S3: verletzte Regeln der gezogenen Kontur (live_pruefung)
         self._live_pr = None
@@ -344,6 +345,8 @@ class BlechSkizze(QWidget):
                 p.drawRect(QRectF(q.x() - 4.5, q.y() - 4.5, 9, 9))
         p.setBrush(stil.farbe(design.KARTE))
         self._bezug_zeichnen(p)
+        if len(self.mehrfach) >= 2 and not self.mini:
+            self._mehrfach_zeichnen(p)
         if self.verletzt and self._ziehen:
             self._live_zeichnen(p)
         if self.live and self._ziehen and self._ziehen.get("jetzt") is not None \
@@ -500,6 +503,11 @@ class BlechSkizze(QWidget):
             self._fest = self._rahmen
             self._live_start(t[1][0])
             return
+        if art == "kontur" and ereignis.modifiers() & Qt.ShiftModifier and not self.mini:
+            self.mehrfach_umschalten(t[1])      # S4: Umschalt+Klick nimmt in die Auswahl auf bzw. heraus
+            return
+        if art != "kontur" or t[1] not in self.mehrfach:
+            self.mehrfach = []
         mid = {"kontur": f"kontur:{t[1]}" if t else None, "biegung": f"biegung:{t[1]}" if t else None}.get(art, "teil")
         self.markieren(mid)
         self.gewaehlt.emit(mid)
@@ -551,6 +559,8 @@ class BlechSkizze(QWidget):
         self.eingaben, self.zuschnitt = neu, zs
         if z["t"][0] == "kontur":
             self._live_pruefen(z, not (ereignis.modifiers() & Qt.AltModifier))
+            if len(self.mehrfach) >= 2 and z["t"][1] in self.mehrfach:
+                self._gruppe_mitziehen(z)
         self.update()
 
     # ------------------------------------------------------------------ S3 Live-Prüfung beim Ziehen
@@ -669,6 +679,8 @@ class BlechSkizze(QWidget):
         self.live = ""
         self._fest = None
         self.verletzt, self._live_pr = [], None
+        if z and not z.get("neu") and z["t"][0] == "kontur" and self.mehrfach:
+            self.mehrfach = []          # S4: Klick ohne Ziehen auf ein Glied der Auswahl: nur noch diese Kontur
         if z and z.get("neu"):
             self._melden(z["neu"])
         self.update()
@@ -680,6 +692,74 @@ class BlechSkizze(QWidget):
         bf = next((b for b in self._bezug_felder if b[0].adjusted(-3, -3, 3, 3).contains(ereignis.position())), None)
         if bf is not None:                      # S4: Maß der Maßkette eingeben
             self.bezug_bearbeiten(bf)
+
+    # ------------------------------------------------------------------ S4 Teil 2: Mehrfachauswahl
+    def mehrfach_umschalten(self, zeile):
+        """Kontur zeile in die Mehrfachauswahl aufnehmen bzw. herausnehmen (die gewählte Kontur ist der Bezug)."""
+        akt = int(self.markiert.split(":")[1]) if (self.markiert or "").startswith("kontur:") else None
+        if not self.mehrfach and akt is not None and akt != zeile:
+            self.mehrfach = [akt]
+        if zeile in self.mehrfach:
+            self.mehrfach.remove(zeile)
+        else:
+            self.mehrfach.append(zeile)
+        if self.mehrfach and akt not in self.mehrfach:
+            self.markieren(f"kontur:{self.mehrfach[0]}")
+            self.gewaehlt.emit(f"kontur:{self.mehrfach[0]}")
+        self.update()
+
+    def _gruppe_mitziehen(self, z):
+        """Die übrigen Konturen der Auswahl wandern um denselben Weg wie die gezogene."""
+        from . import bezug_kern as bk
+        r0 = z["t"][1]
+        try:
+            alt_m = {i: (cx, cy) for i, cx, cy in bz.kontur_mitten(z["e"], blech.zuschnitt(z["e"]))}
+            neu_m = {i: (cx, cy) for i, cx, cy in bz.kontur_mitten(self.eingaben, self.zuschnitt)}
+        except (ValueError, TypeError, KeyError):
+            return
+        if r0 not in alt_m or r0 not in neu_m:
+            return
+        dx, dy = neu_m[r0][0] - alt_m[r0][0], neu_m[r0][1] - alt_m[r0][1]
+        neu = bk.gruppe_blech(z["e"], blech.zuschnitt(z["e"]), [r for r in self.mehrfach if r != r0], dx, dy)
+        e = json.loads(json.dumps(self.eingaben))
+        for r, n in neu.items():
+            e["konturen"][r].update(n)
+        self.eingaben = e
+        z["neu"] = e
+
+    def _gruppe_setzen(self, neu):
+        if not neu:
+            return neu
+        e = bz.festgehalten(self.eingaben, self.zuschnitt)
+        for r, n in neu.items():
+            e["konturen"][r].update(n)
+        self._melden(e)
+        return neu
+
+    def gruppe_ausrichten(self, achse):
+        from . import bezug_kern as bk
+        return self._gruppe_setzen(bk.ausrichten_blech(self.eingaben, self.zuschnitt, self.mehrfach,
+                                                        self.mehrfach[0], achse))
+
+    def gruppe_verteilen(self, achse):
+        from . import bezug_kern as bk
+        return self._gruppe_setzen(bk.verteilen_blech(self.eingaben, self.zuschnitt, self.mehrfach, achse))
+
+    def mehrfach_aufheben(self):
+        self.mehrfach = []
+        self.update()
+
+    def _mehrfach_zeichnen(self, p):
+        from . import skizze as sk
+        p.save()
+        p.setBrush(Qt.NoBrush)
+        p.setPen(QPen(stil.farbe_fest(design.AKZENT), 2.0, Qt.DashLine))
+        for i, cx, cy in bz.kontur_mitten(self.eingaben, self.zuschnitt):
+            if i in self.mehrfach:
+                pts = sk.umriss_kontur(self.eingaben["konturen"][i]) or []
+                if len(pts) >= 2:
+                    p.drawPolygon(QPolygonF([self.px(cx + dx, cy + dy) for dx, dy in pts]))
+        p.restore()
 
     # ------------------------------------------------------------------ S4 Bezugsmaße
     def _bezug_zeichnen(self, p):
@@ -785,6 +865,17 @@ class BlechSkizze(QWidget):
         m = QMenu(self)
         q, tol = self.mm(QPointF(pos)), self._tol()
         t = self.treffer(QPointF(pos))
+        if t and t[0] == "kontur" and len(self.mehrfach) >= 2 and t[1] in self.mehrfach:   # S4: Mehrfachauswahl
+            b = self.mehrfach[0]
+            m.addAction(f"Waagerecht ausrichten (Höhe wie Kontur {b + 1})", lambda: self.gruppe_ausrichten("y"))
+            m.addAction(f"Senkrecht ausrichten (Lage wie Kontur {b + 1})", lambda: self.gruppe_ausrichten("x"))
+            a = m.addAction("Waagerecht gleichmäßig verteilen", lambda: self.gruppe_verteilen("x"))
+            a.setEnabled(len(self.mehrfach) >= 3)
+            a = m.addAction("Senkrecht gleichmäßig verteilen", lambda: self.gruppe_verteilen("y"))
+            a.setEnabled(len(self.mehrfach) >= 3)
+            m.addSeparator()
+            m.addAction("Auswahl aufheben", self.mehrfach_aufheben)
+            return m
         if t and t[0] == "pecke":       # P5: Eckpunkt eines Polygons (Innenkontur) löschen
             r, i = t[1]
             z = self.eingaben["konturen"][r]
