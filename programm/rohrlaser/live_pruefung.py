@@ -14,6 +14,7 @@ Tempo: die übrigen Konturen werden beim Druck einmal vorbereitet (Linienzug, H�
 nur die gezogene gegen die Nachbarn, deren Hüllrechteck näher als die Grenze liegt.
 """
 import math
+import sys
 
 from . import dfm
 
@@ -24,8 +25,8 @@ def regeln_aktuell():
     """Aktive Prüfregeln {Regel: (Grenzwert, Stufe)} aus der Datenbank des Benutzers (wie die Messung im 3D), sonst
     die Vorgaben."""
     try:
-        from . import ansicht3d
-        db = getattr(ansicht3d, "_speicher", None)
+        # ohne Import: live_pruefung bleibt Qt-frei; die 3D-Ansicht hält die Datenbank, wenn sie geladen ist
+        db = getattr(sys.modules.get(f"{__package__}.ansicht3d"), "_speicher", None)
         return dfm.regeln(db.zeilen("pruefregeln")) if db is not None else dfm.regeln()
     except Exception:       # noqa: BLE001 – Prüfregeln sind Zusatz: Vorgaben
         return dfm.regeln()
