@@ -57,11 +57,12 @@ try:
     raise AssertionError("Gehrung + Gegenrohr")
 except ValueError as f:
     assert "Gehrungswinkel 0" in str(f)
-try:
-    sw.ende(dict(form="U-Profil", a=80, b=45, wand=6), gegen=dict(d=100))
-    raise AssertionError("U-Profil")
+try:                    # S2 Teil 4 (24.12.2026): offene Profile gehen jetzt, Flachstahl weiterhin nicht
+    sw.ende(dict(form="Flachstahl", a=80, b=8, wand=8), gegen=dict(d=100))
+    raise AssertionError("Flachstahl")
 except ValueError as f:
-    assert "nur bei Rund-" in str(f)
+    assert "nur bei Rund-" in str(f), f
+assert sw.ende(dict(form="U-Profil", a=80, b=45, wand=6), gegen=dict(d=100))[0] > 0
 r = sw.rechnen(dict(a=dict(gegen=dict(d=80, winkel=20, versatz=5)), b={}, konturen=[]), RR, GRENZEN)
 assert not r["fehler"] and r["felder"]["a_gerade"] == "nein" and r["felder"]["a_ende"] is None
 assert r["schritte"][0]["text"] == "Anfangsschnitt auf Gegenrohr Ø 80 schräg 20°, Versatz 5", r["schritte"][0]["text"]

@@ -117,7 +117,7 @@ ok("G2 Griffe: längs mit Raster und Alt, Live-Maß, ein Rückgängig-Schritt; q
 ed.waehlen("kontur:2")
 a.grab()
 arten = {m["art"]: m for m in w._mass_felder}
-assert set(arten) == {"a", "b", "nachbar"} and arten["a"]["wert"] == 180 and arten["b"]["wert"] == 320
+assert set(arten) == {"a", "b", "nachbar", "mitte"} and arten["a"]["wert"] == 180    # S4: zur Teilmitte and arten["b"]["wert"] == 320
 assert arten["nachbar"]["wert"] == 30                       # zur zweiten Bohrung bei 150
 assert w.doppelklick(arten["b"]["rect"].center()) and w._feld is not None
 w._feld.setText("L/2")

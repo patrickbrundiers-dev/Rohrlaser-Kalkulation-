@@ -34,6 +34,7 @@ MASS_PX = 16                        # Maßlinie so weit über der Oberfläche [B
 LAENGS, QUER, EBENE = "#1565C0", "#00838F", design.ORANGE
 EBENE_FARBE = {"a": QColor(242, 142, 43, 55), "b": QColor(176, 122, 161, 55)}     # wie Anfangs-/Endschnitt
 MASS = stil.farbe_fest(design.TEXT)
+ROT_LIVE = stil.farbe_fest(design.ROT)  # S3: verletzte Fertigungsregel beim Ziehen
 # Gehrungswinkel beim Ziehen der Schnittebene: 1°-Schritte, Vielfache von 15° fangen auf ±2° (seit P3 in ende_kern)
 winkel_fangen = ec.winkel_fangen
 GEGENSEITE = {"oben": "unten", "unten": "oben", "vorne": "hinten", "hinten": "vorne"}
@@ -258,6 +259,7 @@ class Werkzeug:
         self.ebenen, self.masse = True, True
         self._zug, self._griffe, self._mass_felder, self._feld = None, [], [], None
         self.live = ""                      # Maß beim Ziehen (am Mauszeiger, Tests)
+        self.verletzt = []                  # S3: verletzte Regeln der gezogenen Kontur (live_pruefung)
 
     # ------------------------------------------------------------------ Geometrie
     def aktiv(self):
@@ -342,16 +344,45 @@ class Werkzeug:
         r = self.zeile()
         if r is not None:
             self._kontur_zeichnen(p, bild, r)
+        if self.verletzt and self._zug is not None:
+            self._live_zeichnen(p, bild)
         if self.live and self._zug is not None:
             pos = self._zug.get("jetzt") or self._zug["start"]
             f = QFont(p.font())
             f.setBold(True)
             p.setFont(f)
-            rect = QRectF(pos.x() + 14, pos.y() + 10, 320, 20)
+            rect = QRectF(pos.x() + 14, pos.y() + 10, max(320, p.fontMetrics().horizontalAdvance(self.live) + 8), 20)
             p.fillRect(QRectF(rect.x() - 3, rect.y(), p.fontMetrics().horizontalAdvance(self.live) + 8, 20),
                        stil.farbe(design.WEISS, 220))
-            p.setPen(MASS)
+            p.setPen(ROT_LIVE if self.verletzt else MASS)
             p.drawText(rect, Qt.AlignLeft | Qt.AlignVCenter, self.live)
+
+    def _live_punkt(self, bild, x, s):
+        """Punkt (x, s) der Abwicklung knapp über der Außenhaut im Bild (S3: Maß der verletzten Regel)."""
+        (u, v), n = self.d.qs.s_zu_uv(s % self.d.qs.umfang if self.d.qs.umfang and not sk._offen(self.d.qs) else s)
+        return self._punkt(bild, x, u + n[0] * 0.6, v + n[1] * 0.6)
+
+    def _live_zeichnen(self, p, bild):
+        """S3: gezogene Kontur rot umrandet, kritischer Abstand als Maß (wie in der Abwicklung)."""
+        gesehen = set()
+        for v in self.verletzt:
+            lin = v.get("linie")
+            if lin and id(lin) not in gesehen:
+                gesehen.add(id(lin))
+                p.setPen(QPen(ROT_LIVE, 3.0))
+                p.drawPolygon(QPolygonF([self._live_punkt(bild, x, s_) for x, s_ in lin]))
+        fm = p.fontMetrics()
+        for v in self.verletzt[:3]:
+            pa, pb = self._live_punkt(bild, *v["a"]), self._live_punkt(bild, *v["b"])
+            p.setPen(QPen(ROT_LIVE, 1.6, Qt.DashLine))
+            p.drawLine(pa, pb)
+            m = QPointF((pa.x() + pb.x()) / 2 + 8, (pa.y() + pb.y()) / 2 - 26)
+            r = QRectF(m.x(), m.y(), fm.horizontalAdvance(v["text"]) + 10, 18)
+            p.setPen(QPen(ROT_LIVE, 1.2))
+            p.setBrush(QBrush(QColor(Qt.white)))
+            p.drawRect(r)
+            p.drawText(r, Qt.AlignCenter, v["text"])
+            p.setBrush(Qt.NoBrush)
 
     def _punkt(self, bild, x, u, v):
         q = bild(self._welt(x, u, v))
@@ -562,13 +593,15 @@ class Werkzeug:
                 nachbar = o
         if nachbar is not None and abs(nachbar["x"] - x) > 1e-6:
             liste.append(("nachbar", min(x, nachbar["x"]), max(x, nachbar["x"]), abs(nachbar["x"] - x)))
+        if abs(x - L / 2) > 0.05 and (nachbar is None or abs(nachbar["x"] - L / 2) > 0.05):     # S4: Teilmitte
+            liste.append(("mitte", min(x, L / 2), max(x, L / 2), abs(x - L / 2)))
         p.setPen(QPen(MASS, 1.0))
         f = QFont(p.font())
         f.setPointSizeF(max(7.0, f.pointSizeF() - 0.5))
         p.setFont(f)
         fm = p.fontMetrics()
         for art, x0, x1, wert in liste:
-            h = 1.0 + (1.8 if art == "nachbar" else 0.0)
+            h = 1.0 + {"nachbar": 1.8, "mitte": 3.6}.get(art, 0.0)
             ua, va = u + n[0] * hoch * h, v + n[1] * hoch * h
             a, b = self._punkt(bild, x0, ua, va), self._punkt(bild, x1, ua, va)
             p.setPen(QPen(MASS, 1.0))
@@ -591,7 +624,8 @@ class Werkzeug:
             p.fillRect(rect, stil.farbe(design.WEISS, 215))
             p.drawText(rect, Qt.AlignCenter, text)
             self._mass_felder.append(dict(art=art, rect=rect, wert=wert,
-                                          bezug=nachbar["x"] if art == "nachbar" else None))
+                                          bezug=nachbar["x"] if art == "nachbar" else L / 2 if art == "mitte"
+                                          else None))
 
     # ------------------------------------------------------------------ Maus
     def treffer(self, pos):
@@ -638,6 +672,14 @@ class Werkzeug:
             s = g["seite"]
             zug["r_wert"], zug["r_start"] = self.d._richtung_wert(s), richtung_jetzt(self.d, s)
         self._zug = zug
+        self._live_pr = None
+        if g["art"] not in ("ende", "ende_k"):     # S3: Live-Prüfung der gezogenen Kontur vorbereiten
+            from . import live_pruefung as lp
+            try:
+                wand = sw._z((getattr(self.d, "profil", None) or {}).get("wand")) or sw._z(getattr(self.d.qs, "wand", 0))
+                self._live_pr = lp.Rohr(self.d.qs, e, self.laenge(), wand, g["zeile"])
+            except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError, AttributeError):
+                self._live_pr = None
         self.r._still = True            # kein Rückgängig-Schritt je Mausbewegung
         self.a.setCursor(Qt.ClosedHandCursor)
         return True
@@ -706,10 +748,37 @@ class Werkzeug:
             neu = dict(winkel=w)
             self.live = (f"Gehrung Ende {s.upper()}: {rechnen.zahl(abs(w), 1)}°"
                          + (" (andersherum)" if w < 0 else "")) if w else f"Ende {s.upper()}: gerade"
+        if z["art"] in ("mass", "ecke", "laengs", "quer"):
+            neu = self._live(z, neu, an and z["art"] in ("laengs", "quer"))
         if neu != z["zuletzt"]:
             z["zuletzt"] = neu
             self._anwenden(z, neu)
         self.a.update()
+
+    def _live(self, z, neu, fangen):
+        """S3 Live-Prüfung: Regeln der Kontur mit der neuen Eingabe prüfen (Text am Mauszeiger), beim Verschieben
+        am Mindestabstand fangen (E4, Alt = frei). Ergebnis: die (ggf. gefangene) Änderung."""
+        pr = getattr(self, "_live_pr", None)
+        self.verletzt = []
+        if pr is None:
+            return neu
+        k = dict(z["kontur"])
+        for k_, v in neu.items():
+            if v is None:
+                k.pop(k_, None)
+            else:
+                k[k_] = v
+        try:
+            if fangen:
+                f = pr.fangen(k, ("x",) if z["art"] == "laengs" else ("s",))
+                for k_ in ("x", "q"):
+                    if f.get(k_) != k.get(k_):
+                        neu = dict(neu, **{k_: f.get(k_)})
+                        k[k_] = f.get(k_)
+            self.verletzt = pr.pruefen(k)
+        except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError):
+            return neu
+        return neu          # die verletzte Regel steht als rotes Maß an der Kontur (_live_zeichnen)
 
     def _ursprung_zeile(self, r, e):
         """Konturzeile r wie importiert (passt als Vergleich zu e, punkt_kern.ursprung_passt) oder None."""
@@ -774,6 +843,7 @@ class Werkzeug:
     def loslassen(self, pos=None):
         z, self._zug = self._zug, None
         self.live = ""
+        self.verletzt, self._live_pr = [], None
         self.r._still = False
         self.a.setCursor(Qt.ArrowCursor)
         if z is not None:

@@ -23,7 +23,10 @@ Preis zu setzen, der sich mit der Menge ändert. Alle sind optional, ohne Eintra
 - Fixanteil je Auftrag (Feld fix am Eintrag bzw. je Stufe): einmal je Zusatzarbeit und Lauf, auf deren Teile umgelegt.
 Preis je Stufe und Staffel am Eintrag gelten schon für die Menge: die Lernkurve entfällt; Sperrgut, Mindestbeträge,
 Rüstzeit und Fracht bleiben. Gewinde, Senken, Flowdrill, Bohren, Reiben: nur ein anderer €/Stück, kein Fixanteil, kein
-Mindestbetrag."""
+Mindestbetrag.
+Gewinde je Stufe (Paket H, 24.12.2026): Gewinde sind keine Zusatzarbeit (eigene Liste je Position, gewinde.py); ihr
+Preis je Stück kann je Stufe abweichen: {Gewindegröße: {preis, pos: {Pos.-Nr.: {preis}}}} unter GEWINDE_PREISE im Kopf,
+geht dem Preis der Position (Bohrungen prüfen, Gewindeliste) und dem der Einstellungen vor (rechnen.gewinde_preise_position)."""
 import json
 import re
 from .zahlen import float_oder_0 as _n  # Audit 26.11.2026 R-01: gemeinsame Hilfsfunktion
@@ -238,6 +241,39 @@ def preise_im_kopf(kopf):
         except ValueError:
             return {}
     return preise_lesen(z.get(ZUSATZ_PREISE)) if isinstance(z, dict) else {}
+
+
+GEWINDE_PREISE = "gewinde_preise"
+GEWINDE_TITEL = "Gewinde "          # Anzeige der Gewinde in den Tabellen je Stufe („Gewinde M8“)
+
+
+def gewinde_preise_lesen(roh):
+    """Preise der Gewinde je Stufe bereinigt: {Größe: {preis, pos: {Pos.: {preis}}}} (nur € je Stück)."""
+    out = {}
+    for g, w in preise_lesen(roh).items():
+        e = {"preis": w["preis"]} if "preis" in w else {}
+        pos = {pn: {"preis": pw["preis"]} for pn, pw in (w.get("pos") or {}).items() if "preis" in pw}
+        if pos:
+            e["pos"] = pos
+        if e:
+            out[g] = e
+    return out
+
+
+def gewinde_preise_im_kopf(kopf):
+    """Preise der Gewinde je Stufe im Kopf des Laufs (angebote.zusatz bzw. Kopf der Stufe) oder {}; ohne Schlüssel
+    kein JSON-Lesen (bitgleich und schnell)."""
+    z = (kopf or {}).get("zusatz")
+    if not z:
+        return {}
+    if isinstance(z, str):
+        if GEWINDE_PREISE not in z:
+            return {}
+        try:
+            z = json.loads(z)
+        except ValueError:
+            return {}
+    return gewinde_preise_lesen(z.get(GEWINDE_PREISE)) if isinstance(z, dict) else {}
 
 
 def preis_fuer(preise, name, pos):
