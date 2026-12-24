@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.818", "<b>Biegezone schon beim Ziehen geprüft</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6 "
+                "Teil 2 und Abnahme S9): Zieht man beim Biegerohr eine Kontur in einen Bogen, wird sie sofort rot "
+                "umrandet („Kontur in der Biegezone“) und fängt am Rand der Zone; mit Alt geht sie trotzdem hinein. "
+                "Abnahme von Stufe 2 mit Bericht ([[biegerohre]]).",
+     "Biegerohr: Kontur in der Biegezone schon beim Ziehen gemeldet"],
     ["0.9.816", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
                 "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
                 "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "

@@ -9,6 +9,12 @@
   Abwicklung und am gefalteten Blech.
 - A4 Satz in 3D (Positionen3DDialog wie im Angebot): Knopf „Im Editor öffnen“, Doppelklick aufs Teil und auf die
   Zeile öffnen den Teile-Editor der gewählten Position (Rohr bzw. Blech) und damit dieselben Griffe.
+- A5 (Stufe 2, S6 Teil 2) Biegerohr: Regel „Kontur in der Biegezone“ live beim Ziehen (live_pruefung): im Bogen
+  gemeldet und aus der Zone gefangen, auf der Geraden nichts.
+- A6 (Stufe 2, S9) Werkzeuge je Editor: Live-Prüfung (S3), Maßkette (S4), Mehrfachauswahl (S4), Schneidfolge in der
+  Abwicklung (P4/S5) in Rohr- und Blech-Editor; 3D-Griffe am Biegerohr (S6); Konturen bearbeiten in Satz in 3D und
+  Schweißbaugruppe (S8). Die Einzelheiten prüfen die Tests der Pakete (test_*_s1 … s8_*), hier nur, dass jedes
+  Werkzeug in jedem Editor da ist.
 
 Aufruf: python tests/test_abnahme_p6_1612.py
 """
@@ -152,6 +158,20 @@ assert not ed.werkzeug.aktiv()
 d.reject()
 ok("A2 Biegerohr ohne Tangentenzug: Griffe in der Abwicklung, 3D ohne Griffe")
 
+# ------------------------------------------------------------------ A5 Biegezone live (S6 Teil 2)
+from rohrlaser import dfm, live_pruefung, skizze as sk  # noqa: E402
+qs_b = sk.Querschnitt(kx.profile[pid])
+k_bogen = dict(art=sw.RECHTECK, anzahl=1, b=20, h=10, x=230, seite="oben")         # Bogen von 200 bis 262,83
+e_b = dict(technik, konturen=[k_bogen])
+lp = live_pruefung.Rohr(qs_b, e_b, 462.83, kx.profile[pid]["wand"], 0, dfm.regeln())
+v = lp.pruefen(k_bogen)
+assert v and v[0]["regel"] == dfm.BIEGEZONE and "Biegung 1" in v[0]["text"], v
+k_fang = lp.fangen(k_bogen, ("x",))
+assert not [x for x in lp.pruefen(k_fang) if x["regel"] == dfm.BIEGEZONE], k_fang
+assert k_fang["x"] + 10 <= 200 + 0.2 or k_fang["x"] - 10 >= 262.83 - 0.2, k_fang
+assert not lp.pruefen(dict(k_bogen, x=100))
+ok(f"A5 Biegerohr: Kontur im Bogen live gemeldet ({v[0]['text']}), beim Ziehen auf x = {k_fang['x']:g} gefangen")
+
 # ------------------------------------------------------------------ A3 Blech-Editor
 BKONT = [dict(art=sw.BOHRUNG, anzahl=1, d=10, x=40, y=60),
          dict(art=sw.RECHTECK, anzahl=1, b=24, h=12, r=2, x=100, y=60, drehung=10),
@@ -221,3 +241,36 @@ p3.liste.cellDoubleClicked.emit(1, 0)
 app.processEvents()
 assert aufrufe == [("blech", 1), ("rohr", 0), ("blech", 1)], aufrufe
 ok("A4 Satz/Baugruppe in 3D: Bearbeiten öffnet Rohr- bzw. Blech-Editor der Position (dieselben Griffe)")
+
+# ------------------------------------------------------------------ A6 Werkzeuge je Editor (Stufe 2)
+from rohrlaser.baugruppe_dialog import BaugruppeDialog  # noqa: E402
+from rohrlaser.satz3d import Satz3dDialog  # noqa: E402
+from rohrlaser.verbund_kontur import VerbundKonturen  # noqa: E402
+
+pid = profil_von("Quadratrohr")
+p = dict(profil_id=pid, werkstoff_id="S235-10219", laenge=400, stueck=1,
+         technik=json.dumps(dict(quelle=sw.QUELLE, a=dict(winkel=0), b=dict(winkel=0), konturen=KONTUREN)))
+d = SchneidwegDialog(None, p, kx.profile[pid], dict(maschine="T11", stange=6000), kx, db.tabellen(), db)
+d.resize(1600, 1000)
+d.show()
+warten(d)
+d.editor.abwicklung_knopf.click()
+warten(d)
+skizze_rohr, werkzeug_rohr = d.editor.abwicklung_fenster.bild, d.editor.werkzeug
+d_b = BlechDialog(None, db, dict(dicke=2, laenge=300, breite=120, konturen=BKONT))
+d_b.show()
+warten(d_b)
+WERKZEUGE = (("Live-Prüfung (S3)", "verletzt"), ("Maßkette (S4)", "_bezug_felder"),
+             ("Mehrfachauswahl (S4)", "mehrfach"), ("Schneidfolge 2D (P4/S5)", "folge"))
+tabelle = []
+for name, attr in WERKZEUGE:
+    zeile = (name, hasattr(skizze_rohr, attr), hasattr(d_b.skizze, attr))
+    tabelle.append(zeile)
+    assert zeile[1] and zeile[2], zeile
+assert hasattr(werkzeug_rohr, "verletzt") and hasattr(d_b.editor.werkzeug, "verletzt")      # live auch im 3D
+assert hasattr(d.editor.werkzeug, "_welt")                                                  # S6: Biegerohr im 3D
+assert issubclass(Satz3dDialog, VerbundKonturen) and issubclass(BaugruppeDialog, VerbundKonturen)   # S8
+d.reject()
+d_b.reject()
+ok("A6 Werkzeuge je Editor: " + ", ".join(n for n, *_ in tabelle) + " in Rohr- und Blech-Editor (2D und 3D), "
+   "Biegerohr-3D, Konturen bearbeiten in Satz in 3D und Schweißbaugruppe")
