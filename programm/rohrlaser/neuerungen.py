@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.809", "<b>Gewinde je Stufe</b> (Plan Zusatzarbeiten je Staffel, Paket H): Im Fenster der Stufe "
+                "(Einstellungen → Zusatzarbeiten) und unter Staffeln → Zusatzarbeiten je Stufe … stehen die Gewinde "
+                "der Positionen als eigene Zeilen „Gewinde M8“. Ein Preis je Gewinde der Stufe (z. B. 0,90 € für M8 "
+                "ab 1000 Stück), auf Wunsch je Position, geht dort dem Preis aus „Bohrungen prüfen“, der Gewindeliste "
+                "und den Einstellungen vor; das Einzelangebot der Stufe übernimmt ihn. Gewinde bleiben € je Stück, die "
+                "Gewindezeit bleibt gleich; ohne Eingabe rechnet jedes Angebot wie bisher ([[zusatz_staffel]]).",
+     "Gewinde: eigener Preis je Stück in jeder Staffelstufe"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "

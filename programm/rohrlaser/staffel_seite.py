@@ -270,6 +270,9 @@ def eigene_werte(st):
     zp = staffeln.zusatz_preise(st)
     if zp:          # Zusatzarbeiten je Staffel (16.12.2026)
         teile.append(f"Zusatzarbeiten: {', '.join(sorted(zp))}")
+    gp = staffeln.gewinde_preise(st)
+    if gp:          # Gewinde je Stufe (Paket H, 24.12.2026)
+        teile.append(f"Gewinde: {', '.join(sorted(gp))}")
     if staffeln.zusatz_global_stufe(st):
         teile.append("allgemeine Zusatzarbeiten mit eigener Menge/Preis")
     return ", ".join(teile)
@@ -740,6 +743,7 @@ class StufeDialog(QDialog):
         try:
             daten = self.daten_seite.werte()
             daten[staffeln.ZUSATZ_PREISE] = self.zusatz_seite.werte() or None
+            daten[staffeln.GEWINDE_PREISE] = self.zusatz_seite.werte_gewinde() or None
             werte, preise, mengen = self.werte()
         except ValueError as e:
             QMessageBox.warning(self, self.windowTitle(), str(e))
@@ -2323,7 +2327,7 @@ class StaffelSeite(QWidget):
         self.knoepfe["Zusatzarbeiten je Stufe …"] = QPushButton("Zusatzarbeiten je Stufe …")
         self.knoepfe["Zusatzarbeiten je Stufe …"].clicked.connect(lambda: self.zusatz_matrix())
         self.knoepfe["Zusatzarbeiten je Stufe …"].setToolTip(
-            "Preise der Zusatzarbeiten (Verzinken, Pulvern, Entgraten …) in allen Stufen auf einen Blick: eintragen "
+            "Preise der Zusatzarbeiten (Verzinken, Pulvern, Entgraten …) und Gewinde in allen Stufen auf einen Blick: eintragen "
             "oder ein Lieferantenangebot mit Strg+V einfügen; leer = wie Hauptangebot.")
         self.knoepfe["Abrufstufen anlegen"].setToolTip(
             "Abruf-/Rahmenangebot: je größerem Abruf (Mitte und größter Abruf) eine Stufe mit den Mengen des Angebots "
