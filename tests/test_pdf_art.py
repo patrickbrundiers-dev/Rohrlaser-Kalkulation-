@@ -174,7 +174,7 @@ assert dlg.pdf_info.text().endswith("24 Zeichnungen, 1 nicht verwendet"), dlg.pd
 dlg.close()
 unklar = viele[:5] + [dict(datei="Liste.pdf", seiten=[dict(nr=1, art=U, grund="kurz")])]
 dlg = StepPruefDialog(None, viele_mw[:3], k, "1.4301", 1, vorpruefung=lambda: ([], 0), pdf_formulare=unklar)
-assert not dlg.pdf_bereich.isHidden() and "1 unklar" in dlg.pdf_info.text() and "7A5A00" in dlg.pdf_info.styleSheet().upper()
+assert not dlg.pdf_bereich.isHidden() and "1 unklar" in dlg.pdf_info.text() and dlg.pdf_info.property("textrolle") == "warn"
 dlg.close()
 dlg = StepPruefDialog(None, viele_mw[:3], k, "1.4301", 1, vorpruefung=lambda: ([], 0), pdf_formulare=viele[:3])
 assert dlg.pdf_info is None and len(dlg.pdf_wahl) == 3                      # bis 3 PDFs einzeln wie bisher
