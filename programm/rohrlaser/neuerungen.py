@@ -21,7 +21,7 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.815", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
+    ["0.9.816", "<b>Schneidfolge in der Abwicklung auch für Bleche und STEP-Teile</b> (Plan „Jede Kontur "
                 "bearbeitbar“, S5 Teil 3): Im Blech-Editor zeigt die Abwicklung (Skizze und Fenster Abwicklung mit dem "
                 "Häkchen <i>Schneidfolge</i>) dieselben Schritte wie die Schneidvorschau im 3D: Nummern, Einstich, "
                 "Anfahrweg, Mikrostege und Leerweg liegen genau auf dem Zuschnitt, auch beim gekanteten Teil "
@@ -66,6 +66,19 @@ NEUERUNGEN = [
                 "Drehung, Eckpunkt, Gehrung, Gegenrohr) kommen nach STEP-Export und Import genau so zurück. "
                 "Schnittlängen und Preise unverändert ([[step]]).",
      "Editor zeichnet Gehrung ab 80°, Senkung am Rundrohr und Sattel wie die STEP"],
+    ["0.9.810", "<b>Im Satz und in der Schweißbaugruppe direkt bearbeiten</b> (Plan „Jede Kontur im Editor "
+                "bearbeitbar machen“, S8): Knopf <i>Konturen bearbeiten</i> über dem 3D von „Satz in 3D“ und im Editor "
+                "der Schweißbaugruppe. Rohr anklicken, dann Kontur oder Ende: die Griffe des Rohr-Editors sitzen am "
+                "Teil in seiner Einbaulage. Nur das gewählte Teil ändert sich; passt eine Durchdringung danach nicht "
+                "mehr zum Nachbarteil, wird dieser rot. Mit OK rechnet der Schneidweg-Rechner die Teile neu "
+                "([[satz_3d]]).",
+     "Konturen im Satz und in der Baugruppe direkt am Teil bearbeiten"],
+    ["0.9.809", "<b>Biegerohr im 3D bearbeiten</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6): Der "
+                "Rohr-Editor zeigt ein Biegerohr im 3D jetzt aus den Eingaben, entlang der Mittellinie gebogen; es "
+                "liegt wie die STEP. Konturen lassen sich anklicken und mit den Griffen am gebogenen Rohr ziehen "
+                "(Lage am gestreckten Rohr, Winkel), wie beim geraden Rohr. Die gemessene STEP bleibt über "
+                "Ansicht → STEP-Modell. Preise und Rechnung unverändert ([[biegerohre]]).",
+     "Biegerohr im 3D gebogen mit Griffen bearbeiten"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "

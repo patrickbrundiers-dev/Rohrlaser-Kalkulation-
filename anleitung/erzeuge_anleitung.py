@@ -5466,6 +5466,12 @@ def kapitel_step(i):
             "<b>Biegedaten</b>: LRA je Biegung (L = Gerade davor, R = Drehung der Biegeebene gegen die vorige, A = "
             "Biegewinkel) und XYZ = Eckpunkte der verlängerten Geraden ab Ende A. Sie stehen im Teile-Editor "
             "([[teile_editor]]) und im Messergebnis (JSON).",
+            "<b>Biegerohr im 3D bearbeiten</b> (seit 0.9.809): der Rohr-Editor zeigt das Biegerohr im 3D aus den "
+            "Eingaben, entlang der Mittellinie gebogen (Titel <i>3D-Modell (aus den Eingaben, gebogen)</i>); es liegt "
+            "wie die STEP. Konturen wählt ein Klick, die Griffe sitzen am gebogenen Rohr, Ziehen ändert Lage x am "
+            "gestreckten Rohr und Winkel wie beim geraden Rohr (ein Schritt zum Rückgängigmachen). "
+            "<i>Ansicht → STEP-Modell</i> zeigt weiter die gemessene STEP. Biegerohre aus älteren Messungen ohne "
+            "Mittellinie zeigen die STEP ohne Griffe.",
             "<b>Zusatzarbeit Biegen</b>: € je Biegung (Beispielpreis 1,50 €, Stammdaten Zusatzarbeiten); der Import "
             "trägt die Zahl der Biegungen als Menge ein.")
     i.abschnitt("Bleche erkennen", marke="bleche")
@@ -8679,6 +8685,16 @@ def kapitel_optimieren(i):
             "Quadrat- und Rechteckrohr liegt die Naht in der Mitte der angeklickten Wand, beim Rundrohr genau an der "
             "Stelle. Die Naht ist dann eine feste Position mit Quelle <i>manuell</i> (wie im Dialog Schweißnaht, "
             "[[schweissnaht]]) und im 3D rot. Messen schaltet die Auswahl aus.",
+            "<b>Konturen bearbeiten</b> (Leiste über dem 3D, seit 0.9.810): einschalten und ein Rohr anklicken (blau), "
+            "dann eine Kontur oder nahe an ein Ende. Die Griffe des Rohr-Editors sitzen am Teil in seiner Einbaulage: "
+            "Lage, Maße, Drehung, Eckpunkte, Gehrung und Endkontur wie im 3D des Rohr-Editors ([[teile_editor]]); "
+            "ein Zug ist ein Schritt für Rückgängig. Nur das gewählte Teil ändert sich (alle gleichen Teile dieser "
+            "Position mit), Nachbarteile werden nie nachgezogen. Passt eine Durchdringung danach nicht mehr zum "
+            "Nachbarn (eine geänderte Kontur oder ein geändertes Ende lag vorher an einem anderen Rohr), wird der "
+            "Nachbar rot und die Zeile unter dem 3D nennt beide; den Nachbarn dann selbst anpassen. Mit OK rechnet "
+            "der Schneidweg-Rechner die geänderten Teile neu (wie OK im Rohr-Editor); Teile aus dem STEP-Import "
+            "sind danach als von Hand geändert gekennzeichnet. Biegerohre, Knickrahmen und Teile mit Anbauteilen "
+            "bearbeitet weiter der Editor.",
             "Die Rohre stehen im 3D so, wie sie gerechnet werden: mit den Schlitzen und Nasen, auch der noch nicht "
             "gespeicherten.",
             "<b>STEP speichern …</b> (Reiter Teile) schreibt den ganzen Satz als STEP-Baugruppe wie im Editor der "
@@ -8854,7 +8870,7 @@ def kapitel_optimieren(i):
             "Teil. Rechtsklick auf ein Rechteck oder eine Ausklinkung: <i>Ecken → Runden, Fasen, Scharf</i>; auf ein "
             "Ende: <i>Gegenrohr …</i>. Rundungen (Rundrohr, Eckradius, Bohrungen) sind mit "
             "OpenGL glatt schattiert, Kanten bleiben scharf. <i>Ansicht → STEP-Modell</i> zeigt stattdessen das "
-            "gemessene Modell aus dem STEP-Import (Biegerohre immer).",
+            "gemessene Modell aus dem STEP-Import; ein Biegerohr zeigt das Modell aus den Eingaben gebogen (seit 0.9.809).",
             "<b>Ansichtswürfel</b> oben rechts im 3D: Klick auf eine Fläche (oben, vorne, A, B …), eine Kante oder "
             "Ecke dreht das Modell in diese Richtung; ⌂ stellt die Ausgangsansicht wieder her.",
             "<b>Kennzahlen</b> unten: beim Rohr Schneidweg, Einstiche, Schneidzeit und Konturklassen, beim Blech "
@@ -9079,7 +9095,7 @@ def kapitel_optimieren(i):
             "außer dem gewählten Merkmal blass. Gewähltes ist grün umrandet. Konturen auf der Rückseite sind in "
             "<i>Schattiert</i> und <i>Mit Kanten</i> verdeckt; bis 0.9.349 schienen sie beim Zeichnen ohne "
             "Grafikkarte (Software, z. B. über Remote-Desktop) als rote Striche durch die Wand.",
-            "Griffe und Maße gibt es im Modell aus den Eingaben (nicht im STEP-Modell und nicht beim Biegerohr). "
+            "Griffe und Maße gibt es im Modell aus den Eingaben (nicht im STEP-Modell), beim Biegerohr am gebogenen Rohr. "
             "Darstellung, Schnittebenen, Maße und Raster merkt sich das Programm je Benutzer. Beim Blech gibt es "
             "Darstellung und Rechtsklick-Menü; Griffe für das Blech kommen später.")
     i.abschnitt("Kontur aus Kanten und Kontur skalieren", marke="kanten_kontur")
@@ -11583,7 +11599,9 @@ def kapitel_baugruppen(i):
            "Maße bleiben stehen, bis "
            "<i>Maße löschen</i>. Messen und Naht zeichnen schalten sich gegenseitig aus. <i>Längsnaht wählen</i>: "
            "die Fläche eines Rohrs anklicken, die Längsnaht liegt dann dort (wie im Fenster Satz in 3D, "
-           "[[satz_3d]]); sie ist im 3D rot.")
+           "[[satz_3d]]); sie ist im 3D rot. <i>Konturen bearbeiten</i> (seit 0.9.810): Konturen und Enden eines "
+           "Rohrs direkt am Teil ziehen, Nachbarn mit nicht mehr passender Durchdringung rot (wie im Fenster Satz "
+           "in 3D, [[satz_3d]]).")
     i.text("<b>Teile im 3D wählen</b>: Ein Klick auf ein Teil wählt es (blau), auch nahe an einer Kante; der Baum "
            "springt auf das Teil und der Reiter Struktur und Teile markiert es mit. Strg+Klick nimmt weitere Teile "
            "dazu oder wieder weg, ein Klick im Baum wählt neu. Doppelklick und Rechtsklick-Menü wie im Fenster Satz "

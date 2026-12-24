@@ -9156,6 +9156,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         d = BaugruppeDialog(self, p, self.positionen, self.tabellen, self._saetze(), db=self._vorlagen_db(),
                             nur_lesen=bool(self.fremd() or self.db.nur_lesen), einstellungen=self._vk_einstellungen(),
                             netze=self.db.netze(self.id), profile=self.k.profile)
+        d.editor_fabrik = self._editor_im_hintergrund       # S8: Konturen am Teil im 3D bearbeiten
         if fokus:
             d.fokus(fokus)
         self._blaettern_einbauen(d, next(r for r, q in enumerate(self.positionen) if q["id"] == p["id"]))
@@ -9169,7 +9170,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             return False
         alt_name = baugruppe.name(p)
         self._bg_kopf_anwenden(d.ergebnis.get("kopf"))
-        vorab = self.teilen_anwenden(d.ergebnis)
+        vorab = self._konturen_anwenden(d.ergebnis.get("technik"))       # S8: im 3D bearbeitete Teile zuerst
+        vorab += self.teilen_anwenden(d.ergebnis)
         for feld, wert in d.ergebnis["position"].items():
             if p.get(feld) != wert:
                 self.db.position_aendern(p["id"], feld, wert)
@@ -10186,6 +10188,34 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         else:
             self.f.meldung(text)
         return True
+
+    def _editor_im_hintergrund(self, q):
+        """S8: Schneidweg-Rechner einer Position, nicht gezeigt; „Satz in 3D“ und der Editor der Schweißbaugruppe
+        bearbeiten damit Konturen am Teil im 3D (verbund_kontur). None ohne Profil."""
+        profil = self.k.profile.get(q.get("profil_id"))
+        if kein_laserteil(q) or not profil:
+            return None
+        return SchneidwegDialog(self, dict(q), profil, self.kopf, self.k, self.tabellen, self.db, self.positionen)
+
+    def _konturen_anwenden(self, technik):
+        """S8: im Satz-/Baugruppen-3D bearbeitete Teile {Positions-ID: technik} über den Schneidweg-Rechner in die
+        Positionen schreiben (wie OK im Rohr-Editor, STEP-Teile als von Hand geändert gekennzeichnet). -> Hinweise."""
+        from . import hand_geaendert
+        n = 0
+        for pid, t in (technik or {}).items():
+            zeile = next((r for r, q in enumerate(self.positionen) if q.get("id") == pid), None)
+            if zeile is None:
+                continue
+            p = self.positionen[zeile]
+            e = schneidweg.lesen(t)
+            if p.get("step_merkmale") or p.get("a_schnitt") is not None or hand_geaendert.liste(p):
+                e = hand_geaendert.eintragen(e, list(dict.fromkeys(
+                    ["Konturen im 3D von Satz/Baugruppe geändert"] + hand_geaendert.liste(p)))[:8])
+            if self.schneidweg_berechnen(zeile, eingaben=e, laden=False):
+                n += 1
+        if n:
+            self.neu_laden()
+        return [f"Konturen im 3D geändert: {n} Teil{'e' if n != 1 else ''} neu gerechnet."] if n else []
 
     def _hand_kennzeichnen(self, p, d, vorher, eingaben):
         """Plan 3D-Viewer 18.11.2026 (V5): STEP-Teil im Rohr-Editor geändert -> in den Eingaben merken, welche
@@ -12941,11 +12971,13 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
                                              dialog=dialog)
         d = Satz3dDialog(self, satz, self.positionen, self.k.profile, self._vk_einstellungen(), self.db.netze(self.id),
                          self.db.satz_daten(self.id).get(satz), nur_lesen=bool(self.fremd() or self.db.nur_lesen))
+        d.editor_fabrik = self._editor_im_hintergrund       # S8: Konturen am Teil im 3D bearbeiten
         self._art_knopf_einbauen(d, satz_teile(self.positionen, satz))
         self._zusatz_knopf_einbauen(d, satz_teile(self.positionen, satz))
         if (dialog(d) if dialog else teile_editor.ausfuehren(d)) != QDialog.Accepted or not d.ergebnis or d.nur_lesen:
             return False
-        vorab = self.teilen_anwenden(d.ergebnis)
+        vorab = self._konturen_anwenden(d.ergebnis.get("technik"))       # S8: im 3D bearbeitete Teile zuerst
+        vorab += self.teilen_anwenden(d.ergebnis)
         self.naehte_schreiben(d.ergebnis["naehte"])
         if "muster" in d.ergebnis:          # Häkchen „Satz als Muster“: alle Teile des Satzes
             for q in teile:

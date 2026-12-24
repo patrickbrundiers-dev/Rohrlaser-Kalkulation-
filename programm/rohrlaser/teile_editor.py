@@ -493,7 +493,8 @@ class EditorRahmen(QObject):
         if rohr:
             self.pruefen_setzen()           # P3.1: unsichere Merkmale aus dem STEP-Import gelb
         self.step_netz = a3.netz if rohr and a3 is not None else None      # Rohr: Netz des STEP-Imports
-        self.modell_step = bool(self.step_netz) and (bool(getattr(d, "biegerohr", None)) or modell_nur_step(d))
+        # Biegerohr: seit S6 gebogenes Modell aus den Eingaben (Griffe im 3D), die STEP bleibt per Knopf
+        self.modell_step = bool(self.step_netz) and modell_nur_step(d)
         if rohr:
             d.tabelle.itemSelectionChanged.connect(self._tabelle_gewaehlt)
             d.tabelle.itemSelectionChanged.connect(self._abwicklung_auffrischen)
@@ -1545,8 +1546,15 @@ class EditorRahmen(QObject):
             self.step_knopf.blockSignals(True)
             self.step_knopf.setChecked(self.modell_step)
             self.step_knopf.blockSignals(False)
-        if self.modell_step or getattr(d, "biegerohr", None):
+        if self.modell_step:
             netz, titel = self.step_netz, "3D-Ansicht (STEP-Import)"
+        elif getattr(d, "biegerohr", None):
+            netz = None
+            try:
+                netz = biegerohr.netz_biegen(rohr3d.netz(e, d.profil, d.p.get("laenge")), d.biegerohr)
+            except (ValueError, TypeError, KeyError, ZeroDivisionError):
+                netz = None
+            netz, titel = netz or self.step_netz, "3D-Modell (aus den Eingaben, gebogen)"
         else:
             netz, titel = self._netz_eingaben(e) or self.step_netz, "3D-Modell (aus den Eingaben)"
         if netz is a.netz or (netz is not None and netz == a.netz):     # gleiches Netz: nicht neu aufbauen

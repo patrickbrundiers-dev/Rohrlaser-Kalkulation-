@@ -263,8 +263,23 @@ class Werkzeug:
 
     # ------------------------------------------------------------------ Geometrie
     def aktiv(self):
-        return (self.rohr and self.a is not None and self.a.modell is not None and self.r._modell_aus_eingaben()
-                and not getattr(self.d, "biegerohr", None))
+        # Biegerohr (S6): das Modell aus den Eingaben ist gebogen, die Griffe folgen über _welt der Mittellinie
+        return self.rohr and self.a is not None and self.a.modell is not None and self.r._modell_aus_eingaben()
+
+    def _welt(self, x, u, v):
+        """Punkt (x längs, u, v) des geraden Rohrs in der 3D-Ansicht; beim Biegerohr auf dem gebogenen Rohr."""
+        q = _xyz(x, u, v)
+        br = getattr(self.d, "biegerohr", None)
+        if not br or not (getattr(self.a, "netz", None) or {}).get("biegerohr"):
+            return q
+        from . import biegerohr
+        merk = getattr(self, "_biegung", None)
+        if merk is None or merk[0] is not br:
+            try:
+                merk = self._biegung = (br, biegerohr.Biegung(br))
+            except (ValueError, KeyError, TypeError, ZeroDivisionError):
+                merk = self._biegung = (br, None)
+        return merk[1].punkt(q) if merk[1] else q
 
     def laenge(self):
         return self.r.teil_laenge()
@@ -370,7 +385,7 @@ class Werkzeug:
             p.setBrush(Qt.NoBrush)
 
     def _punkt(self, bild, x, u, v):
-        q = bild(_xyz(x, u, v))
+        q = bild(self._welt(x, u, v))
         return QPointF(q[0], q[1])
 
     def _ebenen_zeichnen(self, p, bild):
@@ -473,7 +488,7 @@ class Werkzeug:
     def _achsrichtung(self, bild, xuv):
         """Bildpunkte je mm entlang der Rohrachse an der Stelle (x, u, v)."""
         x, u, v = xuv
-        a, b = bild(_xyz(x, u, v)), bild(_xyz(x + 1.0, u, v))
+        a, b = bild(self._welt(x, u, v)), bild(self._welt(x + 1.0, u, v))
         return QPointF(b[0] - a[0], b[1] - a[1])
 
     def _kontur_zeichnen(self, p, bild, r):
@@ -483,7 +498,7 @@ class Werkzeug:
         d0, (x, u, v), n, t = g
         L = self.laenge()
         ab = 0.4
-        mitte = _xyz(x, u + n[0] * ab, v + n[1] * ab)
+        mitte = self._welt(x, u + n[0] * ab, v + n[1] * ab)
         s = self._massstab(bild, mitte)
         lg = GRIFF_PX / s
         pm = bild(mitte)
