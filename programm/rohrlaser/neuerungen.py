@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.821", "<b>Einheitliche Hinweisfarben</b> (Update-Plan 24.12., Paket 2): Gelb hinterlegte Felder "
+                "(abweichend, automatisch gesetzt, bitte prüfen) und rote Felder sehen jetzt in allen Fenstern gleich "
+                "aus und folgen dem Dunkelmodus. Die Zeichenfarben der Skizzen, Stangen- und Nesting-Bilder sind an "
+                "einer Stelle festgelegt (gleiche Farben wie bisher). Behoben: In den Zusatzarbeiten schrumpfte die "
+                "Spalte <i>Text</i> bei schmalem Fenster auf wenige Pixel, in der Statuszeile der 3D-Fenster lagen "
+                "Texte übereinander.",
+     "Hinweisfarben in allen Fenstern gleich"],
     ["0.9.820", "<b>Fehler im Hintergrund werden protokolliert</b> (Update-Plan 24.12., Paket 4): 14 Stellen, an "
                 "denen ein Fehler bisher still übergangen wurde (u. a. Anfragen, Auftrag starten, Versand, "
                 "Vorschläge), schreiben ihn jetzt ins Protokoll. Das Verhalten bleibt gleich, ein Supportpaket zeigt "
