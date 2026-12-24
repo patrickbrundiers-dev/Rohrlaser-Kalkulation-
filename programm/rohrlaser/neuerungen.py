@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.813", "<b>Bezugsmaße und Fangpunkte im Editor</b> (Plan „Jede Kontur bearbeitbar“, S4 Teil 1): Die gewählte "
+                "Kontur zeigt in der Abwicklung ihre Maßkette (ab Ende A, bis Ende B, zur Teilmitte, zum Nachbarn, "
+                "quer ab den Kanten der Fläche; beim Blech zu den Rändern des Zuschnitts). Doppelklick auf eine Zahl "
+                "setzt genau dieses Maß. Beim Verschieben fängt die Kontur auf der Teilmitte, auf der Lage anderer "
+                "Konturen und auf der Mitte der Fläche (Alt = frei). Im 3D gibt es zusätzlich das Maß zur Teilmitte. "
+                "Rechnung und Preise unverändert.",
+     "Bezugsmaße mit Doppelklick und Fangpunkte beim Verschieben"],
     ["0.9.812", "<b>Prüfung beim Ziehen einer Kontur</b> (Plan „Jede Kontur bearbeitbar“, S3): Wer im Rohr- oder "
                 "Blech-Editor eine Kontur verschiebt oder an einem Griff zieht, sieht sofort, wenn eine Prüfregel "
                 "verletzt ist: Steg zum Nachbarn zu schmal, zu nah am Ende, an der freien Kante oder an der "

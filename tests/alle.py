@@ -255,6 +255,7 @@ TESTS = [
     "test_3d_viewer_messen.py", "test_step_pruefsumme.py", "test_3d_viewer_bearbeiten.py", "test_3d_editor_modern.py", "test_ui_update_1911.py", "test_konturwerkzeuge_1911.py", "test_navigation_360.py", "test_maus_3d.py", "test_messkern_m1.py", "test_masse_m2.py", "test_teilmessung_m3.py", "test_visualisierung_v2.py", "test_kanten_3d.py", "test_explosion.py", "test_abwicklung_exakt.py", "test_schnittweg_2d_1512.py", "test_folge_abwicklung_1512.py", "test_folge_2d_s5c_2412.py", "test_griffe_p1_1512.py", "test_punkte_p2_1612.py", "test_enden_p3_1612.py", "test_blech_griffe_p5_1612.py", "test_abnahme_p6_1612.py", "test_konturgriffe_s1_1612.py", "test_rohr_teilen.py", "test_blech_zeichnen.py",
     "test_offen_gegen_s2d_2412.py",
     "test_live_pruefung_s3_2412.py",
+    "test_bezug_s4_2412.py",
     "test_konturvorlagen.py", "test_dxf_import.py", "test_dxf_ansichten.py", "test_dxf_rohr.py", "test_dxf_varianten.py", "test_dxf_robust.py", "test_schnittflaeche.py", "test_innenkante.py", "test_bohrung_scharfkantig.py", "test_varianten_matrix.py", "test_gegenrohr.py", "test_editor_griffe.py", "test_gehrung_beide_richtungen.py", "test_modell_schnitte.py", "test_schneidfolge.py", "test_biegerohr.py", "test_knickrahmen.py",
     "test_enden_s2_1612.py",
     "test_yk_knoten_s2_1612.py",

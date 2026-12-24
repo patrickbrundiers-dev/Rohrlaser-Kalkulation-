@@ -9033,6 +9033,15 @@ def kapitel_optimieren(i):
             "„fängt“); mit gedrückter <b>Alt</b>-Taste lässt sie sich trotzdem näher legen, die rote Warnung bleibt "
             "dann stehen. Die Grenzwerte kommen aus Stammdaten → Prüfregeln. Rechnung und Preis ändern sich dadurch "
             "nicht; die Prüfung sieht nur auf die Kontur, die man gerade zieht.",
+            "<b>Bezugsmaße und Fangpunkte</b> (seit 0.9.813): Ist im Fenster <b>Abwicklung</b> eine Kontur gewählt, "
+            "steht über ihr blau die Maßkette: ab Ende A, bis Ende B, zur Teilmitte und zur nächsten Kontur "
+            "derselben Seite; rechts daneben quer der Abstand ihrer Mitte zu den beiden Kanten der Fläche (eckige "
+            "und offene Profile, scharfkantig wie die Spalte <i>quer</i>). Doppelklick auf eine Zahl öffnet ein "
+            "Eingabefeld (Rechnungen wie <i>L/2</i> gehen); die Kontur rückt so, dass genau dieses Maß stimmt. Im 3D "
+            "steht zusätzlich das Maß <i>zur Teilmitte</i>. Im Blech-Editor zeigt die Abwicklung die Abstände der "
+            "Mitte zum linken, rechten, unteren und oberen Rand des Zuschnitts und zum Nachbarn. Beim Verschieben "
+            "fängt die Kontur auf der Teilmitte, auf der Lage anderer Konturen (untereinander ausrichten) und auf "
+            "der Mitte der Fläche; eine blau gestrichelte Linie zeigt den Fangpunkt. Alt schaltet das Fangen ab.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "

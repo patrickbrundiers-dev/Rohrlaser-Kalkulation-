@@ -91,6 +91,7 @@ class BlechSkizze(QWidget):
         self._maus = None
         self._k_griffe = []             # P5: [(QPointF, Zeile, Griff)] der gewählten Innenkontur
         self.live = ""                  # P5: Maß am Mauszeiger beim Ziehen eines Griffs
+        self._bezug_felder = []         # S4: [(QRectF, Maß aus bezug_kern, Zeile)] der Maßkette der Auswahl
         self.verletzt = []              # S3: verletzte Regeln der gezogenen Kontur (live_pruefung)
         self._live_pr = None
         self.folge, self.folge_akt = [], None   # S5 Teil 3: Schneidfolge in der Abwicklung (blech3d.folge_2d)
@@ -342,6 +343,7 @@ class BlechSkizze(QWidget):
             else:
                 p.drawRect(QRectF(q.x() - 4.5, q.y() - 4.5, 9, 9))
         p.setBrush(stil.farbe(design.KARTE))
+        self._bezug_zeichnen(p)
         if self.verletzt and self._ziehen:
             self._live_zeichnen(p)
         if self.live and self._ziehen and self._ziehen.get("jetzt") is not None \
@@ -674,6 +676,87 @@ class BlechSkizze(QWidget):
     def mouseDoubleClickEvent(self, ereignis):
         if self._neu is not None:
             self.zeichnen_schliessen()
+            return
+        bf = next((b for b in self._bezug_felder if b[0].adjusted(-3, -3, 3, 3).contains(ereignis.position())), None)
+        if bf is not None:                      # S4: Maß der Maßkette eingeben
+            self.bezug_bearbeiten(bf)
+
+    # ------------------------------------------------------------------ S4 Bezugsmaße
+    def _bezug_zeichnen(self, p):
+        """Maßkette der gewählten Kontur: Abstand der Mitte zu den Rändern des Zuschnitts und zum Nachbarn."""
+        from . import bezug_kern as bk, rechnen
+        self._bezug_felder = []
+        if self.mini or self._neu is not None or not (self.markiert or "").startswith("kontur:") or \
+                (self._ziehen and self._ziehen["t"][0] in ("griff", "pecke")):
+            return
+        try:
+            r = int(self.markiert.split(":")[1])
+            kette = bk.kette_blech(self.eingaben, self.zuschnitt, r)
+        except (ValueError, TypeError, IndexError, KeyError):
+            return
+        blau = stil.farbe_fest(design.AKZENT)
+        p.save()
+        fm = p.fontMetrics()
+        for mass in kette:
+            if mass["achse"] == "x":
+                ab = -14 if mass["art"] == "nachbar" else 0
+                pa, pb = self.px(mass["von"], mass["y"]), self.px(mass["bis"], mass["y"])
+                pa.setY(pa.y() - 16 + ab)
+                pb.setY(pb.y() - 16 + ab)
+            else:
+                ab = 14 if mass["art"] == "nachbar" else 0
+                pa, pb = self.px(mass["x"], mass["von"]), self.px(mass["x"], mass["bis"])
+                pa.setX(pa.x() + 16 + ab)
+                pb.setX(pb.x() + 16 + ab)
+            if abs(pb.x() - pa.x()) + abs(pb.y() - pa.y()) < 2:
+                continue
+            p.setPen(QPen(blau, 1.0))
+            p.drawLine(pa, pb)
+            for sp, ge in ((pa, pb), (pb, pa)):
+                dx, dy = ge.x() - sp.x(), ge.y() - sp.y()
+                lg = (dx * dx + dy * dy) ** 0.5 or 1.0
+                ux, uy = dx / lg, dy / lg
+                p.drawLine(sp, QPointF(sp.x() + ux * 6 - uy * 2.5, sp.y() + uy * 6 + ux * 2.5))
+                p.drawLine(sp, QPointF(sp.x() + ux * 6 + uy * 2.5, sp.y() + uy * 6 - ux * 2.5))
+            t = rechnen.zahl(mass["wert"], 1)
+            br = fm.horizontalAdvance(t) + 6
+            c = (pa + pb) / 2
+            rr = QRectF(c.x() - br / 2, c.y() - 14, br, 13) if mass["achse"] == "x" else QRectF(c.x() + 3, c.y() - 6, br, 13)
+            p.fillRect(rr, stil.farbe(design.KARTE))
+            p.setPen(blau)
+            p.drawText(rr, Qt.AlignCenter, t)
+            self._bezug_felder.append((rr, mass, r))
+        p.restore()
+
+    def bezug_bearbeiten(self, bf):
+        """Doppelklick auf ein Maß der Kette: Eingabefeld (Enter übernimmt, Esc bricht ab)."""
+        from . import bezug_kern as bk
+        from .rechenfeld import RechenFeld
+        rr, mass, r = bf
+        f = RechenFeld(mass["wert"], {}, einheit="mm", parent=self)
+        f.setFixedWidth(90)
+        f.setToolTip(f"Maß {bk.text(mass)} (Kontur {r + 1}); Enter übernimmt, Esc bricht ab")
+        f.move(int(rr.center().x() - 45), int(rr.top() - 4))
+        f.selectAll()
+        f.show()
+        f.setFocus()
+        self._feld = f
+
+        def fertig(wert):
+            self.bezug_setzen(r, mass, wert)
+            f.deleteLater()
+            self._feld = None
+        f.wert_geaendert.connect(fertig)
+        return f
+
+    def bezug_setzen(self, r, mass, wert):
+        """Maß der Kette auf wert setzen: Kontur r rückt (ein Rückgängig-Schritt)."""
+        from . import bezug_kern as bk
+        neu = bk.setzen_blech(self.eingaben, self.zuschnitt, r, mass, wert)
+        if not neu:
+            return False
+        self._kontur_aendern(r, lambda z: neu)
+        return True
 
     def keyPressEvent(self, ereignis):
         if self._neu is None:
