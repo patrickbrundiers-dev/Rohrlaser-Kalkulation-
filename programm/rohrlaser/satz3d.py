@@ -338,18 +338,31 @@ class Satz3dDialog(SteckEditor, LaengsnahtEditor, KnickEditor, VorschlagEditor, 
         if not hasattr(self, "struktur"):
             return
         mark = {self.teile[r]["_id"] for r in self.teile_tab.markierte() if r < len(self.teile)}
+        zeilen = [(t["_id"], " ".join(x for x in (f"Pos. {_text(t['_q'].get('pos'))}", t["_q"].get("artikel") or "")
+                                       if x), _text(t["_q"].get("laenge"), 1)) for t in self.teile]
         self.struktur.blockSignals(True)
-        self.struktur.clear()
-        wurzel = QTreeWidgetItem(self.struktur, [f"Satz {self.satz}", ""])
-        wurzel.setFlags(Qt.ItemIsEnabled)
-        for t in self.teile:
-            q = t["_q"]
-            it = QTreeWidgetItem(wurzel, [" ".join(x for x in (f"Pos. {_text(q.get('pos'))}", q.get("artikel") or "")
-                                                   if x), _text(q.get("laenge"), 1)])
-            it.setData(0, Qt.UserRole, t["_id"])
-            it.setTextAlignment(1, int(Qt.AlignRight | Qt.AlignVCenter))
-            it.setSelected(t["_id"] in mark)
-        self.struktur.expandAll()
+        wurzel = self.struktur.topLevelItem(0)
+        if wurzel is not None and wurzel.childCount() == len(zeilen) and all(
+                wurzel.child(i).data(0, Qt.UserRole) == z[0] for i, z in enumerate(zeilen)):
+            # gleiche Teile: Zeilen behalten, nur Texte und Markierung. Kein clear(), denn zeigen() läuft auch
+            # mitten im Klick in diese Liste (itemSelectionChanged -> auswahl_setzen); gelöschte Zeilen im
+            # laufenden Klick ließen das Programm abstürzen (Speicherzugriff, test_satz3d 24.12.2026).
+            for i, (pid, text, laenge) in enumerate(zeilen):
+                it = wurzel.child(i)
+                it.setText(0, text)
+                it.setText(1, laenge)
+                it.setSelected(pid in mark)
+            wurzel.setText(0, f"Satz {self.satz}")
+        else:
+            self.struktur.clear()
+            wurzel = QTreeWidgetItem(self.struktur, [f"Satz {self.satz}", ""])
+            wurzel.setFlags(Qt.ItemIsEnabled)
+            for pid, text, laenge in zeilen:
+                it = QTreeWidgetItem(wurzel, [text, laenge])
+                it.setData(0, Qt.UserRole, pid)
+                it.setTextAlignment(1, int(Qt.AlignRight | Qt.AlignVCenter))
+                it.setSelected(pid in mark)
+            self.struktur.expandAll()
         self.struktur.blockSignals(False)
 
     def _struktur_gewaehlt(self):

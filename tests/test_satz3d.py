@@ -17,6 +17,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 sys.path.insert(0, str(HIER.parent / "programm" / "step_messung"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
+import shiboken6  # noqa: E402
 import step_messen  # noqa: E402
 from rohrlaser import naht, schneidweg as sw, step  # noqa: E402
 from rohrlaser.ansicht3d import entpacken  # noqa: E402
@@ -85,14 +86,18 @@ vorher = {q["id"]: q for q in db.positionen(a)}
 gesehen = {}
 
 
+
 def bedienen(d):
     gesehen["koerper"] = d.zeigen()
     # Rahmen wie alle Editoren (N1): Band, links die Teile, Mitte 3D mit Reitern, Zurücksetzen/STEP im Band
     assert d.rahmen.ansicht3d is d.ansicht3d and d.rahmen.waagerecht.widget(1) is d.rahmen.mitte
     assert d.struktur.topLevelItem(0).childCount() == len(d.teile)
     assert "Zurücksetzen" in d.rahmen.gruppen["Bearbeiten"].knoepfe and "STEP speichern …" in d.rahmen.gruppen["Ausgabe"].knoepfe
-    d.struktur.topLevelItem(0).child(0).setSelected(True)
+    zeile = d.struktur.topLevelItem(0).child(0)
+    zeile.setSelected(True)
     assert d.auswahl() == [d.teile[0]["_id"]]
+    # die angeklickte Zeile bleibt dieselbe (früher löschte zeigen() die Liste mitten im Klick: Absturz -11)
+    assert shiboken6.isValid(zeile) and d.struktur.topLevelItem(0).child(0) is zeile and zeile.isSelected()
     d.auswahl_setzen([])
     gesehen["erg"] = d.steck_alle(melden=False)
     gesehen["fehler"] = d.pruefen()

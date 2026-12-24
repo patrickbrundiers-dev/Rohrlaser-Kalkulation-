@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.819", "<b>Satz in 3D stürzt beim Klick in die Struktur nicht mehr ab</b>: Ein Klick auf ein Teil in der "
+                "Liste <i>Struktur</i> (links im Fenster Satz in 3D) baute die Liste noch während des Klicks neu auf; "
+                "das konnte das Programm gelegentlich beenden. Die Zeilen bleiben jetzt stehen, nur Texte und "
+                "Markierung werden nachgezogen ([[satz_3d]]).",
+     "Satz in 3D: kein Absturz mehr beim Klick in die Liste Struktur"],
     ["0.9.818", "<b>Biegezone schon beim Ziehen geprüft</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6 "
                 "Teil 2 und Abnahme S9): Zieht man beim Biegerohr eine Kontur in einen Bogen, wird sie sofort rot "
                 "umrandet („Kontur in der Biegezone“) und fängt am Rand der Zone; mit Alt geht sie trotzdem hinein. "
