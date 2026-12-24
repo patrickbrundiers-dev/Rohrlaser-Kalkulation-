@@ -30,6 +30,7 @@ from rohrlaser import material_import as M  # noqa: E402
 from rohrlaser import material_stamm as S  # noqa: E402
 from rohrlaser import materialplattform as mp  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
 tmp = Path(tempfile.mkdtemp())
@@ -174,7 +175,7 @@ t0 = time.perf_counter()
 dg = M.lesen("\n".join(gross).encode("utf-8"))
 pg = M.analysieren(db, dg, M.spalten_vorschlag(dg["kopf"]), "€/m", None)
 dt = time.perf_counter() - t0
-assert len(pg) == 4000 and dt < 30, dt
+assert len(pg) == 4000 and unter(dt, 30), dt
 ok(f"Große Datei: 4.000 Zeilen gelesen und geprüft in {dt:.1f} s")
 
 # ------------------------------------------------------------------ Materialstamm und Lieferanten

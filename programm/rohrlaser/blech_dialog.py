@@ -94,6 +94,7 @@ class BlechSkizze(QWidget):
         self._bezug_felder = []         # S4: [(QRectF, Maß aus bezug_kern, Zeile)] der Maßkette der Auswahl
         self.verletzt = []              # S3: verletzte Regeln der gezogenen Kontur (live_pruefung)
         self._live_pr = None
+        self.folge, self.folge_akt = [], None   # S5 Teil 3: Schneidfolge in der Abwicklung (blech3d.folge_2d)
         self.setMinimumHeight(0 if mini else 260)
         if not mini:
             self.setMouseTracking(True)
@@ -198,6 +199,8 @@ class BlechSkizze(QWidget):
             self._kontur(p, z, pkt(cx, cy), m)
         if self.mini:
             return
+        if self.folge:
+            self._folge_zeichnen(p, pkt)
         self._griffe_zeichnen(p)
         # Maße
         p.setPen(stil.farbe("#333333"))
@@ -215,6 +218,86 @@ class BlechSkizze(QWidget):
             self._seitenansicht(p, QRectF(10, hoehe_abw + 16, self.width() - 20, self.height() - hoehe_abw - 24), m)
         elif kant:
             self._seitenansicht(p, QRectF(breite_abw + 10, 24, self.width() - breite_abw - 20, self.height() - 40), m)
+
+    def folge_setzen(self, schritte=None, aktuell=None):
+        """S5 Teil 3 (Plan „Jede Kontur bearbeitbar“ Stufe 2): Schneidfolge in der Abwicklung zeigen (schritte =
+        blech3d.folge_2d, aktuell = Index des Schritts, None = alle mit Nummern); ohne Argumente aus. Nur Anzeige."""
+        schritte = list(schritte or ())
+        if schritte != self.folge or aktuell != self.folge_akt:
+            self.folge, self.folge_akt = schritte, aktuell
+            self.update()
+
+    def _folge_zeichnen(self, p, pkt):
+        """Schneidfolge über der Abwicklung wie im 3D und in der Abwicklung des Rohrs (skizze_widget): geschnittene
+        Schritte grau, der aktuelle dick orange, die übrigen blau; Einstich grüner Punkt mit Anfahrweg, Mikrostege
+        gelb, Abfallschnitte rot gestrichelt, Leerweg von Einstich zu Einstich gestrichelt, Nummer im Kreis."""
+        from PySide6.QtGui import QBrush, QColor, QPolygonF
+        from .ansicht3d import (FOLGE_AKTUELL, FOLGE_FERTIG, FOLGE_HUB, FOLGE_LEER, FOLGE_OFFEN, FOLGE_START,
+                                FOLGE_STEG, FOLGE_ZERTEILT)    # dieselben Farben wie die Schneidvorschau im 3D
+        akt = self.folge_akt
+        p.save()
+        p.setBrush(Qt.NoBrush)
+
+        def linie(z):
+            return QPolygonF([pkt(x, y) for x, y in z])
+        for i, x in enumerate(self.folge):
+            if akt is None:
+                f, w = FOLGE_OFFEN, 2.5
+            elif i < akt:
+                f, w = FOLGE_FERTIG, 2.5
+            elif i == akt:
+                f, w = FOLGE_AKTUELL, 4.5
+            else:
+                f, w = FOLGE_OFFEN, 1.5
+            p.setPen(QPen(f, w, Qt.SolidLine, Qt.RoundCap))
+            for z in x["zuege"]:
+                p.drawPolyline(linie(z))
+        bis = len(self.folge) if akt is None else akt + 1
+        for v, n in zip(self.folge[:bis], self.folge[1:bis]):    # Leerweg: das Blech liegt flach, gerade Linie
+            a, b = v.get("weiter") or v["start"], n["start"]
+            if a is None or b is None:
+                continue
+            hub = n.get("hub") in ("sprung", "drehen")
+            p.setPen(QPen(FOLGE_HUB if hub else FOLGE_LEER, 2.0 if hub else 1.3, Qt.DashLine))
+            p.drawLine(pkt(*a), pkt(*b))
+        fm = p.fontMetrics()
+        for i, x in enumerate(self.folge):
+            if akt is not None and i > akt:
+                continue
+            for st in x["stege"]:
+                q = linie(st)
+                p.setPen(QPen(FOLGE_STEG, 6.0, Qt.SolidLine, Qt.FlatCap))
+                p.drawPolyline(q)
+                m = q[len(q) // 2]
+                p.setPen(QPen(FOLGE_STEG.darker(170), 1.0))
+                p.setBrush(QBrush(FOLGE_STEG))
+                p.drawPolygon(QPolygonF([QPointF(m.x(), m.y() - 5), QPointF(m.x() + 5, m.y()),
+                                         QPointF(m.x(), m.y() + 5), QPointF(m.x() - 5, m.y())]))
+                p.setBrush(Qt.NoBrush)
+            for z in x["schnitte"] if not x["trenn"] else ():
+                p.setPen(QPen(FOLGE_ZERTEILT, 2.5, Qt.DashLine))
+                p.drawPolyline(linie(z))
+            if x["start"] is None:
+                continue
+            s0 = pkt(*x["start"])
+            if x["anfahrt"]:
+                pa = pkt(*x["anfahrt"][0])
+                p.setPen(QPen(FOLGE_START, 2.0))
+                p.drawLine(pa, s0)
+                p.drawEllipse(pa, 3.5, 3.5)
+            p.setPen(QPen(QColor(Qt.white), 1.5))
+            p.setBrush(QBrush(FOLGE_ZERTEILT if x["trenn"] else FOLGE_START))
+            p.drawEllipse(s0, 4.5, 4.5)
+            if akt is None or i == akt or len(self.folge) <= 30:
+                t = str(x["nr"])
+                r = max(8.0, fm.horizontalAdvance(t) / 2 + 4)
+                m = QPointF(s0.x() + 8 + r, s0.y() - 8 - r)
+                p.setPen(QPen(FOLGE_AKTUELL if i == akt else FOLGE_OFFEN, 1.2))
+                p.setBrush(QBrush(QColor(Qt.white)))
+                p.drawEllipse(m, r, r)
+                p.drawText(QRectF(m.x() - r, m.y() - r, 2 * r, 2 * r), Qt.AlignCenter, t)
+            p.setBrush(Qt.NoBrush)
+        p.restore()
 
     # ------------------------------------------------------------------ Zeichnen und Ziehen (Plan 3D-Editor C5)
     def px(self, x, y):

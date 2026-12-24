@@ -22,6 +22,7 @@ HIER = Path(__file__).resolve().parent
 sys.path[:0] = [str(HIER.parent / "programm"), str(HIER.parent / "werkzeuge"), str(HIER)]
 
 from rohrlaser import endkontur as ek, form_erkennung as fe, skizze as sk  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402
 
 fehler = 0
 
@@ -130,7 +131,7 @@ def test_formen():
         r = fe.erkennen(k)
         dt = time.perf_counter() - t0
         pruef(r and r["text"] == "Kreis Ø20", f"Kreis mit {n} Punkten als {r and r['text']}")
-        pruef(dt < 2.0, f"Kreis mit {n} Punkten: {dt:.1f} s")
+        pruef(unter(dt, 2.0), f"Kreis mit {n} Punkten: {dt:.1f} s")
     ll = fe._langloch(3, 1, 40, 12, 30, 400)
     r = fe.erkennen(ll)
     pruef(r and r["text"] == "Langloch 40 × 12, 30° zur Achse", f"dichtes Langloch als {r and r['text']}")
