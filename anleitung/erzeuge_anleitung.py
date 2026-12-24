@@ -9024,6 +9024,15 @@ def kapitel_optimieren(i):
             "Rand. Der Umriss aus dem Profil (Ausschnitt, Durchbruch, V-Ausschnitt) wird nach dem Loslassen neu "
             "berechnet; während des Ziehens steht der neue Wert am Mauszeiger. Doppelklick auf einen Griff öffnet "
             "wie immer ein Eingabefeld.",
+            "<b>Prüfung beim Ziehen</b> (seit 0.9.809, Rohr und Blech, Abwicklung und 3D): Während man eine Kontur "
+            "verschiebt oder an einem Griff zieht, prüft das Programm dieselben Regeln wie die Fertigungsprüfung "
+            "([[pruefregeln]]): <i>Steg zu schmal</i> zum Nachbarn, <i>Kontur zu nah am Rand</i> (Ende A/B, freie "
+            "Kante des offenen Profils, Blechkante) und Überlappung. Ist eine Regel verletzt, wird die Kontur rot "
+            "umrandet, der engste Abstand steht als rote Maßlinie im Bild und der Text am Mauszeiger nennt ihn, z. B. "
+            "<i>Steg 2,1 mm &lt; 4,5 mm</i>. Beim Verschieben bleibt die Kontur genau am Mindestabstand stehen (sie "
+            "„fängt“); mit gedrückter <b>Alt</b>-Taste lässt sie sich trotzdem näher legen, die rote Warnung bleibt "
+            "dann stehen. Die Grenzwerte kommen aus Stammdaten → Prüfregeln. Rechnung und Preis ändern sich dadurch "
+            "nicht; die Prüfung sieht nur auf die Kontur, die man gerade zieht.",
             "<b>Eckpunkte bearbeiten …</b> (seit 0.9.396, Rechtsklick auf ein Polygon oder eine Sonderkontur aus dem "
             "STEP): links die Punkte als Tabelle (x längs, y quer, beim Polygon dazu der Bogen zum nächsten Punkt), "
             "rechts die Form. Griff ziehen verschiebt einen Punkt, Doppelklick auf eine Kante setzt dort einen ein, "

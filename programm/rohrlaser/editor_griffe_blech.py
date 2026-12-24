@@ -110,7 +110,7 @@ class BlechWerkzeug(Werkzeug):
             p.setFont(f)
             rect = QRectF(pos.x() + 14, pos.y() + 10, p.fontMetrics().horizontalAdvance(self.live) + 8, 20)
             p.fillRect(rect, stil.farbe(design.KARTE, 220))
-            p.setPen(MASS)
+            p.setPen(stil.farbe_fest(design.ROT) if getattr(self, "verletzt", None) else MASS)
             p.drawText(rect, Qt.AlignCenter, self.live)
 
     # ------------------------------------------------------------------ Maus
@@ -135,6 +135,11 @@ class BlechWerkzeug(Werkzeug):
         gr = g["griff"]
         t = ("pecke", (g["zeile"], gr["i"])) if gr["feld"] == "ecke" else ("griff", (g["zeile"], gr))
         self._zug = dict(g, start=pos, jetzt=pos, e=self.d.eingaben(), t=t, zuletzt=None)
+        from . import live_pruefung as lp      # S3: Live-Prüfung der gezogenen Kontur
+        try:
+            self._zug["pr"] = lp.Blech(self._zug["e"], blech.zuschnitt(self._zug["e"]), g["zeile"])
+        except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError, AttributeError):
+            self._zug["pr"] = None
         self.r._still = True            # kein Rückgängig-Schritt je Mausbewegung
         self.a.setCursor(Qt.ClosedHandCursor)
         return True
@@ -153,6 +158,16 @@ class BlechWerkzeug(Werkzeug):
         except (ValueError, TypeError, IndexError, ZeroDivisionError):
             neu, gueltig = None, False
         self.live = sk.live
+        self.verletzt = []
+        if gueltig and z.get("pr") is not None:
+            from . import live_pruefung as lp
+            try:
+                self.verletzt = z["pr"].pruefen(neu["konturen"][z["zeile"]])
+            except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError):
+                self.verletzt = []
+            t = lp.kurztext(self.verletzt)
+            if t:
+                self.live = (self.live + " · " if self.live else "") + t
         if gueltig and neu != z["zuletzt"]:
             z["zuletzt"] = neu
             self.d.skizze_geaendert(neu)
@@ -161,6 +176,7 @@ class BlechWerkzeug(Werkzeug):
     def loslassen(self, pos=None):
         z, self._zug = self._zug, None
         self.live = ""
+        self.verletzt = []
         self.r._still = False
         self.a.setCursor(Qt.ArrowCursor)
         if z is not None:
