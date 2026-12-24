@@ -130,7 +130,8 @@ ZUSATZ_AUS = "zusatz_aus"
 # Zusatzarbeiten im Einzelangebot der Stufe {ID: {menge, preis}}
 ZUSATZ_PREISE = zusatz_mehr.ZUSATZ_PREISE
 ZUSATZ_GLOBAL = "zusatz_global_stufe"
-JSON_FELDER = KOPF_JSON + (ZUSATZ_AUS, ZUSATZ_PREISE, ZUSATZ_GLOBAL)
+GEWINDE_PREISE = zusatz_mehr.GEWINDE_PREISE         # Paket H (24.12.2026): Gewinde je Stufe
+JSON_FELDER = KOPF_JSON + (ZUSATZ_AUS, ZUSATZ_PREISE, ZUSATZ_GLOBAL, GEWINDE_PREISE)
 # eigene Felder ohne Einfluss auf Preis und Schnittplan (nur Text im Angebot): nicht in der Prüfsumme der Mengenläufe.
 # Allgemeine Zusatzarbeiten laufen nicht in der Staffel (zusatz_global.ohne), nur im Einzelangebot als eigene Zeilen
 OHNE_RECHNUNG = (ZUSATZ_AUS, ZUSATZ_GLOBAL, "bemerkung", "kundenreferenz", "projekt", "lieferzeit_art", "lieferzeit_wert", "lieferzeit_zusatz",
@@ -737,9 +738,13 @@ def stufe_kopf(kopf, stufe):
         else:
             k2["fracht_sendung"] = _fracht_der_stufe(kopf, eigen)
         zp = zusatz_mehr.preise_lesen(eigen.get(ZUSATZ_PREISE))
-        if zp:          # Preise der Zusatzarbeiten in dieser Stufe (rechnen.zusatz_werte liest sie aus dem Kopf)
+        gp = zusatz_mehr.gewinde_preise_lesen(eigen.get(GEWINDE_PREISE))
+        if zp or gp:    # Preise der Zusatzarbeiten/Gewinde in dieser Stufe (Rechenkern liest sie aus dem Kopf)
             z = dict(zusatz_global._zusatz(k2))
-            z[ZUSATZ_PREISE] = zp
+            if zp:
+                z[ZUSATZ_PREISE] = zp
+            if gp:
+                z[GEWINDE_PREISE] = gp
             k2["zusatz"] = z
     return k2
 
@@ -749,6 +754,13 @@ def zusatz_preise(stufe):
     if not stufe or stufe.get("schluessel") is not None:
         return {}
     return zusatz_mehr.preise_lesen(kopf_werte(stufe).get(ZUSATZ_PREISE))
+
+
+def gewinde_preise(stufe):
+    """Preise der Gewinde in der Stufe (bereinigt, leer = wie Hauptangebot), Paket H."""
+    if not stufe or stufe.get("schluessel") is not None:
+        return {}
+    return zusatz_mehr.gewinde_preise_lesen(kopf_werte(stufe).get(GEWINDE_PREISE))
 
 
 FRACHT_ZIEL = ("fracht_plz", "fracht_land", "fracht_km")

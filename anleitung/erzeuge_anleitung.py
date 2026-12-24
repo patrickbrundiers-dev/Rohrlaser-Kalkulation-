@@ -10210,6 +10210,9 @@ def kapitel_staffeln(i):
             "und Fracht bleiben.",
             "Gewinde, Senken, Flowdrill und Bohren bleiben € je Stück: je Stufe nur ein anderer Preis, kein Fixanteil, "
             "kein Mindestbetrag.",
+            "Gewinde der Positionen stehen in beiden Tabellen als eigene Zeilen „Gewinde M8“ (eine Zeile je Größe, "
+            "darunter je Position). Der Preis je Gewinde der Stufe geht dem Preis aus „Bohrungen prüfen“, der "
+            "Gewindeliste der Position und den Einstellungen › Gewinde vor; die Gewindezeit bleibt unverändert.",
             "Ohne Gewinn auf Zukauf: Fremdleistungen bekommen wie im Angebot nur den Zuschlag Fremdleistung.",
             "Eigene Zusatzarbeiten ohne Zeitaufwand: die Zeit folgt dem wirksamen Preis (Preis ÷ Stundensatz).",
             "Das Einzelangebot einer Stufe übernimmt die Preise der Stufe; im Fenster Zusatzarbeiten steht dann grau "
