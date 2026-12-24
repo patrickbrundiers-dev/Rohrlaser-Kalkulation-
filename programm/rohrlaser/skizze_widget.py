@@ -72,6 +72,8 @@ class Skizze(QWidget):
         self._griffe = []           # P1: [(QPointF, Griff (griff_kern), Lage-dict, Mitte QPointF)] der Auswahl
         self._end_griffe = []       # P3: [(QPointF, Seite, Griff (ende_kern))] der Enden
         self.live = ""              # P1: Maß beim Ziehen eines Griffs (am Mauszeiger, Tests)
+        self.verletzt = []          # S3: Live-Prüfung beim Ziehen (live_pruefung), verletzte Regeln der Kontur
+        self._live_pr = None
         self._feld = None           # P1: Eingabefeld nach Doppelklick auf einen Griff
         self.setMinimumHeight(260)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
@@ -188,6 +190,8 @@ class Skizze(QWidget):
             if a[0] == "abw" and not self.druck:
                 self._enden_griffe_zeichnen(g, a)
                 self._griffe_zeichnen(g, a)
+            if a[0] == "abw" and self.verletzt and not self.druck:
+                self._live_zeichnen(g, a)
             g.setPen(FARBE_MASS)
             g.drawText(QRectF(4, a[2] - 2, LINKS - 10, 18), Qt.AlignLeft, a[1])
         self._bemassung(g, ansichten, lagen)
@@ -197,6 +201,10 @@ class Skizze(QWidget):
         if self.druck:
             g.end()
             return
+        z = self._ziehen
+        if z and z.get("art") == "kontur" and self.verletzt and z.get("jetzt") is not None \
+                and not any(a[0] == "abw" for a in ansichten):     # in der Abwicklung steht das Maß an der Kontur
+            self._live_text(g, z["jetzt"], self.live)
         txt = (f"Maßstab 1 : {self._massstab_text()}" + ("" if self.laenge else "  ·  Teilelänge fehlt: Skizze mit "
                                                          "1000 mm")
                + "  ·  Mausrad = Zoom, Doppelklick = einpassen, Kontur ziehen = verschieben")
@@ -1166,9 +1174,11 @@ class Skizze(QWidget):
         if gr and gr[1]["feld"] == "ecke":          # P2: Eckpunkt ziehen
             self._ziehen = dict(art="ecke", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4],
                                 e0=dict(self.eingaben["konturen"][gr[2]["zeile"]]))
+            self._live_start(gr[2]["zeile"])
             return
         if gr:                          # P1: Griff einer Maßes bzw. der Drehung
             self._ziehen = dict(art="griff", start=pos, jetzt=pos, griff=gr[1], lage=gr[2], mitte=gr[3], k=gr[4])
+            self._live_start(gr[2]["zeile"])
             return
         eg = self.ende_griff_bei(pos) if ereignis.button() == Qt.LeftButton and self.modus == ABWICKLUNG else None
         if eg:                          # P3: Griff eines Endes (Gehrung, Maß der Endkontur, Punkt der Freiform)
@@ -1181,6 +1191,7 @@ class Skizze(QWidget):
             self.markieren(d["zeile"])
             self.gewaehlt.emit(d["zeile"])
             self._ziehen = dict(art="kontur", start=pos, lage=d, ansicht=a, e=dict(d["eingabe"]))
+            self._live_start(d["zeile"])
         else:
             self._ziehen = dict(art="bild", start=pos, pan=QPointF(self.pan))
 
@@ -1210,11 +1221,13 @@ class Skizze(QWidget):
         if z is not None and z["art"] == "ecke":
             z["jetzt"] = pos
             self._ecke_ziehen(z, pos, not (ereignis.modifiers() & Qt.AltModifier))
+            self._live_pruefen(z, fangen=False)
             self.update()
             return
         if z is not None and z["art"] == "griff":
             z["jetzt"] = pos
             self._griff_anwenden(z, self._griff_wert(z, pos, not (ereignis.modifiers() & Qt.AltModifier)))
+            self._live_pruefen(z, fangen=False)
             self.update()
             return
         if z is None:
@@ -1237,6 +1250,7 @@ class Skizze(QWidget):
             self.update()
             return
         neu = self.neue_lage(z, pos)
+        z["jetzt"] = pos
         if neu:
             z["neu"] = neu
             e = self.eingaben["konturen"][z["lage"]["zeile"]]
@@ -1244,11 +1258,13 @@ class Skizze(QWidget):
             for k_, v in neu.items():
                 if v is None:
                     e.pop(k_, None)
+            self._live_pruefen(z, fangen=not (ereignis.modifiers() & Qt.AltModifier))
             self.update()
 
     def mouseReleaseEvent(self, ereignis):
         z, self._ziehen = self._ziehen, None
         self.live = ""
+        self.verletzt, self._live_pr = [], None
         if z and z["art"] in ("kontur", "griff", "ecke") and z.get("neu"):
             self.verschoben.emit(z["lage"]["zeile"], z["neu"])     # ein Rückgängig-Schritt für den ganzen Zug
         if z and z["art"] == "ende":
@@ -1257,6 +1273,78 @@ class Skizze(QWidget):
             else:
                 self.eingaben[z["seite"]] = z["e0"]
         self.update()
+
+    # ------------------------------------------------------------------ S3 Live-Prüfung beim Ziehen
+    def _live_start(self, zeile):
+        """Live-Prüfung für die gezogene Kontur vorbereiten (übrige Konturen einmal, live_pruefung.Rohr)."""
+        from . import live_pruefung as lp
+        self.verletzt = []
+        try:
+            wand = _z((self.profil or {}).get("wand")) or _z(getattr(self.qs, "wand", 0))
+            self._live_pr = lp.Rohr(self.qs, self.eingaben, self.L, wand, zeile)
+        except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError, AttributeError):
+            self._live_pr = None
+
+    def _live_pruefen(self, z, fangen=True):
+        """Regeln der gezogenen Kontur prüfen; beim Verschieben (fangen) am Mindestabstand fangen (E4, Alt = frei).
+        Die gefangene Lage geht in die Eingaben und in z['neu'] (ein Rückgängig-Schritt beim Loslassen)."""
+        from . import live_pruefung as lp
+        pr, zeile = self._live_pr, z["lage"]["zeile"]
+        if pr is None or zeile >= len(self.eingaben.get("konturen") or ()):
+            self.verletzt = []
+            return
+        e = self.eingaben["konturen"][zeile]
+        try:
+            if fangen:
+                f = pr.fangen(e, ("x", "s"))
+                for k_ in ("x", "q"):
+                    if f.get(k_) != e.get(k_):
+                        e[k_] = f.get(k_)
+                        z.setdefault("neu", {})[k_] = f.get(k_)
+            self.verletzt = pr.pruefen(e)
+        except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError):
+            self.verletzt = []
+        t = lp.kurztext(self.verletzt)
+        if z["art"] == "kontur":
+            self.live = t
+        elif t:
+            self.live = (self.live + " · " if self.live else "") + t
+
+    def _live_zeichnen(self, g, a):
+        """S3: verletzte Regel der gezogenen Kontur: Kontur rot umrandet, kritischer Abstand als Maß."""
+        qs = self.qs
+        kopien = [0] if sk._offen(qs) or not qs.umfang else [-1, 0, 1]
+        g.save()
+        g.setBrush(Qt.NoBrush)
+        gesehen = set()
+        for v in self.verletzt:
+            lin = v.get("linie")
+            if lin and id(lin) not in gesehen:
+                gesehen.add(id(lin))
+                g.setPen(QPen(FARBE_NAHT, 3.5))
+                for k_ in kopien:
+                    g.drawPolygon(QPolygonF([self._bild(a, x_, s_ + k_ * qs.umfang) for x_, s_ in lin]))
+        for v in self.verletzt[:3]:
+            pa, pb = self._bild(a, *v["a"]), self._bild(a, *v["b"])
+            g.setPen(QPen(FARBE_NAHT, 1.6, Qt.DashLine))
+            g.drawLine(pa, pb)
+            g.setPen(QPen(FARBE_NAHT, 1.6))
+            for p_ in (pa, pb):
+                g.drawEllipse(p_, 2.5, 2.5)
+            self._live_text(g, QPointF((pa.x() + pb.x()) / 2 - 20, (pa.y() + pb.y()) / 2 - 30), v["text"])
+        g.restore()
+
+    def _live_text(self, g, pos, text):
+        if not text:
+            return
+        g.save()
+        fm = g.fontMetrics()
+        r = QRectF(pos.x() + 14, pos.y() + 10, fm.horizontalAdvance(text) + 10, 18)
+        g.setPen(QPen(FARBE_NAHT, 1.2))
+        g.setBrush(QBrush(QColor(Qt.white)))
+        g.drawRect(r)
+        g.drawText(r, Qt.AlignCenter, text)
+        g.restore()
 
     def hover_setzen(self, zeile):
         """Kontur zeile hervorheben (Hover hier oder über derselben Kontur im 3D) oder None."""

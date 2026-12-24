@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.812", "<b>Prüfung beim Ziehen einer Kontur</b> (Plan „Jede Kontur bearbeitbar“, S3): Wer im Rohr- oder "
+                "Blech-Editor eine Kontur verschiebt oder an einem Griff zieht, sieht sofort, wenn eine Prüfregel "
+                "verletzt ist: Steg zum Nachbarn zu schmal, zu nah am Ende, an der freien Kante oder an der "
+                "Blechkante, Überlappung. Die Kontur wird rot umrandet, der engste Abstand steht als rotes Maß im "
+                "Bild (z. B. „Steg 2,1 mm &lt; 4,5 mm“). Beim Verschieben bleibt sie genau am Mindestabstand "
+                "stehen; mit Alt geht es näher, die Warnung bleibt. Gilt in der Abwicklung und im 3D; Rechnung und "
+                "Preise unverändert ([[pruefregeln]]).",
+     "Prüfregeln schon beim Ziehen einer Kontur, mit Fangen am Mindestabstand"],
     ["0.9.811", "<b>Gegenrohr an offenen Profilen</b> (Plan „Jede Kontur bearbeitbar“, S2 Teil 4): Das Ende eines U-, "
                 "L-, C-, T-Profils oder I-/H-Trägers lässt sich auf ein Gegenrohr setzen (Knopf <i>Gegenrohr …</i>). "
                 "Die ganze Wand liegt auf dem Gegenrohr, die Schnittlänge zählt den halben Rand wie bei offenen "
