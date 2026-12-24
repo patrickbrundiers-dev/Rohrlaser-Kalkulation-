@@ -177,3 +177,109 @@ def text(mass):
             "kante_1": "ab Kante (Anfang der Fläche)", "kante_2": "bis Kante (Ende der Fläche)",
             "links": "ab linkem Rand", "rechts": "bis rechtem Rand", "unten": "ab unterem Rand",
             "oben": "bis oberem Rand"}.get(mass["art"], mass["art"])
+
+
+# ------------------------------------------------------------------ S4 Teil 2: Mehrfachauswahl
+def _seite_werte(qs, seite, q):
+    erste = qs.seiten()[0] if qs.seiten() else None
+    if qs.r:
+        w = sk.winkel_aus_text(seite)
+        return dict(seite=None if not w else w, q=None)
+    return dict(seite=None if seite == erste else seite, q=round(q, 3) or None)
+
+
+def gruppe_rohr(qs, eingaben, zeilen, dx, ds, L):
+    """Änderungen {Zeile: neu}, wenn die Konturen zeilen um dx längs und ds am Umfang (scharfkantig) mitwandern.
+    Konturen ohne eigene Lage (verteilt) wandern nur am Umfang."""
+    out = {}
+    ks = (eingaben or {}).get("konturen") or []
+    for r in zeilen:
+        if not 0 <= r < len(ks):
+            continue
+        e = ks[r]
+        neu = {}
+        if dx and e.get("x") is not None:
+            neu["x"] = round(min(max(_z(e["x"]) + dx, 0.0), L), 3)
+        if ds:
+            s = sk.s_lage(qs, e) + ds
+            if qs.umfang and not sk._offen(qs):
+                s %= qs.umfang
+            else:
+                s = min(max(s, 0.0), qs.umfang)
+            neu.update(_seite_werte(qs, *sk.s_zu_seite(qs, s)))
+        if neu:
+            out[r] = neu
+    return out
+
+
+def ausrichten_rohr(qs, lagen, zeilen, bezug, achse):
+    """Konturen zeilen auf dieselbe Lage wie die Kontur bezug: achse 'x' (gleiche Lage längs) oder 's' (gleiche
+    Stelle am Umfang, d. h. dieselbe Fläche und dasselbe quer). Ergebnis {Zeile: neu}."""
+    ref = next((d for d in lagen if d["zeile"] == bezug), None)
+    if ref is None:
+        return {}
+    out = {}
+    for r in zeilen:
+        if r == bezug:
+            continue
+        d = next((x for x in lagen if x["zeile"] == r), None)
+        if d is None:
+            continue
+        if achse == "x":
+            if abs(d["x"] - ref["x"]) > 1e-9:
+                out[r] = dict(x=round(ref["x"], 3))
+        else:
+            e = ref["eingabe"]
+            out[r] = dict(seite=e.get("seite"), q=e.get("q"))
+    return out
+
+
+def verteilen_rohr(lagen, zeilen):
+    """Konturen zeilen längs gleichmäßig zwischen der ersten und der letzten verteilen (mindestens drei)."""
+    ds_ = sorted((d for d in lagen if d["zeile"] in set(zeilen) and d["nr"] == 0), key=lambda d: d["x"])
+    if len(ds_) < 3:
+        return {}
+    x0, x1 = ds_[0]["x"], ds_[-1]["x"]
+    schritt = (x1 - x0) / (len(ds_) - 1)
+    return {d["zeile"]: dict(x=round(x0 + i * schritt, 3)) for i, d in enumerate(ds_)
+            if 0 < i < len(ds_) - 1 and abs(d["x"] - (x0 + i * schritt)) > 1e-9}
+
+
+def gruppe_blech(e, zs, zeilen, dx, dy):
+    """Blech: Konturen zeilen um (dx, dy) verschieben -> {Zeile: dict(x, y)} (Mitten wie in der Skizze)."""
+    from . import blech_zeichnen as bz
+    mitten = {i: (cx, cy) for i, cx, cy in bz.kontur_mitten(e, zs)}
+    return {r: dict(x=round(mitten[r][0] + dx, 3), y=round(mitten[r][1] + dy, 3)) for r in zeilen if r in mitten}
+
+
+def ausrichten_blech(e, zs, zeilen, bezug, achse):
+    from . import blech_zeichnen as bz
+    mitten = {i: (cx, cy) for i, cx, cy in bz.kontur_mitten(e, zs)}
+    if bezug not in mitten:
+        return {}
+    bx, by = mitten[bezug]
+    return {r: dict(x=round(bx if achse == "x" else mitten[r][0], 3), y=round(by if achse == "y" else mitten[r][1], 3))
+            for r in zeilen if r != bezug and r in mitten}
+
+
+def verteilen_blech(e, zs, zeilen, achse):
+    from . import blech_zeichnen as bz
+    mitten = sorted(((cx, cy, i) for i, cx, cy in bz.kontur_mitten(e, zs) if i in set(zeilen)),
+                    key=lambda m: m[0] if achse == "x" else m[1])
+    if len(mitten) < 3:
+        return {}
+    k = 0 if achse == "x" else 1
+    a, b = mitten[0][k], mitten[-1][k]
+    st = (b - a) / (len(mitten) - 1)
+    out = {}
+    for j, m in enumerate(mitten[1:-1], 1):
+        v = a + j * st
+        out[m[2]] = dict(x=round(v if k == 0 else m[0], 3), y=round(v if k == 1 else m[1], 3))
+    return out
+
+
+def messen_text(dx, dt):
+    """Text des Messwerkzeugs der Abwicklung: längs, am Umfang (echte Außenhaut) und direkt."""
+    from . import rechnen
+    return (f"längs {rechnen.zahl(abs(dx), 2)} mm · am Umfang {rechnen.zahl(abs(dt), 2)} mm · "
+            f"direkt {rechnen.zahl((dx * dx + dt * dt) ** 0.5, 2)} mm")

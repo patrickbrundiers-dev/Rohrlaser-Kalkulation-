@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.814", "<b>Mehrere Konturen gemeinsam bearbeiten, Messen in der Abwicklung</b> (Plan „Jede Kontur "
+                "bearbeitbar“, S4 Teil 2): Umschalt+Klick wählt im Fenster Abwicklung mehrere Konturen (Rohr und "
+                "Blech). Zieht man eine, wandern die anderen mit; Rechtsklick richtet sie längs oder am Umfang aus "
+                "bzw. verteilt sie gleichmäßig (Blech: waagerecht/senkrecht). Das Häkchen Messen misst mit zwei "
+                "Klicks längs, am Umfang und direkt, gefangen auf Mitten und Ecken der Konturen. Rechnung und Preise "
+                "unverändert.",
+     "Mehrfachauswahl mit Ausrichten/Verteilen und Messwerkzeug in der Abwicklung"],
     ["0.9.813", "<b>Bezugsmaße und Fangpunkte im Editor</b> (Plan „Jede Kontur bearbeitbar“, S4 Teil 1): Die gewählte "
                 "Kontur zeigt in der Abwicklung ihre Maßkette (ab Ende A, bis Ende B, zur Teilmitte, zum Nachbarn, "
                 "quer ab den Kanten der Fläche; beim Blech zu den Rändern des Zuschnitts). Doppelklick auf eine Zahl "
