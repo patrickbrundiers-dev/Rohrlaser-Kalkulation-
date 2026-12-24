@@ -34,6 +34,14 @@ NEUERUNGEN = [
                 "(Lage am gestreckten Rohr, Winkel), wie beim geraden Rohr. Die gemessene STEP bleibt über "
                 "Ansicht → STEP-Modell. Preise und Rechnung unverändert ([[biegerohre]]).",
      "Biegerohr im 3D gebogen mit Griffen bearbeiten"],
+    ["0.9.815", "<b>Editor wie die STEP: Restfälle und Rundreise</b> (Plan „Jede Kontur im Editor bearbeitbar“, "
+                "S7): Ebene Gehrungen ab 80° zeichnet der Editor wie in der STEP statt gerade, der Rand einer "
+                "Senkung am Rundrohr folgt dem Kegel, ein Sattel über die ganze Breite eines Kastenrohrs ist im 3D "
+                "genauer, eine Fase am Ende zählt beim Übernehmen nicht als Abweichung, und ein Sattel am Rundrohr "
+                "ohne Zylinderfläche in der STEP wird als Rohranschluss erkannt. Bearbeitete Teile (Maß, Lage, "
+                "Drehung, Eckpunkt, Gehrung, Gegenrohr) kommen nach STEP-Export und Import genau so zurück. "
+                "Schnittlängen und Preise unverändert ([[step]]).",
+     "Editor zeichnet Gehrung ab 80°, Senkung am Rundrohr und Sattel wie die STEP"],
     ["0.9.814", "<b>Mehrere Konturen gemeinsam bearbeiten, Messen in der Abwicklung</b> (Plan „Jede Kontur "
                 "bearbeitbar“, S4 Teil 2): Umschalt+Klick wählt im Fenster Abwicklung mehrere Konturen (Rohr und "
                 "Blech). Zieht man eine, wandern die anderen mit; Rechtsklick richtet sie längs oder am Umfang aus "

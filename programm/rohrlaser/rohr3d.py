@@ -27,6 +27,10 @@ from .schneidweg import (AUSKLINKUNG, AUSSCHNITT, BOHRUNG, DURCHBRUCH, FLOWDRILL
 
 SCHRITT = 4.0           # Kanten des Querschnitts höchstens so lang [mm] (Ausklinkung, Sattel folgen der Kurve)
 TEILE_MAX = 24          # je Kante höchstens so viele Stücke
+# Ende an einem Gegenrohr (Sattel) am Kastenrohr: die Schnittkante ist stark gekrümmt, mit 4 mm lag die Sehne bis
+# 0,12 mm neben der STEP (Befund S10, Sattel über die ganze Breite eines Quadratrohrs) – dort feiner
+SCHRITT_SATTEL = 1.5
+TEILE_MAX_SATTEL = 72
 ABSTAND = 0.4           # Linien so weit über der Wand [mm] (verdecken sich nicht mit der Fläche)
 
 
@@ -34,13 +38,13 @@ def _xyz(x, u, v):
     return (-u, v, x)
 
 
-def _unterteilen(poly, teile=None, extra=None):
+def _unterteilen(poly, teile=None, extra=None, schritt=SCHRITT, teile_max=TEILE_MAX):
     """Geschlossenes Polygon an den Kanten unterteilen; teile = Anzahl je Kante (für gleiche Teilung innen/außen),
     extra = {Kante: [Anteile 0..1]} zusätzliche Punkte (Knicke eines gemessenen Endes, innen wie außen)."""
     out, anzahl = [], []
     for i, a in enumerate(poly):
         b = poly[(i + 1) % len(poly)]
-        n = teile[i] if teile else max(1, min(TEILE_MAX, math.ceil(math.dist(a, b) / SCHRITT)))
+        n = teile[i] if teile else max(1, min(teile_max, math.ceil(math.dist(a, b) / schritt)))
         anzahl.append(n)
         fs = [k / n for k in range(n)]
         if extra and extra.get(i):
@@ -483,6 +487,33 @@ def netz_merker_leeren():
     _netz_merker.clear()
 
 
+SENKUNG_KEGEL = 90.0       # °: Spitzenwinkel des Senkkegels (Norm-Senkung, ohne eigenes Feld)
+
+
+def senkung_rand(qs, rk, n=48):
+    """Rand der Senkung (Senk-Ø 2·rk) auf der Außenwand als Linienzug (dx, dq) um die Mitte. Ebene Wand: Kreis.
+    Rundrohr: Schnitt des Senkkegels (Achse radial, Ø 2·rk am höchsten Punkt) mit dem Mantel, quer zur Achse
+    sinkt die Wand ab und der Kegel wird dort enger (Befund K05: der Kreis lag bis 0,19 mm neben der STEP)."""
+    out = []
+    t = math.tan(math.radians(SENKUNG_KEGEL / 2))
+    for i in range(n):
+        w = math.pi * i / (n / 2)
+        c, s_ = math.cos(w), math.sin(w)
+        if not qs.r:
+            out.append((rk * c, rk * s_))
+            continue
+        r = qs.r
+        rho = rk
+        for _ in range(30):         # Kegel: rho = rk − (Absinken der Wand) · tan(Kegel/2)
+            phi = math.asin(max(-1.0, min(1.0, rho * s_ / r)))
+            neu = rk - r * (1 - math.cos(phi)) * t
+            if abs(neu - rho) < 1e-9:
+                break
+            rho = neu
+        out.append((rho * c, r * math.asin(max(-1.0, min(1.0, rho * s_ / r)))))
+    return out
+
+
 def netz(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=None, bau=None):
     """Wie netz_rechnen, gleiche Eingaben liefern das gemerkte Netz (als Kopie). Mit bau (STEP-Export) immer neu."""
     if bau is not None:
@@ -601,7 +632,11 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
     roh_a = list(umriss[0]) if _flaeche2(umriss[0]) > 0 else list(umriss[0])[::-1]     # ccw in (u, v)
     knicke = _knick_anteile(qs, roh_a, (ea, eb), [s_ for k in e.get("konturen") or () if k.get("muendung")
                                                   for s_ in k["muendung"]])
-    aussen, teile = _unterteilen(roh_a, extra=knicke)
+    # nur Kastenrohre: der Umriss eines Rundrohrs ist schon ein feines Vieleck, Zwischenpunkte lägen auf der Sehne
+    # (innen) und trafen den Sattel gleicher Ø an seiner steilen Stelle falsch (Fischmaul S08: 0,03 -> 0,27 mm)
+    sattel = not qs.r and any(es.get("gegen") or _z(es.get("sattel")) for es in (ea, eb))
+    aussen, teile = _unterteilen(roh_a, extra=knicke, schritt=SCHRITT_SATTEL if sattel else SCHRITT,
+                                 teile_max=TEILE_MAX_SATTEL if sattel else TEILE_MAX)
     innen = None
     if len(umriss) > 1 and len(umriss[1]) == len(umriss[0]):
         roh_i = list(umriss[1]) if _flaeche2(umriss[1]) > 0 else list(umriss[1])[::-1]
@@ -988,8 +1023,7 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
             # Rand der Senkung auf der Außenwand wie in der STEP (geschnitten wird nur die Bohrung Ø d)
             rk = _z(ein.get("D")) / 2
             try:
-                pts, n_mitte = sk.platzieren(qs, d, [(rk * math.cos(math.pi * i / 24), rk * math.sin(math.pi * i / 24))
-                                                     for i in range(48)])
+                pts, n_mitte = sk.platzieren(qs, d, senkung_rand(qs, rk))
             except (ValueError, TypeError, ZeroDivisionError):
                 continue
             zug = []
