@@ -10,6 +10,9 @@
 Gespeichert wird im JSON der Stufe (staffeln.ZUSATZ_PREISE, zusatz_mehr.preise_lesen); gerechnet wird im Rechenkern
 (rechnen.zusatz_werte). Gewinde, Senken, Flowdrill, Bohren und Reiben (nur € je Stück): nur ein anderer Preis je
 Stück, Fixanteil und Mindestbetrag sind gesperrt. Die Funktionen bis „Oberfläche“ brauchen kein Fenster (Tests).
+
+Gewinde je Stufe (Paket H, 24.12.2026): Gewinde der Positionen stehen als eigene Zeilen „Gewinde M8“ (nur Preis je
+Gewinde, Ausnahme je Position) in beiden Tabellen; gespeichert getrennt unter staffeln.GEWINDE_PREISE je Größe.
 """
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QKeySequence
@@ -24,6 +27,7 @@ from .stil import TEXT_GRAU as GRAU
 from .zusatz_regeln import nur_stueck
 
 ZP = staffeln.ZUSATZ_PREISE
+GP = staffeln.GEWINDE_PREISE
 # Spalten der Seite im Fenster der Stufe
 SPALTEN = ("Zusatzarbeit / Position", "Abrechnung", "Preis im Angebot", "Quelle", "Preis der Stufe",
            "Kosten der Stufe\n(Preis = Verkauf)", "Fix je Auftrag [€]", "Mindestbetrag [€]")
@@ -33,7 +37,7 @@ HINWEIS = ("Preise der Zusatzarbeiten nur in dieser Stufe, z. B. das Angebot des
            "wie Hauptangebot. Der Preis der Stufe geht jedem anderen Preis vor (von Hand, Regel, Preisstaffel) und gilt "
            "schon für diese Menge (keine Lernkurve). Fix je Auftrag: einmal je Zusatzarbeit, auf die Teile umgelegt "
            "(z. B. Chargenpauschale). Gewinde, Senken, Flowdrill, Bohren: nur € je Stück. Unter einer Zusatzarbeit: "
-           "abweichender Preis je Position.")
+           "abweichender Preis je Position. Zeilen „Gewinde M8“: Preis je Gewinde dieser Größe in der Stufe.")
 
 
 def _z(w, stellen=2):
@@ -96,6 +100,36 @@ def arbeiten(kopf, positionen, k, tabellen):
                                                fremd=bool(e.get("fremd")), preis=e.get("preis"), quelle=q, pos=[]))
             a["vk"] = a["vk"] or bool(e.get("vk"))
             a["pos"].append(dict(pos=zusatz_mehr.pos_text(p.get("pos")), preis=e.get("preis"), quelle=q))
+    return list(out.values()) + gewinde_zeilen(pos_liste, tabellen)
+
+
+def gewinde_zeilen(pos_liste, tabellen):
+    """Gewinde der Positionen je Größe (Paket H) wie Zusatzarbeiten: [dict(name="Gewinde M8", gewinde="M8",
+    art="€/Stück", nur_stueck=True, preis, quelle, pos=[…])]; Preis = der des Hauptangebots (Position, sonst
+    Einstellungen › Gewinde)."""
+    tab = (tabellen or {}).get("gewinde") or ()
+    if not tab:
+        return []
+    stamm = {g.get("gewinde"): g.get("preis") for g in tab}
+    out = {}
+    for p in pos_liste:
+        if not p.get("gewinde"):
+            continue
+        try:
+            anz = rechnen.gewinde_anzahl(p["gewinde"], tab)
+            hand = rechnen.gewinde_preise_position(p)
+        except Exception as fehler:      # noqa: BLE001 – eine Position mit Fehler soll die Liste nicht verhindern
+            protokoll.warnung(f"Gewinde je Staffel: Pos. {p.get('pos')} nicht gelesen: {fehler}")
+            continue
+        for g in stamm:
+            if not anz.get(g):
+                continue
+            preis = hand.get(g, stamm[g])
+            q = "von Hand an der Position" if g in hand else "Einstellungen › Gewinde"
+            a = out.setdefault(g, dict(name=zusatz_mehr.GEWINDE_TITEL + str(g), gewinde=g, art="€/Stück",
+                                       einheit="Stück", nur_stueck=True, vk=False, fremd=False,
+                                       preis=preis, quelle=q, pos=[]))
+            a["pos"].append(dict(pos=zusatz_mehr.pos_text(p.get("pos")), preis=preis, quelle=q))
     return list(out.values())
 
 
@@ -138,8 +172,15 @@ def zusammenfuehren(alt, name, feld, wert, pos=None):
 def matrix_zeilen(arbeiten_liste, stufen):
     """Inhalt der Matrix: [(Zusatzarbeit, [Preis der Stufe bzw. None je Stufe])]; s/Stück entfällt (Laserzeit)."""
     werte = [staffeln.zusatz_preise(st) for st in stufen]
-    return [(a, [(w.get(a["name"]) or {}).get("preis") for w in werte]) for a in arbeiten_liste
+    gew = [staffeln.gewinde_preise(st) for st in stufen]
+    return [(a, [(g.get(a["gewinde"]) or {}).get("preis") for g in gew] if a.get("gewinde") is not None else
+             [(w.get(a["name"]) or {}).get("preis") for w in werte]) for a in arbeiten_liste
             if a.get("art") != "s/Stück"]
+
+
+def zusammenfuehren_gewinde(alt, groesse, wert, pos=None):
+    """Gewindepreise der Stufe mit einem geänderten Preis (None = löschen); leere Einträge entfallen."""
+    return zusatz_mehr.gewinde_preise_lesen(zusammenfuehren(alt, groesse, "preis", wert, pos))
 
 
 def einfuegen_text(text, zeile, spalte, zeilen, spalten):
@@ -230,9 +271,10 @@ class ZusatzPreiseSeite(QWidget):
 
     def setzen(self, stufe):
         """Werte der Stufe in die Tabelle schreiben."""
-        werte = staffeln.zusatz_preise(stufe)
+        werte, gew = staffeln.zusatz_preise(stufe), staffeln.gewinde_preise(stufe)
         for (name, pos), it in self.zeilen.items():
-            w = (werte.get(name) or {}) if pos is None else ((werte.get(name) or {}).get("pos") or {}).get(pos, {})
+            quelle_, schl = (gew, it._a["gewinde"]) if it._a.get("gewinde") is not None else (werte, name)
+            w = (quelle_.get(schl) or {}) if pos is None else ((quelle_.get(schl) or {}).get("pos") or {}).get(pos, {})
             for feld, c in FELD_SPALTE.items():
                 if not self._gesperrt(it, feld):
                     it.setText(c, _e(w.get(feld)))
@@ -249,8 +291,18 @@ class ZusatzPreiseSeite(QWidget):
 
     def werte(self):
         """{Name: {preis, kosten, fix, mindest, pos}} der Eingaben (leer = {}); ValueError mit Meldung."""
+        return zusatz_mehr.preise_lesen(self._roh(False))
+
+    def werte_gewinde(self):
+        """{Größe: {preis, pos}} der Gewindezeilen (leer = {}); ValueError mit Meldung."""
+        return zusatz_mehr.gewinde_preise_lesen(self._roh(True))
+
+    def _roh(self, gewinde):
         roh = {}
         for (name, pos), it in self.zeilen.items():
+            if (it._a.get("gewinde") is not None) != gewinde:
+                continue
+            schl = it._a["gewinde"] if gewinde else name
             for feld, c in FELD_SPALTE.items():
                 if self._gesperrt(it, feld):
                     continue
@@ -258,9 +310,9 @@ class ZusatzPreiseSeite(QWidget):
                                + f", {SPALTEN[c].splitlines()[0]}")
                 if w is None:
                     continue
-                e = roh.setdefault(name, {})
+                e = roh.setdefault(schl, {})
                 (e.setdefault("pos", {}).setdefault(pos, {}) if pos is not None else e)[feld] = w
-        return zusatz_mehr.preise_lesen(roh)
+        return roh
 
 
 
@@ -297,7 +349,7 @@ class ZusatzMatrixDialog(QDialog):
             "Preis je Einheit der Zusatzarbeiten in jeder Stufe (leer = wie Hauptangebot). Einfügen mit Strg+V, "
             "z. B. die Preise eines Lieferantenangebots als Zahlenreihe ab der markierten Zelle. Fixanteil, "
             "Mindestbetrag und Ausnahmen je Position: im Fenster der Stufe, Reiter Einstellungen → "
-            "Zusatzarbeiten."))
+            "Zusatzarbeiten. Zeilen „Gewinde M8“: Preis je Gewinde."))
         mengen = {}
         for z in a.stufen:
             mengen.setdefault(z.get("stufe_id"), []).append(f"{z.get('schluessel')}: {_z(z.get('menge'), 0)}")
@@ -351,6 +403,8 @@ class ZusatzMatrixDialog(QDialog):
             alt = staffeln.zusatz_preise(st)
             neu = alt
             for r, (arb, preise) in enumerate(self.inhalt):
+                if arb.get("gewinde") is not None:
+                    continue
                 w = zahl_lesen(self.tabelle.item(r, VORN + j).text(),
                                f"Stufe {self.s.nummer(st)}, {arb['name']}")
                 if w != preise[j]:
@@ -359,16 +413,37 @@ class ZusatzMatrixDialog(QDialog):
                 out[st["id"]] = neu
         return out
 
+    def neue_werte_gewinde(self):
+        """{Stufen-ID: Gewindepreise der Stufe} nur für geänderte Stufen (Paket H); ValueError mit Meldung."""
+        out = {}
+        for j, st in enumerate(self.stufen):
+            alt = staffeln.gewinde_preise(st)
+            neu = alt
+            for r, (arb, preise) in enumerate(self.inhalt):
+                if arb.get("gewinde") is None:
+                    continue
+                w = zahl_lesen(self.tabelle.item(r, VORN + j).text(), f"Stufe {self.s.nummer(st)}, {arb['name']}")
+                if w != preise[j]:
+                    neu = zusammenfuehren_gewinde(neu, arb["gewinde"], w)
+            if neu != alt:
+                out[st["id"]] = neu
+        return out
+
     def speichern(self):
         try:
-            neu = self.neue_werte()
+            zp, gp = self.neue_werte(), self.neue_werte_gewinde()
         except ValueError as e:
             self.fehler.setText(str(e))
             return False
+        neu = {sid: {} for sid in list(zp) + list(gp)}
+        for sid, w in zp.items():
+            neu[sid][ZP] = w or None
+        for sid, w in gp.items():
+            neu[sid][GP] = w or None
         a = self.s.s
         try:
             for sid, w in neu.items():
-                a.db.staffel_stufe_kopf_setzen(sid, {ZP: w or None})
+                a.db.staffel_stufe_kopf_setzen(sid, w)
         except Exception as e:      # noqa: BLE001 – Datenbankfehler: anzeigen, Fenster bleibt offen
             from .klartext import fehler_text
             self.fehler.setText(fehler_text(e))

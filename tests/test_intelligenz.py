@@ -106,6 +106,7 @@ assert "15 % teurer als der Wettbewerb" in lernen.treffer_text(t), lernen.treffe
 ok(f"I5: {lernen.treffer_text(t)}")
 
 # ------------------------------------------------------------------ I6 Durchlaufzeit
+TAG_I6 = datetime.date(2026, 11, 9)     # fester Montag: ab heute gezählt fiel die Zusage über Feiertage (24.12.: 3 -> 2 AT)
 liste = fertigung.status_liste(db)
 for n, tage in enumerate((10, 12, 14)):
     x = beispiel_angebot.anlegen(db, dict(kundennr="K-9", kunde="Termin KG"))
@@ -118,9 +119,9 @@ for n, tage in enumerate((10, 12, 14)):
 db.con.commit()
 d = lernen.durchlauf(db)
 assert d and d["n"] == 3 and 8 <= d["median"] <= 13, d
-h = lernen.lieferzeit_hinweis(db, dict(lieferzeit_art="Arbeitstage", lieferzeit_wert="3"))
+h = lernen.lieferzeit_hinweis(db, dict(lieferzeit_art="Arbeitstage", lieferzeit_wert="3"), TAG_I6)
 assert h and "zugesagt 3 Arbeitstage" in h, h
-assert lernen.lieferzeit_hinweis(db, dict(lieferzeit_art="Arbeitstage", lieferzeit_wert="30")) is None
+assert lernen.lieferzeit_hinweis(db, dict(lieferzeit_art="Arbeitstage", lieferzeit_wert="30"), TAG_I6) is None
 ok(f"I6: {h}")
 
 # ------------------------------------------------------------------ Oberfläche
@@ -139,7 +140,7 @@ assert muster.vorschlaege(db) == [] and lernen.muster_reif(db) == [] and not fun
 assert not any(a["art"] in ("muster", "kennwerte") for a in automatik.aufgaben(db))
 db.einstellung_setzen(funktionen.PREIS_HINWEISE, "nein")
 assert lernen.trefferquote(db, "K-8") is None
-assert lernen.lieferzeit_hinweis(db, dict(lieferzeit_art="Arbeitstage", lieferzeit_wert="3")) is None
+assert lernen.lieferzeit_hinweis(db, dict(lieferzeit_art="Arbeitstage", lieferzeit_wert="3"), TAG_I6) is None
 db.einstellung_setzen(funktionen.CHANCE, "nein")
 funktionen.db_setzen(db)
 fenster.start.neu_laden()

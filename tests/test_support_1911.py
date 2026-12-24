@@ -40,6 +40,7 @@ sys.path[:0] = [str(PROGRAMM), str(HIER)]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from rohrlaser import dxf_ansichten as da, step_gegenprobe as sg  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402
 
 
 def ok(text):
@@ -205,7 +206,7 @@ def s2():
     t = time.perf_counter()
     g = da.gruppen(st, [])
     dt = time.perf_counter() - t
-    assert len(g) >= 3 and dt < 10, (len(g), dt)
+    assert len(g) >= 3 and unter(dt, 10), (len(g), dt)
     ok(f"S2 dichte Zeichnung {len(st)} Striche: {len(g)} Ansichten in {dt:.2f} s")
 
 
