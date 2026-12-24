@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QFont, QPainter, QPainterPath, QPen
+from PySide6.QtGui import QFont, QPainter, QPainterPath, QPen, QPolygonF
 from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogButtonBox, QFileDialog,
                                QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMenu,
                                
@@ -91,6 +91,8 @@ class BlechSkizze(QWidget):
         self._maus = None
         self._k_griffe = []             # P5: [(QPointF, Zeile, Griff)] der gewählten Innenkontur
         self.live = ""                  # P5: Maß am Mauszeiger beim Ziehen eines Griffs
+        self.verletzt = []              # S3: verletzte Regeln der gezogenen Kontur (live_pruefung)
+        self._live_pr = None
         self.setMinimumHeight(0 if mini else 260)
         if not mini:
             self.setMouseTracking(True)
@@ -257,10 +259,13 @@ class BlechSkizze(QWidget):
             else:
                 p.drawRect(QRectF(q.x() - 4.5, q.y() - 4.5, 9, 9))
         p.setBrush(stil.farbe(design.KARTE))
-        if self.live and self._ziehen and self._ziehen.get("jetzt") is not None:
+        if self.verletzt and self._ziehen:
+            self._live_zeichnen(p)
+        if self.live and self._ziehen and self._ziehen.get("jetzt") is not None \
+                and not (self.verletzt and self._ziehen["t"][0] == "kontur"):   # S3: Maß steht an der Kontur
             j = self._ziehen["jetzt"]
             r_ = QRectF(j.x() + 14, j.y() + 10, p.fontMetrics().horizontalAdvance(self.live) + 10, 18)
-            p.setPen(stil.farbe(design.TEXT))
+            p.setPen(stil.farbe_fest(design.ROT) if self.verletzt else stil.farbe(design.TEXT))
             p.drawRect(r_)
             p.drawText(r_, Qt.AlignCenter, self.live)
         if self._neu is None and zs.get("punkte") and self.markiert == "teil" and not self.boegen():
@@ -408,6 +413,7 @@ class BlechSkizze(QWidget):
         if art in ("griff", "pecke"):   # P5: Griff ziehen, die Kontur bleibt gewählt
             self._ziehen = dict(t=t, start=self.mm(pos), e=json.loads(json.dumps(self.eingaben)), neu=None, jetzt=pos)
             self._fest = self._rahmen
+            self._live_start(t[1][0])
             return
         mid = {"kontur": f"kontur:{t[1]}" if t else None, "biegung": f"biegung:{t[1]}" if t else None}.get(art, "teil")
         self.markieren(mid)
@@ -415,6 +421,8 @@ class BlechSkizze(QWidget):
         if t:
             self._ziehen = dict(t=t, start=self.mm(pos), e=json.loads(json.dumps(self.eingaben)), neu=None)
             self._fest = self._rahmen
+            if art == "kontur":
+                self._live_start(t[1])
 
     def mouseMoveEvent(self, ereignis):
         if self.mini or self._rahmen is None:
@@ -444,6 +452,7 @@ class BlechSkizze(QWidget):
             if neu and zs:
                 z["neu"] = neu
                 self.eingaben, self.zuschnitt = neu, zs
+                self._live_pruefen(z, False)
             self.update()
             return
         dx = bz.fangen(x - z["start"][0], self.raster)
@@ -455,7 +464,74 @@ class BlechSkizze(QWidget):
             return
         z["neu"] = neu
         self.eingaben, self.zuschnitt = neu, zs
+        if z["t"][0] == "kontur":
+            self._live_pruefen(z, not (ereignis.modifiers() & Qt.AltModifier))
         self.update()
+
+    # ------------------------------------------------------------------ S3 Live-Prüfung beim Ziehen
+    def _live_start(self, zeile):
+        """Live-Prüfung für die gezogene Kontur vorbereiten (übrige Konturen einmal, live_pruefung.Blech)."""
+        from . import live_pruefung as lp
+        self.verletzt = []
+        try:
+            self._live_pr = lp.Blech(self.eingaben, self.zuschnitt, zeile)
+            self._live_pr_zeile = zeile
+        except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError, AttributeError):
+            self._live_pr = None
+
+    def _live_pruefen(self, z, fangen):
+        """Regeln der gezogenen Kontur prüfen; beim Verschieben am Mindestabstand fangen (E4, Alt = frei)."""
+        from . import live_pruefung as lp
+        pr = self._live_pr
+        ks = (self.eingaben or {}).get("konturen") or []
+        if pr is None or self._live_pr_zeile >= len(ks):
+            self.verletzt = []
+            return
+        k = ks[self._live_pr_zeile]
+        try:
+            if fangen:
+                f = pr.fangen(k, ("x", "s"))
+                if (f.get("x"), f.get("y")) != (k.get("x"), k.get("y")):
+                    k["x"], k["y"] = f.get("x"), f.get("y")
+                    self.zuschnitt = blech.zuschnitt(self.eingaben)
+            self.verletzt = pr.pruefen(k)
+        except (ValueError, TypeError, ZeroDivisionError, KeyError, IndexError):
+            self.verletzt = []
+        t = lp.kurztext(self.verletzt)
+        if z["t"][0] == "kontur":
+            self.live = t
+        elif t:
+            self.live = (self.live + " · " if self.live else "") + t
+
+    def _live_zeichnen(self, p):
+        """S3: gezogene Kontur rot umrandet, kritischer Abstand als Maß."""
+        pr = self._live_pr
+        if pr is None:
+            return
+        rot = stil.farbe_fest(design.ROT)
+        def _px(q):
+            return self.px(q[0] + pr.minx, q[1] + pr.miny)
+        p.save()
+        p.setBrush(Qt.NoBrush)
+        gesehen = set()
+        for v in self.verletzt:
+            lin = v.get("linie")
+            if lin and id(lin) not in gesehen:
+                gesehen.add(id(lin))
+                p.setPen(QPen(rot, 3.0))
+                p.drawPolygon(QPolygonF([_px(q) for q in lin]))
+        fm = p.fontMetrics()
+        for v in self.verletzt[:3]:
+            pa, pb = _px(v["a"]), _px(v["b"])
+            p.setPen(QPen(rot, 1.6, Qt.DashLine))
+            p.drawLine(pa, pb)
+            r_ = QRectF((pa.x() + pb.x()) / 2 + 8, (pa.y() + pb.y()) / 2 - 26, fm.horizontalAdvance(v["text"]) + 10, 18)
+            p.setPen(QPen(rot, 1.2))
+            p.setBrush(stil.farbe(design.KARTE))
+            p.drawRect(r_)
+            p.drawText(r_, Qt.AlignCenter, v["text"])
+            p.setBrush(Qt.NoBrush)
+        p.restore()
 
     def gezogen(self, e, t, dx, dy):
         """Eingaben e, nachdem das Merkmal t um (dx, dy) mm gezogen wurde (ValueError, wenn es so nicht geht)."""
@@ -507,6 +583,7 @@ class BlechSkizze(QWidget):
         z, self._ziehen = self._ziehen, None
         self.live = ""
         self._fest = None
+        self.verletzt, self._live_pr = [], None
         if z and z.get("neu"):
             self._melden(z["neu"])
         self.update()

@@ -21,6 +21,14 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.809", "<b>Prüfung beim Ziehen einer Kontur</b> (Plan „Jede Kontur bearbeitbar“, S3): Wer im Rohr- oder "
+                "Blech-Editor eine Kontur verschiebt oder an einem Griff zieht, sieht sofort, wenn eine Prüfregel "
+                "verletzt ist: Steg zum Nachbarn zu schmal, zu nah am Ende, an der freien Kante oder an der "
+                "Blechkante, Überlappung. Die Kontur wird rot umrandet, der engste Abstand steht als rotes Maß im "
+                "Bild (z. B. „Steg 2,1 mm &lt; 4,5 mm“). Beim Verschieben bleibt sie genau am Mindestabstand "
+                "stehen; mit Alt geht es näher, die Warnung bleibt. Gilt in der Abwicklung und im 3D; Rechnung und "
+                "Preise unverändert ([[pruefregeln]]).",
+     "Prüfregeln schon beim Ziehen einer Kontur, mit Fangen am Mindestabstand"],
     ["0.9.808", "<b>Ein Schichtplan für Kalkulation und Auslastung</b> (Lückenplan Paket 5, Teil 3): Ist die "
                 "Rohrlaser Auslastung verbunden (Fertigung → Auslastung), rechnet die Kalkulation die Stunden je "
                 "Maschine und Woche mit deren Schichtplan: Schichten, Samstag, Ausnahmen, Bediener und Wartung "
