@@ -1917,7 +1917,7 @@ class SchneidwegDialog(QDialog):
         m = self.maschine or {}
         lo, hi = dreid.grenzen(m)
         if not dreid.kann_3d(m):
-            self.d3_info.setText(f"<span style='color:{design.ROT if an else '#595959'}'>Maschine "
+            self.d3_info.setText(f"<span style='color:{design.ROT if an else design.Z_GRAU_DUNKEL}'>Maschine "
                                  f"{m.get('maschinen_id') or '–'} kann keine 3D-Bearbeitung (Einstellungen › Stammdaten › "
                                  "Maschinen: 3D: Bearbeitung verfügbar)</span>")
         else:

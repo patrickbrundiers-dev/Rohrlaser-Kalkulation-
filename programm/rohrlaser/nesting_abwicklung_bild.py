@@ -35,9 +35,9 @@ def ruhig(farbe, anteil=0.55):
                   int(c.blue() + (255 - c.blue()) * anteil))
 
 
-LEGENDE = (("Teil", "#A9BCD3", None), ("Kontur", "#F8D7DA", design.ROT), ("Gravur", None, "#2E7D32"),
-           ("Schnittfuge", "#3C4650", None), ("Verschnitt zw. Teilen", "#F3B8B2", "#C62828"), ("Rest verwertbar", "#A5D6A7", None), ("Verschnitt", design.ROT_FLAECHE, "#E15759"),
-           ("Endbeschnitt", "#A6A6A6", None), ("Greiferrest", "#E06666", None))
+LEGENDE = (("Teil", "#A9BCD3", None), ("Kontur", "#F8D7DA", design.ROT), ("Gravur", None, design.Z_GRUEN),
+           ("Schnittfuge", design.Z_SCHIEFER, None), ("Verschnitt zw. Teilen", "#F3B8B2", design.Z_ROT_DUNKEL), ("Rest verwertbar", design.Z_GRUEN_HELL, None), ("Verschnitt", design.ROT_FLAECHE, design.Z_ROT_HELL),
+           ("Endbeschnitt", design.Z_GRAU_HELL, None), ("Greiferrest", design.Z_ROSA, None))
 
 
 def _schritt(pixel_je_mm, ziel_px=70):
@@ -191,18 +191,18 @@ class AbwicklungAnsicht(QWidget):
             r = self._rechteck(von, bis, 0, U)
             self._bereiche.append((r, art, von, bis))
             if art == "end":
-                p.fillRect(r, stil.farbe("#A6A6A6"))
+                p.fillRect(r, stil.farbe(design.Z_GRAU_HELL))
             elif art == "greif":
-                p.fillRect(r, stil.farbe("#E06666"))
+                p.fillRect(r, stil.farbe(design.Z_ROSA))
             elif art == "schnitt":
                 p.fillRect(r if r.width() >= 1 or self.senkrecht else QRectF(r.left(), r.top(), 1, r.height()),
-                           stil.farbe("#3C4650"))
+                           stil.farbe(design.Z_SCHIEFER))
             elif art == "rest" and self.ebenen["reste"]:
                 if self.rest_ok:
-                    p.fillRect(r, stil.farbe("#A5D6A7"))
+                    p.fillRect(r, stil.farbe(design.Z_GRUEN_HELL))
                 else:
                     p.fillRect(r, stil.farbe(design.ROT_FLAECHE))
-                    p.fillRect(r, QBrush(stil.farbe("#E15759"), Qt.BDiagPattern))
+                    p.fillRect(r, QBrush(stil.farbe(design.Z_ROT_HELL), Qt.BDiagPattern))
         # Verschnitt zwischen den Teilen: Fläche zwischen den Schnittkanten (Gehrungsdreiecke, Fugen)
         p.setRenderHint(QPainter.Antialiasing, True)
         for z in d.get("zwischen") or ():
@@ -210,17 +210,17 @@ class AbwicklungAnsicht(QWidget):
             self._zwischen.append((poly, z))
             if not self.ebenen.get("verschnitt", True):
                 continue
-            p.setPen(QPen(stil.farbe("#C62828"), 0.9))
+            p.setPen(QPen(stil.farbe(design.Z_ROT_DUNKEL), 0.9))
             p.setBrush(stil.farbe("#F3B8B2"))
             p.drawPolygon(poly)
-            p.setBrush(QBrush(stil.farbe("#C62828"), Qt.FDiagPattern))
+            p.setBrush(QBrush(stil.farbe(design.Z_ROT_DUNKEL), Qt.FDiagPattern))
             p.drawPolygon(poly)
         p.setBrush(Qt.NoBrush)
         # Teile
         p.setRenderHint(QPainter.Antialiasing, True)
         for i, t in enumerate(d["teile"]):
             poly = QPolygonF([self.pkt(x, s) for x, s in t["umriss"]])
-            farbe = QColor(self.farben.get(t["ref"], stil.farbe("#4E79A7")))
+            farbe = QColor(self.farben.get(t["ref"], stil.farbe(design.Z_BLAU)))
             gew, ueber = self.auswahl == i, self.hover == i
             gleich = self.markiert_ref is not None and t["ref"] == self.markiert_ref
             p.setBrush(stil.farbe(ruhig(farbe, 0.3 if gew or gleich else 0.42 if ueber else 0.55).name()))
@@ -246,7 +246,7 @@ class AbwicklungAnsicht(QWidget):
             belegt = []         # Beschriftungen der technischen Ansicht: keine überdeckt eine andere (Zoom zeigt alle)
             for i, t in enumerate(d["teile"]):
                 for k in t["konturen"]:
-                    farbe = stil.farbe("#2E7D32") if k["gravur"] else stil.farbe(design.ROT)
+                    farbe = stil.farbe(design.Z_GRUEN) if k["gravur"] else stil.farbe(design.ROT)
                     p.setPen(QPen(farbe, 1.5 if self.auswahl == i else 1.2,
                                   Qt.DashLine if k["gravur"] else Qt.SolidLine))
                     p.setBrush(Qt.NoBrush if k["gravur"] or not k["geschlossen"] else stil.farbe("#F8D7DA"))
@@ -291,7 +291,7 @@ class AbwicklungAnsicht(QWidget):
                               Qt.DashLine if art == "kante" else Qt.DotLine))
                 p.drawLine(self.pkt(0, t_), self.pkt(L, t_))
         if d["naht"] is not None:
-            p.setPen(QPen(stil.farbe("#D0021B"), 1.6, Qt.DashDotLine))
+            p.setPen(QPen(stil.farbe(design.Z_ROT), 1.6, Qt.DashDotLine))
             p.drawLine(self.pkt(0, d["naht"]), self.pkt(L, d["naht"]))
         # Schnittpositionen
         if self.ebenen["schnitte"]:

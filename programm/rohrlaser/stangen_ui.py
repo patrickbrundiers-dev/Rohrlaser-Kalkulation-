@@ -100,7 +100,7 @@ def zahlen_rechts(item):
 
 
 # ------------------------------------------------------------------ Belegungsbalken (eine Zeichenregel)
-FARBE_ART = {"end": "#A6A6A6", "schnitt": "#3C4650", "greif": "#E06666"}
+FARBE_ART = {"end": design.Z_GRAU_HELL, "schnitt": design.Z_SCHIEFER, "greif": design.Z_ROSA}
 
 
 def balken_malen(p, r, s, farben, rest_ok=None):
@@ -109,9 +109,9 @@ def balken_malen(p, r, s, farben, rest_ok=None):
     L = max(float(s["stange"]), 1.0)
     for art, von, bis, t in bereiche(s):
         if art == "teil":
-            f = farben.get(t["ref"], "#4E79A7") if t else "#4E79A7"
+            f = farben.get(t["ref"], design.Z_BLAU) if t else design.Z_BLAU
         elif art == "rest":
-            f = "#A5D6A7" if rest_ok else "#F0B4B4"
+            f = design.Z_GRUEN_HELL if rest_ok else "#F0B4B4"
         else:
             f = FARBE_ART.get(art, design.EINGABE_RAHMEN)
         a = r.left() + r.width() * von / L

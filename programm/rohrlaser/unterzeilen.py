@@ -401,7 +401,7 @@ class Unterzeilen(QObject):
         hinter.setBlue(int(grund.blue() * 0.93 + akzent.blue() * 0.07))
         text = QColor(pal.color(QPalette.Text))
         text.setAlpha(190)
-        rot = QColor("#D0021B")             # fest: kräftiges Rot, auf hell und dunkel lesbar
+        rot = QColor(design.Z_ROT)             # fest: kräftiges Rot, auf hell und dunkel lesbar
         gelb, gelb_flaeche = farbe(GELB_TEXT), farbe(GELB_FLAECHE)
         linie = QColor(pal.color(QPalette.Mid))
         linie.setAlpha(90)

@@ -23,6 +23,7 @@ from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPolygon
 
 from . import mess_kern, stil
 from .mess_kern import _eigen3
+from . import design
 
 ALLES, KOERPER, FLAECHE, KANTE, PUNKT = "Alles", "Körper", "Fläche", "Kante", "Punkt"
 FILTER = (ALLES, KOERPER, FLAECHE, KANTE, PUNKT)
@@ -1023,7 +1024,7 @@ class Auswahl(QObject):
         p.setPen(Qt.NoPen)
         p.setBrush(QBrush(feld))
         p.drawRoundedRect(r, 4, 4)
-        p.setPen(stil.farbe("#202020"))
+        p.setPen(stil.farbe(design.Z_SCHWARZ))
         p.drawText(r, Qt.AlignCenter, text)
         p.restore()
 

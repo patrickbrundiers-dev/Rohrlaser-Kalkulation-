@@ -6,9 +6,10 @@ Der Lage-Merker ist threadsicher und zählt seine Größe mit (vorher je Aufruf 
 import json
 import threading
 import zlib
+from . import design
 
 # Baugruppen-Ansicht: je Teil (Zeile gleicher Teile) eine Farbe, ohne Eintrag in der Legende
-TEILFARBEN = ("#4E79A7", "#F28E2B", "#59A14F", "#E15759", "#76B7B2", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F",
+TEILFARBEN = (design.Z_BLAU, "#F28E2B", "#59A14F", design.Z_ROT_HELL, "#76B7B2", "#EDC948", "#B07AA1", "#FF9DA7", "#9C755F",
               "#BAB0AC", "#2F4B7C", "#A05195")
 
 

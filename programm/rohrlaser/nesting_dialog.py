@@ -35,6 +35,7 @@ from . import nesting_ansicht_ui as ui
 from . import stangen_ui as su
 from .nesting_abwicklung_bild import EBENEN, AbwicklungAnsicht
 from .stangen_ansicht import MASS_HOEHE, LINEAL_HOEHE, stange_zeichnen, teil_farben
+from . import design
 
 BEARBEITEN, STANGENBILD, DREI_D = "Alle Stangen", "Stangenbild", "3D"
 ABWICKLUNG, TECHNISCH = "Abwicklung", "Technisch"
@@ -187,11 +188,11 @@ class NestingBild(QWidget):
             else:                               # Zuschnitt-Stück ohne Teile oder ohne Positionen (Tests)
                 for art, von, bis, t in segmente(self.g, laenge, folge, self.min_rest, self.min_nutz):
                     r = QRectF(self.LINKS + von * sk, yb, max((bis - von) * sk, 1), self.BALKEN)
-                    farbe = {"end": "#BBBBBB", "schnitt": "#333333", "rest": "#A5D6A7", "greif": "#7F7F7F"}.get(art)
+                    farbe = {"end": "#BBBBBB", "schnitt": "#333333", "rest": design.Z_GRUEN_HELL, "greif": design.Z_GRAU}.get(art)
                     if art == "teil":
                         p.fillRect(r, self._farbe(t))
                     elif art == "abfall":
-                        p.fillRect(r, QBrush(stil.farbe("#E15759"), Qt.BDiagPattern))
+                        p.fillRect(r, QBrush(stil.farbe(design.Z_ROT_HELL), Qt.BDiagPattern))
                     else:
                         p.fillRect(r, stil.farbe(farbe or "#BBBBBB"))
                 p.setPen(QPen(text))
@@ -884,12 +885,12 @@ class NestingDialog(QDialog):
                                f"{step} Teile aus STEP, {eing} aus den Eingaben gebaut; Lage und Drehung aus dem "
                                "Nesting-Ergebnis." + (" " + " · ".join(hinweise) if hinweise else ""))
             farben = {r: f.name() for r, f in self.bild.farben.items()}
-            self.drei_d.ansicht.schilder = [(x["mitte"], f"{x['nr']}: {x['pos']}", farben.get(x["ref"], "#4E79A7"))
+            self.drei_d.ansicht.schilder = [(x["mitte"], f"{x['nr']}: {x['pos']}", farben.get(x["ref"], design.Z_BLAU))
                                             for x in self.drei_d_info if x.get("mitte")]
             if float(s.get("end") or 0) > 0.05 and self.drei_d_info:     # 1. Schnitt am Stangenanfang
                 h = self.drei_d_info[0]["mitte"][1]
                 self.drei_d.ansicht.schilder.append(((0.0, -h, float(s["end"])),
-                                                     f"1. Schnitt · Besäumen {rechnen.zahl(s['end'], 0)} mm", "#3C4650"))
+                                                     f"1. Schnitt · Besäumen {rechnen.zahl(s['end'], 0)} mm", design.Z_SCHIEFER))
             self._drei_d_stand = stand
         self._drei_d_einpassen()
 

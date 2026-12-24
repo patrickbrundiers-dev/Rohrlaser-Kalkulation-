@@ -24,13 +24,13 @@ ABSTAND_ANSICHTEN = 46                          # zwischen Draufsicht und Seiten
 EINSATZ = 180                                   # Ansicht von A [px]
 
 # Farben im Theme (stil.farbe_fest: im Dunkelmodus umgefärbt, für die Zeichnung im PDF stil.druckfarben)
-FARBE_TEIL, FARBE_FLAECHE, FARBE_SCHNITT = (stil.farbe_fest(f) for f in ("#1F3864", "#F4F7FB", "#DCE6F2"))
-FARBE_KONTUR, FARBE_WAHL, FARBE_MASS = (stil.farbe_fest(f) for f in (design.ROT, "#E67E00", "#595959"))
+FARBE_TEIL, FARBE_FLAECHE, FARBE_SCHNITT = (stil.farbe_fest(f) for f in (design.Z_DUNKELBLAU, "#F4F7FB", "#DCE6F2"))
+FARBE_KONTUR, FARBE_WAHL, FARBE_MASS = (stil.farbe_fest(f) for f in (design.ROT, "#E67E00", design.Z_GRAU_DUNKEL))
 FARBE_NAHT = stil.farbe_fest("#C0392B")
-FARBE_BEGRENZT = stil.farbe_fest("#F2C200")     # 3D über der Schwenkgrenze (gelb wie im 3D)
-FARBE_GRAVUR = stil.farbe_fest("#2E7D32")       # Gravur grün wie in der 3D-Ansicht
+FARBE_BEGRENZT = stil.farbe_fest(design.Z_GELB)     # 3D über der Schwenkgrenze (gelb wie im 3D)
+FARBE_GRAVUR = stil.farbe_fest(design.Z_GRUEN)       # Gravur grün wie in der 3D-Ansicht
 FARBE_BIEGUNG = stil.farbe_fest("#7F6000")      # Biegezone (Biegerohr)
-FARBE_PRUEFEN = stil.farbe_fest("#F2C200")      # P3.1: unsicheres Merkmal (gelb wie im 3D)
+FARBE_PRUEFEN = stil.farbe_fest(design.Z_GELB)      # P3.1: unsicheres Merkmal (gelb wie im 3D)
 FARBE_ORIGINAL = stil.farbe_fest("#7A7A7A")     # P6.3: Konturen wie importiert (gestrichelt)
 FARBE_HOVER = stil.farbe_fest("#0070C0")        # P5.2: Kontur unter der Maus (hier oder im 3D), blau wie im 3D
 FANG_PX = 6                                     # S4: Fangpunkte beim Verschieben so nah [Bildpunkte]
@@ -408,7 +408,7 @@ class Skizze(QWidget):
                 g.setPen(QPen(FARBE_PRUEFEN.darker(140), 1.2))
                 g.setBrush(QBrush(FARBE_PRUEFEN))
                 g.drawEllipse(p, 8, 8)
-                g.setPen(QPen(stil.farbe_fest("#1F3864"), 1))
+                g.setPen(QPen(stil.farbe_fest(design.Z_DUNKELBLAU), 1))
                 g.drawText(QRectF(p.x() - 8, p.y() - 8, 16, 16), Qt.AlignCenter, "?")
             else:
                 g.setPen(QPen(FARBE_PRUEFEN.darker(120), 2.0, Qt.DashLine))

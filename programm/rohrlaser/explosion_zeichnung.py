@@ -1,6 +1,7 @@
 """Explosionszeichnung (Auftrag Patrick 20.11.2026): Bild der Explosionsansicht, wie gerade zu sehen (mit
 Positionsnummern), und Stückliste als PDF (A4 quer) oder PNG. Nur Druck: immer weißes Blatt, feste Farben."""
 from PySide6.QtCore import QRectF, Qt
+from . import design
 
 SPALTEN = (("nr", "Nr."), ("pos", "Pos."), ("artikel", "Artikel"), ("bezeichnung", "Bezeichnung"),
            ("werkstoff", "Werkstoff"), ("profil", "Profil"), ("wand", "Wand"), ("menge", "Anz."))
@@ -60,7 +61,7 @@ def _malen(p, breite, hoehe, bild, zeilen, titel):
         p.fillRect(QRectF(xs[i], tab.y(), gewicht[i] * tab.width(), zeile_h), QColor("#E8EEF6"))
         p.drawText(QRectF(xs[i] + 2, tab.y(), gewicht[i] * tab.width() - 4, zeile_h), Qt.AlignLeft | Qt.AlignVCenter,
                    kopf)
-    p.setPen(QColor("#202020"))
+    p.setPen(QColor(design.Z_SCHWARZ))
     platz = int((tab.height() - zeile_h) // zeile_h)
     for r, z in enumerate(zeilen[:platz]):
         y = tab.y() + zeile_h * (r + 1)

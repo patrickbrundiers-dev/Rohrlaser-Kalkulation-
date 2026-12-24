@@ -6,6 +6,7 @@ Grundregeln: Das Material färbt nur die neutralen Flächen (Außen-, Innenwand,
 Nähte, Kostentreiber und Teilfarben behalten ihre Signalfarben, sonst ginge Information verloren. Das Aussehen ändert
 nie das Netz, die Konturen oder die Kalkulation. Einstellungen je Arbeitsplatz (teilen.LOKAL)."""
 import math
+from . import design
 
 STANDARD = "Standard (Farben nach Fläche)"
 # Material: Farbe Außen (A, BL), Innen (I), Glanz, Glanz-Exponent (klein = breiter, weicher Glanz wie gebürstet),
@@ -50,7 +51,7 @@ SCHATTEN_DECKKRAFT = 0.5       # Kontaktschatten unter dem Modell: Deckkraft in 
 # Kanten und Prüfbarkeit (Patrick 20.11.2026): Körperkanten ein/aus, verdeckte Kanten gestrichelt, Innenkanten (an der
 # Innenwand) eigene Farbe, Farbe/Stärke der Kanten, Erkennungswinkel (ab diesem Knick ist ein Übergang eine Kante,
 # flachere Übergänge und Netzdreiecke nie), Deckkraft der durchsichtigen Darstellungen
-KANTENFARBEN = {"Anthrazit (Vorgabe)": "#3C4650", "Schwarz": "#111111", "Dunkelblau": "#1F3F73",
+KANTENFARBEN = {"Anthrazit (Vorgabe)": design.Z_SCHIEFER, "Schwarz": "#111111", "Dunkelblau": "#1F3F73",
                 "Dunkelgrün": "#1E5B35", "Dunkelrot": "#7A1F1F"}
 INNEN_FARBE = "#3A73B8"         # Innenkanten (Innenwand, Lochränder innen): blau, damit sie sich klar abheben
 KANTENSTAERKEN = {"dünn": 0.8, "normal": 1.2, "kräftig": 1.8, "sehr kräftig": 2.6}

@@ -45,7 +45,7 @@ S_ZELLE_R = ParagraphStyle("zelle_r", parent=S_ZELLE, alignment=TA_RIGHT)
 ZEBRA = colors.HexColor("#F3F7FB")
 LINIE = colors.HexColor(design.RAHMEN)
 GRAU = colors.HexColor(design.TEXT_GRAU)
-GRUEN = colors.HexColor("#2E7D32")
+GRUEN = colors.HexColor(design.Z_GRUEN)
 
 
 def _z(w, stellen=2):
@@ -168,7 +168,7 @@ class _Seitenzahlen(rl_canvas.Canvas):
                 self.setLineWidth(0.5)
                 self.line(12 * mm, hoehe, breite - 12 * mm, hoehe)
             self.setFont(SCHRIFT, 7.5)
-            self.setFillColor(colors.HexColor("#595959"))
+            self.setFillColor(colors.HexColor(design.Z_GRAU_DUNKEL))
             self.drawRightString(breite - 12 * mm, 8 * mm, seite)
             self.setFont(SCHRIFT, groesse)
             for zeile, hoehe in zip(zeilen, FUSS_HOEHEN[len(zeilen)]):
@@ -826,7 +826,7 @@ class StangenBalken(Flowable):
             c.circle(mx, my, g / 2, fill=0, stroke=1)
         if lage is not None:
             nx, ny = rechnen.naht_punkt(q, lage)
-            c.setFillColor(colors.HexColor("#D0021B"))
+            c.setFillColor(colors.HexColor(design.Z_ROT))
             c.circle(mx + nx * g, my + ny * g, 0.55 * mm, fill=1, stroke=0)
 
     def draw(self):
@@ -864,16 +864,16 @@ class StangenBalken(Flowable):
 
         def rechteck(von, bis, farbe, rand=0.3):
             c.setFillColor(farbe)
-            c.setStrokeColor(colors.HexColor("#7F7F7F"))
+            c.setStrokeColor(colors.HexColor(design.Z_GRAU))
             c.setLineWidth(rand)
             c.rect(von * f, y, max(0.5, (bis - von) * f), h, fill=1, stroke=1)
         rechteck(0, lang, colors.HexColor("#F2F2F2"))
         if s["end"]:
-            rechteck(0, s["end"], colors.HexColor("#7F7F7F"))
+            rechteck(0, s["end"], colors.HexColor(design.Z_GRAU))
         if s["greif"]:
             rechteck(lang - s["greif"], lang, colors.HexColor("#FF9999"))
             if s.get("greif_3d"):       # 3D-Bearbeitung am letzten Teil: 3D-Greifmaß statt Greiferrest
-                c.setFillColor(colors.HexColor("#202020"))
+                c.setFillColor(colors.HexColor(design.Z_SCHWARZ))
                 c.setFont(FETT, 6)
                 c.drawCentredString((lang - s["greif"] / 2) * f, y + h / 2 - 2, "3D")
         vorher = None
@@ -909,7 +909,7 @@ class StangenBalken(Flowable):
                 links, rechts = max(ol, ul) * f + 0.8 * mm, min(or_, ur) * f - 0.8 * mm
                 if rechts > links:
                     hy = y + h / 2 + strich[0] * (h / 2 - 0.8 * mm)
-                    c.setStrokeColor(colors.HexColor("#D0021B"))
+                    c.setStrokeColor(colors.HexColor(design.Z_ROT))
                     c.setLineWidth(1.4)
                     c.setDash(*(() if strich[1] else ((3, 2),)))
                     c.line(links, hy, rechts, hy)
@@ -931,7 +931,7 @@ class StangenBalken(Flowable):
                 c.drawCentredString((t["von"] + t["bis"]) / 2 * f, y + h / 2 - 2, pos)
             vorher = t
         c.setFont(SCHRIFT, 6.5)
-        c.setFillColor(colors.HexColor("#595959"))
+        c.setFillColor(colors.HexColor(design.Z_GRAU_DUNKEL))
         c.drawString(0, y - 3 * mm, "0")
         c.drawRightString(self.breite, y - 3 * mm, f"{_z(lang, 0)} mm")
 
@@ -978,7 +978,7 @@ class StangenAbwicklung(Flowable):
                                                  "gestreckt)")
         c.setFillColor(colors.HexColor("#F2F2F2"))
         c.rect(self.LINKS, y0 - self.BAND, breite, self.BAND, fill=1, stroke=0)
-        c.setFillColor(colors.HexColor("#7F7F7F"))
+        c.setFillColor(colors.HexColor(design.Z_GRAU))
         c.rect(self.LINKS, y0 - self.BAND, d["end"] * fx, self.BAND, fill=1, stroke=0)
         c.setFillColor(colors.HexColor("#FF9999"))
         c.rect(self.LINKS + (d["laenge"] - d["greif"]) * fx, y0 - self.BAND, d["greif"] * fx, self.BAND, fill=1, stroke=0)
@@ -1001,7 +1001,7 @@ class StangenAbwicklung(Flowable):
                         flaeche(stueck, None, farbe, 0.5, (1, 1) if k["verteilt"] else None)
         c.restoreState()
         c.setLineWidth(0.3)
-        c.setStrokeColor(colors.HexColor("#7F7F7F"))
+        c.setStrokeColor(colors.HexColor(design.Z_GRAU))
         c.setFont(SCHRIFT, 5.5)
         for i, (name, s0, s1) in enumerate(d["streifen"]):
             if i:
@@ -1011,14 +1011,14 @@ class StangenAbwicklung(Flowable):
             c.setFillColor(GRAU)
             c.drawRightString(self.LINKS - 1 * mm, y0 - (s0 + s1) / 2 * fy - 2, name)
         if d["naht"] is not None:
-            c.setStrokeColor(colors.HexColor("#D0021B"))
+            c.setStrokeColor(colors.HexColor(design.Z_ROT))
             c.setLineWidth(0.9)
             c.setDash([4, 1.5, 1, 1.5])
             c.line(*pkt(0, d["naht"]), *pkt(d["laenge"], d["naht"]))
             c.setDash()
-            c.setFillColor(colors.HexColor("#D0021B"))
+            c.setFillColor(colors.HexColor(design.Z_ROT))
             c.drawString(self.LINKS + 1 * mm, y0 - d["naht"] * fy + 1, "SN")
-        c.setStrokeColor(colors.HexColor("#7F7F7F"))
+        c.setStrokeColor(colors.HexColor(design.Z_GRAU))
         c.setLineWidth(0.4)
         c.rect(self.LINKS, y0 - self.BAND, breite, self.BAND, fill=0, stroke=1)
         if d["fehlt"]:
@@ -1130,7 +1130,7 @@ def _montageblaetter(blaetter):
         if not b["ok"]:
             out.append(_p("ACHTUNG: so nicht vollständig steckbar – " + ", ".join(b["offen"]) + " müsste in "
                           "verschiedene Richtungen geschoben werden.", ParagraphStyle("mw", parent=S_FETT,
-                                                                                      textColor=colors.HexColor("#C62828"))))
+                                                                                      textColor=colors.HexColor(design.Z_ROT_DUNKEL))))
         out += [Spacer(1, 2 * mm), MontageSkizze(b["enden"], b["versatz"], b["nummer"]), Spacer(1, 3 * mm)]
         daten = [_kopfzeile(["Schritt", "Teil", "Arbeitsschritt", "Richtung", "erl."])]
         for t in b["schritte"]:
@@ -2377,7 +2377,7 @@ def angebotsvergleich_pdf(pfad, titel_a, titel_b, zeilen, s, einst=None, schwell
                       _p("; ".join(z["hinweise"]), S_KLEIN)])
         if z["markiert"]:
             stil.append(("BACKGROUND", (0, r), (-1, r),
-                         colors.HexColor("#EDEDED" if z["art"] != "paar" else "#FFF2CC")))
+                         colors.HexColor(design.Z_GRAU_STANGE if z["art"] != "paar" else "#FFF2CC")))
         f = farbe(z.get("diff_stk"))
         if f is not None:
             stil += [("TEXTCOLOR", (8, r), (9, r), f), ("TEXTCOLOR", (12, r), (12, r), f)]
