@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.816", "<b>Biegerohr im 3D bearbeiten</b> (Plan „Jede Kontur im Editor bearbeitbar machen“, S6): Der "
+                "Rohr-Editor zeigt ein Biegerohr im 3D jetzt aus den Eingaben, entlang der Mittellinie gebogen; es "
+                "liegt wie die STEP. Konturen lassen sich anklicken und mit den Griffen am gebogenen Rohr ziehen "
+                "(Lage am gestreckten Rohr, Winkel), wie beim geraden Rohr. Die gemessene STEP bleibt über "
+                "Ansicht → STEP-Modell. Preise und Rechnung unverändert ([[biegerohre]]).",
+     "Biegerohr im 3D gebogen mit Griffen bearbeiten"],
     ["0.9.815", "<b>Editor wie die STEP: Restfälle und Rundreise</b> (Plan „Jede Kontur im Editor bearbeitbar“, "
                 "S7): Ebene Gehrungen ab 80° zeichnet der Editor wie in der STEP statt gerade, der Rand einer "
                 "Senkung am Rundrohr folgt dem Kegel, ein Sattel über die ganze Breite eines Kastenrohrs ist im 3D "

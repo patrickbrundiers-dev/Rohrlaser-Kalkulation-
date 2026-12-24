@@ -3,7 +3,8 @@
 - A1 Rohr-Editor, Matrix je Profil (Kastenrohr, Rundrohr, U-Profil) × Konturart (Bohrung, Rechteck gedreht, Langloch,
   Polygon) × Ende (Gehrung, V-Kerbe, Stufen, Freiform): Griffe in der Abwicklung und im 3D, der Griff liegt an seiner
   Stelle (Treffer unter dem Griffpunkt).
-- A2 Biegerohr: Griffe in der Abwicklung, im 3D keine (der 3D zeigt den STEP-Körper).
+- A2 Biegerohr ohne Tangentenzug (ältere Messung): Griffe in der Abwicklung, im 3D keine (mit Tangentenzug seit S6
+  gebogen mit Griffen, tests/test_biegerohr_3d_s6_2412.py).
 - A3 Blech-Editor, Zuschnitt und Kantteil × Konturart (Bohrung, Rechteck, Langloch, Polygon): Griffe in der
   Abwicklung und am gefalteten Blech.
 - A4 Satz in 3D (Positionen3DDialog wie im Angebot): Knopf „Im Editor öffnen“, Doppelklick aufs Teil und auf die
@@ -149,7 +150,7 @@ b.grab()
 assert {x[1]["feld"] for x in b._griffe} >= {"b", "h"}, [x[1]["feld"] for x in b._griffe]
 assert not ed.werkzeug.aktiv()
 d.reject()
-ok("A2 Biegerohr: Griffe in der Abwicklung, 3D ohne Griffe (zeigt den STEP-Körper)")
+ok("A2 Biegerohr ohne Tangentenzug: Griffe in der Abwicklung, 3D ohne Griffe")
 
 # ------------------------------------------------------------------ A3 Blech-Editor
 BKONT = [dict(art=sw.BOHRUNG, anzahl=1, d=10, x=40, y=60),
