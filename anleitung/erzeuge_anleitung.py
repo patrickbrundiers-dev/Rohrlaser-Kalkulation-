@@ -19768,6 +19768,11 @@ def kapitel_admin_datenbank(i):
             "Prüfwerte ersetzt, damit der Bericht weitergegeben werden kann. Vollständig (mit den Spiegel-Abrufen "
             "der Arbeitsplätze und dem WAL-Ordner) wird er am Server-Rechner mit <i>… --server bericht --ordner "
             "D:\\RohrlaserServer [--anonym]</i>.",
+            "<b>Laufende Sicherung (WAL-Archiv)</b> (seit 0.9.830): Der Server schreibt sein Änderungsprotokoll "
+            "laufend in ein Archiv (am zweiten Sicherungsziel, z. B. dem NAS). Bei einem Plattendefekt fehlen so "
+            "höchstens 5 Minuten Arbeit statt bis zu einem halben Tag; die IT kann die Datenbank auf jeden Zeitpunkt "
+            "zurücksetzen (<i>… --server zurueckholen --zeitpunkt \"2026-12-30 11:55\"</i>). Die tägliche "
+            "Sicherung läuft deshalb nur noch abends um 22:30. Den Zustand zeigt der Serverbericht.",
             "<b>Puls im Hintergrund</b> (seit 0.9.827): Das Programm meldet sich alle 15 Sekunden beim Server "
             "(Anwesenheit, Reservierungen, Übergaben und Notizen der Kollegen). Das läuft jetzt mit einer eigenen "
             "Verbindung neben der Oberfläche: Antwortet der Server kurz nicht oder ist das Netz gestört, bleibt das "

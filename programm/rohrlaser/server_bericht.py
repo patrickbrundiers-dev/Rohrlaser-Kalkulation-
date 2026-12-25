@@ -340,6 +340,8 @@ def erheben(con, server=None, db=None, tempo_log=None):
                       ("tabellen", tabellen), ("indizes", indizes), ("kennzahlen", kennzahlen),
                       ("statements", statements_da), ("dienst", dienst), ("sicherung", sicherung)):
         a.lesen(name, lambda tun=tun: tun(con))
+    from . import server_wal                    # S1: WAL-Archiv (an, archiviert, hängt?)
+    a.lesen("wal", lambda: server_wal.zustand(con, server))
     if server is not None:
         a.lesen("am_server", lambda: am_server(server))
     if db is not None:
@@ -414,6 +416,10 @@ def text(bericht):
         if v.get("grenzen"):
             z.append(f"  Grenzen je Login: {len(v['grenzen']) - len(ohne)} von {len(v['grenzen'])} gesetzt"
                      + (f"; ohne: {', '.join(ohne)}" if ohne else ""))
+    if ab.get("wal"):
+        from . import server_wal
+        titel("WAL-Archiv")
+        z.append("  " + server_wal.text(ab["wal"]))
     if "lange" in ab:
         titel(f"Läuft gerade länger als {LANG_S} s")
         z += [f"  {x['login']:<14} {x['zustand']:<20} Abfrage {x['abfrage_s']} s, Transaktion {x['transaktion_s']} s"

@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.830", "<b>Laufende Sicherung am Server</b>: Der Server legt sein Änderungsprotokoll (WAL) laufend in ein "
+                "Archiv am zweiten Sicherungsziel. Bei einem Plattendefekt fehlen höchstens 5 Minuten statt bis zu "
+                "einem halben Tag; zurückgesetzt werden kann auf jeden Zeitpunkt (<i>--server zurueckholen "
+                "--zeitpunkt</i>), immer erst geprüft. Einmal je Woche eine Basissicherung mit Probe. Die tägliche "
+                "Sicherung läuft nur noch um 22:30 [[admin_server]].",
+     "WAL-Archiv und Rücksicherung auf einen Zeitpunkt am Server"],
     ["0.9.829", "<b>Eingaben überstehen Absturz und Neustart</b>: Eingaben, die gerade nicht gespeichert werden können "
                 "(Server oder Netz weg), stehen jetzt zusätzlich als Datei auf diesem PC und werden auch nach einem "
                 "Absturz oder Neustart nachgetragen, nie doppelt. <b>Notbetrieb ohne Neustart</b>: Fällt der Server "

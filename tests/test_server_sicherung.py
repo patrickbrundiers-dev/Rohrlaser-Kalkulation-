@@ -315,7 +315,7 @@ try:
                         anlegen=False, konto=r"FIRMA\pb")
     assert [n for n, _z in liste] == ["Rohrlaser-Server starten", "Rohrlaser-Server Dienst",
                                       "Rohrlaser-Server Sicherung"]
-    assert "12:30, 22:30" in liste[2][1] and "nachholen" in liste[2][1] and "sichern" in liste[2][1], liste[2]
+    assert "täglich 22:30," in liste[2][1] and "nachholen" in liste[2][1] and "sichern" in liste[2][1], liste[2]
     assert all("Konto FIRMA\\pb" in z and "SYSTEM" not in z for _n, z in liste), liste
     xml_text = ss.aufgabe_xml(r"C:\Rohrlaser\R.exe", "--server sichern", uhrzeiten=ss._uhrzeiten("22:30, 12:30"))
     from xml.dom import minidom
