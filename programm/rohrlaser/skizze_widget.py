@@ -67,6 +67,7 @@ class Skizze(QWidget):
         self.hover = None           # P5.2: Zeile, die hervorgehoben ist (Maus hier oder über derselben Kontur im 3D)
         self.naht = None            # Winkel der Schweißnaht (Bezug Breitseite oben) oder None
         self.folge, self.folge_akt = [], None   # P4: Schneidfolge in der Abwicklung (abwicklung.folge_2d), Schritt
+        self.verschneidung = []     # P3.2: Verschneidungen mit Nachbarrohren des Satzes (verschneidung.kurven)
         self.druck = False          # True: ohne Bedienhinweise und Markierung (Zeichnung als PDF)
         self.treffer = []           # [(QPolygonF Bildschirm, Lage-dict, Ansicht)] der letzten Zeichnung
         self._ziehen = None         # dict beim Ziehen einer Kontur bzw. des Bildes
@@ -193,6 +194,8 @@ class Skizze(QWidget):
                 self._pruefen_zeichnen(g, a)
             if a[0] == "abw" and self.folge and not self.druck:
                 self._folge_zeichnen(g, a)
+            if a[0] == "abw" and self.verschneidung and not self.druck:
+                self._verschneidung_zeichnen(g, a)
             if a[0] == "abw" and not self.druck:
                 self._enden_griffe_zeichnen(g, a)
                 self._griffe_zeichnen(g, a)
@@ -801,6 +804,36 @@ class Skizze(QWidget):
         if schritte != self.folge or aktuell != self.folge_akt:
             self.folge, self.folge_akt = schritte, aktuell
             self.update()
+
+    def verschneidung_setzen(self, liste=None):
+        """P3.2: Verschneidungen mit den Nachbarrohren des Satzes zeigen (verschneidung.kurven); ohne Argument aus."""
+        liste = list(liste or ())
+        if liste != self.verschneidung:
+            self.verschneidung = liste
+            self.update()
+
+    def _verschneidung_zeichnen(self, g, a):
+        """P3.2: Verschneidungslinien gestrichelt violett, am Anfang jeder Linie der Name des Nachbarrohrs. Nur
+        Anzeige (Konturen und Enden bleiben, wie sie sind)."""
+        f = stil.farbe(design.Z_VERSCHNEIDUNG)
+        oben_, unten_ = self._bild(a, 0, 0), self._bild(a, self.L, self.qs.umfang)
+        g.save()
+        g.setClipRect(QRectF(0, oben_.y() - 1, self.width(), unten_.y() - oben_.y() + 2))
+        g.setBrush(Qt.NoBrush)
+        fm = g.fontMetrics()
+        for k in self.verschneidung:
+            g.setPen(QPen(f, 2.0, Qt.DashLine, Qt.RoundCap))
+            for z in k["zuege"]:
+                if len(z) >= 2:
+                    g.drawPolyline(QPolygonF([self._bild(a, x_, s_) for x_, s_ in z]))
+            lang = max(k["zuege"], key=len, default=None)
+            if lang:
+                p = self._bild(a, *lang[len(lang) // 2])
+                t = k["name"]
+                g.setPen(QPen(f, 1.0))
+                dx = -fm.horizontalAdvance(t) - 6 if k.get("ende") == "B" else 6
+                g.drawText(QPointF(p.x() + dx, p.y() - 4), t)
+        g.restore()
 
     def _folge_kontur(self, x, lagen):
         """Rand der Kontur eines Schritts genau wie in der Abwicklung gezeichnet ([(x, s)] oder None): die Lage mit

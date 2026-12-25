@@ -1581,6 +1581,28 @@ class SchneidwegDialog(QDialog):
         if getattr(self, "editor", None) is not None:
             self.editor.geaendert()
 
+    def verschneidungen(self):
+        """P3.2 (Update-Plan 24.12.2026 Paket 5): Linien, an denen die anderen Rohre des Satzes dieses Rohr schneiden,
+        für die Abwicklung (verschneidung.kurven); [] ohne Satz oder ohne Einbaulagen aus dem STEP-Import. Nur Anzeige;
+        gemerkt je Länge und Querschnitt."""
+        from . import protokoll, verschneidung
+        laenge = getattr(getattr(self, "skizze", None), "laenge", None) or sw._z(self.p.get("laenge"))
+        schl = (id(self.qs), laenge)
+        if getattr(self, "_verschneidung", (None,))[0] == schl:
+            return self._verschneidung[1]
+        liste = []
+        seite = self.parent()
+        if self.p.get("satz") and self.db is not None and getattr(seite, "id", None) is not None:
+            try:
+                lage, nachbarn = verschneidung.nachbarn_im_satz(self.p, self.positionen, self.k.profile,
+                                                                self.db.netze(seite.id))
+                liste = verschneidung.kurven(self.qs, laenge, lage, nachbarn) if nachbarn else []
+            except Exception as fehler:     # noqa: BLE001 – nur Anzeige, nie ein Fehler im Editor
+                protokoll.warnung(f"Abwicklung: Verschneidungen nicht bestimmt ({type(fehler).__name__}: {fehler})")
+                liste = []
+        self._verschneidung = (schl, liste)
+        return liste
+
     def radius_angebot(self):
         """Außenradius, den das Angebot für Profil + Werkstoff dieser Position festlegt, oder None."""
         return rechnen.radius_angebot(self.kopf, self.p.get("profil_id"), self.p.get("werkstoff_id"))

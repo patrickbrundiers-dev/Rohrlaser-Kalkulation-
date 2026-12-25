@@ -87,8 +87,14 @@ class AbwicklungFenster(QDialog):
         for k in (self.folge_zurueck, self.folge_vor):
             k.setMaximumWidth(36)
             k.setEnabled(False)
+        if rahmen.art == "rohr":            # P3.2 (Update-Plan 24.12.2026 Paket 5): Verschneidungen im Satz
+            self.verschneidung = QCheckBox("Verschneidungen")
+            self.verschneidung.setToolTip("Linien zeigen, an denen die anderen Rohre des Satzes dieses Rohr schneiden "
+                                          "(Einbaulage aus dem STEP-Import), mit Namen des Nachbarrohrs; nur Anzeige")
+            self.verschneidung.toggled.connect(lambda _a: self._verschneidung())
+            self._verschneidung_pruefen()
         for w in (self.folge, self.folge_zurueck, self.folge_vor) + (
-                (self.original, self.mit_mass, k_dxf, k_pdf) if rahmen.art == "rohr" else ()):
+                (self.verschneidung, self.original, self.mit_mass, k_dxf, k_pdf) if rahmen.art == "rohr" else ()):
             unten.addWidget(w)
         self.folge_text = QLabel("")
         self.folge_text.setObjectName("nebentext")
@@ -116,9 +122,31 @@ class AbwicklungFenster(QDialog):
             if neu_profil:
                 b.einpassen()
             self._gegenprobe()
+            self._verschneidung()
         else:
             b.markiert = quelle.markiert
             b.setzen(quelle.eingaben, quelle.zuschnitt)
+
+    def _liste_verschneidung(self):
+        quelle = getattr(self.r.d, "verschneidungen", None)
+        return quelle() if callable(quelle) else []
+
+    def _verschneidung_pruefen(self):
+        """Häkchen nur, wenn das Rohr in einem Satz mit Einbaulagen Nachbarn berührt."""
+        liste = self._liste_verschneidung()
+        self.verschneidung.setEnabled(bool(liste))
+        if liste:
+            from . import verschneidung
+            self.verschneidung.setToolTip(self.verschneidung.toolTip().split("\n")[0] + "\n" + verschneidung.text(liste))
+        else:
+            self.verschneidung.setToolTip(self.verschneidung.toolTip().split("\n")[0] + "\nKein Nachbarrohr im Satz "
+                                          "(nur bei Sätzen aus einer STEP-Baugruppe)")
+
+    def _verschneidung(self):
+        """Verschneidungen nach dem Häkchen zeigen (Liste aus dem Rechner, gemerkt je Länge und Querschnitt)."""
+        if self.r.art != "rohr" or not hasattr(self, "verschneidung"):
+            return
+        self.bild.verschneidung_setzen(self._liste_verschneidung() if self.verschneidung.isChecked() else [])
 
     def _folge_umschalten(self, an):
         """Schneidfolge ein/aus: schaltet die Schneidvorschau des Editors (Knopf im Reiter Ausgabe) mit."""

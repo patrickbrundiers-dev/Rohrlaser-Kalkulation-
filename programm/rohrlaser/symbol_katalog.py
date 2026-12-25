@@ -516,7 +516,7 @@ MENUE_SYMBOL = {
     "Im Materialstamm inaktiv setzen": "deaktivieren", "In Tabelle Preise zeigen": "tabelle",
     "Lieferantenvergleich": "vergleich", "Mehrere ändern": "bearbeiten", "ERP-Einkauf (EK-CSV) einlesen": "import",
     "Preisliste eines Lieferanten importieren (CSV/Excel)": "import",
-    "Profile und Werkstoffe aus dem EK anlegen": "import",
+    "Profile und Werkstoffe aus dem EK anlegen": "import", "Dubletten suchen und zusammenführen": "duplizieren",
     "Alle Kombinationen Abmessung × Werkstoff zeigen": "tabelle", "Archivierte zeigen": "archiv",
     "Tabelle Lieferlängen öffnen": "tabelle", "Tabelle Material-Lieferanten öffnen": "tabelle",
     "Tabelle Preise öffnen": "tabelle", "Tabelle Profile öffnen": "tabelle", "Tabelle Werkstoffe öffnen": "tabelle",

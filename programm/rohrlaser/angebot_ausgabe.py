@@ -989,7 +989,7 @@ class AusgabeMixin:
         if aktion == "laengen":
             return self.laengen_zeigen(wert)
         if aktion == "anfrage":
-            return self.material_anfragen(gruppe=wert)
+            return self.material_anfragen(gruppe=wert, lieferant=(wert or {}).get("lieferant"))
         if aktion == "wand":
             return self.wand_aendern(ids=wert["ids"])
         return None
@@ -1016,10 +1016,11 @@ class AusgabeMixin:
             return st
         return []
 
-    def material_anfragen(self, dialog=None, ausfuehren=None, gruppe=None, bestellung=False):
+    def material_anfragen(self, dialog=None, ausfuehren=None, gruppe=None, bestellung=False, lieferant=None):
         """Materialanfrage an den Lieferanten (Dialog): Bedarf aus der Optimierung, Lieferant und Text prüfen, dann 'In Outlook öffnen' (gesendet wird nur in Outlook) oder 'Als E-Mail-Datei speichern'.
         dialog(d) bedient den Dialog statt exec, ausfuehren ersetzt den Outlook-Aufruf (Tests). gruppe = nur diese
-        Abmessung (Material-Fenster, rechnen.material_abmessungen)."""
+        Abmessung (Material-Fenster, rechnen.material_abmessungen). lieferant = Anfrage an diesen Lieferanten (aus dem
+        Lieferantenvergleich, Materialplan 3.2): die Rohrzeilen stehen dann bei ihm, sonst gelten alle Regeln gleich."""
         from .materialanfrage_dialog import AnfrageDialog
         from . import materialanfragen
         if not self.nummer_endgueltig("Materialanfrage"):
@@ -1055,6 +1056,9 @@ class AusgabeMixin:
                 lager.nachkauf(self.db, zeilen)
             except Exception:
                 protokoll.warnung("Materialanfrage: Nachkauf-Vorschlag übersprungen")
+        if zeilen and lieferant and not bestellung:     # aus dem Lieferantenvergleich: dieser Lieferant vorne
+            for z in zeilen:
+                z["lieferant"] = lieferant
         staffel_zeilen = self._anfrage_staffeln(zeilen) if zeilen and not bestellung and gruppe is None else []
         zeilen += zukauf_zeilen
         if not zeilen:

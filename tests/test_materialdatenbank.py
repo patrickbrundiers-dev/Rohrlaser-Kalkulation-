@@ -304,6 +304,45 @@ assert f.reiter.currentWidget() is m and m.bereiche.tabText(m.bereiche.currentIn
 ok("Angebot: „Material …“ öffnet direkt das Fenster; dort Kacheln, Material suchen und zuweisen, "
    "Lieferantenvergleich und Sprünge in die Materialdatenbank")
 
+# Materialplan 3.2: Materialanfrage direkt aus dem Lieferantenvergleich (Material-Fenster des Angebots)
+f.reiter.setCurrentWidget(an)
+an.optimieren()
+aufrufe, echt = [], an.material_anfragen
+an.material_anfragen = lambda **kw: aufrufe.append(kw)
+
+
+def vergleich_anfrage(d):
+    r = next(i for i, g in enumerate(d.gruppen) if g["profil"] == "RR 42,4x2,0" and g["stangen"])
+
+    def klicken(v):
+        assert v.k_anfrage.isEnabled() and v.k_anfrage.text() == "Materialanfrage an Stahlhandel Süd …", \
+            v.k_anfrage.text()
+        v.k_anfrage.click()
+    d.lieferantenvergleich(r, dialog=klicken)
+    return d.result()
+
+
+an.material_einstellen(vergleich_anfrage)
+an.material_anfragen = echt
+assert len(aufrufe) == 1 and aufrufe[0]["lieferant"] == "Stahlhandel Süd", aufrufe
+assert aufrufe[0]["gruppe"]["profil"] == "RR 42,4x2,0", aufrufe
+gesehen_anfrage = {}
+
+
+def anfrage_dialog(d):
+    gesehen_anfrage.update(lieferant=d.lieferant.currentText(), zeilen=[dict(z) for z in d.zeilen],
+                           angehakt=d.gewaehlt())
+    return 0
+
+
+an.material_anfragen(dialog=anfrage_dialog, gruppe=aufrufe[0]["gruppe"], lieferant="Stahlhandel Süd")
+assert gesehen_anfrage["lieferant"] == "Stahlhandel Süd", gesehen_anfrage
+assert {z["profil"] for z in gesehen_anfrage["zeilen"]} == {"RR 42,4x2,0"}
+assert gesehen_anfrage["angehakt"] == list(range(len(gesehen_anfrage["zeilen"]))), gesehen_anfrage
+assert all(z["stangen"] for z in gesehen_anfrage["zeilen"])
+ok("Lieferantenvergleich: „Materialanfrage an …“ fragt diese Abmessung beim markierten Lieferanten an "
+   "(gleiche Regeln wie die Rohr-Materialanfrage)")
+
 # Lieferzeit je Material aus dem EK (Patrick 23.11.2026): L-Termin minus Datum Erf.; ERP-Vorschlag im Fenster Material
 import datetime  # noqa: E402
 
