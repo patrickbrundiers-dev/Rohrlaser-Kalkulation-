@@ -39,6 +39,7 @@ from rohrlaser import zertifikate as Z  # noqa: E402
 from rohrlaser import server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import server_ampel as samp  # noqa: E402
+from rohrlaser import notbetrieb as nb  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
 from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
@@ -961,8 +962,16 @@ def kapitel_arbeitsplaetze(i):
         "<b>Spiegel</b>: jeder Arbeitsplatz holt im Hintergrund mit <i>pg_dump</i> ein Abbild der Serverdatenbank "
         "(eigener Login des Mitarbeiters, TLS verify-full, nur lesend) nach <i>Daten\\Notbetrieb\\Spiegel</i>; die "
         "letzten 2 bleiben, jeder mit SHA-256 und Angaben (.json). Abstand: Einstellung <i>notbetrieb_spiegel_std</i> "
-        "(Vorgabe 2 Stunden, 0 = aus). Last am Server: ein Lesevorgang je Arbeitsplatz und Abstand; bei vielen "
-        "Plätzen und großer Datenbank den Abstand erhöhen.",
+        "(Vorgabe 2 Stunden, 0 = aus). <b>Seit 0.9.832 (Teilspiegel)</b>: das volle Abbild nur einmal am Tag je "
+        f"Platz, versetzt zwischen {nb.VOLL_AB_MIN // 60} und {(nb.VOLL_AB_MIN + nb.VOLL_FENSTER_MIN) // 60} Uhr "
+        f"(spätestens nach {nb.VOLL_SPAETESTENS_H} h, sofort bei neuem Datenbankaufbau); dazwischen nur ein "
+        "Teilspiegel <i>teil_&lt;Zeit&gt;.json.gz</i> mit den geänderten Angeboten (je Kennung, erkannt am "
+        "Änderungszähler und den Staffeln) und den geänderten Stammdaten-Tabellen (erkannt an der Statistik des "
+        f"Servers). Wäre ein Teil größer als {nb.TEIL_GRENZE // 2 ** 20} MB, wird gleich voll gespiegelt. Jeder Teil "
+        "hat SHA-256 und Verweis auf seinen Vollspiegel; der Notbetrieb spielt Vollspiegel + Teile der Reihe nach ein, "
+        "ein beschädigter Teil beendet die Kette (Stand bis zum Teil davor). Gemessen (Test, 40 Angebote): Teil "
+        "1,9 KB in 0,06 s statt 1 MB in 0,3 s. Last am Server damit im Alltag ein kleiner Lesevorgang je Platz "
+        "und Abstand, ein voller je Platz und Tag.",
         "<b>Ordnerprüfung mit Zeitlimit</b>: ob gemeinsamer Ordner oder Ablage erreichbar sind, prüft ein Hilfsfaden "
         "höchstens 3 s lang; antwortet die Freigabe nicht, gilt sie als nicht erreichbar. Prüfen mehrere Abläufe "
         "denselben Ordner gleichzeitig, warten sie auf dieselbe Prüfung (seit 0.9.617; vorher meldete der zweite "

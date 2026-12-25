@@ -114,6 +114,11 @@ def zustand(fenster):
                                                             if p is not None else "noch keiner")
                   + (" – wird gerade erstellt" if sp.get("laeuft") else "")
                   + (f" – letzter Versuch fehlgeschlagen: {sp['fehler']}" if sp.get("fehler") else ""))
+    if p is not None:               # S4: dazwischen nur die Änderungen
+        teile = notbetrieb.teile_liste(daten, p)
+        zeilen.append(f"Teilspiegel seither: {len(teile)}" + (f", zuletzt {_zeit(teile[-1][1]['zeit'])} "
+                      f"({sum(m['bytes'] for _t, m in teile) / 1e6:.1f} MB zusammen)" if teile else "")
+                      + "; Vollspiegel einmal am Tag")
     konflikte = list((notbetrieb.ordner(daten) / notbetrieb.KONFLIKTE).glob("*.json"))
     if konflikte:
         zeilen.append(f"Abgelegte Fassungen aus Konflikten: {len(konflikte)} Datei(en) in "
@@ -179,8 +184,8 @@ def spiegel_starten(fenster, erzwingen=False):
 
     def lauf():
         try:
-            notbetrieb.spiegel_schreiben(daten, vorb)
-            sp["fehler"] = ""
+            e = notbetrieb.spiegel_auffrischen(daten, vorb)    # S4: voll einmal am Tag, sonst nur Änderungen
+            sp.update(fehler="", art=e["art"], grund=e["grund"])
         except Exception as e:      # noqa: BLE001 - alter Spiegel bleibt gültig
             sp["fehler"] = str(e)[:200]
             from . import protokoll

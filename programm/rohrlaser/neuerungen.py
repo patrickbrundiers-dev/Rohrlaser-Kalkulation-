@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.832", "<b>Schlankerer Spiegel für den Notbetrieb</b>: Jeder Platz holt das volle Abbild der Serverdaten "
+                "nur noch einmal am Tag (morgens, je Platz zu einer anderen Zeit) und dazwischen nur die geänderten "
+                "Angebote und Stammdaten (meist wenige KB statt des ganzen Abbilds). Der Notbetrieb setzt beides "
+                "geprüft zusammen; weniger Last am Server bei vielen Plätzen [[admin_server]].",
+     "Teilspiegel: Notbetrieb-Spiegel voll nur einmal am Tag, dazwischen nur Änderungen"],
     ["0.9.831", "<b>Server-Ampel an jedem Platz</b>: Rechts in der Statusleiste zeigt <i>● Server</i> grün, gelb "
                 "oder rot, wie es dem Server geht (Sicherung, Platte, Zertifikate, WAL-Archiv, Verbindung). "
                 "Mitarbeiter sehen Farbe und einen Satz, Verwalter per Klick die Befunde und den Weg zur Lösung. "
