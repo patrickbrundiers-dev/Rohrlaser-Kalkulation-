@@ -21,11 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.826", "<b>Grundlage für die nächste Programmgeneration</b>: Neuer Programmcode bekommt einen eigenen, nach "
+    ["0.9.827", "<b>Grundlage für die nächste Programmgeneration</b>: Neuer Programmcode bekommt einen eigenen, nach "
                 "Schichten geordneten Bereich (Oberfläche, Abläufe, Fachlogik, Datenhaltung, Rechenkern). Er wird wie "
                 "der bisherige Code übersetzt ausgeliefert und beim Start auf Veränderungen geprüft. Als erstes Muster "
                 "sind die gemeinsamen Zahlen-Hilfen umgezogen. Bedienung, Berechnungen und Preise bleiben unverändert.",
      "Interner Umbau für die nächste Programmgeneration, keine sichtbare Änderung"],
+    ["0.9.826", "<b>Serverbericht</b>: In der Serververwaltung (Status) erstellt <i>Serverbericht erstellen …</i> "
+                "eine reine Messung des Servers als ZIP: Verbindungen je Mitarbeiter, lange Abfragen, wartende Sperren, "
+                "Tabellen, Kennzahlen, Platte und Sicherung, auf Wunsch ohne Namen und Adressen. Am Server-Rechner "
+                "zusätzlich mit Spiegel-Abrufen und WAL-Ordner (<i>--server bericht</i>). Grundlage für die nächsten "
+                "Schritte zum robusteren Serverbetrieb [[admin_server]].",
+     "Serverbericht in der Serververwaltung (nur lesend, als ZIP)"],
     ["0.9.825", "<b>Optimieren mit Endkonturen schneller</b>: Bei Rohren mit verschachtelbaren Endkonturen (Sattel, "
                 "Ausklinkung, Gehrung aus der STEP) prüft das Optimieren für jede mögliche Stangenbelegung, wie weit "
                 "sich die Enden überlappen dürfen. Diese Tiefe wird jetzt je Ende einmal gemerkt statt bei jeder "
