@@ -21,6 +21,15 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.822", "<b>Genauere Profile und Konturen</b> (Update-Plan 24.12., Paket 3): U-Profile mit Flanschen dicker "
+                "als der Steg (Wandstärke max. bzw. UPN-Tabelle) rechnen Schnittlänge und Umfang mit beiden Dicken "
+                "(UPN 100: Schnitt 462 → 388 mm, Preis etwa −1 %; gespeicherte Positionen ändern sich erst beim "
+                "Neuberechnen der Enden) und zeigen die Flansche in ihrer Dicke. Quadrat- und Rechteckrohre mit "
+                "gefasten statt gerundeten Kanten werden aus der STEP erkannt und so gezeigt, gekantete C-Profile "
+                "zeigen ihre Biegeradien (beides nur im Bild, Preis gleich). Zwei sich genau berührende Bohrungen "
+                "sind zwei Bohrungen statt einer Sonderkontur. Behoben: Ausklinkungen und Schlitze am Rohrende "
+                "waren im 3D an der Stirn zugedeckt, die Ecken an der offenen Seite gerundet.",
+     "U-Profil mit Steg/Flansch, Fasen, Kant-C-Radien, berührende Bohrungen"],
     ["0.9.821", "<b>Einheitliche Hinweisfarben</b> (Update-Plan 24.12., Paket 2): Gelb hinterlegte Felder "
                 "(abweichend, automatisch gesetzt, bitte prüfen) und rote Felder sehen jetzt in allen Fenstern gleich "
                 "aus und folgen dem Dunkelmodus. Die Zeichenfarben der Skizzen, Stangen- und Nesting-Bilder sind an "
