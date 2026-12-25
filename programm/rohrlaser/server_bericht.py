@@ -47,6 +47,11 @@ _ANMELDUNG = re.compile(r"connection authorized: user=(\S+)(?: database=\S+)?(?:
                         r"(?: SSL enabled.*| GSS.*)?$")
 
 
+def _warnung(text):
+    from . import protokoll
+    protokoll.warnung(text)
+
+
 def _sql(con):
     """Ausführen-Funktion für psycopg oder eine Verbindung dieser Schicht (db.con)."""
     from . import server_dienst
@@ -80,8 +85,10 @@ class _Abschnitte:
         for name in ("rollback", "zuruecknehmen"):
             f = getattr(con, name, None)
             if callable(f):
-                with contextlib.suppress(Exception):
+                try:
                     f()
+                except Exception as e:      # noqa: BLE001 - Bericht liest nur; Abbruch hier nur protokollieren
+                    _warnung(f"Serverbericht: Zurücknehmen misslungen: {e}")
                 return
 
 
@@ -269,9 +276,11 @@ def am_server(server):
     from . import server_dienst
     out = dict(spiegel=spiegel_abrufe(server_dienst.LogLeser(server).dateien()))
     out["wal"] = ordner_groesse(Path(server.pg) / "pg_wal")
-    with contextlib.suppress(Exception):
+    try:
         from . import server_sicherung
         out["sicherungen"] = ordner_groesse(server_sicherung.ordner(server))
+    except (OSError, ValueError, AttributeError) as e:
+        out["sicherungen"] = dict(fehler=str(e))
     return out
 
 
@@ -284,9 +293,11 @@ def am_platz(db, tempo_log=None):
     out["langsame_abfragen"] = [dict(zeit=datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S"),
                                      dauer_s=d, abfrage=q) for t, d, q in langsam]
     if tempo_log is None:
-        with contextlib.suppress(Exception):
+        try:
             from . import protokoll, tempo
             tempo_log = Path(protokoll.ordner()) / tempo.DATEI
+        except (OSError, TypeError, AttributeError) as e:
+            _warnung(f"Serverbericht: tempo.log nicht gefunden: {e}")
     out["tempo"] = tempo_abschnitte(tempo_log) if tempo_log else {}
     return out
 
@@ -314,8 +325,10 @@ def erheben(con, server=None, db=None, tempo_log=None):
     Ergebnis: dict(zeit, abschnitte {name: daten}, fehler {name: text})."""
     a = _Abschnitte(con)
     tun_ = _sql(con)
-    with contextlib.suppress(Exception):        # nie auf Sperren anderer warten (nur diese Sitzung, danach zurück)
+    try:                                        # nie auf Sperren anderer warten (nur diese Sitzung, danach zurück)
         tun_(f"SET lock_timeout = '{SPERRE_WARTEN}'")
+    except Exception as e:      # noqa: BLE001 - ohne Grenze weiter (Abschnitte fangen Fehler selbst)
+        _warnung(f"Serverbericht: lock_timeout nicht gesetzt: {e}")
     for name, tun in (("kopf", kopf), ("info", info), ("einstellungen", einstellungen),
                       ("verbindungen", verbindungen), ("lange", lange), ("sperren", sperren),
                       ("tabellen", tabellen), ("indizes", indizes), ("kennzahlen", kennzahlen),
@@ -325,8 +338,10 @@ def erheben(con, server=None, db=None, tempo_log=None):
         a.lesen("am_server", lambda: am_server(server))
     if db is not None:
         a.lesen("am_platz", lambda: am_platz(db, tempo_log))
-    with contextlib.suppress(Exception):
+    try:
         tun_("RESET lock_timeout")
+    except Exception as e:      # noqa: BLE001
+        _warnung(f"Serverbericht: lock_timeout nicht zurückgesetzt: {e}")
     return dict(zeit=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), abschnitte=a.daten, fehler=a.fehler)
 
 

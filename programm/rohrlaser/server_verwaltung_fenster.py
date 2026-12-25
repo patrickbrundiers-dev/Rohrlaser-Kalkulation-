@@ -391,9 +391,10 @@ class VerwaltungDialog(QDialog):
             if not ziel:
                 return None
         if anonym is None:
-            anonym = QMessageBox.question(
-                self, "Serverbericht", "Kürzel, Adressen und Rechnernamen im Bericht durch Prüfwerte ersetzen "
-                "(zum Weitergeben)?") == QMessageBox.Yes
+            from . import bausteine
+            anonym = bausteine.entscheiden(self, "Serverbericht", "Kürzel, Adressen und Rechnernamen im Bericht "
+                                           "durch Prüfwerte ersetzen (zum Weitergeben)?", ja="Ohne Namen",
+                                           nein="Mit Namen")
         QApplication.setOverrideCursor(Qt.WaitCursor)
         try:
             b = SB.erheben(self.db.con, db=self.db)
