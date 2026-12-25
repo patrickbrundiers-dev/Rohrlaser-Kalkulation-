@@ -138,8 +138,14 @@ def verbindungen(con):
     je_login = {}
     for g in liste:
         je_login[g["login"]] = je_login.get(g["login"], 0) + g["anzahl"]
+    grenzen = []                    # S3: Grenzen je Mitarbeiter-Login (CONNECTION LIMIT, lock/statement_timeout)
+    for login, limit, conf in _alle(con, "SELECT rolname, rolconnlimit, coalesce(rolconfig, '{}') FROM pg_roles "
+                                         "WHERE rolcanlogin AND left(rolname, 3) = 'rl_' ORDER BY 1"):
+        c = dict(x.split("=", 1) for x in (conf or []) if "=" in x)
+        grenzen.append(dict(login=login, verbindungen=None if limit is None or int(limit) < 0 else int(limit),
+                            lock_timeout=c.get("lock_timeout"), statement_timeout=c.get("statement_timeout")))
     return dict(gesamt=gesamt, max_connections=hoechst, gruppen=liste, je_login=je_login,
-                hoechstens_je_login=max(je_login.values(), default=0))
+                hoechstens_je_login=max(je_login.values(), default=0), grenzen=grenzen)
 
 
 def lange(con, grenze_s=LANG_S):
@@ -404,6 +410,10 @@ def text(bericht):
         for g in v["gruppen"]:
             zs = ", ".join(f"{n} {a}" for a, n in sorted(g["zustaende"].items()))
             z.append(f"  {g['anzahl']:>3}  {g['login']:<14} {g['programm'][:28]:<28} {g['adresse']:<16} {zs}")
+        ohne = [g["login"] for g in v.get("grenzen", []) if g["verbindungen"] is None or not g["lock_timeout"]]
+        if v.get("grenzen"):
+            z.append(f"  Grenzen je Login: {len(v['grenzen']) - len(ohne)} von {len(v['grenzen'])} gesetzt"
+                     + (f"; ohne: {', '.join(ohne)}" if ohne else ""))
     if "lange" in ab:
         titel(f"Läuft gerade länger als {LANG_S} s")
         z += [f"  {x['login']:<14} {x['zustand']:<20} Abfrage {x['abfrage_s']} s, Transaktion {x['transaktion_s']} s"

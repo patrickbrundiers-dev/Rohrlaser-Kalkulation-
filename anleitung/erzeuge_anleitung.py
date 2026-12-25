@@ -19758,6 +19758,13 @@ def kapitel_admin_datenbank(i):
             "Prüfwerte ersetzt, damit der Bericht weitergegeben werden kann. Vollständig (mit den Spiegel-Abrufen "
             "der Arbeitsplätze und dem WAL-Ordner) wird er am Server-Rechner mit <i>… --server bericht --ordner "
             "D:\\RohrlaserServer [--anonym]</i>.",
+            "<b>Puls im Hintergrund</b> (seit 0.9.827): Das Programm meldet sich alle 15 Sekunden beim Server "
+            "(Anwesenheit, Reservierungen, Übergaben und Notizen der Kollegen). Das läuft jetzt mit einer eigenen "
+            "Verbindung neben der Oberfläche: Antwortet der Server kurz nicht oder ist das Netz gestört, bleibt das "
+            "Programm bedienbar; der nächste Puls verbindet sich neu. Am Server gelten je Mitarbeiter Grenzen, damit "
+            "ein einzelner Platz (oder ein Excel-Zugriff) die anderen nicht aufhält: höchstens 12 gleichzeitige "
+            "Verbindungen je Kürzel, eine Sperre wird höchstens 5 Sekunden abgewartet, eine Abfrage außerhalb des "
+            "Programms läuft höchstens 60 Sekunden (im Programm weiter 30 Sekunden).",
             "<b>Bisherige Daten übernehmen</b> (einmal beim Umstieg): Am Haupt-PC abgleichen und unter <i>Datei → "
             "Daten exportieren …</i> eine Export-Datei schreiben (oder eine Sicherung .db nehmen), dann am Server "
             "<i>… --server uebernehmen --ordner D:\\RohrlaserServer --datei D:\\Export.zip</i>. Alles kommt in einer "
