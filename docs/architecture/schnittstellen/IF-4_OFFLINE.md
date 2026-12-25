@@ -8,6 +8,22 @@ Ist (`notbetrieb.py`, Konzept `docs/notbetrieb/KONZEPT_0212.md`):
   übertragen / ersetzen / Konflikt (beide Fassungen als JSON in `Daten/Notbetrieb/Konflikte`).
 - Offline-Anmeldung 14 Tage (scrypt-Prüfwert, DPAPI).
 
-Geplant (M3, auf Basis Serverbetrieb-Plan S2/S4): Vorgang je Änderung mit UUID, Zeit, Benutzer, Objekt, Basis-Version,
-Inhalt; genau einmal anwenden (UUID als Schlüssel); Start ohne Server mit Teilspiegel. Das Format der Vorgänge wird aus
-S2 übernommen und hier als Version 2.0 beschrieben.
+Gemerkte Eingaben bei Server- oder Netzausfall (Serverbetrieb-Plan Paket S2, eigener PR, vorläufig 0.9.828; Format
+der Datei 1, festgelegt 25.12.2026):
+
+- Datei `Daten\ausstehende_eingaben.json` am Arbeitsplatz, atomar geschrieben; eine unlesbare Datei wird als
+  `.defekt-…` beiseitegelegt.
+- Je Vorgang: `id` (UUID4), `zeit` (UTC, ISO 8601 mit ms), `kuerzel`, `platz`, `art` (`feld` = `db.aendern` auf einer
+  Tabelle, `position` = `position_aendern`, `angebot` = `angebot_aendern`), `tabelle` (nur bei `feld`), `zeile` (id),
+  `feld`, `wert`, `version` (beim Lesen), `erwartet` (angezeigter Wert; fehlt der Schlüssel, keine Prüfung),
+  `erzwingen` (nach Rückfrage „meine Eingabe“), `text`.
+- Nachtragen in Reihenfolge, nur Vorgänge des angemeldeten Kürzels. Genau einmal: steht der neue Wert schon in der
+  Datenbank, gilt der Vorgang ohne Rückfrage als erledigt. Konflikte gehen über die bestehende Rückfrage; verworfene
+  Vorgänge stehen mit Grund in `verworfene_eingaben.jsonl` (nie still weg).
+- Funktionen: `verbindung_waechter.vorgang()`, `ausfuehren()`, `nachtragen()`. Notbetrieb nach 2 Minuten Ausfall per
+  Knopf ohne Neustart (`server_dialog.notbetrieb_wechseln`).
+- Grenze: nur Feldänderungen (Feld, Position, Angebotskopf), kein Anlegen und Löschen.
+
+Geplant (M3): die Offline-Warteschlange erweitert dieses Format um Anlegen und Löschen (neue Werte für `art`, Objekt
+mit Basis-Version und Inhalt) und hebt es auf Version 2.0; `id` bleibt der Schlüssel für „genau einmal“. Dazu Start
+ohne Server mit Teilspiegel (S4).
