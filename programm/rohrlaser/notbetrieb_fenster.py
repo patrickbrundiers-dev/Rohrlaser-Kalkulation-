@@ -12,8 +12,8 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QLabel, QMessageBox, QPushButton,
-                               QTableWidget, QTableWidgetItem, QVBoxLayout)
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel, QListWidget,
+                               QListWidgetItem, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout)
 
 from . import design
 from . import NAME, notbetrieb
@@ -260,6 +260,7 @@ def uebertragen_dialog(fenster, entscheidungen=None):
     try:
         nb_db = notbetrieb.oeffnen(daten)
         b = notbetrieb.uebertragen(daten, nb_db, fenster.db, entscheidungen=entscheidungen)
+        rueckkehr_nachziehen(fenster, daten, nb_db, b)
     except Exception as e:      # noqa: BLE001 - nichts ist verloren, der Notbetrieb bleibt
         QApplication.restoreOverrideCursor()
         bausteine.warnen(fenster, NAME, f"Übertragen nicht möglich: {fehler_text(e)}\n\nDer Notbetrieb bleibt "
@@ -279,13 +280,102 @@ def uebertragen_dialog(fenster, entscheidungen=None):
     text = notbetrieb.bericht_text(b)
     if b["fertig"]:
         ziel = notbetrieb.abschliessen(daten)
+        rest = (f"\n\n{b['rueckkehr_n']} offline geänderte Stammdaten, Einstellungen oder gelöschte Angebote warten "
+                "auf den Verwalter (Serververwaltung → Status → „Notbetrieb-Listen …“)." if b.get("rueckkehr") else "")
         bausteine.mitteilen(fenster, NAME, f"Notbetrieb übertragen: {text}.\n\nDie Notbetriebs-Daten liegen zum "
-                            f"Nachsehen unter {ziel} (nichts gelöscht).")
+                            f"Nachsehen unter {ziel} (nichts gelöscht).{rest}")
     else:
         bausteine.warnen(fenster, NAME, f"Noch nicht alles übertragen: {text}.\n\nDer Notbetrieb bleibt auf diesem "
                          "PC, bis alles entschieden ist.")
     status_zeigen(fenster)
     return b
+
+
+def rueckkehr_nachziehen(fenster, daten, nb_db, b):
+    """S7: offline erzeugte Dateien der übertragenen Angebote in die Ablage am Server; ist alles übertragen, die Liste
+    der offline geänderten Stammdaten/Einstellungen und gelöschten Angebote für den Verwalter ablegen."""
+    from . import protokoll, teilen
+    ablage = teilen.server_ablage(fenster.db)
+    try:        # Angebotsordner: lokal (Notbetrieb) -> Ablage am Server/Angebote (fenster.ablage im Serverbetrieb)
+        b["dateien"] = notbetrieb.dateien_mitnehmen(nb_db, b, fenster.ablage_lokal(), fenster.ablage())
+    except OSError as e:
+        protokoll.warnung(f"Notbetrieb: Dateien nicht in die Ablage am Server kopiert: {e}")
+        b["dateien_fehler"] = str(e)
+    if b.get("fertig"):
+        liste = notbetrieb.rueckkehr_liste(daten, nb_db, fenster.db)
+        if liste["zeilen"] or liste["angebote"]:
+            b["rueckkehr"] = str(notbetrieb.rueckkehr_schreiben(liste, daten, ablage))
+            b["rueckkehr_n"] = len(liste["zeilen"]) + len(liste["angebote"])
+
+
+class RueckkehrDialog(QDialog):
+    """Serververwaltung → „Notbetrieb-Listen …“: offline geänderte Stammdaten/Einstellungen und offline gelöschte
+    Angebote Zeile für Zeile übernehmen oder verwerfen (nie automatisch)."""
+
+    def __init__(self, eltern, db, ablage):
+        super().__init__(eltern)
+        self.setWindowTitle("Notbetrieb: Änderungen übernehmen")
+        self.setMinimumSize(820, 460)
+        self.db, self.ablage = db, ablage
+        lay = QVBoxLayout(self)
+        self.kopf = QLabel()
+        self.kopf.setWordWrap(True)
+        lay.addWidget(self.kopf)
+        self.liste = QListWidget()
+        lay.addWidget(self.liste, 1)
+        knoepfe = QHBoxLayout()
+        self.k_ueber = QPushButton("Gewählte übernehmen")
+        self.k_verw = QPushButton("Gewählte verwerfen")
+        self.k_ueber.clicked.connect(lambda: self.entscheiden(True))
+        self.k_verw.clicked.connect(lambda: self.entscheiden(False))
+        zu = QPushButton("Schließen")
+        zu.clicked.connect(self.accept)
+        for k in (self.k_ueber, self.k_verw):
+            knoepfe.addWidget(k)
+        knoepfe.addStretch(1)
+        knoepfe.addWidget(zu)
+        lay.addLayout(knoepfe)
+        self.laden()
+
+    def laden(self):
+        self.liste.clear()
+        listen = notbetrieb.rueckkehr_listen(self.ablage)
+        n = 0
+        for pfad, liste in listen:
+            for k, text in notbetrieb.eintraege(liste):
+                it = QListWidgetItem(f"{liste['kuerzel']} ({liste['platz']}, {liste['zeit']}): {text}")
+                it.setFlags(it.flags() | Qt.ItemIsUserCheckable)
+                it.setCheckState(Qt.Unchecked)
+                it.setData(Qt.UserRole, (str(pfad), k))
+                self.liste.addItem(it)
+                n += 1
+        self.kopf.setText(f"{n} offene Änderungen aus dem Notbetrieb. Haken setzen und übernehmen (wird an den Server "
+                          "geschrieben, gelöschte Angebote gehen in den Papierkorb) oder verwerfen (Server bleibt, "
+                          "wie er ist)." if n else "Keine offenen Änderungen aus dem Notbetrieb.")
+        for k in (self.k_ueber, self.k_verw):
+            k.setEnabled(bool(n))
+        return n
+
+    def gewaehlt(self):
+        out = {}
+        for i in range(self.liste.count()):
+            it = self.liste.item(i)
+            if it.checkState() == Qt.Checked:
+                pfad, k = it.data(Qt.UserRole)
+                out.setdefault(pfad, []).append(k)
+        return out
+
+    def entscheiden(self, uebernehmen, auswahl=None):
+        auswahl = auswahl if auswahl is not None else self.gewaehlt()
+        wer = getattr(getattr(self.db, "server", None), "kuerzel", "")
+        fehler = []
+        for pfad, schl in auswahl.items():
+            fehler += notbetrieb.rueckkehr_entscheiden(self.db, pfad, schl, uebernehmen, wer=wer)["fehler"]
+        self.laden()
+        if fehler:
+            bausteine.warnen(self, NAME, "Nicht übernommen (bleibt in der Liste):\n" +
+                             "\n".join(f"{k}: {t}" for k, t in fehler[:10]))
+        return fehler
 
 
 class KonfliktDialog(QDialog):

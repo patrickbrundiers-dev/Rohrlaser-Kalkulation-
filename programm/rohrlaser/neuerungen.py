@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.834", "<b>Ablage prüfen und sauberer Rückweg aus dem Notbetrieb</b>: Die Serververwaltung prüft auf Knopfdruck "
+                "die Ablage am Server (fehlende oder veränderte Dateien, Dateien ohne Verweis, Ordner ohne Angebot) "
+                "und räumt nur nach Bestätigung auf, ohne zu löschen. PDF und Akte entstehen erst vollständig, dann "
+                "unter ihrem Namen. Nach dem Notbetrieb kommen Angebots-PDF und Dateien mit in die Ablage am Server; "
+                "offline geänderte Stammdaten, Einstellungen und gelöschte Angebote übernimmt der Verwalter Zeile "
+                "für Zeile [[admin_server]].",
+     "Ablage prüfen; Notbetrieb bringt Dateien mit, Stammdaten-Liste für den Verwalter"],
     ["0.9.833", "<b>Reiter „Leistung“ in der Serververwaltung</b>: langsamste Abfragen, Tabellen mit vielen toten "
                 "Zeilen, zuletzt gelaufene Datenbankpflege, ungenutzte und fehlende Indizes, Verbindungen je Login. "
                 "Der Server sammelt die Statistik selbst (pg_stat_statements, bleibt im Server); geändert wird "

@@ -123,7 +123,9 @@ class VerwaltungDialog(QDialog):
         # Update-Datei (.rlupdate): der Server lädt nichts aus dem Internet
         from . import server_dialog
         paare = [("Server aktualisieren …", lambda: server_dialog.update_datei_waehlen(self.f, self)),
-                 ("Serverbericht erstellen …", lambda: self.bericht())]
+                 ("Serverbericht erstellen …", lambda: self.bericht()),
+                 ("Ablage prüfen …", lambda: self.ablage_pruefen()),
+                 ("Notbetrieb-Listen …", lambda: self.notbetrieb_listen())]
         self.update_knoepfe = self._knoepfe(v, paare)
 
     def _benutzer_bauen(self):
@@ -436,6 +438,51 @@ class VerwaltungDialog(QDialog):
                "„--server bericht“)" if b["fehler"] else ""
         self._melden(f"Serverbericht gespeichert: {pfad}{rest}")
         return pfad
+
+    def ablage_pruefen(self, genau=None, aufraeumen=None):
+        """S7: Ablage am Server prüfen (nur lesen): fehlende/abweichende Dateien der Anfrage-Akten, Dateien ohne
+        Verweis, Angebotsordner ohne Angebot, Reste. Aufräumen nur nach Bestätigung, verschiebt nach _Aussortiert.
+        genau/aufraeumen: Antworten vorgeben (Tests). Ergebnis: Prüfergebnis oder None."""
+        from . import ablage_pruefung as AP
+        if genau is None:
+            genau = bausteine.entscheiden(self, "Ablage prüfen", "Auch die Prüfsummen aller Dateien vergleichen? "
+                                          "Das liest jede Datei einmal ganz (dauert bei großer Ablage einige "
+                                          "Minuten).", ja="Mit Prüfsummen", nein="Nur Größe")
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            e = AP.pruefen(self.db, genau=genau)
+        except Exception as fehler:      # noqa: BLE001 - Grund steht in der Meldung
+            return self._melden(f"Ablage nicht geprüft: {fehler}", True)
+        finally:
+            QApplication.restoreOverrideCursor()
+        self.ablage_ergebnis = e
+        wahl = e["reste"] + e["ohne_verweis"] + e["ordner_ohne_angebot"]
+        if not wahl:
+            if not getattr(self.f, "stumm", False):
+                bausteine.mitteilen(self, "Ablage prüfen", AP.text(e))
+            return e
+        if aufraeumen is None:
+            aufraeumen = bausteine.entscheiden(
+                self, "Ablage prüfen", AP.text(e) + f"\n\n{len(wahl)} Reste, Dateien ohne Verweis und Ordner ohne "
+                "Angebot nach „_Aussortiert“ verschieben? Gelöscht wird nichts; fehlende Dateien bleiben gemeldet.",
+                ja="Verschieben", nein="Nichts ändern", gefaehrlich=True)
+        if aufraeumen:
+            ziel, n = AP.aussortieren(e["ablage"], wahl)
+            e["aussortiert"] = dict(ziel=str(ziel), anzahl=n)
+            self._melden(f"Ablage: {n} Einträge nach {ziel} verschoben (nichts gelöscht).")
+        return e
+
+    def notbetrieb_listen(self, zeigen=True):
+        """S7: offline geänderte Stammdaten/Einstellungen und gelöschte Angebote aus dem Notbetrieb übernehmen oder
+        verwerfen (Zeile für Zeile). Ergebnis: der Dialog (Tests) oder None ohne Ablage am Server."""
+        from . import notbetrieb_fenster, teilen
+        ablage = teilen.server_ablage(self.db)
+        if ablage is None:
+            return self._melden("Keine Ablage am Server eingetragen: die Notbetrieb-Listen liegen dort.", True)
+        d = notbetrieb_fenster.RueckkehrDialog(self, self.db, ablage)
+        if zeigen:
+            d.exec()
+        return d
 
     # ------------------------------------------------------------------ Text
     def text(self):

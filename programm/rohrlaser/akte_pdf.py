@@ -24,7 +24,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas as rl_canvas
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Flowable, Frame, Image, KeepTogether, LongTable,
+from reportlab.platypus import (CondPageBreak, Flowable, Frame, Image, KeepTogether, LongTable,
                                 NextPageTemplate, PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
 
 from . import angebotsakte as akte_
@@ -1330,7 +1330,8 @@ def schreiben(pfad, akte, einst=None, art="gesamt", seiten=None, version=None):
         raise ValueError("Keine Seite gewählt")
     akte = dict(akte, firma=firmenname(einst))
     titel = f"{akte_.ARTEN[art][0]} {akte.get('nummer') or ''}".strip()
-    doc = BaseDocTemplate(str(pfad), pagesize=A4, leftMargin=RAND_L, rightMargin=RAND_R, topMargin=RAND_O,
+    from .pdf import AtomarDoc          # S7: erst .neu, dann umbenennen
+    doc = AtomarDoc(str(pfad), pagesize=A4, leftMargin=RAND_L, rightMargin=RAND_R, topMargin=RAND_O,
                           bottomMargin=RAND_U, title=titel, author=akte["firma"] or "Rohrlaser-Kalkulation",
                           subject=f"Angebot {akte.get('nummer') or ''}", creator="Rohrlaser-Kalkulation Angebotsakte")
     rahmen = Frame(RAND_L, RAND_U, BREITE, BLATT_H - RAND_O - RAND_U, id="f", leftPadding=0, rightPadding=0,

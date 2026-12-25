@@ -58,6 +58,8 @@ ZUSTAND = "notbetrieb.json"     # Basis, Herkunft, übertragene Angebote
 ANMELDUNG = "anmeldung.json"    # Offline-Anmeldung (Prüfwerte, DPAPI)
 GUELTIG_TAGE = 14               # Patrick 02.12.2026
 SPIEGEL_BEHALTEN = 2
+BASIS_ZEILEN = "basis_zeilen.json"  # S7: Prüfwert je Stammdaten-Zeile beim Anlegen (Grundlage der Rückkehr-Liste)
+RUECKKEHR = "_Notbetrieb"       # S7: Ordner in der Ablage am Server mit den Rückkehr-Listen (Verwalter entscheidet)
 STAND = "spiegel_stand.json"    # S4: Stand am Server beim letzten Spiegel dieses Platzes (Grundlage des Teilspiegels)
 TEIL_ENDUNG = ".json.gz"
 TEIL_FORMAT = 1
@@ -795,6 +797,7 @@ def anlegen(daten, kuerzel, platz=None, spiegel=None, bin_ordner=None, jetzt=Non
                  spiegel_zeit=stand_zeit, voll_zeit=meta.get("zeit", ""), teile=eingespielt,
                  angelegt=_zeit_text(jetzt or _jetzt()), programm=VERSION,
                  basis=angebote_abdruecke(db.con), tabellen=tabellen_abdruecke(db.con), uebertragen={})
+        _json_schreiben(o / BASIS_ZEILEN, zeilen_abdruecke(db.con))      # S7: je Zeile, für die Rückkehr-Liste
     finally:
         db.schliessen()
     _zustand_schreiben(daten, z)
@@ -914,7 +917,7 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
     karte_s = {u: i for i, u in teilen._uid_karte(server_db.con, "zukauf_artikel").items()}
     karte_s_uid = teilen._uid_karte(server_db.con, "zukauf_artikel")
     b = dict(neu=[], ersetzt=[], gleich=[], konflikt=[], uebersprungen=[], geloescht=[], fehler=[],
-             tabellen=ae["tabellen"])
+             tabellen=ae["tabellen"], paare=[])        # paare: (Nummer im Notbetrieb, Nummer am Server), S7
     for a in ae["angebote"]:
         uid, nummer = a["uid"], a["nummer"]
         if a["art"] == GELOESCHT:
@@ -1018,17 +1021,19 @@ def uebertragen(daten, nb_db, server_db, entscheidungen=None, melden=None):
                         nb_db.con.execute("UPDATE angebote SET nummer=? WHERE nummer=?", (nr, alt_nr))
                 a["abdruck"] = angebot_abdruck(nb_db.con, a["id"])
         pruef = angebot_abdruck(server_db.con, aid, arten_s, teilen._uid_karte(server_db.con, "zukauf_artikel"))
+        server_nr = server_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0]
         if wahl == "neu" or (konflikt and sid is None):
             z["uebertragen"][uid] = a["abdruck"]
             z.get("neu_als", {}).pop(uid, None)
-            b["neu"].append(server_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0])
+            b["neu"].append(server_nr)
+            b["paare"].append((nummer, server_nr))
         elif pruef != a["abdruck"]:
             b["fehler"].append(nummer)
             continue
         else:
             z["uebertragen"][uid] = a["abdruck"]
-            (b["ersetzt"] if sid is not None else b["neu"]).append(
-                server_db.con.execute("SELECT nummer FROM angebote WHERE id=?", (aid,)).fetchone()[0])
+            (b["ersetzt"] if sid is not None else b["neu"]).append(server_nr)
+            b["paare"].append((nummer, server_nr))
         _zustand_schreiben(daten, z)
     if b["neu"] or b["ersetzt"]:
         server_uebernahme._neu_laden_melden(server_db.con)
@@ -1051,9 +1056,12 @@ def bericht_text(b):
     if b["fehler"]:
         teile.append("ABWEICHUNG nach dem Schreiben: " + ", ".join(b["fehler"][:8]))
     if b["geloescht"]:
-        teile.append(f"{len(b['geloescht'])} offline gelöscht (am Server NICHT gelöscht)")
+        teile.append(f"{len(b['geloescht'])} offline gelöscht (am Server nicht gelöscht; Liste für den Verwalter)")
     if b["tabellen"]:
-        teile.append("Stammdaten/Einstellungen im Notbetrieb geändert, NICHT übertragen: " + ", ".join(b["tabellen"][:8]))
+        teile.append("Stammdaten/Einstellungen im Notbetrieb geändert (nicht automatisch übertragen, der Verwalter "
+                     "entscheidet je Zeile in der Serververwaltung → Notbetrieb-Listen …): " + ", ".join(b["tabellen"][:8]))
+    if b.get("dateien"):
+        teile.append(f"{b['dateien']} Dateien aus Angebotsordnern in die Ablage am Server kopiert")
     return "; ".join(teile)
 
 
@@ -1072,3 +1080,266 @@ def abschliessen(daten, jetzt=None):
     from . import protokoll
     protokoll.info(f"Notbetrieb abgeschlossen, Daten unter {ziel}")
     return ziel
+
+
+# ------------------------------------------------------------------------------------------------ Rückkehr (S7)
+def _melde_tabellen(con):
+    from . import db_verbindung
+    return [t for t in sorted(db_verbindung.tabellen(con))
+            if t not in _NICHT_MELDEN and not t.startswith(("server_", "zg_", "teilen_"))]
+
+
+def zeilen_lesen(con, t):
+    """(Schlüsselspalten, {Schlüssel-JSON: Zeile}) einer Tabelle oder None (ohne Schlüssel: nur als Ganzes gemeldet).
+    Schlüssel: Kennung uid, bei Einstellungen der Name, sonst der Primärschlüssel."""
+    from . import db_verbindung
+    spalten = sorted(db_verbindung.spalten(con, t))
+    schl = ["uid"] if "uid" in spalten else ["name"] if t == "einstellungen" else _schluessel(con, t)
+    if not schl:
+        return None
+    out = {}
+    for r in con.execute(f'SELECT {", ".join(chr(34) + c + chr(34) for c in spalten)} FROM "{t}"').fetchall():
+        d = {c: _wert_aus(w) for c, w in zip(spalten, r)}
+        out[json.dumps([d.get(c) for c in schl], default=str, ensure_ascii=False)] = d
+    return schl, out
+
+
+def _zeile_abdruck(d):
+    roh = json.dumps({k: w for k, w in d.items() if k != "id"}, sort_keys=True, default=str, ensure_ascii=False)
+    return hashlib.sha256(roh.encode("utf-8")).hexdigest()[:24]
+
+
+def zeilen_abdruecke(con):
+    """{Tabelle: {Schlüssel: Prüfwert}} der Stammdaten und Einstellungen (beim Anlegen des Notbetriebs)."""
+    out = {}
+    for t in _melde_tabellen(con) + ["einstellungen"]:
+        try:
+            r = zeilen_lesen(con, t)
+        except Exception as e:      # noqa: BLE001 - Tabelle dann nur als Ganzes gemeldet
+            from . import protokoll
+            protokoll.warnung(f"Notbetrieb: Zeilen von {t} nicht gemerkt: {e}")
+            continue
+        if r is not None:
+            out[t] = {k: _zeile_abdruck(d) for k, d in r[1].items()}
+    return out
+
+
+def _einstellungen_server(server_db, kuerzel, platz):
+    """Einstellungen am Server so, wie dieser Platz/Benutzer sie sieht: {Schlüssel-JSON: Zeile}."""
+    from . import server_betrieb as sb
+
+    class _S:
+        pass
+    s_ = _S()
+    s_.kuerzel, s_.platz = str(kuerzel).upper(), platz
+    texte = dict(server_db.con.execute("SELECT name, wert FROM einstellungen").fetchall())
+    return {json.dumps([n], ensure_ascii=False): dict(name=n, wert=w) for n, w in sb.sicht(s_, texte).items()}
+
+
+def _einstellung_intern(name):
+    """Merker des Programms (Stände, Nummern-Merker, Ordner-Umnummerierung): nie in die Rückkehr-Liste."""
+    from . import angebotsordner
+    from . import server_betrieb as sb
+    return (name in ("benutzer_kuerzel", angebotsordner.UMNUMMERIERT) or str(name).endswith(sb.FIRMA_ENDUNGEN)
+            or str(name).startswith(("notbetrieb_", "zuletzt_")) or "letzte_" in str(name))
+
+
+def _einstellung_ziel(name, kuerzel, platz):
+    from . import server_betrieb as sb
+    b = sb.bereich(name)
+    if b == "platz":
+        return f"{sb.PLATZ_PRAEFIX}{platz}:{name}"
+    if b == "benutzer":
+        return f"{sb.BENUTZER_PRAEFIX}{str(kuerzel).upper()}:{name}"
+    return name
+
+
+def rueckkehr_liste(daten, nb_db, server_db, ae=None, z=None, jetzt=None):
+    """S7: offline geänderte, neue und gelöschte Stammdaten-Zeilen und Einstellungen sowie offline gelöschte
+    Angebote als Liste für den Verwalter (nie automatisch übernommen). Je Zeile: Wert im Notbetrieb und am Server
+    jetzt. Zeilen, die am Server schon gleich sind, fehlen. Ergebnis: dict (leer: zeilen [] und angebote [])."""
+    z = z or nb_db.notbetrieb
+    ae = ae or aenderungen(nb_db, z)
+    basis = _json_lesen(ordner(daten) / BASIS_ZEILEN) or {}
+    kuerzel, platz = z.get("kuerzel", ""), z.get("platz", "")
+    zeilen = []
+    for t in list(ae["tabellen"]) + ["einstellungen"]:
+        if t not in basis:
+            continue
+        try:
+            r = zeilen_lesen(nb_db.con, t)
+            if r is None:
+                continue
+            schl, nb = r
+            if t == "einstellungen":
+                srv = _einstellungen_server(server_db, kuerzel, platz)
+            else:
+                rs = zeilen_lesen(server_db.con, t)
+                srv = rs[1] if rs else {}
+        except Exception as e:      # noqa: BLE001 - Tabelle bleibt als Ganzes gemeldet (Bericht)
+            from . import protokoll
+            protokoll.warnung(f"Notbetrieb: Rückkehr-Liste für {t} nicht erstellt: {e}")
+            continue
+        for k, d in nb.items():
+            if t == "einstellungen" and _einstellung_intern(d.get("name")):
+                continue
+            h = _zeile_abdruck(d)
+            if basis[t].get(k) == h:
+                continue
+            s_ = srv.get(k)
+            if s_ is not None and _zeile_abdruck(s_) == h:
+                continue
+            e = dict(tabelle=t, schluessel=k, spalten=schl, art="neu" if k not in basis[t] else "geaendert",
+                     notbetrieb=d, server=s_, felder=[c for c in d if c != "id" and (s_ or {}).get(c) != d[c]])
+            if t == "einstellungen":
+                e["ziel"] = _einstellung_ziel(d["name"], kuerzel, platz)
+            zeilen.append(e)
+        for k in basis[t]:
+            if k not in nb and k in srv:
+                zeilen.append(dict(tabelle=t, schluessel=k, spalten=schl, art="geloescht", notbetrieb=None,
+                                   server=srv[k], felder=[]))
+    angebote = [dict(uid=a["uid"], nummer=a["nummer"]) for a in ae["angebote"] if a["art"] == GELOESCHT
+                and server_db.con.execute("SELECT 1 FROM angebote WHERE uid=?", (a["uid"],)).fetchone()]
+    return dict(format=1, kuerzel=kuerzel, platz=platz, zeit=_zeit_text(jetzt or _jetzt()), zeilen=zeilen,
+                angebote=angebote, entschieden={})
+
+
+def rueckkehr_schreiben(liste, daten, server_ablage=None):
+    """Liste in die Ablage am Server (_Notbetrieb, dort sieht sie der Verwalter) und als Kopie in den Notbetrieb-
+    Ordner. Ergebnis: Pfad am Server oder lokal."""
+    name = f"{sauber_name(liste['kuerzel'])}_{liste['zeit'].replace(':', '').replace('-', '')}.json"
+    lokal = ordner(daten) / "Rueckkehr" / name
+    lokal.parent.mkdir(parents=True, exist_ok=True)
+    _json_schreiben(lokal, liste)
+    if server_ablage is not None:
+        try:
+            ziel = Path(server_ablage) / RUECKKEHR / name
+            ziel.parent.mkdir(parents=True, exist_ok=True)
+            _json_schreiben(ziel, liste)
+            return ziel
+        except OSError as e:
+            from . import protokoll
+            protokoll.warnung(f"Notbetrieb: Rückkehr-Liste nicht in der Ablage am Server: {e}")
+    return lokal
+
+
+def sauber_name(text):
+    return "".join(c if c.isalnum() or c in "-_" else "_" for c in str(text or "PC"))[:40]
+
+
+def rueckkehr_listen(server_ablage):
+    """Offene Rückkehr-Listen in der Ablage am Server: [(Pfad, Liste)]."""
+    o = Path(server_ablage) / RUECKKEHR if server_ablage else None
+    if o is None or not o.is_dir():
+        return []
+    out = []
+    for p in sorted(o.glob("*.json")):
+        liste = _json_lesen(p)
+        if liste and liste.get("format") == 1:
+            out.append((p, liste))
+    return out
+
+
+def eintraege(liste):
+    """Offene Einträge einer Liste: [(Schlüssel, Text)]; Schlüssel 'z<n>' Zeile, 'a<n>' gelöschtes Angebot."""
+    out = []
+    for i, e in enumerate(liste["zeilen"]):
+        k = f"z{i}"
+        if k in liste["entschieden"]:
+            continue
+        name = e.get("ziel") or ", ".join(str(x) for x in json.loads(e["schluessel"]))
+        if e["art"] == "geloescht":
+            text = f"{e['tabelle']} {name}: offline gelöscht"
+        else:
+            werte = "; ".join(f"{c}: {_kurz((e['server'] or {}).get(c))} → {_kurz(e['notbetrieb'].get(c))}"
+                              for c in e["felder"][:6])
+            text = f"{e['tabelle']} {name}: {'neu' if e['art'] == 'neu' else 'geändert'} ({werte})"
+        out.append((k, text))
+    for i, a in enumerate(liste["angebote"]):
+        k = f"a{i}"
+        if k not in liste["entschieden"]:
+            out.append((k, f"Angebot {a['nummer']}: offline gelöscht"))
+    return out
+
+
+def _kurz(w):
+    t = "–" if w in (None, "") else (w if isinstance(w, str) else json.dumps(w, ensure_ascii=False, default=str))
+    return t if len(t) <= 40 else t[:37] + "…"
+
+
+def _zeile_anwenden(con, e):
+    if e["tabelle"] == "einstellungen":
+        from . import db_verbindung
+        con.execute(db_verbindung.EINSTELLUNG_SETZEN, (e["ziel"], _wert_ein(e["notbetrieb"]["wert"])))
+        return
+    t, schl = e["tabelle"], e["spalten"]
+    werte_k = json.loads(e["schluessel"])
+    wo = " AND ".join(f'"{c}" = ?' for c in schl)
+    if e["art"] == "geloescht":
+        con.execute(f'DELETE FROM "{t}" WHERE {wo}', werte_k)
+        return
+    d = {c: _wert_ein(w) for c, w in e["notbetrieb"].items() if c != "id"}
+    if con.execute(f'SELECT 1 FROM "{t}" WHERE {wo}', werte_k).fetchone():
+        rest = [c for c in d if c not in schl]
+        con.execute(f'UPDATE "{t}" SET {", ".join(chr(34) + c + chr(34) + " = ?" for c in rest)} WHERE {wo}',
+                    [d[c] for c in rest] + werte_k)
+    else:
+        con.execute(f'INSERT INTO "{t}" ({", ".join(chr(34) + c + chr(34) for c in d)}) '
+                    f'VALUES ({", ".join("?" * len(d))})', list(d.values()))
+
+
+def rueckkehr_entscheiden(server_db, pfad, schluessel, uebernehmen, wer=""):
+    """Gewählte Einträge einer Rückkehr-Liste übernehmen (an den Server schreiben) oder verwerfen; die Entscheidung
+    steht in der Liste. Sind alle entschieden, wandert sie nach _Notbetrieb/Erledigt. Ergebnis: dict(ok, fehler)."""
+    from . import db_verbindung
+    liste = _json_lesen(pfad)
+    out = dict(ok=[], fehler=[])
+    for k in schluessel:
+        if k in liste["entschieden"]:
+            continue
+        try:
+            if uebernehmen and k.startswith("z"):
+                with server_db.con:
+                    _zeile_anwenden(server_db.con, liste["zeilen"][int(k[1:])])
+                if liste["zeilen"][int(k[1:])]["tabelle"] == "einstellungen":
+                    server_db._einst_merk = None
+            elif uebernehmen and k.startswith("a"):
+                a = liste["angebote"][int(k[1:])]
+                r = server_db.con.execute("SELECT id FROM angebote WHERE uid=?", (a["uid"],)).fetchone()
+                if r:
+                    server_db.angebot_in_papierkorb(r[0])
+        except (db_verbindung.DbFehler, ValueError, PermissionError) as e:    # PermissionError: Löschschutz
+            out["fehler"].append((k, str(e)[:200]))
+            continue
+        liste["entschieden"][k] = dict(wahl="übernommen" if uebernehmen else "verworfen", wer=wer,
+                                       zeit=_zeit_text(_jetzt()))
+        out["ok"].append(k)
+    _json_schreiben(Path(pfad), liste)
+    if not eintraege(liste):
+        ziel = Path(pfad).parent / ERLEDIGT / Path(pfad).name
+        ziel.parent.mkdir(parents=True, exist_ok=True)
+        os.replace(pfad, ziel)
+        out["erledigt"] = str(ziel)
+    return out
+
+
+def dateien_mitnehmen(nb_db, b, lokal, ablage):
+    """S7: offline erzeugte Dateien (Angebotsordner mit PDF, CSV, STEP, Fassungen) der übertragenen Angebote aus der
+    lokalen Ablage in die Ablage am Server; geänderte Nummern (vorläufig -> endgültig, als neues Angebot) bekommen
+    den Ordner unter der neuen Nummer. Nichts wird überschrieben. Ergebnis: Anzahl Dateien."""
+    from . import angebotsordner
+    if not lokal or not ablage or not Path(lokal).is_dir() or Path(lokal).resolve() == Path(ablage).resolve():
+        return 0
+    frueher = {neu: alt for alt, neu in (nb_db.einstellung(angebotsordner.UMNUMMERIERT) or [])}
+    n = 0
+    for offline, server_nr in b.get("paare") or []:
+        q = angebotsordner.finden(lokal, offline) or (angebotsordner.finden(lokal, frueher[offline])
+                                                      if offline in frueher else None)
+        if q is None:
+            continue
+        ziel = angebotsordner.finden(ablage, server_nr)
+        if ziel is None:
+            rest = q.name.split(" ", 1)[1] if " " in q.name else ""
+            ziel = Path(ablage) / angebotsordner.ordnername(server_nr, rest)
+        n += angebotsordner.mitnehmen(q, ablage, ziel)
+    return n

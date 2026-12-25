@@ -39,6 +39,7 @@ from rohrlaser import zertifikate as Z  # noqa: E402
 from rohrlaser import server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import server_ampel as samp  # noqa: E402
+from rohrlaser import ablage_pruefung as AP  # noqa: E402
 from rohrlaser import notbetrieb as nb  # noqa: E402
 from rohrlaser import server_leistung as slg  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
@@ -1005,9 +1006,29 @@ def kapitel_arbeitsplaetze(i):
         "<b>Rückübertragung</b>: über die normale Verbindung des angemeldeten Mitarbeiters (Schreibrecht), je Angebot "
         "mit Prüfung gegen den Stand des Spiegels; Konflikte nie automatisch, beide Fassungen als Datei in "
         "<i>Konflikte</i>; Serverprotokoll-Eintrag <i>notbetrieb</i>. Danach wandert alles nach <i>Erledigt</i>.",
-        "<b>Grenzen</b>: Stammdaten/Einstellungen aus dem Notbetrieb werden nicht übertragen (gemeldet), offline "
-        "gelöschte Angebote nicht gelöscht, Dateien (PDF/Akte) bleiben lokal. Die Lizenz ist eine signierte Datei und "
-        "braucht ohnehin keinen Server.")
+        "<b>Dateien</b> (seit 0.9.834): Angebotsordner der übertragenen Angebote (PDF, CSV, STEP, Fassungen) kopiert "
+        "das Programm aus der lokalen Ablage in die Ablage am Server, unter der endgültigen Nummer; vorhandene "
+        "Dateien werden nie überschrieben (Zwischendatei .neu, dann Umbenennen).",
+        "<b>Stammdaten, Einstellungen, Löschungen</b> (seit 0.9.834): beim Anlegen merkt sich der Notbetrieb je "
+        f"Zeile einen Prüfwert (<i>{nb.BASIS_ZEILEN}</i>). Ist alles übertragen, legt das Programm die offline neuen, "
+        "geänderten und gelöschten Zeilen (Schlüssel uid, Einstellungen nach Name, sonst Primärschlüssel) und die "
+        f"offline gelöschten Angebote als Liste in <i>&lt;Ablage&gt;\\{nb.RUECKKEHR}</i> (Kopie in "
+        "<i>Daten\\Notbetrieb\\Rueckkehr</i>). Zeilen, die am Server schon gleich sind, und Merker des Programms "
+        "fehlen. Nichts wird automatisch übernommen: der Verwalter entscheidet in der Serververwaltung (Status → "
+        "<i>Notbetrieb-Listen …</i>) je Zeile <i>übernehmen</i> (Zeile an den Server, Einstellungen als Wert dieses "
+        "Platzes/Benutzers, gelöschte Angebote in den Papierkorb, Löschschutz gilt) oder <i>verwerfen</i>. Die "
+        f"Entscheidung steht mit Kürzel und Zeit in der Liste; erledigte Listen wandern nach <i>{nb.ERLEDIGT}</i>.",
+        "<b>Grenzen</b>: Die Lizenz ist eine signierte Datei und braucht ohnehin keinen Server. Anfrage-Akten, die im "
+        "Notbetrieb entstehen, bleiben am PC (sie leben im Serverbetrieb in der Datenbank).")
+    i.abschnitt("Ablage prüfen (seit 0.9.834)")
+    i.text("Serververwaltung → Status → <i>Ablage prüfen …</i> liest die Ablage am Server, ohne etwas zu ändern: jede "
+           "Datei, die eine Anfrage-Akte nennt, muss da sein (Größe; auf Wunsch SHA-256 aller Dateien); Dateien im "
+           "Dateien-Ordner einer Akte ohne Verweis; Angebotsordner, deren Nummer es in der Datenbank nicht gibt; "
+           f"Reste abgebrochener Schreibvorgänge (.neu/.tmp älter als {AP.REST_ALTER_S // 60} Minuten). Aufräumen "
+           f"nur nach Bestätigung und nie löschend: die gewählten Einträge wandern nach <i>{AP.AUSSORTIERT}\\Zeit</i> "
+           "mit gleichem relativen Pfad (zurücklegen von Hand). Fehlende Dateien bleiben gemeldet: Quelle ist dann "
+           "die Sicherung. Angebots-PDF, Angebotsakte und die Dateien der Akte schreibt das Programm seit 0.9.834 "
+           "immer erst als <i>.neu</i> und benennt sie fertig um: ein Netzabbruch hinterlässt keine halbe Datei.")
     i.abschnitt("Was die Mitarbeiter merken")
     i.tabelle(["Thema", "Verhalten"], [
         ["Anmelden", "Kürzel und Passwort beim Start; die Prüfung macht der Server."],

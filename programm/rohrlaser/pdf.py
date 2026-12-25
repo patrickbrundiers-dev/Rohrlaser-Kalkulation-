@@ -5,6 +5,7 @@ Die Inhalte kommen aus ausgabe.py; hier wird nur gesetzt (reportlab, A4).
 import base64
 import datetime
 import io
+import os
 import re
 
 from reportlab.lib import colors
@@ -268,6 +269,28 @@ INTERN_FLAECHE = colors.HexColor(design.GELB_FLAECHE)     # Hinweisfarbe wie die
 INTERN_TEXT = colors.HexColor(design.GELB_TEXT)
 
 
+class AtomarDoc(BaseDocTemplate):
+    """Wie BaseDocTemplate, schreibt aber erst <Datei>.neu und benennt erst nach dem fertigen Aufbau um (Plan
+    Serverbetrieb robuster S7: nie eine halbe PDF in der Ablage, auch nicht bei Netzabbruch oder Absturz)."""
+
+    def __init__(self, filename, **kw):
+        self._ziel = str(filename) if isinstance(filename, (str, os.PathLike)) else None
+        super().__init__(self._ziel + ".neu" if self._ziel is not None else filename, **kw)
+
+    def build(self, *args, **kw):
+        if self._ziel is None:
+            return super().build(*args, **kw)
+        try:
+            super().build(*args, **kw)
+            os.replace(self.filename, self._ziel)
+        except BaseException:
+            try:
+                os.unlink(self.filename)
+            except OSError:
+                pass
+            raise
+
+
 def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge="", autor=None, betreff="",
               band="", zweispaltig=False):
     """folge: Kopfzeile der Folgeseiten eines Geschäftsbriefs ('Angebot 2026-00001 · Fortsetzung', PDF-Prüfung
@@ -275,7 +298,7 @@ def _dokument(pfad, titel, fuss, quer=False, auch_quer=False, spalten=(), folge=
     der Programmname. zweispaltig: zusätzliche Vorlage 'zwei' mit zwei Spalten (lange schmale Listen, H7)."""
     hoch = landscape(A4) if quer else A4
     unten = 22 * mm if spalten else 15 * mm
-    doc = BaseDocTemplate(str(pfad), pagesize=hoch, title=titel, author=autor or NAME, subject=betreff or "",
+    doc = AtomarDoc(str(pfad), pagesize=hoch, title=titel, author=autor or NAME, subject=betreff or "",
                           creator=NAME, leftMargin=12 * mm, rightMargin=12 * mm, topMargin=12 * mm, bottomMargin=unten)
     oben = 12 * mm
     vorlagen = [PageTemplate(id="hoch", pagesize=hoch, autoNextPageTemplate="folge" if folge else None,
