@@ -19751,6 +19751,13 @@ def kapitel_admin_datenbank(i):
             "<b>Sicherungen</b>: Liste mit Rücksicherungsprobe und <i>Jetzt sichern</i>: der Server-Dienst sichert "
             "innerhalb einer Minute. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",
+            "<b>Serverbericht</b> (seit 0.9.826): <i>Serververwaltung → Status → Serverbericht erstellen …</i> liest, "
+            "ohne etwas zu ändern, Verbindungen je Mitarbeiter, gerade lange laufende Abfragen, wartende Sperren, "
+            "Größe und Pflege der Tabellen, Kennzahlen der Datenbank, Plattenplatz und Sicherung und speichert alles "
+            "als ZIP (Text zum Lesen, JSON mit den Zahlen). Auf Wunsch werden Kürzel, Adressen und Rechnernamen durch "
+            "Prüfwerte ersetzt, damit der Bericht weitergegeben werden kann. Vollständig (mit den Spiegel-Abrufen "
+            "der Arbeitsplätze und dem WAL-Ordner) wird er am Server-Rechner mit <i>… --server bericht --ordner "
+            "D:\\RohrlaserServer [--anonym]</i>.",
             "<b>Bisherige Daten übernehmen</b> (einmal beim Umstieg): Am Haupt-PC abgleichen und unter <i>Datei → "
             "Daten exportieren …</i> eine Export-Datei schreiben (oder eine Sicherung .db nehmen), dann am Server "
             "<i>… --server uebernehmen --ordner D:\\RohrlaserServer --datei D:\\Export.zip</i>. Alles kommt in einer "
