@@ -31,6 +31,7 @@ sys.path.insert(0, str(HIER.parent / "programm"))
 from rohrlaser import pg_lokal, server_betrieb as sb, server_bericht as SB, server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen)
 
 
 def ok(text):
@@ -162,7 +163,7 @@ try:
         b = SB.erheben(con, server=server)
         dauer = time.monotonic() - t0
         nachher = zaehlen(con)
-    assert dauer < 10, f"Bericht wartete {dauer:.1f} s (Sperre?)"
+    assert unter(dauer, 10), f"Bericht wartete {dauer:.1f} s (Sperre?)"
     assert vorher == nachher, "Bericht hat geschrieben"
     ab = b["abschnitte"]
     assert not b["fehler"], b["fehler"]
