@@ -69,9 +69,8 @@ def arbeiten(db, a, merk):
             raise
         except Exception as e:      # noqa: BLE001 - ein Teil hält die anderen nicht auf
             out["fehler"][name] = str(e)
-    from . import server_dialog
     if a.get("verlauf_ids"):
-        teil("verlauf", lambda: server_dialog.verlauf_erfassen(db, a["verlauf_ids"],
+        teil("verlauf", lambda: verlauf_erfassen(db, a["verlauf_ids"],
                                                               merk.setdefault("verlauf", {})))
     teil("stand", lambda: repr(sorted(sm.angebote_in_bearbeitung(db).items())))
     from . import server_zusammenarbeit
@@ -84,6 +83,28 @@ def arbeiten(db, a, merk):
         from . import server_betrieb, server_sicherung
         teil("sicherung", lambda: server_sicherung.zustand(server_betrieb.info_lesen(db.con)))
     return out
+
+
+
+def verlauf_erfassen(db, angebot_ids, merk=None):
+    """Änderungen an den hier bearbeiteten Angeboten mit dem eigenen Kürzel in den Änderungsverlauf. merk:
+    {Angebots-ID: Änderungszähler} beim letzten Mal – dann nur Angebote, die sich seitdem geändert haben."""
+    from . import aenderungsverlauf
+    if not angebot_ids or db.nur_lesen or db.con.in_transaction:
+        return 0
+    try:
+        if merk is not None:
+            platz = ", ".join("?" * len(angebot_ids))
+            zaehler = dict(db.con.execute(f"SELECT angebot_id, n FROM angebot_aenderungen WHERE angebot_id IN "
+                                          f"({platz})", tuple(angebot_ids)).fetchall())
+            angebot_ids = [i for i in angebot_ids if merk.get(i, -1) != zaehler.get(i)]
+            merk.update({i: zaehler.get(i) for i in angebot_ids})
+            if not angebot_ids:
+                return 0
+        with db.con:
+            return aenderungsverlauf.erfassen_angebote(db.con, db.server.kuerzel, angebot_ids)
+    except db_verbindung.DbFehler:
+        return 0
 
 
 class PulsFaden(threading.Thread):
