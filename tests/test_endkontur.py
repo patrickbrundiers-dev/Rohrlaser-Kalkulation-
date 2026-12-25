@@ -279,8 +279,22 @@ def test_kennung():
     print("OK     Kennung des gespeicherten Plans enthält den Sicherheitsabstand der Endkonturen")
 
 
+def test_tiefe_gemerkt():
+    """Paket 1 Update-Plan 24.12.: profil_tiefe merkt die Tiefe je Schlüssel, Wert wie max(Verlauf)."""
+    qs = qs_von(QR60)
+    gk = ek.geo_schluessel(qs)
+    k = ek.profil_schluessel(ek.ende_verlauf_zellen(qs, gk, ende(V_S)))
+    pruef(k is not None, "Verlauf V hat einen Schlüssel")
+    erst = ek.profil_tiefe(k)
+    pruef(erst == max(ek.profil(k)), "Tiefe = größter Wert des Verlaufs")
+    pruef(ek.profil_tiefe(k) == erst and k in ek._PROFIL_TIEFE, "zweiter Aufruf aus dem Merker, gleicher Wert")
+    pruef(ek.profil_tiefe("Punbekannt") == 0.0 and "Punbekannt" not in ek._PROFIL_TIEFE,
+          "unbekannter Schlüssel 0, nicht gemerkt")
+    print("OK     Tiefe der Endverläufe je Schlüssel gemerkt (Wert unverändert)")
+
+
 for t in (test_kennung, test_arten, test_pruefen, test_verschachteln, test_abstand_kollision, test_sonderfaelle,
-          test_gehrung_bitgleich, test_strategie_p, test_vergleich, test_schneidweg_rechnen):
+          test_gehrung_bitgleich, test_strategie_p, test_vergleich, test_schneidweg_rechnen, test_tiefe_gemerkt):
     try:
         t()
     except Exception as e:  # noqa: BLE001

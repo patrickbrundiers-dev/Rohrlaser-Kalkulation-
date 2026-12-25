@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.825", "<b>Optimieren mit Endkonturen schneller</b>: Bei Rohren mit verschachtelbaren Endkonturen (Sattel, "
+                "Ausklinkung, Gehrung aus der STEP) prüft das Optimieren für jede mögliche Stangenbelegung, wie weit "
+                "sich die Enden überlappen dürfen. Diese Tiefe wird jetzt je Ende einmal gemerkt statt bei jeder "
+                "Prüfung neu gesucht. Gemessen mit einem Angebot aus 330 Rechteckrohren mit Endkonturen: Optimieren "
+                "0,75 s statt 4,3 s, Maschinenvergleich 3,7 s statt 11,4 s. Schnittpläne und Preise bleiben "
+                "bitgenau gleich.",
+     "Optimieren mit Endkonturen bis 5-mal schneller, Ergebnis gleich"],
     ["0.9.824", "<b>Sich berührende Bohrungen</b>: Zwei Bohrungen, die sich in der STEP genau berühren (Abstand der "
                 "Mitten = Summe der Radien), kamen als eine Sonderkontur in Form einer 8 mit einem Einstich. Jetzt "
                 "sind es zwei Bohrungen mit je einem Einstich, wie sie geschnitten werden (Preis je Teil etwa +2 %, "
