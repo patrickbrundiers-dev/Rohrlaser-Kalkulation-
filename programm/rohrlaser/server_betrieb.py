@@ -1040,6 +1040,10 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       Windows-Aufgabenplanung: Server und Server-Dienst beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
       abgefragt)
+  bericht --ordner ORDNER [--pfad ZIELORDNER] [--anonym]
+      Serverbericht, nur lesend: Verbindungen je Login, lange Abfragen, Sperren, Tabellen und Indizes, Kennzahlen,
+      Dienst, Sicherung, Spiegel-Abrufe je Tag, WAL-Ordner; als ZIP (Vorgabe <Server-Ordner>\\Berichte);
+      --anonym ersetzt Kürzel, Adressen und Rechnernamen durch Prüfwerte
 """
 
 
@@ -1054,7 +1058,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
                                          "deinstallieren", "rollback", "update", "zertifikate",
-                                         "sicherungskennwort"))
+                                         "sicherungskennwort", "bericht"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -1092,6 +1096,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--ca")
     p.add_argument("--zertifikat")
     p.add_argument("--schluessel")
+    p.add_argument("--anonym", action="store_true")
     a = p.parse_args(argv)
     lies = eingabe or (lambda frage: getpass.getpass(frage))
 
@@ -1111,6 +1116,17 @@ def main(argv=None, eingabe=None, ausgabe=print):
                 f"Server-Code für die Arbeitsplätze: {_server_code(s)}\n"
                 f"Ablage für die gemeinsamen Dateien: {s.ablage_ordner()}"
                 + ("" if a.pfad else " (im Netz freigeben, dann: ablage --pfad \\\\SERVER\\FREIGABE)"))
+    elif a.befehl == "bericht":             # Plan Serverbetrieb robuster, S0 (25.12.2026): nur lesend
+        from . import server_bericht as sbe
+        if not s.laeuft():
+            ausgabe("Server läuft nicht.")
+            return 1
+        with s.verwalter_verbinden(DATENBANK) as con:
+            b = sbe.erheben(con, server=s)
+        if a.anonym:
+            b = sbe.anonymisieren(b)
+        ausgabe(sbe.text(b))
+        ausgabe(f"Bericht gespeichert: {sbe.schreiben(b, a.pfad or Path(s.daten) / 'Berichte')}")
     elif a.befehl == "zertifikate":         # Auftrag 01.12.2026: Status, Adressen, Erneuern, Firmen-PKI
         _zertifikate_befehl(s, a, ausgabe)
     elif a.befehl == "sicherungskennwort":

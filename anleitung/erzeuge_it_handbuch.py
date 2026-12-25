@@ -657,7 +657,14 @@ def kapitel_netzwerk(i):
             "Arbeitsplätze: Deaktivieren nutzt die Arbeitsplatzsperre des Zugangssystems (gilt für alle PCs), "
             "Umbenennen ändert nur den Anzeigenamen, die Kennung bleibt.",
             "Protokoll <i>Datenbank</i> zeigt zusätzlich die Kennzahlen aus pg_stat_database (Transaktionen, Deadlocks, "
-            "Konflikte, Temporärdateien) und wartende Sperren bzw. Abfragen über 5 s im Augenblick des Öffnens.")
+            "Konflikte, Temporärdateien) und wartende Sperren bzw. Abfragen über 5 s im Augenblick des Öffnens.",
+            "<b>Serverbericht erstellen …</b> (Status) und <i>%RL% bericht [--pfad ZIEL] [--anonym]</i> am Server: "
+            "nur lesende Messung als ZIP (Verbindungen je Login und Programm, lange Abfragen, Sperren, Tabellen und "
+            "nie benutzte Indizes, Kennzahlen, Einstellungen, Dienst, Sicherung; am Server zusätzlich Spiegel-Abrufe "
+            "und Anmeldungen je Tag aus dem Server-Protokoll und die Größe von WAL- und Sicherungsordner). Der "
+            "Bericht wartet höchstens 2 s auf eine Sperre; Größen kommen ohne Sperre aus der Statistik (ungefähr). "
+            "Ohne Pfad liegt das ZIP in <i>Berichte</i> im Server-Ordner. Bei Support-Fragen zum Serverbetrieb "
+            "bitte diesen Bericht (mit <i>--anonym</i>) mitschicken.")
     i.abschnitt("Rollen und Rechte")
     i.tabelle(["Ebene", "Wer", "Was"], [
         ["Windows", "Dienstkonto", "führt Server, Server-Dienst und Sicherung aus; Eigentümer des Server-Ordners"],

@@ -119,7 +119,8 @@ class VerwaltungDialog(QDialog):
         # Server vom Arbeitsplatz aus aktualisieren (Patrick 29.11.2026), seit 01.12.2026 nur aus einer
         # Update-Datei (.rlupdate): der Server lädt nichts aus dem Internet
         from . import server_dialog
-        paare = [("Server aktualisieren …", lambda: server_dialog.update_datei_waehlen(self.f, self))]
+        paare = [("Server aktualisieren …", lambda: server_dialog.update_datei_waehlen(self.f, self)),
+                 ("Serverbericht erstellen …", lambda: self.bericht())]
         self.update_knoepfe = self._knoepfe(v, paare)
 
     def _benutzer_bauen(self):
@@ -378,6 +379,33 @@ class VerwaltungDialog(QDialog):
         self._melden(f"Sicherung beim Server-Dienst angefordert (Auftrag {nr}). Das Ergebnis steht nach seiner "
                      "nächsten Runde unten in der Liste.")
         return nr
+
+    def bericht(self, ziel=None, anonym=None):
+        """Serverbericht (Plan Serverbetrieb robuster, S0): nur lesend, als ZIP in einen gewählten Ordner. Ergebnis:
+        Pfad oder None."""
+        from pathlib import Path
+        from PySide6.QtWidgets import QFileDialog
+        from . import server_bericht as SB
+        if ziel is None:
+            ziel = QFileDialog.getExistingDirectory(self, "Serverbericht speichern in", str(Path.home()))
+            if not ziel:
+                return None
+        if anonym is None:
+            anonym = QMessageBox.question(
+                self, "Serverbericht", "Kürzel, Adressen und Rechnernamen im Bericht durch Prüfwerte ersetzen "
+                "(zum Weitergeben)?") == QMessageBox.Yes
+        QApplication.setOverrideCursor(Qt.WaitCursor)
+        try:
+            b = SB.erheben(self.db.con, db=self.db)
+            pfad = SB.schreiben(SB.anonymisieren(b) if anonym else b, ziel)
+        except Exception as e:      # noqa: BLE001
+            return self._melden(f"Serverbericht nicht erstellt: {e}", True)
+        finally:
+            QApplication.restoreOverrideCursor()
+        rest = f" ({len(b['fehler'])} Abschnitte ohne Recht nicht lesbar; vollständig nur am Server-Rechner mit " \
+               "„--server bericht“)" if b["fehler"] else ""
+        self._melden(f"Serverbericht gespeichert: {pfad}{rest}")
+        return pfad
 
     # ------------------------------------------------------------------ Text
     def text(self):
