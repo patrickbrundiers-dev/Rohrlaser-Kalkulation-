@@ -522,6 +522,17 @@ def hba_schreiben(server, gesperrt=()):
 # ------------------------------------------------------------------------------------------------ Konfiguration
 def auth_delay_da(server):
     """Liegt die Bibliothek auth_delay bei den PostgreSQL-Programmen (lib/ neben bin/ oder pkglibdir)?"""
+    return bibliothek_da(server, "auth_delay")
+
+
+def bibliotheken(server):
+    """Bibliotheken für shared_preload_libraries, soweit vorhanden: auth_delay (Anmeldeschutz) und seit S6
+    pg_stat_statements (Reiter Leistung, Statistik bleibt im Server)."""
+    return [b for b in ("auth_delay", "pg_stat_statements") if bibliothek_da(server, b)]
+
+
+def bibliothek_da(server, name):
+    """Liegt die Bibliothek name bei den PostgreSQL-Programmen (lib/ neben bin/ oder pkglibdir)?"""
     if getattr(server, "bin", None) is None:
         return False
     b = Path(server.bin)
@@ -531,15 +542,21 @@ def auth_delay_da(server):
                            capture_output=True, text=True, timeout=10)
         if r.returncode == 0 and r.stdout.strip():
             kandidaten.insert(0, Path(r.stdout.strip()))
-    return any((k / f"auth_delay{e}").is_file() for k in kandidaten for e in (".dll", ".so", ".dylib"))
+    return any((k / f"{name}{e}").is_file() for k in kandidaten for e in (".dll", ".so", ".dylib"))
 
 
-def konfiguration(auth_delay=False):
-    """Zeilen für postgresql.conf des zentralen Servers (Protokoll in Tagesdateien, Anmeldeschutz)."""
+def konfiguration(auth_delay=False, bibliotheken_=None):
+    """Zeilen für postgresql.conf des zentralen Servers (Protokoll in Tagesdateien, Anmeldeschutz, Statistik der
+    Abfragen). bibliotheken_: Liste für shared_preload_libraries (Vorgabe nach auth_delay)."""
     z = ("logging_collector = on\nlog_directory = 'log'\nlog_filename = 'postgresql-%a.log'\n"
          "log_rotation_age = 1d\nlog_rotation_size = 0\nlog_truncate_on_rotation = on\n")
-    if auth_delay:
-        z += f"shared_preload_libraries = 'auth_delay'\nauth_delay.milliseconds = {AUTH_DELAY_MS}\n"
+    libs = list(bibliotheken_ if bibliotheken_ is not None else (["auth_delay"] if auth_delay else []))
+    if libs:
+        z += f"shared_preload_libraries = '{','.join(libs)}'\n"
+    if "auth_delay" in libs:
+        z += f"auth_delay.milliseconds = {AUTH_DELAY_MS}\n"
+    if "pg_stat_statements" in libs:
+        z += "pg_stat_statements.track = top\npg_stat_statements.max = 2000\n"
     return z
 
 
@@ -548,8 +565,9 @@ def konfiguration_nachziehen(con, server):
     nächsten Neustart des Servers. Ergebnis: Liste der geänderten Einstellungen."""
     soll = dict(logging_collector="on", log_directory="log", log_filename="postgresql-%a.log", log_rotation_age="1d",
                 log_rotation_size="0", log_truncate_on_rotation="on")
-    if auth_delay_da(server):
-        soll.update(shared_preload_libraries="auth_delay")
+    libs = bibliotheken(server)
+    if libs:
+        soll.update(shared_preload_libraries=",".join(libs))
     geaendert = []
     for k, v in soll.items():
         ist = con.execute("SELECT setting, unit FROM pg_settings WHERE name = %s", (k,)).fetchone()
@@ -558,10 +576,16 @@ def konfiguration_nachziehen(con, server):
         istwert = ist[0]
         if k == "log_rotation_age":
             istwert = {"1440": "1d"}.get(istwert, istwert)
+        if k == "shared_preload_libraries":
+            istwert = ",".join(x.strip() for x in str(istwert).split(",") if x.strip())
         if str(istwert) != v:
-            con.execute(f"ALTER SYSTEM SET {k} = '{v}'")
+            if k == "shared_preload_libraries":     # Liste: jede Bibliothek einzeln in Anführungszeichen (sonst
+                wert = ", ".join(f"'{x}'" for x in v.split(","))     # sucht PostgreSQL eine Datei „a,b“ und
+            else:                                                     # startet nicht mehr)
+                wert = f"'{v}'"
+            con.execute(f"ALTER SYSTEM SET {k} = {wert}")
             geaendert.append(k)
-    if "shared_preload_libraries" in soll:
+    if "shared_preload_libraries" in soll and "auth_delay" in libs:
         r = con.execute("SELECT 1 FROM pg_settings WHERE name = 'auth_delay.milliseconds'").fetchone()
         if r is not None:
             con.execute(f"ALTER SYSTEM SET auth_delay.milliseconds = {AUTH_DELAY_MS}")
@@ -866,6 +890,24 @@ class Waechter:
             self._belegt = merk
         return merk[1]
 
+    def leistung(self, con):
+        """S6: alle LEISTUNG_S Sekunden Werte für den Reiter Leistung in die Serverinfo (nur lesen am Server)."""
+        from . import server_betrieb as sb
+        from . import server_leistung as sl
+        if time.monotonic() - getattr(self, "_leistung_zeit", -1e9) < sl.LEISTUNG_S:
+            return None
+        self._leistung_zeit = time.monotonic()
+        try:
+            verb = getattr(self.server, "verwalter_verbinden", None)
+            with (verb("postgres") if verb else self.verbinden_verwalter()) as cp:   # nie die Programmdatenbank
+                d = sl.erheben(con, cp, sb.DATENBANK)
+        except Exception as e:      # noqa: BLE001 - ohne Verwalter-Verbindung nur die Tabellenwerte
+            self.ausgabe(f"Leistung: Abfragestatistik nicht lesbar: {e}")
+            d = sl.erheben(con, None, sb.DATENBANK)
+        con.execute(f"INSERT INTO {sb.INFO} (schluessel, wert) VALUES (%s, %s) ON CONFLICT (schluessel) DO "
+                    "UPDATE SET wert = excluded.wert", (sl.INFO_SCHLUESSEL, json.dumps(d, default=str)))
+        return d
+
     def ampel_melden(self, con, werte):
         """S5: Befunde der Ampel einmal ins Windows-Ereignisprotokoll (und „behoben“, wenn weg)."""
         from . import server_ampel as sa
@@ -912,6 +954,10 @@ class Waechter:
                 self.ampel_melden(con, werte)
                 self._zuletzt = time.monotonic()
                 self.sicherungen_melden(con)
+                try:
+                    self.leistung(con)
+                except Exception as e:      # noqa: BLE001 - Lebenszeichen und Anmeldeschutz gehen vor
+                    self.ausgabe(f"Leistung nicht gesammelt: {e}")
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):
                 if login.startswith("rl_"):
                     d = fehlversuch_zaehlen(con, "kuerzel", login, FEHL_GRENZE, _protokoll)

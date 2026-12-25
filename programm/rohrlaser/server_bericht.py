@@ -299,11 +299,9 @@ def am_platz(db, tempo_log=None):
     out["langsame_abfragen"] = [dict(zeit=datetime.datetime.fromtimestamp(t).strftime("%Y-%m-%d %H:%M:%S"),
                                      dauer_s=d, abfrage=q) for t, d, q in langsam]
     if tempo_log is None:
-        try:
-            from . import protokoll, tempo
-            tempo_log = Path(protokoll.ordner()) / tempo.DATEI
-        except (OSError, TypeError, AttributeError) as e:
-            _warnung(f"Serverbericht: tempo.log nicht gefunden: {e}")
+        from . import tempo             # wie im Hauptfenster: Daten/Protokoll/tempo.log neben der Merkdatei
+        pfad = getattr(db, "pfad", None)
+        tempo_log = Path(pfad).parent / "Protokoll" / tempo.DATEI if pfad else None
     out["tempo"] = tempo_abschnitte(tempo_log) if tempo_log else {}
     return out
 

@@ -130,6 +130,16 @@ def warnungen(u):
     return w
 
 
+def leistung_text(db):
+    """S6: Text des Reiters Leistung aus der Serverinfo (gesammelt vom Server-Dienst)."""
+    from . import server_leistung
+    pruefen(db)
+    try:
+        return server_leistung.text(server_leistung.lesen(sb.info_lesen(db.con)))
+    except db_verbindung.DbFehler as e:
+        return f"Nicht lesbar: {e}"
+
+
 # ------------------------------------------------------------------------------------------------ Benutzer
 def benutzer(db):
     """Logins am Server mit Recht, Sperre, Anwesenheit, Anmeldeschutz und letzter Anmeldung:

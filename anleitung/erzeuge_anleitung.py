@@ -19761,7 +19761,10 @@ def kapitel_admin_datenbank(i):
             "Programm gelöscht, ins Archiv verschoben); „ohne Programm, direkt in der Datenbank“ heißt: jemand hat "
             "am Programm vorbei gelöscht. "
             "<b>Sicherungen</b>: Liste mit Rücksicherungsprobe und <i>Jetzt sichern</i>: der Server-Dienst sichert "
-            "innerhalb einer Minute. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
+            "innerhalb einer Minute. <b>Leistung</b> (seit 0.9.833): langsamste Abfragen, Tabellen mit vielen "
+            "toten Zeilen, zuletzt gelaufene Pflege (VACUUM/ANALYZE), ungenutzte Indizes, Hinweise auf fehlende "
+            "Indizes und Verbindungen je Login; der Server-Dienst sammelt das alle 10 Minuten, geändert wird nichts "
+            "automatisch. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",
             "<b>Serverbericht</b> (seit 0.9.826): <i>Serververwaltung → Status → Serverbericht erstellen …</i> liest, "
             "ohne etwas zu ändern, Verbindungen je Mitarbeiter, gerade lange laufende Abfragen, wartende Sperren, "

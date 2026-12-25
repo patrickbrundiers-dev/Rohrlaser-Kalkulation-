@@ -40,6 +40,7 @@ from rohrlaser import server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import server_ampel as samp  # noqa: E402
 from rohrlaser import notbetrieb as nb  # noqa: E402
+from rohrlaser import server_leistung as slg  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
 from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
@@ -648,12 +649,30 @@ def kapitel_netzwerk(i):
             "AB --grund …</i> trennt sie. Das Programm des Mitarbeiters meldet die Abmeldung beim nächsten Puls "
             f"(höchstens {sm.PULS_S} s) und schließt sich; gespeicherte Eingaben bleiben. Zum dauerhaften Aussperren "
             "zusätzlich den Zugang sperren.")
+    i.abschnitt("Reiter Leistung und pg_stat_statements (seit 0.9.833)")
+    i.text("Der Server lädt beim Start die Bibliothek <i>pg_stat_statements</i> (neben <i>auth_delay</i>, "
+           "<i>shared_preload_libraries</i>; bei älteren Servern trägt <i>%RL% starten</i> sie per ALTER SYSTEM nach, "
+           "wirksam nach dem nächsten Neustart). Die Statistik bleibt im Server; die Erweiterung liegt nur in der "
+           "Verwaltungsdatenbank <i>postgres</i>, nie in der Programmdatenbank. Der Server-Dienst liest alle "
+           f"{slg.LEISTUNG_S // 60} Minuten die langsamsten Abfragen (normalisiert mit $1 …, keine Werte aus den "
+           "Daten), tote Zeilen, letzte VACUUM/ANALYZE, ungenutzte Indizes, Hinweise auf fehlende Indizes und die "
+           f"Verbindungen je Login und legt sie in die Serverinfo (<i>{slg.INFO_SCHLUESSEL}</i>). Die Serververwaltung "
+           "zeigt sie im Reiter <i>Leistung</i>; dafür braucht kein Login zusätzliche Rechte.")
+    i.liste("<b>Nichts wird automatisch geändert</b>: keine Indizes, keine Autovacuum-Werte. Die Werte sind die "
+            "Messung, nach der entschieden wird (Grundregel: keine Optimierung ohne Messung). Autovacuum je Tabelle "
+            "für die wachsenden Tabellen (Änderungsverlauf, Protokolle, Puls) wird erst mit den Zahlen eines echten "
+            "Serverberichts eingestellt.",
+            "Messung im Test: Lasttest mit 25 Plätzen ohne und mit pg_stat_statements je zweimal 6,4/6,9 s gegen "
+            "6,5/6,1 s für rund 1.200 Aktionen, kein messbarer Unterschied.",
+            "Ein Tabelleneintrag mit ⚠ hat mehr als 20 % tote Zeilen (mindestens 1.000): Autovacuum prüfen, im Zweifel "
+            "<i>VACUUM (ANALYZE)</i> von Hand im Wartungsfenster.")
     i.abschnitt("Serververwaltung im Programm")
     i.text("Verwalter sehen im Programm unter <i>Zusammenarbeit → Serververwaltung …</i> dieselben Werte wie <i>%RL% status</i>, "
            "<i>sitzungen</i> und <i>schutz</i>, ohne Anmeldung am Server-Rechner. Grundlage sind die Tabellen, die der "
            f"Server-Dienst alle {sd.LEBENSZEICHEN_S} s schreibt ({sd.ZUSTAND}: Systemwerte, {sd.SCHUTZ}: Sperren, "
            f"Serverinfo {sd.SICHERUNGEN_INFO}: Liste der Sicherungen), die Anwesenheit der Arbeitsplätze und das "
-           "Serverprotokoll. Reiter: Status, Benutzer, Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen.")
+           "Serverprotokoll. Reiter: Status, Benutzer, Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sicherungen, "
+           "Leistung.")
     i.liste(f"<b>Jetzt sichern</b> legt einen Auftrag in <i>{sd.AUFTRAEGE}</i> an (nur Verwalter; ein offener Auftrag "
             "wird nicht verdoppelt). Der Server-Dienst führt ihn in seiner nächsten Runde mit <i>sichern</i> samt "
             "Rücksicherungsprobe aus und trägt das Ergebnis ein; misslingt die Probe, steht der Auftrag auf "

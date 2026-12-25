@@ -73,6 +73,7 @@ class VerwaltungDialog(QDialog):
         self._plaetze_bauen()
         self._protokoll_bauen()
         self._sicherungen_bauen()
+        self._leistung_bauen()
         unten = QDialogButtonBox(QDialogButtonBox.Close)
         unten.button(QDialogButtonBox.Close).setText("Schließen")
         unten.rejected.connect(self.reject)
@@ -218,7 +219,7 @@ class VerwaltungDialog(QDialog):
         self.kopf.setText(kopf)
         i = self.reiter.currentIndex()
         [self._status, self._benutzer, self._sitzungen, self._anmeldungen, self._plaetze, self._protokoll,
-         self._sicherungen][i]()
+         self._sicherungen, self._leistung][i]()
 
     def _status(self):
         u = self.u
@@ -285,6 +286,25 @@ class VerwaltungDialog(QDialog):
         zeilen = V.protokoll(self.db, self.bereich.currentData(), suche=self.suche.text().strip())
         _fuellen(self.prot_tab, [(z["zeit"], z["quelle"], z["art"], z["kuerzel"], z["platz"], z["text"])
                                  for z in zeilen])
+
+    def _leistung_bauen(self):
+        """S6: langsamste Abfragen, Aufblähung, VACUUM/ANALYZE, Indizes, Verbindungen (sammelt der Server-Dienst)."""
+        from PySide6.QtGui import QFontDatabase
+        from PySide6.QtWidgets import QScrollArea
+        _, v = self._seite("Leistung", "Werte für Tempo und Pflege der Datenbank; der Server-Dienst sammelt sie alle "
+                                       "10 Minuten. Es wird nichts automatisch geändert.")
+        self.leistung_text = QLabel()
+        self.leistung_text.setTextFormat(Qt.PlainText)
+        self.leistung_text.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+        self.leistung_text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.leistung_text.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        rollen = QScrollArea()
+        rollen.setWidgetResizable(True)
+        rollen.setWidget(self.leistung_text)
+        v.addWidget(rollen, 1)
+
+    def _leistung(self):
+        self.leistung_text.setText(V.leistung_text(self.db))
 
     def _sicherungen(self):
         self.sich_text.setText(self.u["sicherung"])
