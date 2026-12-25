@@ -182,6 +182,7 @@ TESTS = [
     ("test_ovalrohr_editor.py", QT),
     ("test_3d_alle_konturen.py", QT),
     ("test_konturen_matrix.py", QT),
+    ("test_beruehrende_bohrungen_2412.py", QT),
     ("test_supportpaket_3011.py", QT),
     ("test_fehler_0111.py", QT),
     ("test_fehler_0511.py", QT),
