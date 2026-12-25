@@ -186,6 +186,7 @@ TESTS = [
     ("test_kant_c_radien_2412.py", {}),
     ("test_material_dubletten_2512.py", QT),
     ("test_verschneidung_2512.py", QT),
+    ("test_beruehrende_bohrungen_2412.py", QT),
     ("test_supportpaket_3011.py", QT),
     ("test_fehler_0111.py", QT),
     ("test_fehler_0511.py", QT),

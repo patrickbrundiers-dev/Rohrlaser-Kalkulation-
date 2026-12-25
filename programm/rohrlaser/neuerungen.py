@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.824", "<b>Sich berührende Bohrungen</b>: Zwei Bohrungen, die sich in der STEP genau berühren (Abstand der "
+                "Mitten = Summe der Radien), kamen als eine Sonderkontur in Form einer 8 mit einem Einstich. Jetzt "
+                "sind es zwei Bohrungen mit je einem Einstich, wie sie geschnitten werden (Preis je Teil etwa +2 %, "
+                "von Patrick am 25.12. so entschieden). Überlappen sie sich, bleibt es eine Kontur wie bisher.",
+     "Sich berührende Bohrungen aus der STEP als zwei Bohrungen"],
     ["0.9.823", "<b>Material und Abwicklung</b> (Update-Plan 24.12., Paket 5): „Heute zu erledigen“ meldet "
                 "Lieferantenpreise mit „gültig ab“ am Stichtag (danach noch 7 Tage), Öffnen springt zum Material. Im "
                 "Lieferantenvergleich des Material-Fensters fragt „Materialanfrage an …“ die Abmessung direkt beim "
