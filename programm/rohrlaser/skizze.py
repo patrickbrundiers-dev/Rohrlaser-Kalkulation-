@@ -170,6 +170,11 @@ class Querschnitt:
                              Flaeche("hinten", (-u1, -v1), (-u1, v1), (-1, 0))]
         self.umfang = sum(f.breite for f in self.flaechen)
         self.radius = bogen_radius(form, a, b, t, profil.get("r_aussen")) if form in BOGEN_FORMEN else 0.0
+        # Kastenrohr mit 45°-Fasen statt Radien (STEP, Paket 3.2): nur das Bild (umriss_rund) zeigt die Fasen; Lage
+        # der Konturen und Rechnung wie mit dem Radius gleichen Umfangs (r_step)
+        f = _z(profil.get("fase_ecke"))
+        self.fase = f if form in ("Quadratrohr", "Rechteckrohr") and self.radius and 0 < f < min(self.B, self.H) / 2 \
+            else 0.0
 
     def umriss_rund(self, teile=6):
         """Umriss für Bilder (3D, Ansicht von A): Quadrat-/Rechteckrohr mit Außenradius (innen Radius − Wand), je
@@ -186,6 +191,20 @@ class Querschnitt:
                     w = math.radians(w0 + 90 - 90 * k / teile)
                     pts.append((cu + r * math.cos(w), cv + r * math.sin(w)))
             return pts
+
+        def fasen(du, dv, f):
+            """Wie ecken, die Ecke als gerade Fase (gleich viele Punkte, von Kante zu Kante)."""
+            pts = []
+            for a_, b_ in (((-du, dv - f), (-du + f, dv)), ((du - f, dv), (du, dv - f)),
+                           ((du, -dv + f), (du - f, -dv)), ((-du + f, -dv), (-du, -dv + f))):
+                pts += [(a_[0] + (b_[0] - a_[0]) * k / teile, a_[1] + (b_[1] - a_[1]) * k / teile)
+                        for k in range(teile + 1)]
+            return pts
+        if self.fase:
+            out = [fasen(u1, v1, self.fase)]
+            if len(self.umriss) > 1 and 0 < self.wand < min(u1, v1):
+                out.append(fasen(u1 - self.wand, v1 - self.wand, max(0.0, self.fase - (2 - math.sqrt(2)) * self.wand)))
+            return out
         out = [ecken(u1, v1, self.radius)]
         if len(self.umriss) > 1 and 0 < self.wand < min(u1, v1):
             out.append(ecken(u1 - self.wand, v1 - self.wand, max(0.0, self.radius - self.wand)))

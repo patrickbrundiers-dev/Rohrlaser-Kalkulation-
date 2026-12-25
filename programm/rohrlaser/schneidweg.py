@@ -191,6 +191,10 @@ def mit_radius(profil, eingaben):
     if profil.get("form") == "Flachstahl" and len(e.get("querschnitt_step") or ()) >= 5 and \
             not anderes_profil(dict(messprofil=e.get("querschnitt_step_profil")), profil):
         profil = dict(profil, umriss_step=e["querschnitt_step"])    # Längsfasen der STEP (nur gemessenes Profil)
+    f = e.get("fase_step")
+    if profil.get("form") in ("Quadratrohr", "Rechteckrohr") and isinstance(f, (int, float)) and \
+            not isinstance(f, bool) and f > 0 and not anderes_profil(dict(messprofil=e.get("fase_step_profil")), profil):
+        profil = dict(profil, fase_ecke=float(f))       # Ecken gefast statt gerundet (nur Darstellung, gemessen)
     r = e.get("r_aussen")
     if isinstance(e.get("r_step"), (int, float)) and not isinstance(e.get("r_step"), bool) and \
             not anderes_profil(dict(messprofil=e.get("r_step_profil")), profil):
@@ -1385,7 +1389,8 @@ def v_ergaenzen(eingaben, profil):
 DURCHREICHEN = ("l_step", "schenkel_mess", "stege_virtuell", "offen_virtuell", "volumen_teil", "volumen_gezeichnet",
                 "volumen_step", "step_datei", "step_koerper", "c_lippe", "c_lippe_profil", "ursprung",
                 "teil_schneiden",       # Schneiden je Teil (schneidfolge.TEIL, Eigenschaften des Teils)
-                "ende_a")               # Ende A/B im Editor gewählt (step_einstellungen.ENDE_A_WAHL, 29.11.2026)
+                "ende_a",               # Ende A/B im Editor gewählt (step_einstellungen.ENDE_A_WAHL, 29.11.2026)
+                "fase_step", "fase_step_profil")     # Kastenrohr mit 45°-Fasen statt Eckradien (Paket 3.2, 24.12.)
 URSPRUNG = "ursprung"       # Eingaben wie aus STEP/DXF importiert (Editor: Zurücksetzen auf den Ursprung, 03.11.2026)
 
 

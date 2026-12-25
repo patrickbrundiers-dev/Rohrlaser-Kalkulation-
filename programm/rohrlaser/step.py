@@ -392,6 +392,31 @@ def kasten_radius(m, breit, schmal):
     return round(min(max(r, 0.0), min(breit, schmal) / 2), 2)
 
 
+FASE_FLAECHE_TOL = 5e-4      # Querschnitt mit Fasen: Fläche so genau (relativ), mit Radien mindestens 3 × ungenauer
+
+
+def kasten_fase(m, breit, schmal, wand):
+    """Fase [mm] der Ecken eines Quadrat-/Rechteckrohrs mit 45°-Fasen statt Radien (Längsfasen, Prüfteil REF08;
+    Update-Plan 24.12.2026 Paket 3.2), oder None. Aus dem gemessenen Umfang der Außenkontur (2 (B + H) − (8 − 4√2) f)
+    und geprüft an der Querschnittsfläche: Achteck außen minus Achteck innen (Fase innen f − (2 − √2) · Wand, Wand
+    parallel) trifft die gemessene Fläche auf FASE_FLAECHE_TOL, das Rohr mit Eckradius gleichen Umfangs (innen
+    Radius − Wand) deutlich schlechter. Gefaste Ecken werden nicht geschnitten: der Preis bleibt (Schnittlänge der
+    Enden wie gemessen), nur Skizze und 3D zeigen die Fasen."""
+    u, fl = _z(m, "kontur_umfang"), _z(m, "flaeche")
+    if u <= 0 or fl <= 0 or breit <= 0 or schmal <= 0 or wand <= 0 or 2 * wand >= schmal:
+        return None
+    f = (2 * (breit + schmal) - u) / (8 - 4 * math.sqrt(2))
+    if not 0.5 <= f <= schmal / 4:
+        return None
+    fi = max(0.0, f - (2 - math.sqrt(2)) * wand)
+    acht = breit * schmal - 2 * f * f - ((breit - 2 * wand) * (schmal - 2 * wand) - 2 * fi * fi)
+    r = (2 * (breit + schmal) - u) / (8 - 2 * math.pi)
+    rund = breit * schmal - (4 - math.pi) * r * r - ((breit - 2 * wand) * (schmal - 2 * wand)
+                                                       - (4 - math.pi) * max(0.0, r - wand) ** 2)
+    fehler_acht, fehler_rund = abs(acht - fl) / fl, abs(rund - fl) / fl
+    return round(f, 2) if fehler_acht <= FASE_FLAECHE_TOL and fehler_rund >= 3 * max(fehler_acht, 1e-5) else None
+
+
 def umfang_skizze(form, breit, schmal, a_, r=0.0):
     """(Abbildung u -> s, Umfang der Skizze): Umfangsposition u der Messung (auf der Außenkontur, Kastenprofil mit
     den Bögen der Eckradien r, ab der Mitte der Breitseite oben) als Stelle s der scharfkantigen Abwicklung der
@@ -1219,6 +1244,9 @@ def rechner_eingaben(m, form, a=None, b=None, d3=False):
             eing["c_lippe_profil"] = mp
     if r_mess is not None and kasten and mkasten and mform != ovalprofile.FLACHOVAL and mp:    # Eckradius der STEP-Datei: Skizze und 3D wie die STEP
         eing.update(r_step=r_mess, r_step_profil=mp)
+        f_mess = kasten_fase(m, mbreit, mschmal, _z(m, "wandstaerke") or _wand(m))
+        if f_mess:              # Ecken mit 45°-Fasen statt Radien (REF08): Skizze und 3D wie die STEP
+            eing.update(fase_step=f_mess, fase_step_profil=mp)
     qs_step = fasen_umriss(m, offen, liste) if form == "Flachstahl" and mp else None
     if qs_step:                 # Flachstahl mit Längsfasen (Schneidkante): Querschnitt in Skizze und 3D wie die STEP
         eing.update(querschnitt_step=qs_step, querschnitt_step_profil=mp)
