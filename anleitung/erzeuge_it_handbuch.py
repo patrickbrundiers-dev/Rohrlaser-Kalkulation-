@@ -41,6 +41,7 @@ from rohrlaser import server_auftraege as sr  # noqa: E402
 from rohrlaser import server_ampel as samp  # noqa: E402
 from rohrlaser import ablage_pruefung as AP  # noqa: E402
 from rohrlaser import notbetrieb as nb  # noqa: E402
+from rohrlaser import server_pg_version as spv  # noqa: E402
 from rohrlaser import server_leistung as slg  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
 from rohrlaser import zugang_server as zs  # noqa: E402
@@ -1284,6 +1285,28 @@ def kapitel_betrieb(i):
             "Steht der Wert schon in der Datenbank, zählt der Vorgang als erledigt (genau einmal). Verworfene "
             "Vorgänge mit Grund in <i>verworfene_eingaben.jsonl</i>; eine unlesbare Datei wird als <i>.defekt-…</i> "
             "beiseitegelegt.")
+    i.abschnitt("PostgreSQL-Versionen (seit 0.9.836)")
+    i.text("<b>Kleine Versionen</b> (16.x, Fehler- und Sicherheitskorrekturen) kommen mit dem Server-Update: die "
+           "Update-Datei bringt die Programme in <i>pgsql\\bin</i> mit, der Datenordner bleibt unverändert. Wirksam "
+           "wird die neue Version mit dem nächsten Neustart des Servers. Die Serververwaltung (Status) und der "
+           "Serverbericht zeigen die laufende Version; sind die Programme neuer, steht dort „Neustart des Servers "
+           "ausstehend“. Am Server: <i>%RL% hauptversion</i> zeigt laufend, Programme und Datenordner.")
+    i.text("<b>Hauptversion</b> (16 → 17): vorbereitet, aber nicht eingeschaltet. Erst ein Update, das PostgreSQL 17 "
+           "mitbringt, schaltet sie ein (Entscheidung Patrick). Bis dahin kann die IT den Weg prüfen, ohne etwas zu "
+           "ändern:")
+    i.code(f"%RL% hauptversion --ordner {SERVER_ORDNER} --neu-bin \"C:\\Program Files\\PostgreSQL\\17\\bin\"")
+    i.liste("Pflichtsicherung mit Rücksicherungsprobe; ohne gute Sicherung kein Wechsel.",
+            f"Neuer Datenordner <i>{spv.NEU}</i> (initdb wie beim Einrichten), Server kurz angehalten, "
+            "<i>pg_upgrade --check</i>, dann pg_upgrade im Kopiermodus: der alte Datenordner bleibt unberührt.",
+            "Probe: der neue Ordner startet an einem freien Port nur auf 127.0.0.1, alle Tabellen mit Anzahl und "
+            "Prüfsumme wie vorher. Danach läuft der Server wieder mit der alten Version weiter (Dauer: einige "
+            "Minuten Stillstand, je nach Größe).",
+            f"Umstellen (<i>--umstellen</i>) geht erst, wenn die Programme des Servers die neue Version haben; der "
+            f"alte Ordner wird zu <i>pg-16{spv.ALT_ENDUNG}</i> (Rückweg: <i>%RL% hauptversion --zurueck --alt-bin "
+            "…</i>, Stand beim Wechsel; Änderungen danach nur aus Sicherung/WAL des neuen Ordners).",
+            nummeriert=True)
+    i.text("Der Weg wird in der automatischen Prüfung durchlaufen (<i>test_server_pg_version</i>: 16 → 17, falls "
+           "PostgreSQL 17 dort installiert ist, sonst 16 → 16 mit demselben Ablauf).")
     i.abschnitt("Überwachung")
     i.tabelle(["Was", "Wie", "Schwelle / Hinweis"], [
         ["Server läuft", f"%RL% status oder Port-Check TCP {sb.PORT}", "Alarm, wenn nicht erreichbar"],

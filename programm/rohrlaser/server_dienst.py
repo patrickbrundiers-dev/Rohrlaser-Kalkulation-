@@ -878,6 +878,14 @@ class Waechter:
             z["basis_fehler"] = str(e)[:200]
         return z            # Ereignisprotokoll: ampel_melden (S5, Nummer 440)
 
+    def pg_version(self, con):
+        """S9: laufende PostgreSQL-Version und die der Programme (nach einem Update: Neustart ausstehend)."""
+        from . import server_pg_version as spv
+        try:
+            return spv.zustand(con, self.server.bin)
+        except Exception as e:      # noqa: BLE001 - das Lebenszeichen geht trotzdem
+            return dict(text=f"PostgreSQL: nicht lesbar ({e})"[:200])
+
     def belegt(self, werte):
         """S5: bei knapper Platte (unter 10 %) höchstens stündlich messen, was Platz belegt (nie löschen)."""
         from . import server_ampel as sa
@@ -953,7 +961,7 @@ class Waechter:
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
                 werte = dict(self.vorher, netze=netze_lesen(self.server), zertifikate=self.zertifikate_kurz(),
-                             oeffentlich=oeffentliche_adressen(), wal=self.wal(con))
+                             oeffentlich=oeffentliche_adressen(), wal=self.wal(con), pg=self.pg_version(con))
                 werte["belegt"] = self.belegt(werte)
                 lebenszeichen(con, werte, self.seit, self.version)
                 self.ampel_melden(con, werte)

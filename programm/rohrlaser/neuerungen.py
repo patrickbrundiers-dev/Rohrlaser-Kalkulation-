@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.836", "<b>PostgreSQL-Version im Blick</b>: Serververwaltung und Serverbericht zeigen die laufende Version "
+                "der Datenbank und melden, wenn nach einem Server-Update ein Neustart aussteht. Der Wechsel auf die "
+                "nächste Hauptversion (PostgreSQL 17) ist vorbereitet und geprüft (Pflichtsicherung, Probe, "
+                "Rückweg), aber noch nicht eingeschaltet [[admin_server]].",
+     "PostgreSQL-Version in der Serververwaltung, Weg zu PostgreSQL 17 vorbereitet"],
     ["0.9.835", "<b>Server wiederherstellen</b>: Fällt der Server-Rechner aus, baut der Server-Assistent (Variante "
                 "„Server wiederherstellen“) ihn auf einem neuen Rechner aus der Sicherung neu auf, auf Wunsch bis "
                 "zu einem Zeitpunkt; Zertifikate und Zugangsdatei bleiben, die Arbeitsplätze verbinden sich ohne "
