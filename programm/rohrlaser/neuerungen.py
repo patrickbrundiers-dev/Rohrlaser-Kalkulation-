@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.837", "<b>Serverbetrieb: Handbücher und Abnahme ergänzt</b>: IT-Handbuch mit Notfallkarte, Abnahme-Punkten "
+                "für Sicherungskennwort, WAL-Archiv, Ampel, Serverbericht und Wiederherstellen; Windows-Abnahme um "
+                "fünf Prüfungen erweitert [[admin_server]].",
+     "IT-Handbuch und Abnahme für den robusteren Serverbetrieb ergänzt"],
     ["0.9.836", "<b>PostgreSQL-Version im Blick</b>: Serververwaltung und Serverbericht zeigen die laufende Version "
                 "der Datenbank und melden, wenn nach einem Server-Update ein Neustart aussteht. Der Wechsel auf die "
                 "nächste Hauptversion (PostgreSQL 17) ist vorbereitet und geprüft (Pflichtsicherung, Probe, "

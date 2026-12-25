@@ -16,6 +16,11 @@ fertigen `.exe` und dem mitgelieferten PostgreSQL (`werkzeuge/server_befehle_pro
 | W5 | `--server sichern`, dann `--server zurueckholen` in einen Probe-Ordner | Rücksicherungsprobe „Zeile für Zeile gleich“ | |
 | W6 | `--server update` mit der `.rlupdate` des Releases, danach `--server rollback` | Version hoch und wieder zurück, Daten unverändert | |
 | W7 | Deinstallation (Server-Daten behalten) | Programmdateien weg, Server-Ordner und Sicherungen bleiben | |
+| W8 | Server-Platte künstlich füllen (Datei bis unter 10 % frei), dann wieder freigeben (ab 0.9.831) | Ampel gelb an allen Plätzen innerhalb 1 Minute; Windows-Ereignisprotokoll Quelle Rohrlaser Nummer 410, danach 400 „behoben“ | |
+| W9 | WAL-Archiv: Sicherungsziel (NAS) kurz trennen, arbeiten, wieder verbinden (ab 0.9.830) | Arbeit geht weiter, Ampel gelb (Nummer 440), danach holt das Archiv nach; `--server wal` zeigt „an“ | |
+| W10 | Netzkabel eines Platzes ziehen, 2 Minuten warten, „Im Notbetrieb weiterarbeiten …“, ein Angebot mit PDF und einen Kunden anlegen; Kabel stecken, übertragen (ab 0.9.829/0.9.834) | Wechsel ohne Neustart; PDF liegt danach in der Ablage am Server unter der endgültigen Nummer; Kunde erscheint in „Notbetrieb-Listen …“ und wird erst nach „Gewählte übernehmen“ angelegt | |
+| W11 | Test-VM (eigenes Netz), Assistent „Server wiederherstellen“ vom NAS, einmal mit Zeitpunkt (ab 0.9.835) | Assistent ohne Fehler; Arbeitsplatz mit alter Zugangsdatei (hosts-Eintrag auf die Test-VM) verbindet sich, Angebot öffnet; Dauer notieren | |
+| W12 | `--server hauptversion` und mit `--neu-bin` auf ein installiertes PostgreSQL 17 (ab 0.9.836) | Version wird angezeigt; Prüfung „geht“, Server läuft danach weiter mit 16, Daten unverändert | |
 
 ## Last (Lasttest am Server, echte Arbeitsplätze zusätzlich)
 
