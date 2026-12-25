@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.835", "<b>Server wiederherstellen</b>: Fällt der Server-Rechner aus, baut der Server-Assistent (Variante "
+                "„Server wiederherstellen“) ihn auf einem neuen Rechner aus der Sicherung neu auf, auf Wunsch bis "
+                "zu einem Zeitpunkt; Zertifikate und Zugangsdatei bleiben, die Arbeitsplätze verbinden sich ohne "
+                "neue Zugangsdatei. In der Serververwaltung prüft „Auf Zeitpunkt zurückholen …“ einen Zeitpunkt und "
+                "nennt den Befehl für den Server. Neu im IT-Handbuch: Notfallkarte auf einer Seite [[admin_server]].",
+     "Server wiederherstellen aus der Sicherung (Assistent), Zeitpunkt prüfen, Notfallkarte"],
     ["0.9.834", "<b>Ablage prüfen und sauberer Rückweg aus dem Notbetrieb</b>: Die Serververwaltung prüft auf Knopfdruck "
                 "die Ablage am Server (fehlende oder veränderte Dateien, Dateien ohne Verweis, Ordner ohne Angebot) "
                 "und räumt nur nach Bestätigung auf, ohne zu löschen. PDF und Akte entstehen erst vollständig, dann "

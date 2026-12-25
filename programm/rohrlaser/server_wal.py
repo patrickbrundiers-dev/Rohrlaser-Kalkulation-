@@ -414,9 +414,14 @@ def _wiederherstellen(server, basis, ziel, melden, zeitpunkt=None, ziel2=None, w
         if os.name != "nt":
             os.chmod(pgdir, 0o700)
         (pgdir / "recovery.signal").write_text("", encoding="utf-8")
+        # S8: auf einem neuen Server-Rechner (Server wiederherstellen) hat der Verwalter der Basissicherung das
+        # Passwort des alten Servers. Die Probe-Instanz lauscht nur auf 127.0.0.1 an einem freien Port, ohne
+        # Unix-Socket, und wird danach gelöscht: dort darf genau dieser Verwalter ohne Passwort herein.
+        (pgdir / "pg_hba.conf").write_text(f"host all {benutzer} 127.0.0.1/32 trust\n", encoding="utf-8")
         z = [f"restore_command = '{_q(restore_command(quellen(server, ziel2)))}'",
              "archive_mode = 'off'", f"port = {port}", "listen_addresses = '127.0.0.1'",
-             "recovery_target_action = 'promote'", "logging_collector = 'off'", "ssl = 'off'"]
+             "recovery_target_action = 'promote'", "logging_collector = 'off'", "ssl = 'off'",
+             "unix_socket_directories = ''"]
         if zeitpunkt is not None:
             z.append(f"recovery_target_time = '{_zeit_text(zeitpunkt)[1]}'")
         with open(pgdir / "postgresql.auto.conf", "a", encoding="utf-8") as f:

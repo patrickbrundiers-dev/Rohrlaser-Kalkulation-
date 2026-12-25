@@ -8,7 +8,8 @@ import html
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
-                               QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget,
+                               QInputDialog, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+                               QTableWidget,
                                QTableWidgetItem, QTabWidget, QVBoxLayout, QWidget)
 
 from . import design
@@ -204,7 +205,7 @@ class VerwaltungDialog(QDialog):
         self.auftr_tab = _tabelle(("Nr.", "Art", "Zustand", "Von", "Angelegt", "Fertig", "Ergebnis"))
         self.auftr_tab.setMaximumHeight(170)
         v.addWidget(self.auftr_tab)
-        self._knoepfe(v, (("Jetzt sichern", self.sichern),))
+        self._knoepfe(v, (("Jetzt sichern", self.sichern), ("Auf Zeitpunkt zurückholen …", self.zeitpunkt)))
 
     # ------------------------------------------------------------------ Laden
     def laden(self):
@@ -472,6 +473,22 @@ class VerwaltungDialog(QDialog):
             self._melden(f"Ablage: {n} Einträge nach {ziel} verschoben (nichts gelöscht).")
         return e
 
+    def zeitpunkt(self, text=None):
+        """S8: Datenbank auf einen Zeitpunkt zurückholen. Das ersetzt den Stand für alle und geht nur am Server-Rechner
+        (Basissicherung + WAL-Archiv liegen dort): das Fenster prüft den Zeitpunkt gegen den Stand des WAL-Archivs und
+        nennt den Befehl zum Kopieren; geändert wird von hier aus nichts. Ergebnis: dict(befehl, fehler) (Tests)."""
+        dienst = ((self.u or {}).get("zustand") or {}).get("dienst") or {}
+        w = dienst.get("wal") or {}
+        if text is None:
+            d = ZeitpunktDialog(self, w)
+            if not d.exec():
+                return None
+            text = d.feld.text()
+        e = zeitpunkt_pruefen(text, w)
+        if e["befehl"]:
+            QApplication.clipboard().setText(e["befehl"])
+        return e
+
     def notbetrieb_listen(self, zeigen=True):
         """S7: offline geänderte Stammdaten/Einstellungen und gelöschte Angebote aus dem Notbetrieb übernehmen oder
         verwerfen (Zeile für Zeile). Ergebnis: der Dialog (Tests) oder None ohne Ablage am Server."""
@@ -520,3 +537,62 @@ def oeffnen(f):
     if not getattr(f, "stumm", False):
         d.show()
     return d
+
+
+def zeitpunkt_pruefen(text, wal, jetzt=None):
+    """Zeitpunkt (JJJJ-MM-TT HH:MM[:SS], Ortszeit des Servers) gegen den Stand des WAL-Archivs prüfen. Ergebnis:
+    dict(befehl, fehler)."""
+    import datetime
+    from . import server_wal
+    try:
+        zp, zp_text = server_wal._zeit_text(text.strip())
+    except (ValueError, server_wal.WalFehler, AttributeError):
+        return dict(befehl=None, fehler="Bitte den Zeitpunkt als JJJJ-MM-TT HH:MM angeben, z. B. 2026-12-30 11:55.")
+    jetzt = jetzt or datetime.datetime.now().astimezone()
+    if not wal.get("an"):
+        return dict(befehl=None, fehler="Das WAL-Archiv ist am Server nicht an: nur ganze Sicherungen zurückholen.")
+    if zp > jetzt:
+        return dict(befehl=None, fehler=f"{zp_text} liegt in der Zukunft.")
+    ab = wal.get("basis_ab")
+    if not ab or zp < datetime.datetime.fromisoformat(ab).astimezone():
+        return dict(befehl=None, fehler=f"Für {zp_text} gibt es keine Basissicherung davor (WAL-Archiv ab "
+                                        f"{str(ab or 'noch keiner Basissicherung')[:16].replace('T', ' ')}).")
+    ordner = wal.get("ordner") or "D:\\RohrlaserServer"
+    return dict(befehl=f'Rohrlaser-Angebotskalkulation.exe --server zurueckholen --ordner "{ordner}" '
+                       f'--zeitpunkt "{zp:%Y-%m-%d %H:%M:%S}"', fehler=None)
+
+
+class ZeitpunktDialog(QDialog):
+    """Zeitpunkt eingeben, Prüfung und Befehl für den Server-Rechner anzeigen (ändert nichts)."""
+
+    def __init__(self, eltern, wal):
+        super().__init__(eltern)
+        self.setWindowTitle("Auf Zeitpunkt zurückholen")
+        self.setMinimumWidth(640)
+        self.wal = wal
+        lay = QVBoxLayout(self)
+        ab = str(wal.get("basis_ab") or "")[:16].replace("T", " ")
+        info = QLabel("Setzt die Datenbank für alle auf den Stand zu einem Zeitpunkt (z. B. kurz vor einem "
+                      "versehentlichen Löschen). Später Eingegebenes ist danach weg; vorher wird der jetzige Stand "
+                      "gesichert. Das läuft am Server-Rechner, als Administrator, wenn niemand arbeitet."
+                      + (f" Möglich ab {ab}." if ab else " Noch keine Basissicherung: nicht möglich."))
+        info.setWordWrap(True)
+        lay.addWidget(info)
+        self.feld = QLineEdit()
+        self.feld.setPlaceholderText("JJJJ-MM-TT HH:MM, z. B. 2026-12-30 11:55")
+        lay.addWidget(self.feld)
+        self.ergebnis = QPlainTextEdit()
+        self.ergebnis.setReadOnly(True)
+        self.ergebnis.setMaximumHeight(90)
+        lay.addWidget(self.ergebnis)
+        self.feld.textChanged.connect(self.pruefen)
+        k = QDialogButtonBox(QDialogButtonBox.Close)
+        kopieren = k.addButton("Befehl kopieren", QDialogButtonBox.ActionRole)
+        kopieren.clicked.connect(lambda: QApplication.clipboard().setText(self.ergebnis.toPlainText()))
+        k.rejected.connect(self.reject)
+        lay.addWidget(k)
+
+    def pruefen(self):
+        e = zeitpunkt_pruefen(self.feld.text(), self.wal)
+        self.ergebnis.setPlainText(e["befehl"] or e["fehler"])
+        return e

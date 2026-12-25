@@ -56,6 +56,9 @@ VARIANTEN = {
     "erweitert": ("Erweitert", "Zusätzlich Port, Windows-Dienst und Serversuche; für IT mit eigenen Vorgaben."),
     "update": ("Update", "Bestehenden Server nach einem Programm-Update prüfen: Sicherung, Dienst und Aufgaben "
                          "erneuern, Funktionstest."),
+    "wiederherstellen": ("Server wiederherstellen", "Neuer Server-Rechner nach einem Ausfall: Datenbank, Ablage und "
+                                                     "Zertifikate aus der Sicherung (auf Wunsch bis zu einem "
+                                                     "Zeitpunkt), danach wie beim Einrichten."),
 }
 
 
@@ -87,11 +90,16 @@ class Angaben:
     variante: str = "standard"
     dienst: bool = True                                  # Datenbank als Windows-Dienst
     suche: bool = True                                   # Arbeitsplätze finden den Server im Netz (UDP)
+    quelle: str = ""                                     # S8 wiederherstellen: Sicherungsordner (NAS, zweites Ziel)
+    sicherungs_kennwort: str = field(default="", repr=False)
+    zeitpunkt: str = ""                                  # S8: leer = neueste Sicherung, sonst "JJJJ-MM-TT HH:MM"
+    zertifikat: bool = True                              # S8: Zertifikate und Zugangsdatei aus der Sicherung
 
     def ohne_geheimnisse(self):
         d = asdict(self)
         d.pop("admin_passwort")
         d.pop("konto_passwort")
+        d.pop("sicherungs_kennwort")
         return d
 
 
@@ -162,13 +170,21 @@ def pruefen(a):
         if os.name == "nt" and not a.konto_passwort and not a.nur_angemeldet:
             f.append("Windows-Passwort des Dienstkontos fehlt (die Aufgaben werden neu eingetragen).")
         return f
+    if a.variante == "wiederherstellen":
+        if (Path(a.ordner) / "pg").exists():
+            f.append(f"Server-Ordner: unter {a.ordner} liegt schon ein Server; Wiederherstellen braucht einen leeren "
+                     "Ordner (am alten Server: „zurueckholen“).")
+        from . import server_wiederherstellen as sw_
+        f += sw_.pruefen(a.quelle, a.zeitpunkt or None)["fehler"]
+        if a.zertifikat and not a.sicherungs_kennwort:
+            f.append("Sicherungskennwort fehlt (die Serverschlüssel liegen verschlüsselt in der Sicherung).")
     if not a.ordner.strip() or not (Path(a.ordner).is_absolute() or re.match(r"^[A-Za-z]:\\", a.ordner)):
         f.append("Server-Ordner: bitte einen vollständigen Pfad angeben, z. B. D:\\RohrlaserServer.")
     if not KUERZEL.match(a.admin or ""):
         f.append("Administrator: Kürzel mit 1 bis 8 Buchstaben/Ziffern, beginnt mit einem Buchstaben.")
     if len(a.admin_passwort or "") < 8:
         f.append("Administrator: Passwort mit mindestens 8 Zeichen.")
-    if not a.firma.strip():
+    if not a.firma.strip() and a.variante != "wiederherstellen":
         f.append("Firmenname fehlt (steht in der Zugangsdatei und im Programm).")
     if not a.adressen:
         f.append("Mindestens eine Adresse des Servers angeben (DNS-Name, feste IP).")
@@ -249,6 +265,8 @@ def schritte(a):
     """Die Schritte für die Angaben a, in der Reihenfolge des IT-Handbuchs (Kapitel 3 bis 5)."""
     if a.variante == "update":
         return update_schritte(a)
+    if a.variante == "wiederherstellen":
+        return wiederherstellen_schritte(a)
     o = ["--ordner", a.ordner, "--port", str(a.port)]
     ablage = a.ordner.rstrip("\\/") + ("\\" if "\\" in a.ordner else "/") + sb.ABLAGE_ORDNER
     s = [Schritt("Voraussetzungen prüfen", "pruefen", [])]
@@ -408,6 +426,42 @@ def update_schritte(a):
                      aufgaben_befehl(a)))
     s.append(rechte_schritt(a))       # S-01: bestehende Server bekommen die Rechte beim Update
     s.append(Schritt("Funktionstest (Schreiben/Lesen, Serversuche)", "test", []))
+    s.append(Schritt("Zustand prüfen (Server-Dienst mit Lebenszeichen)", "zustand", ["status", *o]))
+    return s
+
+
+def wiederherstellen_schritte(a):
+    """Variante Server wiederherstellen (S8): leerer Server, Sicherung einspielen, danach wie beim Einrichten (ohne
+    Programmdaten anlegen: die kommen aus der Sicherung)."""
+    o = ["--ordner", a.ordner, "--port", str(a.port)]
+    ablage = a.ordner.rstrip("\\/") + ("\\" if "\\" in a.ordner else "/") + sb.ABLAGE_ORDNER
+    s = [Schritt("Voraussetzungen und Sicherung prüfen", "pruefen", []),
+         Schritt("Leeren Server anlegen", "server", ["einrichten", *o, "--admin", a.admin, "--name",
+                                                     a.firma or "Rohrlaser", "--adresse", *a.adressen]),
+         Schritt("Datenbank, Ablage" + (" und Zertifikate" if a.zertifikat else "") + " aus der Sicherung"
+                 + (f" (Stand {a.zeitpunkt})" if a.zeitpunkt else " (neueste)"), "zurueck", [])]
+    netze = [n.strip() for n in str(a.firewall_quelle or "LocalSubnet").split(",") if n.strip()]
+    s.append(Schritt("Anmeldung nur aus dem Firmennetz: " + ", ".join(netze), "server", ["netz", *o, "--netz", *netze]))
+    if a.dienst:
+        s.append(Schritt("Datenbank als Windows-Dienst (Neustart nach Absturz)", "dienst", ["dienst", *o],
+                         pflicht=False))
+    if a.firewall:
+        s.append(firewall_schritt(a))
+    if a.freigabe:
+        konto = a.konto or ss.konto_vorgabe()
+        s.append(Schritt(f"Freigabe {a.freigabe_name} für {a.gruppe or 'die Mitarbeiter'}", "windows",
+                         [freigabe_befehl(ablage, a.freigabe_name, konto, a.gruppe)]))
+        s.append(Schritt("Ablage für die Arbeitsplätze eintragen", "server", ["ablage", *o, "--pfad", ablage_unc(a)]))
+    elif a.ablage_pfad:
+        s.append(Schritt("Ablage für die Arbeitsplätze eintragen", "server", ["ablage", *o, "--pfad", a.ablage_pfad]))
+    if a.nas:
+        s.append(Schritt("Zweites Sicherungsziel eintragen", "server", ["sicherungsziel", *o, "--pfad", a.nas]))
+    s.append(Schritt("Aufgabenplanung: Start, Rechner-Dienst, Sicherung"
+                     + (" (nur bei Anmeldung)" if a.nur_angemeldet else ""), "server", aufgaben_befehl(a)))
+    s.append(rechte_schritt(a))
+    s.append(Schritt("Sicherung des wiederhergestellten Stands mit Probe", "server",
+                     ["sichern", *o, "--anlass", "Wiederherstellung"]))
+    s.append(Schritt("Funktionstest wie ein Arbeitsplatz (TLS-Anmeldung, Schreiben/Lesen, Serversuche)", "test", []))
     s.append(Schritt("Zustand prüfen (Server-Dienst mit Lebenszeichen)", "zustand", ["status", *o]))
     return s
 
@@ -679,6 +733,14 @@ def ausfuehren(a, melden=print, fortschritt=None, windows=None, ab=1):
                     raise AssistentFehler("\n".join(fehler))
             elif sch.art == "daten":
                 programmdaten_anlegen(a, m)
+            elif sch.art == "zurueck":
+                from . import server_wiederherstellen as sw_
+                m("  " + sw_.text(sw_.pruefen(a.quelle, a.zeitpunkt or None)).replace("\n", "\n  "))
+                erg_z = sw_.zurueckholen(sb.ZentralerServer(a.ordner, port=a.port), a.quelle,
+                                         kennwort=a.sicherungs_kennwort or None, zeitpunkt=a.zeitpunkt or None,
+                                         zertifikat=a.zertifikat, melden=lambda t: m("  " + str(t)))
+                if a.zertifikat and not erg_z["zertifikat"]:
+                    warnungen.append("Zertifikate nicht aus der Sicherung: neue Zugangsdatei an alle Arbeitsplätze.")
             elif sch.art == "zustand":
                 code = sb.main(sch.befehl, eingabe=eingabe, ausgabe=lambda t: m("  " + str(t)))
                 if code:
