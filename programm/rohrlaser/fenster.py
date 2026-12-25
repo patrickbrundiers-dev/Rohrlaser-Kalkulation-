@@ -5662,7 +5662,8 @@ class Hauptfenster(QMainWindow):
                     if d >= 0.05:
                         schritte.append((f"Beenden: {name}", d))
 
-        if not self.stumm and not db_verbindung.ist_sqlite(self.db.con):     # S2: gemerkte Eingaben nennen
+        con = getattr(self.db, "con", None)
+        if not self.stumm and con is not None and not db_verbindung.ist_sqlite(con):     # S2: gemerkte Eingaben
             n = len(verbindung_waechter.ausstehend(self.db))
             if n:
                 from . import bausteine
