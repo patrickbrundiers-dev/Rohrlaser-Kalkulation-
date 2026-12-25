@@ -97,12 +97,23 @@ class Querschnitt:
                 self.umriss = [[(u1, -v1), (-u1, -v1), (-u1, -v1 + c), (-u1 + t, -v1 + c), (-u1 + t, -v1 + t),
                                 (u1 - t, -v1 + t), (u1 - t, v1 - t), (-u1 + t, v1 - t), (-u1 + t, v1 - c),
                                 (-u1, v1 - c), (-u1, v1), (u1, v1)]]
+                # Kant-C (gekantet, Normprofil mit Innenradius): Biegeradien nur im Bild (umriss_rund, Paket 3.5);
+                # Lage der Konturen und Rechnung bleiben beim scharfkantigen Umriss, sonst wanderten die Stellen s
+                # gespeicherter Konturen. Aus der STEP gemessen (Lippe der STEP): wie die STEP ohne Radien im Bild
+                ri = _z(norm.get("r")) if norm.get("kant") and norm.get("form") == form and \
+                    not profil.get("lippe_step") and not profil.get("nur_rechnung") else 0.0
+                if 0 < ri and ri + t < min(c, br / 2, v1):
+                    self._biegungen = {0: ri + t, 1: ri + t, 4: ri, 5: ri, 6: ri, 7: ri, 10: ri + t, 11: ri + t}
                 self.flaechen = [Flaeche("Flansch oben", (-u1, v1), (u1, v1), (0, 1)),
                                  Flaeche("Steg", (u1, v1), (u1, -v1), (1, 0)),
                                  Flaeche("Flansch unten", (u1, -v1), (-u1, -v1), (0, -1))]
             elif form == "U-Profil":    # Steg senkrecht vorne, Flansche nach hinten
-                self.umriss = [[(u1, -v1), (-u1, -v1), (-u1, -v1 + t), (u1 - t, -v1 + t), (u1 - t, v1 - t),
-                                (-u1, v1 - t), (-u1, v1), (u1, v1)]]
+                # Flansch dicker als der Steg (Wandstärke max. bzw. UPN-Tabelle): eigene Dicke (Update-Plan 24.12.,
+                # Paket 3, E5); die Außenflächen und damit die Lagen der Konturen bleiben gleich
+                tu = min(opt.flansch_dicke(form, t, _z(profil.get("wand_max")), profil.get("profil_id")) or t, v1)
+                self.dicke = max(t, tu)
+                self.umriss = [[(u1, -v1), (-u1, -v1), (-u1, -v1 + tu), (u1 - t, -v1 + tu), (u1 - t, v1 - tu),
+                                (-u1, v1 - tu), (-u1, v1), (u1, v1)]]
                 self.flaechen = [Flaeche("Flansch oben", (-u1, v1), (u1, v1), (0, 1)),
                                  Flaeche("Steg", (u1, v1), (u1, -v1), (1, 0)),
                                  Flaeche("Flansch unten", (u1, -v1), (-u1, -v1), (0, -1))]
@@ -166,11 +177,18 @@ class Querschnitt:
                              Flaeche("hinten", (-u1, -v1), (-u1, v1), (-1, 0))]
         self.umfang = sum(f.breite for f in self.flaechen)
         self.radius = bogen_radius(form, a, b, t, profil.get("r_aussen")) if form in BOGEN_FORMEN else 0.0
+        # Kastenrohr mit 45°-Fasen statt Radien (STEP, Paket 3.2): nur das Bild (umriss_rund) zeigt die Fasen; Lage
+        # der Konturen und Rechnung wie mit dem Radius gleichen Umfangs (r_step)
+        f = _z(profil.get("fase_ecke"))
+        self.fase = f if form in ("Quadratrohr", "Rechteckrohr") and self.radius and 0 < f < min(self.B, self.H) / 2 \
+            else 0.0
 
     def umriss_rund(self, teile=6):
         """Umriss für Bilder (3D, Ansicht von A): Quadrat-/Rechteckrohr mit Außenradius (innen Radius − Wand), je
         Ecke teile Stücke; außen und innen gleich viele Punkte. Sonst umriss. Die Rechnung (Konturlage, Schnittkanten)
         bleibt beim scharfkantigen umriss."""
+        if getattr(self, "_biegungen", None):
+            return [_abrunden(self.umriss[0], self._biegungen, teile)]
         if not self.radius or self.form not in BOGEN_FORMEN:
             return self.umriss
         u1, v1 = self.B / 2, self.H / 2
@@ -182,6 +200,20 @@ class Querschnitt:
                     w = math.radians(w0 + 90 - 90 * k / teile)
                     pts.append((cu + r * math.cos(w), cv + r * math.sin(w)))
             return pts
+
+        def fasen(du, dv, f):
+            """Wie ecken, die Ecke als gerade Fase (gleich viele Punkte, von Kante zu Kante)."""
+            pts = []
+            for a_, b_ in (((-du, dv - f), (-du + f, dv)), ((du - f, dv), (du, dv - f)),
+                           ((du, -dv + f), (du - f, -dv)), ((-du + f, -dv), (-du, -dv + f))):
+                pts += [(a_[0] + (b_[0] - a_[0]) * k / teile, a_[1] + (b_[1] - a_[1]) * k / teile)
+                        for k in range(teile + 1)]
+            return pts
+        if self.fase:
+            out = [fasen(u1, v1, self.fase)]
+            if len(self.umriss) > 1 and 0 < self.wand < min(u1, v1):
+                out.append(fasen(u1 - self.wand, v1 - self.wand, max(0.0, self.fase - (2 - math.sqrt(2)) * self.wand)))
+            return out
         out = [ecken(u1, v1, self.radius)]
         if len(self.umriss) > 1 and 0 < self.wand < min(u1, v1):
             out.append(ecken(u1 - self.wand, v1 - self.wand, max(0.0, self.radius - self.wand)))
@@ -791,6 +823,12 @@ def umriss_kontur(e, n=36):
         r = _z(e.get("r")) if art in (RECHTECK, AUSKLINKUNG) else 0.0
         f = _z(e.get("fase")) if art in (RECHTECK, AUSKLINKUNG) else 0.0
         pts = _rechteck_fase(b_, h_, f) if f else _rechteck(b_, h_, r)
+        if art == AUSKLINKUNG and e.get("x") is None and (f or r) and len(pts) > 4:
+            # ohne Lage am Ende A (lagen): offen zur Stirn (−x), Radius bzw. Fase nur an den Ecken innen wie in der
+            # Rechnung (schneidweg.kontur: 2 Ecken). Bisher waren alle vier gerundet, die äußeren standen als
+            # Zipfel an der Stirn (Varianten-Matrix Paket 3.4, 24.12.2026). Mit Lage (Ende B, DXF über das Ende
+            # hinaus verlängert) bleibt die Form wie bisher
+            pts = [(-b_ / 2, -h_ / 2)] + _rechteck_innen(b_, h_, r, f) + [(-b_ / 2, h_ / 2)]
     elif art == POLYGON:
         pk = punkte(e.get("punkte"))
         cx = (max(x for x, _ in pk) + min(x for x, _ in pk)) / 2
@@ -873,6 +911,51 @@ def _rechteck(b, h, r, n=6):
                        (-b / 2 + r, -h / 2 + r, 180)):
         pts += [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in _bogen(a0, a0 + 90, n)]
     return pts
+
+
+def _abrunden(poly, radien, teile):
+    """Vieleck mit gerundeten Ecken: radien {Index der Ecke: Radius}, je Ecke ein Bogen aus teile Stücken tangential
+    an beide Kanten (Ecke nach außen oder innen gleich), andere Ecken bleiben."""
+    out = []
+    n = len(poly)
+    for i, p in enumerate(poly):
+        r = radien.get(i)
+        if not r:
+            out.append(p)
+            continue
+        a, c = poly[i - 1], poly[(i + 1) % n]
+        la, lc = math.dist(a, p), math.dist(c, p)
+        ea = ((a[0] - p[0]) / la, (a[1] - p[1]) / la)
+        ec = ((c[0] - p[0]) / lc, (c[1] - p[1]) / lc)
+        cos_w = max(-1.0, min(1.0, ea[0] * ec[0] + ea[1] * ec[1]))
+        w = math.acos(cos_w)                    # Innenwinkel an der Ecke
+        d = r / math.tan(w / 2)                 # Abstand der Berührpunkte von der Ecke
+        if d >= min(la, lc) or w < 1e-6:
+            out.append(p)
+            continue
+        t0 = (p[0] + ea[0] * d, p[1] + ea[1] * d)
+        t1 = (p[0] + ec[0] * d, p[1] + ec[1] * d)
+        hb = (ea[0] + ec[0], ea[1] + ec[1])
+        lh = math.hypot(*hb)
+        m = (p[0] + hb[0] / lh * r / math.sin(w / 2), p[1] + hb[1] / lh * r / math.sin(w / 2))
+        w0 = math.atan2(t0[1] - m[1], t0[0] - m[0])
+        w1 = math.atan2(t1[1] - m[1], t1[0] - m[0])
+        dw = (w1 - w0 + math.pi) % (2 * math.pi) - math.pi        # kurzer Bogen
+        out += [(m[0] + r * math.cos(w0 + dw * k / teile), m[1] + r * math.sin(w0 + dw * k / teile))
+                for k in range(teile + 1)]
+    return out
+
+
+def _rechteck_innen(b, h, r, f, n=6):
+    """Die beiden Ecken auf der +x-Seite eines Rechtecks b × h um die Mitte, gerundet (r) oder gefast (f), von
+    unten nach oben (Ausklinkung: Ecken innen)."""
+    u, v = b / 2, h / 2
+    if f:
+        f = min(f, b / 2, h / 2)
+        return [(u - f, -v), (u, -v + f), (u, v - f), (u - f, v)]
+    r = min(r, b / 2, h / 2)
+    return [(cx + r * math.cos(a), cy + r * math.sin(a)) for cx, cy, a0 in ((u - r, -v + r, -90), (u - r, v - r, 0))
+            for a in _bogen(a0, a0 + 90, n)]
 
 
 def _rechteck_fase(b, h, f):

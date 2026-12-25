@@ -278,6 +278,8 @@ def _stuecke(profil, t, e, m):
     """Stücke der Schnittkante eines Endes in 3D (schnittflaeche.abschnitte) oder [] (offenes/volles Profil)."""
     from . import skizze as sk
     from .schneidweg import mit_radius
+    if isinstance(t, dict) and t.get("fase_step"):     # Fasen statt Eckradien nur im Bild (Paket 3.2): Zeit wie bisher
+        t = {k_: v for k_, v in t.items() if k_ != "fase_step"}
     try:
         return _sf().abschnitte(sk.Querschnitt(mit_radius(profil, t)), e, True, schwenk_grenze(m))
     except (ValueError, TypeError, ZeroDivisionError, KeyError):

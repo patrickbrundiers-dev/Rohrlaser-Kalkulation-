@@ -32,7 +32,10 @@ t0 = time.time()
 alle = vm.faelle()
 pruefe(len(alle) > 1000, f"Matrix hat nur {len(alle)} Fälle")
 wand = [f for f in alle if f["gruppe"] in ("kasten", "rund")]
-auszug = wand[::4] + [f for f in alle if f["gruppe"] in ("ende", "offen")]
+rand = [f for f in alle if f["gruppe"] == "rand"]          # Ausklinkung/Schlitz am Ende (Paket 3.4, 24.12.2026)
+pruefe(len(rand) >= 100 and {f["kontur"] for f in rand} == {"Ausklinkung", "Ausklinkung R", "Schlitz Ende"},
+       f"Konturen am Ende: {len(rand)}")
+auszug = wand[::4] + rand[::2] + [f for f in alle if f["gruppe"] in ("ende", "offen")]
 radien = {f["profil"].get("r_aussen") for f in auszug if f["gruppe"] == "kasten" and f["name"] == "QR 40x2"}
 pruefe(radien == {0.0, 1.0, 2.0, 4.0, 6.0}, f"Eckradien im Auszug: {sorted(radien)}")
 offen = [f for f in auszug if f["gruppe"] == "offen"]

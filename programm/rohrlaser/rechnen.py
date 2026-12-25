@@ -1065,7 +1065,7 @@ def gruppen_bilden(kopf, positionen, k, tabellen=None, einst=None):
             g = gruppen.setdefault(key, opt.Gruppe(pid, wst, stange, 0.0, 0.0, 0.0, 0.0, ob, beistellung=bs,
                                                    muster=mu, maschine=mab or ""))
             u = opt.schnittlaenge(pr["form"], pr["a"], pr["b"], pr["wand"], pr["flaeche"], pid,
-                                  profil_im_angebot(pr, kopf, pid, wst, k).get("r_aussen"))
+                                  profil_im_angebot(pr, kopf, pid, wst, k).get("r_aussen"), pr.get("wand_max"))
             u = min(u, p["schneidweg"] / 2) if p.get("schneidweg") else u
             for n in range(1, (rohrstuecke(p) if stk_n else 0) + 1):
                 g.teile.append(opt.Teil(r, p.get("pos"), name, n, min(laenge, lang), True, True,
@@ -1088,7 +1088,7 @@ def gruppen_bilden(kopf, positionen, k, tabellen=None, einst=None):
         if ende_frei:
             g.ende_bonus = max(g.ende_bonus, bonus)
         u = opt.schnittlaenge(pr["form"], pr["a"], pr["b"], pr["wand"], pr["flaeche"], pid,
-                              profil_im_angebot(pr, kopf, pid, wst, k).get("r_aussen"))
+                              profil_im_angebot(pr, kopf, pid, wst, k).get("r_aussen"), pr.get("wand_max"))
         h = p.get("schneidweg")
         if h:
             u = min(u, h / 2)
@@ -2378,7 +2378,7 @@ def oberflaeche_aufpreis_m(ob, profil, werkstoff, k):
     if not pr or pr.get("a") is None:
         return 0.0
     u = opt.umfang(pr.get("form"), pr["a"], pr.get("b"), pr.get("wand"), flaeche_wirksam(pr), profil,
-                   profil_im_angebot(pr, None, profil, werkstoff, k).get("r_aussen"))
+                   profil_im_angebot(pr, None, profil, werkstoff, k).get("r_aussen"), wand_flansch=pr.get("wand_max"))
     return w * _n(u) / 1000
 
 
@@ -3385,7 +3385,8 @@ def oberflaeche(p, k):
     if not pr or _leer(p.get("laenge")) or pr.get("a") is None:
         return None
     u = opt.umfang(pr.get("form"), pr["a"], pr.get("b"), pr.get("wand"), flaeche_wirksam(pr), p.get("profil_id"),
-                   profil_im_angebot(pr, None, p.get("profil_id"), p.get("werkstoff_id"), k).get("r_aussen"))
+                   profil_im_angebot(pr, None, p.get("profil_id"), p.get("werkstoff_id"), k).get("r_aussen"),
+                   wand_flansch=pr.get("wand_max"))
     if not u:
         return None
     m2 = u * p["laenge"] / 1e6
