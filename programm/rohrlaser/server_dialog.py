@@ -596,51 +596,105 @@ def puls(fenster):
 
 def _puls(fenster):
     """Anwesenheit melden, eigene Reservierungen verlängern; verlorene (übernommen) → nur Ansehen;
-    Angebote, die ein Kollege freigegeben hat → hier bearbeiten; Liste neu, wenn sich Bearbeiter geändert haben."""
+    Angebote, die ein Kollege freigegeben hat → hier bearbeiten; Liste neu, wenn sich Bearbeiter geändert haben.
+    S3 (25.12.2026): die Arbeit am Server macht server_puls.PulsFaden mit eigener Verbindung; hier nur Auftrag aus
+    dem Zustand der Oberfläche und Ergebnis anwenden, beides ohne Netz. Ohne Fenster (Tests) wie bisher direkt."""
     if not aktiv(fenster):
         return None
-    from . import teilen
     sm = _sm()
-    db = fenster.db
     merk = fenster.__dict__.setdefault("_server_puls_merk", {})
     import time
+    if getattr(fenster, "stumm", True):         # Tests ohne Hauptfenster: direkt, Schritt für Schritt prüfbar
+        jetzt_ = time.monotonic()
+        if jetzt_ - merk.get("zeit", -1e9) < sm.PULS_S - 1:
+            return None
+        merk["zeit"] = jetzt_
+        from . import server_puls
+        dauer = merk.setdefault("faden_merk", {"verlauf": fenster.__dict__.setdefault("_server_verlauf_merk", {})})
+        try:
+            erg = server_puls.arbeiten(fenster.db, _puls_auftrag(fenster, merk), dauer)
+        except db_verbindung.DbFehler:
+            return None
+        return _puls_anwenden(fenster, merk, erg)
+    faden = _puls_faden(fenster)
+    erg = faden.ergebnis()
+    if erg is not None:
+        return _puls_anwenden(fenster, merk, erg)
     jetzt_ = time.monotonic()
     if jetzt_ - merk.get("zeit", -1e9) < sm.PULS_S - 1:
         return None
     merk["zeit"] = jetzt_
-    if abmeldung_pruefen(fenster, merk):
+    faden.auftrag(_puls_auftrag(fenster, merk))
+    return None
+
+
+def _puls_faden(fenster):
+    f = fenster.__dict__.get("_server_puls_faden")
+    if f is None or not f.is_alive():
+        from . import server_puls
+        f = server_puls.PulsFaden(fenster.db)
+        f.start()
+        fenster._server_puls_faden = f
+    return f
+
+
+def _puls_auftrag(fenster, merk):
+    """Zustand der Oberfläche für einen Puls (ohne Netz)."""
+    import datetime
+    from . import funktionen, teilen
+    db = fenster.db
+    jetzt_utc = teilen._utc(merk.get("versatz", 0.0))
+    belegt = fenster.__dict__.setdefault("_server_belegt", {})
+    s = getattr(db, "server", None)
+    return dict(abmelden_ab=merk.get("abmelden_ab"), offen=_offen_eigene(fenster),
+                zeilen=teilen._zeilen_frisch(db, jetzt_utc),
+                verlauf_ids=[aid for aid in fenster.offen if aid not in belegt],
+                wiedervorlage=funktionen.an(funktionen.WIEDERVORLAGE, db),
+                heute=datetime.date.today().isoformat(),
+                sicherung=bool(s is not None and s.verwalter and not fenster.__dict__.get("_sicherung_gewarnt")),
+                einstellungen={"benutzer_name": db.einstellung("benutzer_name") or ""})
+
+
+def _puls_anwenden(fenster, merk, erg):
+    """Ergebnis eines Pulses in der Oberfläche zeigen (ohne Netz bis auf das Neu-Reservieren einzelner Angebote,
+    das nur nach einem gelungenen Puls läuft). Ergebnis: Reservierungen, die dieser Platz hält (None: kein Puls)."""
+    from . import teilen
+    if "abmelden_ab" in erg:
+        merk["abmelden_ab"] = erg["abmelden_ab"]
+    if "versatz" in erg:            # auch für teilen.uhr_versatz in der Oberfläche (dort dann ohne Netz)
+        import time
+        merk["versatz"] = erg["versatz"]
+        fenster.db._server_uhr = (time.monotonic(), erg["versatz"])
+    if erg.get("abmeldung"):
+        abmeldung_zeigen(fenster, merk, erg["abmeldung"])
         return None
-    offen = _offen_eigene(fenster)
-    try:
-        halte = sm.puls(db, offen, teilen._zeilen_frisch(db, teilen._utc(teilen.uhr_versatz(db))))
-    except db_verbindung.DbFehler:
+    merk["letzter_puls"] = dict(ok=bool(erg.get("ok")), dauer_s=erg.get("dauer_s"), fehler=erg.get("fehler") or {})
+    if not erg.get("ok") or erg.get("halte") is None:
         return None
-    if halte is None:
-        return None
-    setattr(db, teilen.OFFEN_ZULETZT, offen)
-    eigene = [aid for aid in fenster.offen if aid not in fenster._server_belegt]
-    verlauf_erfassen(db, eigene, fenster.__dict__.setdefault("_server_verlauf_merk", {}))
+    halte = erg["halte"]
+    db = fenster.db
+    setattr(db, teilen.OFFEN_ZULETZT, erg.get("offen_gemeldet") or {})
     _reservierungen_pruefen(fenster, halte)
-    try:
-        stand = repr(sorted(sm.angebote_in_bearbeitung(db).items()))
-    except db_verbindung.DbFehler:
-        stand = merk.get("stand")
+    stand = erg.get("stand", merk.get("stand"))
     if stand != merk.get("stand"):
         merk["stand"] = stand
         _liste_neu(fenster)
     from . import teilen_fenster       # Übergaben, Notizen, Anfragen der Kollegen (S4b)
-    try:
-        teilen_fenster.server_vorgaenge(fenster)
-        teilen_fenster.wiedervorlagen_melden(fenster)
-    except db_verbindung.DbFehler as e:
-        fenster.meldung(f"Vorgänge der Kollegen nicht lesbar: {fehler_text(e)}", fehler=True)
-    sicherung_warnen(fenster)
+    if "vorgaenge" in erg:
+        teilen_fenster.server_vorgaenge(fenster, erg["vorgaenge"])
+    elif "vorgaenge" in erg.get("fehler", {}):
+        fenster.meldung(f"Vorgänge der Kollegen nicht lesbar: {erg['fehler']['vorgaenge']}", fehler=True)
+    if "notizen" in erg:
+        teilen_fenster.wiedervorlagen_melden(fenster, notizen=erg["notizen"])
+    if "sicherung" in erg:
+        sicherung_warnen(fenster, erg["sicherung"])
     return halte
 
 
 def abmeldung_pruefen(fenster, merk):
     """Paket A 29.11.: hat ein Verwalter diesen Mitarbeiter am Server abgemeldet (Serververwaltung oder Befehl
-    „abmelden“), schließt sich das Programm mit Hinweis. Ergebnis: True, wenn abgemeldet."""
+    „abmelden“), schließt sich das Programm mit Hinweis. Ergebnis: True, wenn abgemeldet. (Seit S3 prüft das der
+    Puls im Hintergrund; diese Form bleibt für direkte Aufrufe.)"""
     from . import server_dienst
     db = fenster.db
     try:
@@ -652,6 +706,11 @@ def abmeldung_pruefen(fenster, merk):
         return False
     if not a:
         return False
+    abmeldung_zeigen(fenster, merk, a)
+    return True
+
+
+def abmeldung_zeigen(fenster, merk, a):
     merk["abmelden_ab"] = "infinity"
     text = (f"Der Administrator {a['von']} hat Sie am Server abgemeldet ({a['zeit']})."
             + (f"\nGrund: {a['grund']}" if a["grund"] else "") + "\nIhre Eingaben sind gespeichert. Das Programm "
@@ -663,21 +722,23 @@ def abmeldung_pruefen(fenster, merk):
         fenster.close()
         bausteine.mitteilen(None, f"{NAME} – abgemeldet", text)
     QTimer.singleShot(0, schliessen)
-    return True
 
 
-def sicherung_warnen(fenster):
+def sicherung_warnen(fenster, zustand=None):
     """S6: Verwalter einmal je Sitzung warnen, wenn die letzte gute Serversicherung fehlt oder älter als 36 h ist
-    (oder die Rücksicherungsprobe fehlschlug). Ergebnis: Text der Warnung oder None."""
+    (oder die Rücksicherungsprobe fehlschlug). zustand: (Text, warnen) aus dem Puls (sonst hier gelesen). Ergebnis:
+    Text der Warnung oder None."""
     db = fenster.db
     s = getattr(db, "server", None)
     if s is None or not s.verwalter or fenster.__dict__.get("_sicherung_gewarnt"):
         return None
-    from . import server_betrieb, server_sicherung
-    try:
-        text, warnen = server_sicherung.zustand(server_betrieb.info_lesen(db.con))
-    except db_verbindung.DbFehler:
-        return None
+    if zustand is None:
+        from . import server_betrieb, server_sicherung
+        try:
+            zustand = server_sicherung.zustand(server_betrieb.info_lesen(db.con))
+        except db_verbindung.DbFehler:
+            return None
+    text, warnen = zustand
     fenster._sicherung_gewarnt = True
     if not warnen:
         return None
@@ -843,6 +904,9 @@ def mehrplatz_beenden(fenster):
     z = getattr(fenster, "_server_zuhoerer", None)
     if z is not None:
         z.stoppen()
+    f = fenster.__dict__.get("_server_puls_faden")
+    if f is not None:
+        f.stoppen()
     belegt = fenster.__dict__.setdefault("_server_belegt", {})
     verlauf_erfassen(db, [aid for aid in fenster.offen if aid not in belegt])
     try:

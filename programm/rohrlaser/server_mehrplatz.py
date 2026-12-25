@@ -125,6 +125,10 @@ BEGIN
     EXECUTE format('ALTER ROLE %I PASSWORD %L', login, p_passwort);
   END IF;
   EXECUTE format('ALTER ROLE %I %s', login, CASE WHEN p_aktiv THEN 'LOGIN' ELSE 'NOLOGIN' END);
+  -- Grenzen je Mitarbeiter-Login (Plan Serverbetrieb robuster, S3)
+  EXECUTE format('ALTER ROLE %I CONNECTION LIMIT {sb.GRENZE_VERBINDUNGEN}', login);
+  EXECUTE format('ALTER ROLE %I SET lock_timeout = %L', login, '{sb.GRENZE_SPERRE}');
+  EXECUTE format('ALTER ROLE %I SET statement_timeout = %L', login, '{sb.GRENZE_ABFRAGE}');
   IF p_recht IN ('{sb.RECHT_BEARBEITEN}', '{sb.RECHT_VERWALTER}') THEN
     EXECUTE format('GRANT %I TO %I', '{sb.ROLLE_APP}', login);
   ELSE
