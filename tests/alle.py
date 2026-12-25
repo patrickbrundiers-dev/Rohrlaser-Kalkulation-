@@ -169,6 +169,8 @@ TESTS = [
     ("test_nesting_unabhaengig.py", {}),
     ("test_gesamtpruefung_2511.py", {}),
     ("test_architektur_2611.py", {}),
+    ("test_toleranzregister.py", {}),
+    ("test_referenz_stempel.py", {}),
     ("test_ausnahmen_zaehler.py", {}),
     ("test_stangenende.py", QT),
     ("test_fertigungslos.py", QT),

@@ -23,8 +23,9 @@ Desktop (Qt)                     STEP-Import.exe (je Datei ein Prozess)
 ```
 
 Vorteile, die die Zielarchitektur behalten muss: Absturz in OCCT reißt die Oberfläche nicht mit; Speicher wird mit
-Prozessende frei; parallele Messung mehrerer Dateien. Schwächen: kein fester Zeitabbruch ohne Benutzer (SYS-020),
-STEP-Import.exe ohne Netzschutz (SYS-007), Prozessstart ≈ 1,2 s von 1,8 s Median je Datei.
+Prozessende frei; parallele Messung mehrerer Dateien. Vorhanden: Zeitlimit je Körper (`--zeitlimit`, Einstellung `step_zeitlimit`, Vorgabe 600 s), Netzschutz im Messprozess
+(`step_netz`, SYS-007 behoben), versioniertes Ergebnisformat (`step_ergebnis.SCHEMA_VERSION`). Schwächen: kein Zeitlimit
+für die ganze Datei, keine Speichergrenze je Prozess, Prozessstart ≈ 1,2 s von 1,8 s Median je Datei.
 
 ## 3. Formate
 

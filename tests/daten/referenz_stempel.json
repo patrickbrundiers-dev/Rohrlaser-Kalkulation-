@@ -1,0 +1,30 @@
+{
+ "stand": {
+  "tests/test_referenz_kalkulation.py": "7c9ed262f3c8a7534c3043c43a48f0f64c2470dd440af6d65e70b89ad63f6811",
+  "tests/daten/regression_ergebnisse.json": "3303d40017784c86d87e8a272023910d80235b01c53f247e43669d706553ff81",
+  "tests/daten/referenz_konturen_soll.json": "6eeffb6b84c1e8807e1d0cd1122e579c62c92343db2445eb427699e75aaf3df2",
+  "tests/daten/step_import_fingerabdruck.json": "d8b5ca8648ab6e41de135ad83401f4493c90f4da348143ca1fe6ac1d95899d0e",
+  "tests/daten/katalog_wache_basis.json": "3f403dbf3c950b19e115d86384bb26439ab035ffbcbc2291166dcbfb95640c41",
+  "tests/daten/abwicklungskern_soll.json": "b2a31d0be81bb46657d9e78a4160b815687d2e303e5c69177ddf0cdc32c47556",
+  "tests/daten/kurven_pruefsatz_soll.json": "70d52cccadc96f47286d2205b36b3a2ced0eeb57efaa753db4723fb4384b5e70",
+  "tests/daten/packkern_fingerabdruck.txt": "8c5ea3269cded789c3ec08d9cfe0e74d8283f9e02fa44cf8b54ada23f308477d"
+ },
+ "verlauf": [
+  {
+   "datum": "2026-12-25",
+   "programm": "0.9.825",
+   "schema": "116",
+   "dateien": [
+    "tests/daten/abwicklungskern_soll.json",
+    "tests/daten/katalog_wache_basis.json",
+    "tests/daten/kurven_pruefsatz_soll.json",
+    "tests/daten/packkern_fingerabdruck.txt",
+    "tests/daten/referenz_konturen_soll.json",
+    "tests/daten/regression_ergebnisse.json",
+    "tests/daten/step_import_fingerabdruck.json",
+    "tests/test_referenz_kalkulation.py"
+   ],
+   "grund": "Erster Stempel (Desktop Next Generation M1.4): Referenzsätze R1-R8 auf Stand 0.9.825 eingefroren"
+  }
+ ]
+}

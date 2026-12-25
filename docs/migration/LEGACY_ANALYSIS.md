@@ -142,7 +142,7 @@ Es gibt **keinen eigenen Anwendungsserver mit API**. Der Arbeitsplatz spricht di
 | Lokale KI | intern | Modelle nur per Datei/Netzwerkordner | `ki_*.py` |
 
 Netzschutz: `netzschutz.aktivieren()` sperrt Python-Sockets zu öffentlichen Zielen; offene Restbefunde aus dem
-Systemaudit (SYS-002 DNS-Rebinding, SYS-007 STEP-Import.exe ohne Netzschutz) siehe `RISKS.md`.
+Systemaudit: SYS-002 (DNS-Rebinding) siehe `RISKS.md`; SYS-007 ist behoben (STEP-Import.exe aktiviert den Netzschutz über `step_netz` vor jeder Messung, `step_start.py`).
 
 ## 11. Sicherheitskonzept (Ist)
 

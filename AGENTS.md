@@ -64,6 +64,11 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Nach einem roten Lauf nur die roten Tests wiederholen, bis sie grün sind.
 - Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
 - Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
+- Solldateien der Referenzsätze tragen einen Versionsstempel (`tests/daten/referenz_stempel.json`, Test
+  `test_referenz_stempel.py`): nach einer begründeten Änderung `python tests/test_referenz_stempel.py --neu "Grund"`.
+  Toleranzen (Konstanten mit TOL/TOLERANZ/FUZZY/EPS im Namen) stehen im erzeugten Register
+  `docs/calculation/TOLERANZEN.md`; wer eine ändert oder anlegt, schreibt es neu (`python werkzeuge/toleranzregister.py
+  --schreiben`) und kommentiert Einheit und Bedeutung an der Konstante (Desktop Next Generation M1, 25.12.2026).
 - Laufzeit zählt: Optimierungen müssen bitgleiche Ergebnisse liefern, sonst Patrick fragen.
 - Zeitgrenzen in Tests immer über `zeitgrenzen.unter(dauer, grenze)` prüfen, nie nackt `assert dauer < 30`: unter
   coverage (wöchentlicher Lauf) gelten sie nicht, sonst wird der Lauf ohne echten Rückschritt rot

@@ -35,7 +35,7 @@ Ohne sie lässt sich „fachlich richtig“ nur gegen die eigene Formel prüfen,
 
 | Stufe | Inhalt | Wer |
 |---|---|---|
-| RS-1 | R1–R8 unverändert als „Golden Master“ einfrieren, Versionsstempel (Programm, Schema, Stammdaten-Prüfsumme) in jede Solldatei | Claude, M1 |
+| RS-1 | R1–R8 unverändert als „Golden Master“ eingefroren: Prüfsumme je Solldatei und Verlauf mit Programm, Schema und Grund in `tests/daten/referenz_stempel.json` (Test `test_referenz_stempel.py`, erledigt M1.4) | Claude, M1 |
 | RS-2 | Längenbilanz Welt A ↔ Welt B für jeden Katalogfall (gleiches Teil aus STEP und aus Formeln, Abweichung dokumentiert) | Claude, M4 |
 | RS-3 | 10–20 anonymisierte Praxis-STEPs + 5 bestätigte Angebote als nicht eingecheckter Prüfsatz am PC (Kunden-STEPs nie ins Repository), Werkzeug `werkzeuge/pruefsammlung.py` | Patrick liefert, Claude wertet aus |
 | RS-4 | Mehrplatz-Referenz: dieselbe Angebotsfolge von 10/25/50 simulierten Plätzen, Ergebnis = Einzelplatz | Claude, M8 |

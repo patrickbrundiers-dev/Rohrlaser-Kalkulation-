@@ -25,7 +25,7 @@ alte Module werden erst still gelegt, wenn der Ersatz mit Referenzfällen bewies
 | 3 | Server härten: laufender Plan S0–S10, Rechte serverseitig (SYS-001 Rest), Versionsspalten | M2 |
 | 4 | Offline: Start ohne Server, Teilspiegel als Cache, Vorgangs-Warteschlange mit UUID | M3 |
 | 5 | Kalkulations-Engine kapseln (Datenklassen, StammdatenStand, Versionsstempel), Längenbilanz A ↔ B | M4 |
-| 6 | CAD-Engine-Schnittstelle versioniert, Zeitabbruch, Speichergrenze, Netzschutz im Messprozess | M5 |
+| 6 | CAD-Engine: Aufrufprotokoll und Fehlercodes festschreiben, Speichergrenze je Prozess, Speichermessung große Baugruppen | M5 |
 | 7 | Zentraler Dateispeicher nach SHA-256, Dokumentversionen, Speicherbereinigung | M6 |
 | 8 | Update-Service zentral, Programm-/Schema-Verträglichkeit, Monitoring/zentrale Protokolle | M7 |
 | 9 | Stabilisierung: Lasttest 50, Feldtest, Wiederherstellungsübung, Windows-Abnahme | M8 |
