@@ -2702,58 +2702,6 @@ def _merkmale_je_ende_trennen(merkmale, konturzuege, faces, zmin, zmax, tol):
             if zuege:
                 merkmale[(schl, g)] = dict(m, faces=flaechen[g], kanten=[e for zug in zuege for e in zug])
 
-BERUEHR_TOL = 1e-3       # mm: Achsabstand zweier Bohrungen gleichen Ø ab Ø − Toleranz gilt als „berühren sich“
-
-
-def _beruehrende_bohrungen_trennen(merkmale, faces):
-    """Zwei (oder mehr) Bohrungen gleichen Ø, die sich genau berühren (Achsabstand = Ø, Plan 24.12.2026 Paket 3.3),
-    teilen sich in der STEP einen Punkt bzw. eine Linie durch die Wand und kamen als ein Merkmal: eine Sonderkontur
-    in Form einer „8“. Der Laser schneidet zwei Kreise (zwei Einstiche); hier je Achse ein eigenes Merkmal mit seinen
-    Flächen und Kanten (Kante zu der Achse, auf deren Zylinder ihre Mitte liegt). Überlappende Bohrungen (Achsabstand
-    unter Ø − Toleranz) bleiben eine Kontur wie bisher."""
-    for schl, m in list(merkmale.items()):
-        if not m.get("durch") or not m["kanten"] or len(m["faces"]) < 2:
-            continue
-        achsen = []                 # [(gp_Cylinder, [Flächen])]
-        for f in m["faces"]:
-            z_ = _zylinder(faces.FindKey(f))
-            if z_ is None or abs(z_.Axis().Direction().Z()) > 0.99:
-                achsen = None
-                break
-            for a in achsen:
-                if gleiche_achse([a[0], z_]) and abs(a[0].Radius() - z_.Radius()) < 1e-3:
-                    a[1].append(f)
-                    break
-            else:
-                achsen.append((z_, [f]))
-        if not achsen or len(achsen) < 2 or len({round(a[0].Radius(), 3) for a in achsen}) > 1:
-            continue
-        r = achsen[0][0].Radius()
-        d0 = achsen[0][0].Axis().Direction()
-        if any(abs(abs(a[0].Axis().Direction().Dot(d0)) - 1) > 1e-6 for a in achsen):
-            continue
-
-        def abstand(z_, p):
-            return gp_Vec(z_.Axis().Location(), p).Crossed(_vec(z_.Axis().Direction())).Magnitude()
-        if any(abstand(a[0], b[0].Axis().Location()) < 2 * r - BERUEHR_TOL for i, a in enumerate(achsen)
-               for b in achsen[i + 1:]):
-            continue                # überlappend: eine Kontur
-        kanten = [[] for _ in achsen]
-        for e in m["kanten"]:
-            c = BRepAdaptor_Curve(TopoDS.Edge(e))
-            p = c.Value((c.FirstParameter() + c.LastParameter()) / 2)
-            treffer = [i for i, a in enumerate(achsen) if abs(abstand(a[0], p) - r) < 0.05]
-            if len(treffer) != 1:
-                kanten = None
-                break
-            kanten[treffer[0]].append(e)
-        if not kanten or not all(kanten):
-            continue
-        del merkmale[schl]
-        for i, (a, fl) in enumerate(achsen):
-            merkmale[(schl, "B", i)] = dict(m, faces=fl, kanten=kanten[i])
-
-
 def _profil_mit_loch(ws, tr, hoehe):
     """Volles Hohlprofil für _null_schnitte in einem Zug: Außenkontur als Fläche, Innenkonturen als Löcher, einmal
     über die Länge gezogen. Ersetzt Außenkörper minus Innenkörper: diese Differenz brauchte bei Ecken aus
@@ -4366,7 +4314,6 @@ def _profil_messen_kern(solid, datei="", koerper=1, netz=False, quer=None, vorga
         liste.append(d)
 
     _merkmale_je_ende_trennen(merkmale, konturzuege, faces, zmin, zmax, TOL_Z)
-    _beruehrende_bohrungen_trennen(merkmale, faces)
     for m in merkmale.values():
         kanten = m["kanten"]
         liste.aktuell = kanten
