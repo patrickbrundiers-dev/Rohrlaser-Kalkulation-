@@ -195,6 +195,47 @@ def _kanten_raster(poly):
     return r
 
 
+def _spannen(poly, x):
+    """Abschnitte [(t0, t1)], in denen die Linie x = konstant im Polygon [(t, x)] liegt (gerade/ungerade Regel)."""
+    ts = sorted(a[0] + (x - a[1]) * (b[0] - a[0]) / (b[1] - a[1]) for a, b in zip(poly, poly[1:] + poly[:1])
+                if (a[1] > x) != (b[1] > x))
+    return list(zip(ts[0::2], ts[1::2]))
+
+
+def _frei(t0, t1, belegt):
+    """Teile von [t0, t1] außerhalb der Abschnitte belegt."""
+    frei = [(t0, t1)]
+    for b0, b1 in belegt:
+        frei = [s for f0, f1 in frei for s in ((f0, min(f1, b0)), (max(f0, b1), f1)) if s[1] - s[0] > 1e-9]
+    return frei
+
+
+def _stirn_stuecke(stueck, t0, t1, z, ende_a, loch, loch_innen):
+    """loch, loch_innen: [(Zug [(t, x)], Rahmen (t_min, t_max, x_min, x_max))]. Stück (p0, p1, q0, q1) der Stirnfläche zwischen den Stellen t0..t1 des Außenumrisses ohne die Teile, die in
+    einem Loch am Ende liegen (Ausklinkung/Schlitz). Außen gilt der Lochrand außen, innen der innen (gleicher
+    Anteil der Kante wie im Mantel). Liegt kein Loch an, bleibt das Stück unverändert (gleiche Punkte); früher fiel
+    ein Stück nur ganz weg, wenn seine Mitte im Loch lag (Rand bis zu einem Stück daneben, Paket 3.4 24.12.2026)."""
+    p0, p1, q0, q1 = stueck
+    d = 1e-3 if ende_a else -1e-3
+
+    def belegt(ecke0, ecke1, liste):
+        xm = (z(*ecke0) + z(*ecke1)) / 2 + d
+        return sorted(s for q, r in liste if r[0] <= t1 and r[1] >= t0 and r[2] <= xm <= r[3] for s in _spannen(q, xm))
+    bo, bi = belegt(p0, p1, loch), belegt(q0, q1, loch_innen)
+    if not bo and not bi:
+        return [stueck]
+    fo, fi = _frei(t0, t1, bo), _frei(t0, t1, bi)
+    if len(fo) != len(fi):          # außen und innen verschieden geteilt: wie bisher nach der Mitte
+        tm = (t0 + t1) / 2
+        return [] if any(a <= tm <= b for a, b in bo) else [stueck]
+    lg = t1 - t0 or 1.0
+
+    def bei(a, b, t):
+        f = (t - t0) / lg
+        return a if f <= 0 else b if f >= 1 else (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
+    return [(bei(p0, p1, a0), bei(p0, p1, a1), bei(q0, q1, c0), bei(q0, q1, c1)) for (a0, a1), (c0, c1) in zip(fo, fi)]
+
+
 def _innen(pt, poly):
     """Punkt in Polygon (gerade/ungerade Regel)."""
     x, y = pt
@@ -908,6 +949,8 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
             xa, ua, va = ort(tm, xm, aussen)
             if not za(ua, va) - 1e-6 <= xm <= zb(ua, va) + 1e-6:
                 continue
+            if abs(b[1] - a[1]) < 1e-9 and min(abs(xm - za(ua, va)), abs(xm - zb(ua, va))) < 1e-6:
+                continue        # Kante auf der Stirn (Ausklinkung/Schlitz am Ende): dort ist das Loch offen
             dt, dx = b[0] - a[0], b[1] - a[1]
             nt, nx = (-dx * dreh, dt * dreh)          # links der Kante = Lochinneres bei ccw
             i = max(0, min(len(aussen) - 1, bisect.bisect_right(cum, tm) - 1))
@@ -920,30 +963,31 @@ def netz_rechnen(e, profil, laenge, naht_winkel=None, grenze=None, nasen_winkel=
             dreieck("K", pa, pb, qb, soll, f"kontur:{zeile}")
             dreieck("K", pa, qb, qa, soll, f"kontur:{zeile}")
     # Stirnflächen (Schnittflächen der Enden): Ring zwischen außen und innen bzw. volles Profil
+    loch_mit_rahmen = list(zip(loch, loch_rahmen))
+    loch_innen_rahmen = [(q, (min(p[0] for p in q), max(p[0] for p in q), min(p[1] for p in q), max(p[1] for p in q)))
+                         for q in loch_innen] if loch else []
     for art, z, soll in (("EA", za, (0, 0, -1)), ("EB", zb, (0, 0, 1))):
         ende = f"ende:{art[1].lower()}"
         if innen:
             n = len(aussen)
             for i in range(n):
                 p0, p1, q0, q1 = aussen[i], aussen[(i + 1) % n], innen[i], innen[(i + 1) % n]
+                stuecke = [(p0, p1, q0, q1)]
                 if loch:        # Ausklinkung / Schlitz am Ende: Stück der Stirnfläche im Loch weglassen
-                    tm = (cum[i] + cum[i + 1]) / 2
-                    xm = (z(*p0) + z(*p1)) / 2
-                    xm += 1e-3 if art == "EA" else -1e-3
-                    if any(r[0] <= tm <= r[1] and r[2] <= xm <= r[3] and _innen((tm, xm), q)
-                           for q, r in zip(loch, loch_rahmen)):
-                        continue
-                a0, a1 = _xyz(z(*p0), *p0), _xyz(z(*p1), *p1)
-                b0, b1 = _xyz(z(*q0), *q0), _xyz(z(*q1), *q1)
-                art_i = "GB" if i in gelb[art[1].lower()] else art     # 3D über der Grenze: gelb
-                h_ = fase_teil[art[1].lower()]
-                if h_:      # Fase nicht durch die ganze Wand: Fasenfläche bis h_, dahinter die ebene Stirnfläche
-                    m0, m1 = (_xyz(z(*q0), *_mitte(p0, q0, h_)), _xyz(z(*q1), *_mitte(p1, q1, h_)))
-                    dreieck(art_i, a0, a1, m1, soll, ende)
-                    dreieck(art_i, a0, m1, m0, soll, ende)
-                    a0, a1 = m0, m1
-                dreieck(art_i, a0, a1, b1, soll, ende)
-                dreieck(art_i, a0, b1, b0, soll, ende)
+                    stuecke = _stirn_stuecke(stuecke[0], cum[i], cum[i + 1], z, art == "EA", loch_mit_rahmen,
+                                             loch_innen_rahmen)
+                for p0, p1, q0, q1 in stuecke:
+                    a0, a1 = _xyz(z(*p0), *p0), _xyz(z(*p1), *p1)
+                    b0, b1 = _xyz(z(*q0), *q0), _xyz(z(*q1), *q1)
+                    art_i = "GB" if i in gelb[art[1].lower()] else art     # 3D über der Grenze: gelb
+                    h_ = fase_teil[art[1].lower()]
+                    if h_:      # Fase nicht durch die ganze Wand: Fasenfläche bis h_, dahinter die ebene Stirnfläche
+                        m0, m1 = (_xyz(z(*q0), *_mitte(p0, q0, h_)), _xyz(z(*q1), *_mitte(p1, q1, h_)))
+                        dreieck(art_i, a0, a1, m1, soll, ende)
+                        dreieck(art_i, a0, m1, m0, soll, ende)
+                        a0, a1 = m0, m1
+                    dreieck(art_i, a0, a1, b1, soll, ende)
+                    dreieck(art_i, a0, b1, b0, soll, ende)
         elif not qs.r:
             for a, b, c in _ohrschnitt(aussen):
                 dreieck(art, _xyz(z(*a), *a), _xyz(z(*b), *b), _xyz(z(*c), *c), soll, ende)

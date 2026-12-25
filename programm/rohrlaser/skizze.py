@@ -795,6 +795,12 @@ def umriss_kontur(e, n=36):
         r = _z(e.get("r")) if art in (RECHTECK, AUSKLINKUNG) else 0.0
         f = _z(e.get("fase")) if art in (RECHTECK, AUSKLINKUNG) else 0.0
         pts = _rechteck_fase(b_, h_, f) if f else _rechteck(b_, h_, r)
+        if art == AUSKLINKUNG and e.get("x") is None and (f or r) and len(pts) > 4:
+            # ohne Lage am Ende A (lagen): offen zur Stirn (−x), Radius bzw. Fase nur an den Ecken innen wie in der
+            # Rechnung (schneidweg.kontur: 2 Ecken). Bisher waren alle vier gerundet, die äußeren standen als
+            # Zipfel an der Stirn (Varianten-Matrix Paket 3.4, 24.12.2026). Mit Lage (Ende B, DXF über das Ende
+            # hinaus verlängert) bleibt die Form wie bisher
+            pts = [(-b_ / 2, -h_ / 2)] + _rechteck_innen(b_, h_, r, f) + [(-b_ / 2, h_ / 2)]
     elif art == POLYGON:
         pk = punkte(e.get("punkte"))
         cx = (max(x for x, _ in pk) + min(x for x, _ in pk)) / 2
@@ -877,6 +883,18 @@ def _rechteck(b, h, r, n=6):
                        (-b / 2 + r, -h / 2 + r, 180)):
         pts += [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in _bogen(a0, a0 + 90, n)]
     return pts
+
+
+def _rechteck_innen(b, h, r, f, n=6):
+    """Die beiden Ecken auf der +x-Seite eines Rechtecks b × h um die Mitte, gerundet (r) oder gefast (f), von
+    unten nach oben (Ausklinkung: Ecken innen)."""
+    u, v = b / 2, h / 2
+    if f:
+        f = min(f, b / 2, h / 2)
+        return [(u - f, -v), (u, -v + f), (u, v - f), (u - f, v)]
+    r = min(r, b / 2, h / 2)
+    return [(cx + r * math.cos(a), cy + r * math.sin(a)) for cx, cy, a0 in ((u - r, -v + r, -90), (u - r, v - r, 0))
+            for a in _bogen(a0, a0 + 90, n)]
 
 
 def _rechteck_fase(b, h, f):

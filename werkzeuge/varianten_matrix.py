@@ -72,6 +72,14 @@ def konturen(breite):
             ("Polygon", dict(art=sw.POLYGON, punkte=f"0,0; {2 * d:g},0; {d:g},{d:g}"), d / 2))
 
 
+def ende_konturen(flach):
+    """Konturen am Rohrende für eine ebene Wand der Breite flach [mm]: (Name, Eingabe ohne q/seite)."""
+    b = round(max(2.0, min(12.0, flach * 0.4)), 1)
+    return (("Ausklinkung", dict(art=sw.AUSKLINKUNG, l=2 * b, b=b, r=0.0)),
+            ("Ausklinkung R", dict(art=sw.AUSKLINKUNG, l=2 * b, b=b, r=round(b * 0.25, 2))),
+            ("Schlitz Ende", dict(art=sw.SCHLITZ, l=3 * b, b=round(b * 0.5, 2))))
+
+
 # ---------------------------------------------------------------------------------------------------- Netz-Größen
 def _dreiecke(n, art):
     p, t = n["p"], n["t"].get(art, ())
@@ -208,6 +216,18 @@ def faelle(nur=None):
                                         f"{' 3D' if d3 else ''}", gruppe="ende", name=name, profil=prof,
                                         kontur="Gehrung", ende=dict(winkel=w, achse=achse, **({"d3": True} if d3 else {})),
                                         d3=d3, winkel=w, seite=None, q=0.0))
+    # Konturen am Rohrende (Update-Plan 24.12.2026, Paket 3.4): Ausklinkung und Schlitz ohne Lage x beginnen am Ende
+    # A (skizze.lagen: Mitte = halbe Länge) und öffnen die Wand bis zur Stirn
+    for name, p in KASTEN:
+        for f in (0.0, 1.0, 3.0):
+            prof = dict(p, r_aussen=round(f * p["wand"], 3))
+            for seite in SEITEN:
+                breite = p["b"] if seite in ("vorne", "hinten") else p["a"]
+                flach = min(breite / 2 - prof["r_aussen"], breite / 2 - p["wand"] - max(prof["r_aussen"] - p["wand"], 0))
+                for kname, k in ende_konturen(2 * flach):
+                    out.append(dict(id=f"{name} r{prof['r_aussen']:g} {kname} {seite}", gruppe="rand", name=name,
+                                    profil=prof, kontur=kname, eingabe=dict(k, anzahl=1, q=0.0, seite=seite),
+                                    seite=seite, q=0.0))
     for name, p in OFFEN:
         for fl in sk.Querschnitt(rohr3d.mit_radius(p, {})).flaechen:
             for kname, k, halb in konturen(fl.breite / 2):
@@ -304,9 +324,15 @@ def pruefen(fall):
             befunde.append(f"I4 Lage: Loch nicht auf der Seite {fall['seite']} ({flaechen_abst - hoehe:+.3f} mm)")
         if abs(q_ist - abs(fall["q"])) > GRENZE_LAGE and fall["kontur"] != "Polygon":
             befunde.append(f"I4 Lage quer {q_ist:.3f} statt {abs(fall['q']):g} mm")
-    if abs(co[2] - ein["x"]) > GRENZE_LAGE and fall["kontur"] != "Polygon":
-        befunde.append(f"I4 Lage längs {co[2]:.3f} statt {ein['x']:g} mm")
-    werte["x_ab"] = round(co[2] - ein["x"], 4)
+    if fall["gruppe"] == "rand":        # am Ende: der Rand außen reicht von der Stirn (z = 0) bis zur Länge l
+        z0, z1 = min(min(a[2], b[2]) for a, b in aussen), max(max(a[2], b[2]) for a, b in aussen)
+        werte["z0"], werte["z1"] = round(z0, 4), round(z1, 4)
+        if abs(z0) > GRENZE_LAGE or abs(z1 - ein["l"]) > GRENZE_LAGE:
+            befunde.append(f"I4 Lage längs {z0:.3f} … {z1:.3f} statt 0 … {ein['l']:g} mm")
+    else:
+        if abs(co[2] - ein["x"]) > GRENZE_LAGE and fall["kontur"] != "Polygon":
+            befunde.append(f"I4 Lage längs {co[2]:.3f} statt {ein['x']:g} mm")
+        werte["x_ab"] = round(co[2] - ein["x"], 4)
     # I5 Schnittlänge (Rand außen, am Rundrohr innen maßhaltig)
     rand = sum(math.dist(a, b) for a, b in aussen)
     werte["rand"] = round(rand, 3)
