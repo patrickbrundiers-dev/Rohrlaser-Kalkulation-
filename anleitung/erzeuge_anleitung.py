@@ -1751,7 +1751,9 @@ def kapitel_angebote(i):
             "<i>Neu, ohne Bearbeiter</i>, <i>Angebote: Wiedervorlage fällig</i> (wie auf der Startseite), "
             "<i>Angebote: Versand nicht bestätigt</i>, <i>Bestellung ohne Auftrag</i> (beauftragt in den letzten "
             "60 Tagen, nur wenn das Programm schon Aufträge führt), <i>Technische Angaben fehlen</i> und "
-            "<i>Lieferantenangebot fehlt</i> (Materialanfrage versendet, Angebot noch Entwurf). Jede Anfrage steht "
+            "<i>Lieferantenangebot fehlt</i> (Materialanfrage versendet, Angebot noch Entwurf) und seit 0.9.823 "
+            "<i>Material: neuer Lieferantenpreis wirksam</i> (Lieferantenpreis mit <i>gültig ab</i>: am Stichtag "
+            "als heute fällig, danach noch 7 Tage; Öffnen springt zum Material auf der Seite Material). Jede Anfrage steht "
             "nur einmal. <i>Nur meine und unverteilte</i> zeigt, wofür ich (oder wen ich vertrete) zuständig bin, "
             "dazu alles ohne Bearbeiter. Doppelklick oder <b>Öffnen</b> springt zur Anfrage bzw. öffnet das Angebot.",
             "<b>Serverbetrieb</b>: Mit zentralem Server und Ablage am Server stehen Status und Verlauf der Anfragen "
@@ -4022,7 +4024,10 @@ def kapitel_angebot(i):
            "Einkauf und Material laut Schnittplan, Verschnitt, Stangen, Lieferlängen und die Ausnutzung als Balken "
            "(grün ab 85 %, gelb ab 70 %, sonst rot). Die Knöpfe darunter öffnen <i>Abmessung mit Schnittplan …</i>, "
            "<i>Preise der Abmessung …</i> und den <i>Lieferantenvergleich …</i>. Handling und Übernehmen stehen "
-           "zusammen in der Fußzeile.")
+           "zusammen in der Fußzeile. Im Lieferantenvergleich aus diesem Fenster fragt <b>Materialanfrage an …</b> "
+           "(seit 0.9.823) die Abmessung direkt beim markierten Lieferanten an (ohne Markierung beim Vorschlag), "
+           "mit allen Regeln der Rohr-Materialanfrage; der Knopf erscheint nur mit Schnittplan und ohne "
+           "Kundenmaterial.")
     i.bild("material_fenster", "Material je Abmessung", hoehe=85 * mm, legende=[
         (1, "<b>Querschnitt</b> des Profils (RP-Profile mit ihrer Kontur aus dem MegaCAD-Makro, seit 0.9.513 alle "
             "141 Profile der Bibliothek); der Mauszeiger auf "
@@ -4914,6 +4919,12 @@ def abschnitte_profirst_angebot(i):
             "nur ein Hinweis: Preis und Rechnung bleiben unverändert.",
             "<b>Original (Import) zeigen</b> (kurz: Original zeigen): Bei Teilen aus STEP/DXF legt das Häkchen die Konturen wie importiert "
             "gestrichelt grau über die bearbeitete Abwicklung.",
+            "<b>Verschneidungen</b> (seit 0.9.823): Gehört das Rohr zu einem Satz aus einer STEP-Baugruppe, zeigt "
+            "das Häkchen im Abwicklungs-Fenster die Linien, an denen die anderen Rohre des Satzes dieses Rohr "
+            "schneiden (Sattel, Stoß auf eine Fläche, Durchdringung), violett gestrichelt mit dem Namen des "
+            "Nachbarrohrs; der Tooltip des Häkchens nennt sie je Ende. Die Lage kommt aus der Einbaulage der "
+            "STEP-Datei. Nur Anzeige: Konturen, Enden und Preis ändern sich nicht. Ohne Satz oder ohne Nachbarn "
+            "ist das Häkchen grau.",
             "<b>Unsicher erkannt</b>: Merkmale, die der STEP-Import mit weniger als 90 % Sicherheit erkannt hat "
             "([[importanalyse]]), stehen im 3D und in der Abwicklung als gelber Kreis mit Fragezeichen an ihrer "
             "Stelle (ohne bekannte Seite als gelbe gestrichelte Linie über den Umfang). Maus darüber in der "
@@ -17827,7 +17838,17 @@ def kapitel_material(i):
            "Zuordnung, dann an der <b>Artikelnummer</b> (Materialnummer im Materialstamm) bzw. der "
            "<b>Bestellnummer</b> beim Lieferanten (Spalte <i>Bestellnummer (Lieferant)</i>, Lieferantenpreise), und "
            "erst danach an Bezeichnung, Maßen und Werkstoff. Zeigt eine Nummer auf mehrere Materialien, gilt sie "
-           "nicht (kein Raten).")
+           "nicht (kein Raten).",
+           "<b>Dubletten zusammenführen</b> (seit 0.9.823, Knopf <i>Mehr</i> → <i>Dubletten suchen und "
+           "zusammenführen …</i>): Das Fenster <i>Dubletten im Materialstamm</i> listet gleiche Abmessungen unter "
+           "verschiedenen Bezeichnungen (Rund-, Quadrat-, Rechteckrohr, Flachstahl, Ovale und Vieleck mit gleichen "
+           "Maßen, Wand und Radius; RP-, U-, L- und C-Profile nie) und gleiche Werkstoffe (Güte, Werkstoffnummer, "
+           "Norm, Rohrart, Dichte). <b>Behalten</b> wählt den Eintrag, der bleibt; die Vorschau zeigt vorher, was "
+           "geschieht, und nennt abweichende Rechenwerte (es gilt der Wert des behaltenen). <b>Zusammenführen</b> "
+           "legt beim behaltenen fehlende Preise, Lieferlängen, Lieferantenpreise und Materialstamm-Zeilen an (eine "
+           "vorhandene bleibt), setzt den Materialstamm der Dublette inaktiv, hängt gemerkte ERP-Zuordnungen um und "
+           "archiviert die Dublette. Bestehende Angebote rechnen unverändert weiter. Jeder Lauf steht in der "
+           "<b>Importhistorie</b> und lässt sich dort zurücknehmen.")
     i.text("<b>Lieferzeit aus dem ERP-Einkauf</b> (seit 0.9.460): Hat die EK-CSV eine Spalte <b>Liefertermin</b> "
            "(im ERP-Export <i>L-Termin</i>), rechnet das Programm je Kauf die zugesagte Lieferzeit = Liefertermin "
            "minus Kaufdatum (Erfassungsdatum) und zeigt je Material den Durchschnitt der letzten Monate "

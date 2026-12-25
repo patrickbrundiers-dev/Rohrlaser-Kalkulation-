@@ -8,7 +8,8 @@ Dringlichkeit in Gruppen. Keine eigene Fristenlogik (Plan Abschnitt 8): die Quel
   (anfrage_erkennung über AnfragenSeite.erkennung),
 - der Versandstand in der Akte (anfrage_aufgabe.versand: vorbereitet, nicht bestätigt, nicht gesendet),
 - die Wiedervorlage der Startseite (cockpit.wiedervorlagen, dieselben Einstellungen),
-- beauftragte Angebote ohne Auftrag (auftrag_angebote), offene Materialanfragen (materialanfragen.alle).
+- beauftragte Angebote ohne Auftrag (auftrag_angebote), offene Materialanfragen (materialanfragen.alle),
+- Lieferantenpreise mit „gültig ab“, die gerade wirksam geworden sind (Tabelle Lieferanten, Materialplan 2.1).
 
 Jede Anfrage steht höchstens einmal (die dringendste Gruppe gewinnt); Angebote stehen je Angebot. Nur lesen, ohne Qt."""
 import datetime
@@ -20,11 +21,13 @@ from . import cockpit
 GRUPPEN = (("faellig", "Überfällig oder heute fällig"), ("antwort", "Kunde hat geantwortet"),
            ("neu", "Neu, ohne Bearbeiter"), ("wiedervorlage", "Angebote: Wiedervorlage fällig"),
            ("versand", "Angebote: Versand nicht bestätigt"), ("bestellung", "Bestellung ohne Auftrag"),
-           ("technik", "Technische Angaben fehlen"), ("lieferant", "Lieferantenangebot fehlt"))
+           ("technik", "Technische Angaben fehlen"), ("lieferant", "Lieferantenangebot fehlt"),
+           ("preis", "Material: neuer Lieferantenpreis wirksam"))
 GRUPPE_TEXT = dict(GRUPPEN)
 _RANG = {k: i for i, (k, _t) in enumerate(GRUPPEN)}
 BESTELLUNG_TAGE = 60        # beauftragte Angebote ohne Auftrag: nur die der letzten so vielen Tage (ältere stammen
 #                             meist aus der Zeit vor dem Auftragsmodul)
+PREIS_TAGE = 7              # Lieferantenpreis mit „gültig ab“: so viele Tage ab dem Stichtag im Korb (Materialplan 2.1)
 
 
 def _datum(text):
@@ -125,6 +128,45 @@ def aus_materialanfragen(eintraege, vorgaenge, heute=None):
     return out
 
 
+def material_ziel(profil_id, werkstoff_id):
+    """Sprungziel „material:Profil;Werkstoff“ (Teile URL-kodiert, damit Leerzeichen und Sonderzeichen heil bleiben)."""
+    from urllib.parse import quote
+    return f"material:{quote(str(profil_id or ''), safe='')};{quote(str(werkstoff_id or ''), safe='')}"
+
+
+def material_aus_ziel(wert):
+    """(Profil, Werkstoff) aus dem Wert hinter „material:“."""
+    from urllib.parse import unquote
+    p, _, w = str(wert or "").partition(";")
+    return unquote(p), unquote(w)
+
+
+def aus_lieferantenpreisen(zeilen, heute=None, tage=PREIS_TAGE):
+    """Lieferantenpreise, deren „gültig ab“ in den letzten tage Tagen erreicht wurde (Stichtag heute: „heute
+    fällig“). Abgelaufene Preise (gültig bis überschritten) bleiben draußen. zeilen: Tabelle Lieferanten."""
+    from . import materialplattform as mp
+    heute = heute or datetime.date.today()
+    out = []
+    for z in zeilen:
+        ab = _datum(z.get("gueltig_ab"))
+        if ab is None or not (0 <= (heute - ab).days < tage) or not mp.gueltig(z, heute):
+            continue
+        lief = (z.get("lieferant") or "").strip() or "Lieferant"
+        preis = z.get("preis")
+        basis = z.get("basis") or ""
+        try:
+            preis_text = (f" ({f'{float(preis):.2f}'.replace('.', ',')} {basis}".rstrip() + ")"
+                          if preis not in (None, "") else "")
+        except (TypeError, ValueError):
+            preis_text = ""
+        wann = "ab heute" if ab == heute else f"seit {ab:%d.%m.}"
+        out.append(_eintrag("preis", f"Preis von {lief} gilt {wann}{preis_text}",
+                            f"Material {z.get('profil_id') or ''} · {z.get('werkstoff_id') or ''}",
+                            material_ziel(z.get("profil_id"), z.get("werkstoff_id")), faellig=ab,
+                            stufe=1 if ab == heute else 0))
+    return out
+
+
 def filtern(eintraege, ich="", vertreten=(), nur_meine=False):
     """Nur meine: Einträge, für die ich (oder ein Kollege, den ich vertrete) zuständig bin, und unverteilte."""
     if not nur_meine or not ich:
@@ -178,4 +220,10 @@ def sammeln(seite, heute=None):
     except Exception as f:          # noqa: BLE001
         fehler.append("Materialanfragen")
         protokoll.warnung(f"Heute zu erledigen: Materialanfragen nicht gelesen ({type(f).__name__}: {f})")
+    try:
+        from . import materialplattform as mp
+        out += aus_lieferantenpreisen(db.zeilen(mp.LIEFERANTEN_TABELLE), heute)
+    except Exception as f:          # noqa: BLE001
+        fehler.append("Lieferantenpreise")
+        protokoll.warnung(f"Heute zu erledigen: Lieferantenpreise nicht gelesen ({type(f).__name__}: {f})")
     return out, fehler

@@ -84,3 +84,4 @@ Z_GRUEN = "#2E7D32"          # Gravur, Biegelinien, „korrekt“
 Z_GELB = "#F2C200"           # unsicher / über Grenze (gelb in 2D und 3D)
 Z_BLAU = "#4E79A7"           # Teil ohne eigene Farbe
 Z_DUNKELBLAU = "#1F3864"     # Rohrkörper in Skizze und 3D
+Z_VERSCHNEIDUNG = "#8E44AD"  # Verschneidung mit einem Nachbarrohr des Satzes (Abwicklung, gestrichelt)

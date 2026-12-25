@@ -218,6 +218,7 @@ class MaterialBereich(QWidget):
         mm.addAction("Preisliste eines Lieferanten importieren (CSV/Excel) …", lambda: self.preisliste_importieren())
         mm.addAction("ERP-Einkauf (EK-CSV) einlesen …", lambda: self.erp_einlesen())
         mm.addAction("Profile und Werkstoffe aus dem EK anlegen …", lambda: self.erp_anlegen())
+        mm.addAction("Dubletten suchen und zusammenführen …", lambda: self.dubletten())
         mm.addSeparator()
         self.alle_box = mm.addAction("Alle Kombinationen Abmessung × Werkstoff zeigen")
         self.alle_box.setCheckable(True)
@@ -1175,6 +1176,16 @@ class MaterialBereich(QWidget):
                 self.f.meldung(f"Materialstamm: {st['neu']} Materialien neu, {st['nummern']} Artikelnummern "
                                "übernommen")
         self.neu_laden(erzwingen=True)
+        return d
+
+    def dubletten(self, stumm=None):
+        """Fenster „Dubletten im Materialstamm“ (material_dubletten_dialog, Ausbauplan 5.1). stumm (Tests): nur bauen,
+        das Fenster steht dann in self.dubletten_dialog."""
+        from .material_dubletten_dialog import DublettenDialog
+        d = DublettenDialog(self)
+        self.dubletten_dialog = d
+        if not (stumm if stumm is not None else getattr(self.f, "stumm", False)):
+            d.exec()
         return d
 
     def erp_anlegen(self, frage=True, still_wenn_leer=False):

@@ -638,6 +638,9 @@ def rueckgaengig(db, import_id, status="rückgängig gemacht"):
     if art == csv_import.ART_KUNDEN:
         from . import kunden_csv
         return kunden_csv.rueckgaengig(db, import_id, status)
+    from . import material_dubletten
+    if art == material_dubletten.ART:
+        return material_dubletten.rueckgaengig(db, import_id, status)
     return csv_import.rueckgaengig(db, import_id, status)
 
 

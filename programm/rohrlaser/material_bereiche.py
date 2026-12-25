@@ -271,9 +271,12 @@ def lieferzeit_erp(db, profil_id, werkstoff_id):
     return erp_preise.lieferzeit_text((g or {}).get("lieferzeit"))
 
 
-def lieferantenvergleich(seite, profil_id=None, werkstoff_id=None, bedarf=None, frage=True, eltern=None):
+def lieferantenvergleich(seite, profil_id=None, werkstoff_id=None, bedarf=None, frage=True, eltern=None, anfrage=None,
+                         dialog=None):
     """Lieferantenvergleich für das markierte Material (Materialübersicht oder Tabelle Lieferanten). Ergebnis:
-    (Liste aus material_stamm.angebote_fuer, Vorschlag) oder None."""
+    (Liste aus material_stamm.angebote_fuer, Vorschlag) oder None. anfrage(lieferant): Knopf „Materialanfrage an …“
+    (Materialplan 3.2, aus dem Material-Fenster eines Angebots); er schließt den Vergleich und fragt beim markierten
+    Lieferanten an (ohne Markierung beim Vorschlag). dialog(d) bedient das Fenster statt exec (Tests)."""
     if profil_id is None:
         z = seite.aktuelle() if seite.bereiche.currentWidget() is seite.bereich_seiten["Materialübersicht"] else None
         if z is None and "Lieferanten" in seite.bereich_seiten and getattr(
@@ -297,7 +300,7 @@ def lieferantenvergleich(seite, profil_id=None, werkstoff_id=None, bedarf=None, 
     zeilen = seite.db.zeilen(mp.LIEFERANTEN_TABELLE)
     alle = ms.angebote_fuer(zeilen, profil_id, werkstoff_id, kgm, bedarf)
     v = ms.lieferant_vorschlag(zeilen, profil_id, werkstoff_id, kgm, bedarf)
-    if not getattr(seite.f, "stumm", False) and frage:
+    if (not getattr(seite.f, "stumm", False) and frage) or dialog is not None:
         d = QDialog(eltern or seite)
         d.setWindowTitle(f"Lieferantenvergleich {profil_id} · {werkstoff_id}, Bedarf {bedarf:g} m")
         lay = QVBoxLayout(d)
@@ -316,9 +319,36 @@ def lieferantenvergleich(seite, profil_id=None, werkstoff_id=None, bedarf=None, 
         bb = QDialogButtonBox(QDialogButtonBox.Close)
         bb.button(QDialogButtonBox.Close).setText("Schließen")
         bb.rejected.connect(d.reject)
+        d.anfrage_an = None
+        if anfrage is not None:
+            k_anfrage = bb.addButton("Materialanfrage an …", QDialogButtonBox.ActionRole)
+            k_anfrage.setObjectName("primaer")
+            k_anfrage.setToolTip("Materialanfrage nur für diese Abmessung an den markierten Lieferanten (alle Regeln "
+                                 "der Rohr-Materialanfrage: Stangen je Staffel, EK-Artikelnummer, keine Dateien)")
+
+            def gewaehlt():
+                r = t.currentRow()
+                return alle[r]["lieferant"] if 0 <= r < len(alle) else (v or {}).get("lieferant")
+
+            def knopf_text():
+                lief = gewaehlt()
+                k_anfrage.setText(f"Materialanfrage an {lief} …" if lief else "Materialanfrage an …")
+                k_anfrage.setEnabled(bool(lief))
+
+            def anfragen():
+                d.anfrage_an = gewaehlt()
+                d.accept()
+            t.currentCellChanged.connect(lambda *_a: knopf_text())
+            k_anfrage.clicked.connect(anfragen)
+            if v is not None:
+                t.selectRow(next((i for i, a in enumerate(alle) if a["lieferant"] == v["lieferant"]), 0))
+            knopf_text()
+            d.k_anfrage = k_anfrage
         lay.addWidget(bb)
         d.resize(980, 380)
-        d.exec()
+        (dialog(d) if dialog else d.exec())
+        if anfrage is not None and d.anfrage_an:
+            anfrage(d.anfrage_an)
     return alle, v
 
 

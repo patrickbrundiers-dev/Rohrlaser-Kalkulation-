@@ -21,6 +21,16 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.823", "<b>Material und Abwicklung</b> (Update-Plan 24.12., Paket 5): „Heute zu erledigen“ meldet "
+                "Lieferantenpreise mit „gültig ab“ am Stichtag (danach noch 7 Tage), Öffnen springt zum Material. Im "
+                "Lieferantenvergleich des Material-Fensters fragt „Materialanfrage an …“ die Abmessung direkt beim "
+                "markierten Lieferanten an, mit allen Regeln der Rohr-Materialanfrage. Neu auf der Seite Material: "
+                "Dubletten (gleiche Abmessung oder gleicher Werkstoff unter anderer Bezeichnung) mit Vorschau "
+                "zusammenführen, rückgängig über die Importhistorie; bestehende Angebote rechnen unverändert. Die "
+                "Abwicklung zeigt mit dem Häkchen „Verschneidungen“, wo die anderen Rohre eines Satzes aus einer "
+                "STEP-Baugruppe das Rohr schneiden (nur Anzeige) [[material_datenbank]].",
+     "Stichtag im Heute-Korb, Materialanfrage aus dem Lieferantenvergleich, Dubletten zusammenführen, Verschneidungen "
+     "in der Abwicklung"],
     ["0.9.822", "<b>Genauere Profile und Konturen</b> (Update-Plan 24.12., Paket 3): U-Profile mit Flanschen dicker "
                 "als der Steg (Wandstärke max. bzw. UPN-Tabelle) rechnen Schnittlänge und Umfang mit beiden Dicken "
                 "(UPN 100: Schnitt 462 → 388 mm, Preis etwa −1 %; gespeicherte Positionen ändern sich erst beim "

@@ -1603,6 +1603,10 @@ class AnfragenSeite(QWidget):
                 seite.versand_bestaetigen()
         elif art == "anfrage":
             self.waehlen(wert)
+        elif art == "material" and hasattr(self.f, "material_zeigen"):   # Heute: Lieferantenpreis wirksam (2.1)
+            from . import heute_korb
+            profil_id, werkstoff_id = heute_korb.material_aus_ziel(wert)
+            self.f.material_zeigen(dict(profil_id=profil_id, werkstoff_id=werkstoff_id))
         elif art == "zusammen" and a:
             self.zusammenfuehren([wert] if wert else None)
         elif art == "kunde_ok" and a:

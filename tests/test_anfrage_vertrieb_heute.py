@@ -12,6 +12,8 @@ Anfrage und Arbeitskorb „Heute zu erledigen“.
   H5 Nur meine (mit Vertretung und unverteilten), Sortierung nach Dringlichkeit
   H6 Fenster: Größe mittel, Gruppen mit Zählern, nichts abgeschnitten, Öffnen springt zur Anfrage; eine kaputte Quelle
      lässt die anderen stehen
+  H7 Lieferantenpreis mit „gültig ab“ (Materialplan 2.1): am Stichtag „heute fällig“, danach noch PREIS_TAGE Tage im
+     Korb, Zukunft und abgelaufene nicht; Öffnen springt zum Material auf der Materialseite
 
 Aufruf: python werkzeuge/mit_pg.py -- python tests/test_anfrage_vertrieb_heute.py
 """
@@ -243,4 +245,39 @@ finally:
     db.angebote = alt_angebote
 assert fehler == ["Angebote"] and any(x["gruppe"] == "faellig" for x in eintraege), (fehler, eintraege)
 ok("Fenster: mittel, Gruppen mit Zählern, nichts abgeschnitten, Öffnen springt zur Anfrage, Quellen einzeln")
+
+# ---------------------------------------------------------------------------------------------- H7
+from rohrlaser import materialplattform as mp  # noqa: E402
+
+lz = [dict(profil_id="QR 40x40x3", werkstoff_id="S235-10219", lieferant="Nord", basis="€/m", preis=3.5,
+           gueltig_ab=tag(0)),
+      dict(profil_id="RR 42,4x2,0", werkstoff_id="S235-10219", lieferant="Süd", basis="€/kg", preis=1.25,
+           gueltig_ab=tag(-3)),
+      dict(profil_id="QR 40x40x3", werkstoff_id="S235-10219", lieferant="West", preis=4, gueltig_ab=tag(2)),
+      dict(profil_id="QR 40x40x3", werkstoff_id="S235-10219", lieferant="Ost", preis=4, gueltig_ab=tag(-hk.PREIS_TAGE)),
+      dict(profil_id="QR 40x40x3", werkstoff_id="S235-10219", lieferant="Alt", preis=4, gueltig_ab=tag(-1),
+           gueltig_bis=tag(-1)),
+      dict(profil_id="QR 40x40x3", werkstoff_id="S235-10219", lieferant="Ohne Datum", preis=4)]
+korb = hk.aus_lieferantenpreisen(lz, HEUTE)
+assert [(x["was"], x["stufe"]) for x in korb] == [("Preis von Nord gilt ab heute (3,50 €/m)", 1),
+                                                   (f"Preis von Süd gilt seit {HEUTE - datetime.timedelta(3):%d.%m.}"
+                                                    " (1,25 €/kg)", 0)], korb
+assert all(x["gruppe"] == "preis" and not x["wer"] for x in korb)
+assert hk.material_aus_ziel(korb[1]["ziel"].partition(":")[2]) == ("RR 42,4x2,0", "S235-10219"), korb[1]["ziel"]
+assert QUrl(korb[1]["ziel"]).isValid()
+db.neu(mp.LIEFERANTEN_TABELLE, dict(profil_id="QR 40x40x3", werkstoff_id="S235-10219", lieferant="Stahl Nord",
+                                    basis="€/m", preis=3.75, laenge=6000, gueltig_ab=tag(0)))
+eintraege, fehler = hk.sammeln(seite)
+preis = [x for x in eintraege if x["gruppe"] == "preis"]
+assert not fehler and len(preis) == 1 and preis[0]["was"].startswith("Preis von Stahl Nord gilt ab heute"), preis
+dlg = seite.heute_zeigen(stumm=True)
+g = next(dlg.liste.topLevelItem(i) for i in range(dlg.liste.topLevelItemCount())
+         if dlg.liste.topLevelItem(i).text(0).startswith("Material: neuer Lieferantenpreis wirksam (1)"))
+dlg.liste.setCurrentItem(g.child(0))
+seite._link(QUrl(dlg.oeffnen()))
+m = fenster.material
+assert fenster.reiter.currentWidget() is m
+akt = m.aktuelle()
+assert akt and (akt["profil_id"], akt["werkstoff_id"]) == ("QR 40x40x3", "S235-10219"), akt
+ok("Lieferantenpreis am Stichtag im Korb (7 Tage), Zukunft/abgelaufen nicht, Öffnen springt zum Material")
 print("Alle Prüfungen bestanden.")

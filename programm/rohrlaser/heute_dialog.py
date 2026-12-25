@@ -106,7 +106,8 @@ class HeuteDialog(QDialog):
                 erstes = erstes or it
             g.setExpanded(True)
         n = sum(len(x[2]) for x in gruppen)
-        self.kopf.setText(f"<b>{n} Aufgabe{'n' if n != 1 else ''}</b> aus Anfragen, Angeboten und Materialanfragen, "
+        self.kopf.setText(f"<b>{n} Aufgabe{'n' if n != 1 else ''}</b> aus Anfragen, Angeboten, Materialanfragen und "
+                          "Lieferantenpreisen, "
                           "die dringendsten zuerst." if n else "Alles erledigt.")
         if self.fehler:
             self.kopf.setText(self.kopf.text() + f" <span style='color:{stil.farbe(design.ROT).name()}'>! Nicht "

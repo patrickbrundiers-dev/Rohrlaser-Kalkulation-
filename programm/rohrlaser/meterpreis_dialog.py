@@ -671,8 +671,9 @@ class MeterpreisDialog(QDialog):
         r = self.zeile() if r is None else r
         return self.schliessen_mit("zuweisen", self.gruppen[r]) if r >= 0 else False
 
-    def lieferantenvergleich(self, r=None, frage=True):
-        """Lieferantenvergleich der Abmessung mit dem Bedarf laut Schnittplan (ohne Plan: Meter der Teile)."""
+    def lieferantenvergleich(self, r=None, frage=True, dialog=None):
+        """Lieferantenvergleich der Abmessung mit dem Bedarf laut Schnittplan (ohne Plan: Meter der Teile).
+        dialog(d) bedient das Vergleichsfenster statt exec (Tests)."""
         r = self.zeile() if r is None else r
         m = getattr(getattr(self.seite, "f", None), "material", None)
         if r < 0 or m is None:
@@ -680,8 +681,12 @@ class MeterpreisDialog(QDialog):
         g = self.gruppen[r]
         from . import material_bereiche
         bedarf = g.get("meter") or g.get("teile_m") or None
+        # Materialplan 3.2: Anfrage direkt an einen Lieferanten des Vergleichs, wie „Materialanfrage nur für diese
+        # Abmessung“ (nur mit Schnittplan und Eigenmaterial)
+        anfrage = (lambda lief: self.schliessen_mit("anfrage", dict(g, lieferant=lief))) \
+            if g["stangen"] and not g["kunde"] else None
         return material_bereiche.lieferantenvergleich(m, g["profil"], self.werkstoffe[r].currentText(), bedarf,
-                                                      frage=frage, eltern=self)
+                                                      frage=frage, eltern=self, anfrage=anfrage, dialog=dialog)
 
     def kontextmenue(self, r, wo):
         if self.seite is None or not 0 <= r < len(self.gruppen):
