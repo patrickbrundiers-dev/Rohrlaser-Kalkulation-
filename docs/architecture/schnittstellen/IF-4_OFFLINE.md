@@ -24,6 +24,18 @@ der Datei 1, festgelegt 25.12.2026):
   Knopf ohne Neustart (`server_dialog.notbetrieb_wechseln`).
 - Grenze: nur Feldänderungen (Feld, Position, Angebotskopf), kein Anlegen und Löschen.
 
+Teilspiegel (Serverbetrieb-Plan Paket S4, eigener PR; Format 1, festgelegt 25.12.2026):
+
+- Je Platz in `Daten/Notbetrieb/Spiegel` ein Vollspiegel (`pg_dump`, einmal am Tag je Platz versetzt 6–10 Uhr,
+  spätestens nach 26 h) plus Teilspiegel `teil_<Zeit>.json.gz`: `{format, voll (Name des Vollspiegels), nr, vorher,
+  zeit, angebote: [{uid, inhalt (wie teilen.angebot_inhalt, ohne IDs), netze (base64 je Positionsindex)}],
+  geloescht: [uid], tabellen: {Name: {spalten, zeilen}}}`; daneben `.json` mit `bytes`, `sha256`, `voll`.
+- Erkennung: Angebote am Änderungszähler `angebot_aenderungen` plus md5 der Staffeln/Stufen, Stammdaten-Tabellen an
+  `pg_stat_user_tables` (Änderungen höchstens verspätet, nie verloren). Stand je Platz in `spiegel_stand.json`
+  (id → [uid, Zähler, Staffeln, Stufen]): Grundlage für den späteren lokalen Cache je Platz (M3.1).
+- Konflikte bleiben sichtbar (beide Fassungen als Datei, Entscheidung von Hand); ein beschädigter Teil beendet die
+  Kette.
+
 Geplant (M3): die Offline-Warteschlange erweitert dieses Format um Anlegen und Löschen (neue Werte für `art`, Objekt
 mit Basis-Version und Inhalt) und hebt es auf Version 2.0; `id` bleibt der Schlüssel für „genau einmal“. Dazu Start
 ohne Server mit Teilspiegel (S4).
