@@ -720,9 +720,19 @@ def profil(k):
 
 
 def profil_tiefe(k):
-    """Größte Überlappung, die ein Ende erlauben kann [mm] (Tiefe des Verlaufs)."""
-    p = _PROFIL.get(k)
-    return max(p) if p else 0.0
+    """Größte Überlappung, die ein Ende erlauben kann [mm] (Tiefe des Verlaufs). Je Schlüssel gemerkt: die
+    Vorprüfung in optimierung.passt fragt dieselben Enden hunderttausendfach (Update-Plan 24.12., Paket 1; ein Verlauf
+    im Register ändert sich nie, setdefault)."""
+    w = _PROFIL_TIEFE.get(k)
+    if w is None:
+        p = _PROFIL.get(k)
+        if not p:
+            return 0.0
+        w = _PROFIL_TIEFE[k] = max(p)
+    return w
+
+
+_PROFIL_TIEFE = {}
 
 
 def trennung(gk, abstand, k_b, r1, k_a, r2):

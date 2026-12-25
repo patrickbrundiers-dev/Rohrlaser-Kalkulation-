@@ -683,10 +683,11 @@ def passt(g, teile):
     laenge = g.endbeschnitt + sum(t.laenge for t in teile) + (g.kerf if teile else 0)
     # jede Trennung ist mindestens ein Schnittverlust abzüglich der größtmöglichen Überlappung der Gehrungen
     # (mindestbedarf): passt es selbst so nicht, muss nicht angeordnet werden
-    ueber = sum(gehrung_tiefe(g, t.a_gehrung) + gehrung_tiefe(g, t.b_gehrung) for t in teile
-                if t.a_gehrung or t.b_gehrung) if g.querschnitt else 0.0
     if g.kontur_geo:
         ueber = sum(_tiefe(g, t, "a") + _tiefe(g, t, "b") for t in teile)
+    else:
+        ueber = sum(gehrung_tiefe(g, t.a_gehrung) + gehrung_tiefe(g, t.b_gehrung) for t in teile
+                    if t.a_gehrung or t.b_gehrung) if g.querschnitt else 0.0
     if laenge + (len(teile) - 1) * g.kerf - ueber > g.luft + EPS:
         return False
     if not vertraeglich(g, teile):
@@ -722,8 +723,19 @@ def _tiefe(g, t, seite):
     k = t.a_kontur if seite == "a" else t.b_kontur
     if not k:
         return geh
-    from . import endkontur
-    return max(geh, endkontur.profil_tiefe(k))
+    return max(geh, _endkontur().profil_tiefe(k))
+
+
+def _endkontur():
+    """endkontur erst beim ersten Bedarf laden (Kreisimport), danach ohne Importmaschine (Paket 1, 24.12.)."""
+    global _ENDKONTUR
+    if _ENDKONTUR is None:
+        from . import endkontur
+        _ENDKONTUR = endkontur
+    return _ENDKONTUR
+
+
+_ENDKONTUR = None
 
 
 # ------------------------------------------------------------------ Packverfahren
