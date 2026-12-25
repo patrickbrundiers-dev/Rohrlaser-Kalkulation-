@@ -599,108 +599,123 @@ def main(argv=None):
             erster_start(o)
         from . import datenspeicher, server_betrieb
         notbetrieb_anmeldung = None         # Plan B (02.12.2026): Offline-Anmeldung -> Notbetrieb statt Server
+        wechsel = None                      # S2: Wechsel in den Notbetrieb ohne Neustart (Hauptfenster neu)
         while True:
-            server = datenspeicher.art(o.datei) == datenspeicher.SERVER     # Serverversion: zentrale Datenbank
-            try:
-                if server and notbetrieb_anmeldung is not None:
-                    from . import server_dialog
-                    db = server_dialog.notbetrieb_oeffnen(o.datei.parent, notbetrieb_anmeldung)
-                    server = False          # ab hier lokale Datenbank (Notbetrieb), Fehler wie lokal behandeln
-                else:
-                    if server and not server_betrieb.angemeldet():
+            while True:
+                server = datenspeicher.art(o.datei) == datenspeicher.SERVER     # Serverversion: zentrale Datenbank
+                try:
+                    if server and notbetrieb_anmeldung is not None:
                         from . import server_dialog
-                        server_betrieb.heben_fragen = server_dialog.heben_fragen
-                        erg = server_dialog.anmelden_beim_start(o.datei)
-                        if not erg:
-                            protokoll.info("Anmeldung am Server abgebrochen – Programm beendet")
-                            return 0
-                        if isinstance(erg, dict):           # Server/Netz weg: Notbetrieb gewählt
-                            notbetrieb_anmeldung = erg
-                            continue
-                    with umstellung_anzeigen(o.datei):
-                        db = Datenbank(o.datei)
-                from . import dokumente_sicherung     # Schritt 4: Angebotsdokumente mit der Sicherung
-                db.dokumente_ablage = lambda d=db, v=o.ablage: dokumente_sicherung.ablage(d, v)
-                sicherung = db.sicherung_heute(hintergrund=True)     # große Datei: Start wartet nicht darauf
-                protokoll.kopfzeile(VERSION, db.einstellung("benutzer_kuerzel"), getattr(db.con, "art", "sqlite"))
-                if getattr(sys, "frozen", False):
-                    orte.merken(o)      # damit eine neue Kopie des Programms diese Daten findet
-                break
-            except Exception as e:
-                if notbetrieb_anmeldung is not None:    # Notbetrieb ließ sich nicht öffnen: zurück zur Anmeldung
-                    protokoll.info(f"Notbetrieb nicht möglich: {e}")
-                    QMessageBox.warning(None, NAME, f"Der Notbetrieb ist nicht möglich:\n\n{fehler_text(e)}")
-                    notbetrieb_anmeldung = None
-                    server_betrieb.abmelden()
-                    continue
-                if server:          # Server nicht erreichbar, Anmeldung abgelehnt, Version passt nicht
-                    from . import server_dialog
-                    protokoll.info(f"Server nicht bereit: {e}")
-                    k_pw = (server_betrieb._anmeldung.get("kuerzel"), server_betrieb._anmeldung.get("passwort"))
-                    server_betrieb.abmelden()
-                    wahl = server_dialog.fehler_beim_start(o.datei, e)
-                    if wahl == "notbetrieb":
-                        from . import notbetrieb
-                        try:
-                            notbetrieb_anmeldung = server_dialog.notbetrieb_anmelden(o.datei.parent, *k_pw)
-                        except notbetrieb.NotbetriebFehler as f:
-                            QMessageBox.warning(None, NAME, fehler_text(f))
-                    elif wahl != "nochmal":
+                        db = server_dialog.notbetrieb_oeffnen(o.datei.parent, notbetrieb_anmeldung)
+                        server = False          # ab hier lokale Datenbank (Notbetrieb), Fehler wie lokal behandeln
+                    else:
+                        if server and not server_betrieb.angemeldet():
+                            from . import server_dialog
+                            server_betrieb.heben_fragen = server_dialog.heben_fragen
+                            erg = server_dialog.anmelden_beim_start(o.datei)
+                            if not erg:
+                                protokoll.info("Anmeldung am Server abgebrochen – Programm beendet")
+                                return 0
+                            if isinstance(erg, dict):           # Server/Netz weg: Notbetrieb gewählt
+                                notbetrieb_anmeldung = erg
+                                continue
+                        with umstellung_anzeigen(o.datei):
+                            db = Datenbank(o.datei)
+                    from . import dokumente_sicherung     # Schritt 4: Angebotsdokumente mit der Sicherung
+                    db.dokumente_ablage = lambda d=db, v=o.ablage: dokumente_sicherung.ablage(d, v)
+                    sicherung = db.sicherung_heute(hintergrund=True)     # große Datei: Start wartet nicht darauf
+                    protokoll.kopfzeile(VERSION, db.einstellung("benutzer_kuerzel"), getattr(db.con, "art", "sqlite"))
+                    if getattr(sys, "frozen", False):
+                        orte.merken(o)      # damit eine neue Kopie des Programms diese Daten findet
+                    break
+                except Exception as e:
+                    if notbetrieb_anmeldung is not None:    # Notbetrieb ließ sich nicht öffnen: zurück zur Anmeldung
+                        protokoll.info(f"Notbetrieb nicht möglich: {e}")
+                        QMessageBox.warning(None, NAME, f"Der Notbetrieb ist nicht möglich:\n\n{fehler_text(e)}")
+                        notbetrieb_anmeldung = None
+                        server_betrieb.abmelden()
+                        continue
+                    if server:          # Server nicht erreichbar, Anmeldung abgelehnt, Version passt nicht
+                        from . import server_dialog
+                        protokoll.info(f"Server nicht bereit: {e}")
+                        k_pw = (server_betrieb._anmeldung.get("kuerzel"), server_betrieb._anmeldung.get("passwort"))
+                        server_betrieb.abmelden()
+                        wahl = server_dialog.fehler_beim_start(o.datei, e)
+                        if wahl == "notbetrieb":
+                            from . import notbetrieb
+                            try:
+                                notbetrieb_anmeldung = server_dialog.notbetrieb_anmelden(o.datei.parent, *k_pw)
+                            except notbetrieb.NotbetriebFehler as f:
+                                QMessageBox.warning(None, NAME, fehler_text(f))
+                        elif wahl != "nochmal":
+                            return 1
+                        continue
+                    if not oeffnen_fehlgeschlagen(o, e):
                         return 1
-                    continue
-                if not oeffnen_fehlgeschlagen(o, e):
-                    return 1
-        if db.server is not None:
-            protokoll.info(db.server.text())
-            if db.server.meldung:       # nur lesen (andere Programmversion, Leserecht) oder gerade umgestellt
-                QMessageBox.information(None, NAME, db.server.meldung)
-        tempo.start_marke("Stil und Lizenz")
-        from . import stil
-        stil.anwenden(app, db.einstellung("ansicht_thema"), db.einstellung("ansicht_schrift"),
-                      db.einstellung("ansicht_dichte"))
-        stelle = lizenz_pruefen(o, db)
-        tempo.start_marke("Anmeldung Hauptadmin/Admin")
-        from .anmelde_fenster import hauptadmin_beim_start
-        if not hauptadmin_beim_start(stelle, protokoll=protokoll.info):   # Hauptadmin-Lizenz: erst anmelden
-            protokoll.info("Hauptadmin-Anmeldung abgebrochen – Programm beendet")
+            if db.server is not None:
+                protokoll.info(db.server.text())
+                if db.server.meldung:       # nur lesen (andere Programmversion, Leserecht) oder gerade umgestellt
+                    QMessageBox.information(None, NAME, db.server.meldung)
+            tempo.start_marke("Stil und Lizenz")
+            from . import stil
+            stil.anwenden(app, db.einstellung("ansicht_thema"), db.einstellung("ansicht_schrift"),
+                          db.einstellung("ansicht_dichte"))
+            if wechsel is None:     # beim Wechsel in den Notbetrieb gelten Lizenz und Admin-Anmeldung weiter
+                stelle = lizenz_pruefen(o, db)
+                tempo.start_marke("Anmeldung Hauptadmin/Admin")
+                from .anmelde_fenster import hauptadmin_beim_start
+                if not hauptadmin_beim_start(stelle, protokoll=protokoll.info):   # Hauptadmin-Lizenz: erst anmelden
+                    protokoll.info("Hauptadmin-Anmeldung abgebrochen – Programm beendet")
+                    if sicherung is not None:
+                        sicherung.warten()
+                    db.schliessen()
+                    return 0
+                try:
+                    from .lizenz_dialog import admin_beim_start
+                    admin_beim_start(stelle)                # Admin-Lizenz: Passwort, sonst ohne Admin-Rechte
+                except Exception:       # noqa: BLE001
+                    from . import protokoll
+                    protokoll.info("Admin-Passwort-Abfrage fehlgeschlagen (ohne Admin-Rechte weiter):\n"
+                                   + traceback.format_exc())
+            tempo.start_marke("Hauptfenster: Grundaufbau")
+            f = Hauptfenster(db, programmordner(), orte=o, lizenz=stelle)
+            tempo.start_marke("Benutzer-Anmeldung")
+            if not f.anmeldung_beim_start():         # Benutzer und Rollen (Paket 6): Anmeldung, wenn eingeschaltet
+                protokoll.info("Benutzer-Anmeldung abgebrochen – Programm beendet")
+                if sicherung is not None:
+                    sicherung.warten()
+                db.schliessen()
+                return 0
+            f.starten()
             if sicherung is not None:
-                sicherung.warten()
-            db.schliessen()
-            return 0
-        try:
-            from .lizenz_dialog import admin_beim_start
-            admin_beim_start(stelle)                # Admin-Lizenz: Passwort, sonst ohne Admin-Rechte
-        except Exception:       # noqa: BLE001
-            from . import protokoll
-            protokoll.info("Admin-Passwort-Abfrage fehlgeschlagen (ohne Admin-Rechte weiter):\n" + traceback.format_exc())
-        tempo.start_marke("Hauptfenster: Grundaufbau")
-        f = Hauptfenster(db, programmordner(), orte=o, lizenz=stelle)
-        tempo.start_marke("Benutzer-Anmeldung")
-        if not f.anmeldung_beim_start():         # Benutzer und Rollen (Paket 6): Anmeldung, wenn eingeschaltet
-            protokoll.info("Benutzer-Anmeldung abgebrochen – Programm beendet")
-            if sicherung is not None:
-                sicherung.warten()
-            db.schliessen()
-            return 0
-        f.starten()
-        if sicherung is not None:
-            f.sicherung_beobachten(sicherung)
-        if absturz is not None:
-            protokoll.info("Unterbrochenes Update zurückgenommen" + (": " + "; ".join(absturz) if absturz else ""))
-            f.meldung("Ein unterbrochenes Update wurde zurückgenommen, das Programm ist auf dem vorigen Stand."
-                      if not absturz else "Ein unterbrochenes Update ließ sich nicht ganz zurücknehmen (Protokoll). "
-                      "Bitte das Setup neu installieren; die Daten bleiben.", fehler=bool(absturz))
-        if a.nach_update:
-            f.meldung(NACH_UPDATE_TEXT[a.nach_update].format(stand=update.stand_text(f.updater.lokal)),
-                      fehler=a.nach_update != "ok")
-        if unterbrochen is not None:
-            f.meldung(laufwaechter.text_unterbrochen(unterbrochen, reste))
-        code = app.exec()
-        ausstehend = f.updater.ausstehend
-        if not sitzung.erledigt:
-            if sicherung is not None:
-                sicherung.warten()          # tägliche Sicherung zu Ende schreiben, nie halb liegen lassen
-            db.schliessen()
+                f.sicherung_beobachten(sicherung)
+            if absturz is not None:
+                protokoll.info("Unterbrochenes Update zurückgenommen" + (": " + "; ".join(absturz) if absturz else ""))
+                f.meldung("Ein unterbrochenes Update wurde zurückgenommen, das Programm ist auf dem vorigen Stand."
+                          if not absturz else "Ein unterbrochenes Update ließ sich nicht ganz zurücknehmen (Protokoll). "
+                          "Bitte das Setup neu installieren; die Daten bleiben.", fehler=bool(absturz))
+            if a.nach_update:
+                f.meldung(NACH_UPDATE_TEXT[a.nach_update].format(stand=update.stand_text(f.updater.lokal)),
+                          fehler=a.nach_update != "ok")
+            if unterbrochen is not None:
+                f.meldung(laufwaechter.text_unterbrochen(unterbrochen, reste))
+            code = app.exec()
+            ausstehend = f.updater.ausstehend
+            if not sitzung.erledigt:
+                if sicherung is not None:
+                    sicherung.warten()          # tägliche Sicherung zu Ende schreiben, nie halb liegen lassen
+                try:
+                    db.schliessen()
+                except Exception as e:          # noqa: BLE001 - beim Wechsel ist der Server weg: weiter in den Notbetrieb
+                    if not f.__dict__.get("wechsel"):
+                        raise
+                    protokoll.warnung(f"Serverdatenbank beim Wechsel in den Notbetrieb nicht sauber geschlossen: {e}")
+            wechsel = None if sitzung.erledigt or ausstehend else f.__dict__.get("wechsel")
+            if not wechsel:
+                break
+            protokoll.info("Wechsel in den Notbetrieb ohne Neustart (Server nicht erreichbar)")
+            notbetrieb_anmeldung, sicherung, db = wechsel["notbetrieb"], None, None
+            server_betrieb.abmelden()
     finally:
         if not sitzung.erledigt:
             sperre.freigeben()

@@ -19592,7 +19592,13 @@ def kapitel_admin_datenbank(i):
             "die Datenbank dieses PCs bei Bedarf neu. Die Statuszeile meldet den Abbruch und die Wiederkehr.",
             "Eine Eingabe, die gerade nicht gespeichert werden kann, geht nicht verloren: Sie bleibt sichtbar, wird "
             "gemerkt und gespeichert, sobald die Datenbank wieder erreichbar ist (in der Reihenfolge der Eingabe). "
-            "Hat jemand dasselbe Feld inzwischen geändert, kommt die Rückfrage <i>Inzwischen geändert</i>.")
+            "Hat jemand dasselbe Feld inzwischen geändert, kommt die Rückfrage <i>Inzwischen geändert</i>.",
+            "Seit 0.9.828 stehen solche gemerkten Eingaben zusätzlich als Datei im Datenordner "
+            "(<i>ausstehende_eingaben.json</i>). Sie überstehen damit auch einen Absturz oder das Beenden ohne "
+            "Server und werden beim nächsten Start nachgetragen (beim Beenden nennt das Programm ihre Zahl). Steht der "
+            "Wert schon in der Datenbank, wird nichts "
+            "doppelt gespeichert. Eingaben, die nach der Rückfrage verworfen wurden, stehen mit Grund in "
+            "<i>verworfene_eingaben.jsonl</i>.")
     i.abschnitt("Zentraler Server (Serverversion)", marke="admin_server")
     i.text("Statt jeder PC mit eigener Datenbank und Abgleich über den gemeinsamen Ordner können alle Arbeitsplätze "
            "mit <b>einer zentralen Datenbank</b> auf einem Server-Rechner im Firmennetz arbeiten (ausgelegt für 10 "
@@ -19680,6 +19686,10 @@ def kapitel_admin_datenbank(i):
             "· Stand … · n nicht übertragen</b>. Nicht möglich bis zur Rückkehr des Servers: Angebote der Kollegen "
             "live, endgültige Nummern, Benutzer und Rechte, Übergaben und Notizen. Ein Notbetrieb gehört einem "
             "Kürzel; er wird beim nächsten Start wieder geöffnet, nie durch einen neueren Spiegel ersetzt. "
+            "Fällt der Server <b>während der Arbeit</b> aus, muss das Programm seit 0.9.828 nicht neu gestartet "
+            "werden: Nach 2 Minuten ohne Server bietet die Meldung <i>Im Notbetrieb weiterarbeiten …</i> an (auch "
+            "in der Statusanzeige unten rechts). Nach der Rückfrage schließt sich das Fenster und öffnet sich im "
+            "Notbetrieb neu, mit der laufenden Anmeldung. Gewechselt wird nie von selbst. "
             "Ist der Server wieder da, fragt das Programm nach der Anmeldung <i>Änderungen übertragen?</i> (auch "
             "über die Statusanzeige unten rechts oder <i>Daten und Sicherung → Datenbank … → Server, Netz und Notbetrieb …</i>). "
             "Übertragen wird je Angebot: neue bekommen die endgültige Nummer vom Server, geänderte ersetzen das "

@@ -100,8 +100,9 @@ def zustand(fenster):
             kurz, farbe = f"● Server verbunden ({s.name or s.host})", GRUEN
         else:
             kurz, farbe = "● Server nicht erreichbar – Eingaben werden nachgetragen", ROT
-            zeilen.append("Gespeichertes liegt sicher am Server. Bleibt der Server weg: Programm beenden und beim "
-                          "Start „Im Notbetrieb arbeiten“ wählen.")
+            zeilen.append("Gespeichertes liegt sicher am Server; Eingaben seit dem Abbruch sind auf diesem PC gemerkt "
+                          "(auch als Datei) und werden nachgetragen. Bleibt der Server weg: „Im Notbetrieb "
+                          "weiterarbeiten …“ (hier oder nach 2 Minuten in der Meldung), ohne Neustart.")
         z = notbetrieb.zustand(daten)
         if z is not None:
             kurz, farbe = "● Notbetrieb: Übertragung ausstehend", ORANGE
@@ -197,11 +198,14 @@ def status_dialog(fenster):
     kurz, _farbe, zeilen = zustand(fenster)
     m = QMessageBox(QMessageBox.Information, "Server, Netz und Notbetrieb", kurz, parent=fenster)
     m.setInformativeText("\n".join(zeilen))
-    spiegel = uebertragen = None
+    spiegel = uebertragen = wechseln = None
     if fenster.db.server is not None:
         spiegel = m.addButton("Spiegel jetzt erstellen", QMessageBox.ActionRole)
         if notbetrieb.zustand(daten_ordner(fenster)) is not None:
             uebertragen = m.addButton("Änderungen übertragen …", QMessageBox.ActionRole)
+        verbunden = bool(getattr(getattr(fenster.db.con, "v", None), "zustand", {}).get("verbunden", True))
+        if not verbunden and notbetrieb.moeglich(daten_ordner(fenster)):     # S2: ohne Neustart
+            wechseln = m.addButton("Im Notbetrieb weiterarbeiten …", QMessageBox.ActionRole)
     m.addButton(QMessageBox.Close)
     if getattr(fenster, "stumm", False):
         return m
@@ -211,6 +215,10 @@ def status_dialog(fenster):
             fenster.meldung("Spiegel für den Notbetrieb wird im Hintergrund erstellt.")
     elif uebertragen is not None and m.clickedButton() is uebertragen:
         uebertragen_dialog(fenster)
+    elif wechseln is not None and m.clickedButton() is wechseln:
+        from . import server_dialog
+        if server_dialog.notbetrieb_wechseln(fenster):
+            return m
     status_zeigen(fenster)
     return m
 

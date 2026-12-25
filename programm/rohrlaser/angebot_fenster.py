@@ -3985,16 +3985,18 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             else:
                 pv[pid] = self.db.position_aendern(pid, feld, wert, version=version, erwartet=erwartet)
         text = f"Position {p.get('pos') or p['id']}: {f.titel}"
+        vg = verbindung_waechter.vorgang(self.db, "position", p["id"], f.name, wert, version=pv.get(p["id"], 0),
+                                         erwartet=p.get(f.name), text=text)      # S2: als Datei merkbar
         try:
             try:
-                verbindung_waechter.speichern(self.db, tun, text)
+                verbindung_waechter.speichern(self.db, tun, text, vg)
             except AenderungsKonflikt as k:
                 if konflikt_dialog.fragen(k, f.titel, self) != konflikt_dialog.MEINE:
                     self.f.meldung(f"{f.titel} nicht gespeichert: inzwischen woanders geändert, neu geladen.",
                                    fehler=True)
                     QTimer.singleShot(0, self, self.neu_laden)        # nicht mitten in setData der Tabelle
                     return False
-                verbindung_waechter.speichern(self.db, lambda: tun(erzwingen=True), text)
+                verbindung_waechter.speichern(self.db, lambda: tun(erzwingen=True), text, dict(vg, erzwingen=True))
         except verbindung_waechter.SpaeterGespeichert:      # Schritt 5: Eingabe bleibt, wird nachgetragen
             p[f.name] = wert
             self.f.meldung(f"{f.titel}: keine Verbindung zur Datenbank – die Eingabe ist gemerkt und wird "
@@ -4597,16 +4599,19 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             else:
                 self.kopf_version = self.db.angebot_aendern(aid, feld, wert, version=version, erwartet=erwartet)
         text = f"Angebot {self.kopf.get('nummer') or self.id}: {fd.titel}"
+        vg = verbindung_waechter.vorgang(self.db, "angebot", self.id, fd.name, wert,       # S2: als Datei merkbar
+                                         version=getattr(self, "kopf_version", None), erwartet=self.kopf.get(fd.name),
+                                         text=text)
         try:
             try:
-                verbindung_waechter.speichern(self.db, tun, text)
+                verbindung_waechter.speichern(self.db, tun, text, vg)
             except AenderungsKonflikt as k:      # Schritt 3: nichts still überschreiben
                 if konflikt_dialog.fragen(k, fd.titel, self) != konflikt_dialog.MEINE:
                     self.f.meldung(f"{fd.titel} nicht gespeichert: inzwischen woanders geändert, neu geladen.",
                                    fehler=True)
                     QTimer.singleShot(0, self, self.neu_laden)
                     return
-                verbindung_waechter.speichern(self.db, lambda: tun(erzwingen=True), text)
+                verbindung_waechter.speichern(self.db, lambda: tun(erzwingen=True), text, dict(vg, erzwingen=True))
         except verbindung_waechter.SpaeterGespeichert:      # Schritt 5: Eingabe bleibt, wird nachgetragen
             self.kopf[fd.name] = wert
             self.f.meldung(f"{fd.titel}: keine Verbindung zur Datenbank – die Eingabe ist gemerkt und wird "
