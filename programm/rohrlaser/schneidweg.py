@@ -187,7 +187,7 @@ def mit_radius(profil, eingaben):
     e = eingaben or {}
     if profil.get("form") == "C-Profil" and _z(e.get("c_lippe")) > 0 and not profil.get("lippe") and \
             not anderes_profil(dict(messprofil=e.get("c_lippe_profil")), profil):
-        profil = dict(profil, lippe=_z(e["c_lippe"]))       # Abkantung des C-Profils aus der STEP (gemessenes Profil)
+        profil = dict(profil, lippe=_z(e["c_lippe"]), lippe_step=True)     # Abkantung des C-Profils aus der STEP
     if profil.get("form") == "Flachstahl" and len(e.get("querschnitt_step") or ()) >= 5 and \
             not anderes_profil(dict(messprofil=e.get("querschnitt_step_profil")), profil):
         profil = dict(profil, umriss_step=e["querschnitt_step"])    # Längsfasen der STEP (nur gemessenes Profil)

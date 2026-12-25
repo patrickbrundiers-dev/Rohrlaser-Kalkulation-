@@ -312,6 +312,12 @@ def ende_abfall(p, m, k, wand, einst=None):
     # Viertel (Angebot 2026-00260: 6 Teile 2,8 s -> 0,7 s ohne Rechenmerker)
     if e.get("konturen"):
         e = dict(e, konturen=[x for x in e["konturen"] if isinstance(x, dict) and x.get("muendung")])
+    # Biegeradien Kant-C und Fasen statt Eckradien zeigt nur das Bild (Update-Plan 24.12.2026, Paket 3.2/3.5): die
+    # Abfallschnitte rechnen wie bisher am Umriss ohne sie (Preis bitgleich)
+    if pr.get("form") == "C-Profil":
+        pr = dict(pr, nur_rechnung=True)
+    if e.get("fase_step"):
+        e = {k_: v for k_, v in e.items() if k_ != "fase_step"}
     try:
         netz = rohr3d.netz(e, pr, laenge)
     except Exception:       # Netz nicht baubar: keine Abfallschnitte rechnen, aber nicht still (AA-03, Audit 11.12.)

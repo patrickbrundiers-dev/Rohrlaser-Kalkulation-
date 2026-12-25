@@ -97,6 +97,13 @@ class Querschnitt:
                 self.umriss = [[(u1, -v1), (-u1, -v1), (-u1, -v1 + c), (-u1 + t, -v1 + c), (-u1 + t, -v1 + t),
                                 (u1 - t, -v1 + t), (u1 - t, v1 - t), (-u1 + t, v1 - t), (-u1 + t, v1 - c),
                                 (-u1, v1 - c), (-u1, v1), (u1, v1)]]
+                # Kant-C (gekantet, Normprofil mit Innenradius): Biegeradien nur im Bild (umriss_rund, Paket 3.5);
+                # Lage der Konturen und Rechnung bleiben beim scharfkantigen Umriss, sonst wanderten die Stellen s
+                # gespeicherter Konturen. Aus der STEP gemessen (Lippe der STEP): wie die STEP ohne Radien im Bild
+                ri = _z(norm.get("r")) if norm.get("kant") and norm.get("form") == form and \
+                    not profil.get("lippe_step") and not profil.get("nur_rechnung") else 0.0
+                if 0 < ri and ri + t < min(c, br / 2, v1):
+                    self._biegungen = {0: ri + t, 1: ri + t, 4: ri, 5: ri, 6: ri, 7: ri, 10: ri + t, 11: ri + t}
                 self.flaechen = [Flaeche("Flansch oben", (-u1, v1), (u1, v1), (0, 1)),
                                  Flaeche("Steg", (u1, v1), (u1, -v1), (1, 0)),
                                  Flaeche("Flansch unten", (u1, -v1), (-u1, -v1), (0, -1))]
@@ -180,6 +187,8 @@ class Querschnitt:
         """Umriss für Bilder (3D, Ansicht von A): Quadrat-/Rechteckrohr mit Außenradius (innen Radius − Wand), je
         Ecke teile Stücke; außen und innen gleich viele Punkte. Sonst umriss. Die Rechnung (Konturlage, Schnittkanten)
         bleibt beim scharfkantigen umriss."""
+        if getattr(self, "_biegungen", None):
+            return [_abrunden(self.umriss[0], self._biegungen, teile)]
         if not self.radius or self.form not in BOGEN_FORMEN:
             return self.umriss
         u1, v1 = self.B / 2, self.H / 2
@@ -902,6 +911,39 @@ def _rechteck(b, h, r, n=6):
                        (-b / 2 + r, -h / 2 + r, 180)):
         pts += [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in _bogen(a0, a0 + 90, n)]
     return pts
+
+
+def _abrunden(poly, radien, teile):
+    """Vieleck mit gerundeten Ecken: radien {Index der Ecke: Radius}, je Ecke ein Bogen aus teile Stücken tangential
+    an beide Kanten (Ecke nach außen oder innen gleich), andere Ecken bleiben."""
+    out = []
+    n = len(poly)
+    for i, p in enumerate(poly):
+        r = radien.get(i)
+        if not r:
+            out.append(p)
+            continue
+        a, c = poly[i - 1], poly[(i + 1) % n]
+        la, lc = math.dist(a, p), math.dist(c, p)
+        ea = ((a[0] - p[0]) / la, (a[1] - p[1]) / la)
+        ec = ((c[0] - p[0]) / lc, (c[1] - p[1]) / lc)
+        cos_w = max(-1.0, min(1.0, ea[0] * ec[0] + ea[1] * ec[1]))
+        w = math.acos(cos_w)                    # Innenwinkel an der Ecke
+        d = r / math.tan(w / 2)                 # Abstand der Berührpunkte von der Ecke
+        if d >= min(la, lc) or w < 1e-6:
+            out.append(p)
+            continue
+        t0 = (p[0] + ea[0] * d, p[1] + ea[1] * d)
+        t1 = (p[0] + ec[0] * d, p[1] + ec[1] * d)
+        hb = (ea[0] + ec[0], ea[1] + ec[1])
+        lh = math.hypot(*hb)
+        m = (p[0] + hb[0] / lh * r / math.sin(w / 2), p[1] + hb[1] / lh * r / math.sin(w / 2))
+        w0 = math.atan2(t0[1] - m[1], t0[0] - m[0])
+        w1 = math.atan2(t1[1] - m[1], t1[0] - m[0])
+        dw = (w1 - w0 + math.pi) % (2 * math.pi) - math.pi        # kurzer Bogen
+        out += [(m[0] + r * math.cos(w0 + dw * k / teile), m[1] + r * math.sin(w0 + dw * k / teile))
+                for k in range(teile + 1)]
+    return out
 
 
 def _rechteck_innen(b, h, r, f, n=6):
