@@ -140,6 +140,12 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   Kalkulation nur am Arbeitsplatz. Der Server-Dienst (`server_auftraege`) kennt nur Infrastruktur-Aufträge
   (`uebernahme`, `server_update`, CHECK in der DB); Server-Setup/-Update ohne `STEP-Import/`. Keine Rechenaufträge,
   keine STEP-Caches am Server wieder einführen.
+- **Desktop Next Generation** (Patrick 25.12.2026, E-15 bis E-17): Das Programm bleibt Windows-EXE mit Python, Qt und
+  OpenCascade. Neuer Code nach Schichten im Paket „nextube“ unter `programm` (wird mit M1 angelegt; Zuordnung
+  `docs/architecture/MODULE_ARCHITECTURE.md`); alte Module wandern einzeln mit Weiterleitung, kein Massenumzug.
+  Rechte im Serverbetrieb in der PostgreSQL erzwingen, nicht nur im Programm. Neue Mehrplatz-/Offlinefunktionen nur
+  im Serverbetrieb; der Ordnerabgleich bekommt nur Fehlerbehebungen. Meilensteine: `docs/project/MILESTONES.md`;
+  Codex prüft jeden Meilenstein (`docs/entwicklung/KI_AUFTRAEGE/CODEX/`).
 - **Ausgeschaltete Module sind unsichtbar** (Patrick 03.12.2026, A-2026-004 Ergänzung A): ist eine Funktion bzw. ein
   Modul aus (Einstellung oder Lizenz), erscheint es nirgends: kein Reiter, Seitenleisten-Eintrag, Menüpunkt, Knopf,
   Befehlssuche-Treffer, Kachel, Kontextmenü, Einstellungsseite; „ausgegraut“ oder eine Meldung „ausgeschaltet“ genügt
