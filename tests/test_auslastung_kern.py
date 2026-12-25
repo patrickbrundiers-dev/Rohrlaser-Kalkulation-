@@ -108,7 +108,7 @@ for p in sorted((PROGRAMM / "rl_auslastung").glob("*.py")):
             kern.setdefault(rumpf, f"rl_auslastung/{p.name}:{name}")
 assert len(kern) > 300, len(kern)               # die Prüfung sieht den Kern wirklich
 kopien = [f"{p.relative_to(PROGRAMM)}:{name} = {kern[r]}"
-          for ordner in ("rohrlaser", "step_messung") for p in sorted((PROGRAMM / ordner).rglob("*.py"))
+          for ordner in ("rohrlaser", "nextube", "step_messung") for p in sorted((PROGRAMM / ordner).rglob("*.py"))
           for name, r in rumpfe(p) if r in kern]
 for p in sorted((PROGRAMM / "rl_auslastung").glob("*.py")):        # auch die Hülle kopiert keinen Kern
     if p.name in HUELLE:
