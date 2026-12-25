@@ -11,7 +11,7 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 | E-03 | Versionsreihe 0.9.x bleibt, 1.0.0 als Meilenstein | 29.11.2026 | gilt |
 | E-04 | Staging über Testkanal vor jedem produktiven Release | 29.11.2026 | gilt |
 | E-05 | Codex nur nach `AGENTS.md`, eigene Zweige, anfangs ohne Merge | 29.11.2026 | gilt, Merge geschärft durch E-13 (Codex mergt nie) |
-| E-06 | Keine Umstrukturierung nach `src/…` | 29.11.2026 | gilt |
+| E-06 | Keine Umstrukturierung nach `src/…` | 29.11.2026 | ersetzt durch E-15 |
 | E-07 | PostgreSQL einzige Datenbank für Hauptdaten | 19.11.2026 | gilt |
 | E-08 | Zentraler Server zusätzlich zum Einzelplatz | 29.11.2026 | gilt |
 | E-09 | Konturen immer 100 % wie die STEP | 25.10.2026 | gilt |
@@ -20,6 +20,9 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 | E-12 | Claude und GitHub Copilot als zwei Entwickler, Zusammenarbeit nur über GitHub | 02.12.2026 | gilt |
 | E-13 | Merge nur nach Patricks Freigabe je PR | 02.12.2026 | gilt |
 | E-14 | Auslastung und Kalkulation teilen einen Auslastungskern | 03.12.2026 | gilt |
+| E-15 | Desktop Next Generation: Python/Qt/OpenCascade bleiben, neue Schichten im Paket `programm/nextube/` | 25.12.2026 | gilt |
+| E-16 | Rechte in der zentralen PostgreSQL erzwingen, Serverdienst statt eigenem API-Server | 25.12.2026 | gilt |
+| E-17 | Betriebsart „lokal + Ordnerabgleich“ wird nur noch gepflegt, Serverbetrieb ist Standard | 25.12.2026 | gilt |
 
 ## E-01 Merge automatisch nach grünem `tests`, Freigabe beim Release
 
@@ -72,6 +75,9 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 - **Kontext:** Das Zielbild des Plans (`src/domain`, `src/infrastructure` …) würde rund 700 Module verschieben.
 - **Entscheidung:** Struktur bleibt flach. Neue Module folgen den bestehenden Namensgruppen.
 - **Folgen:** Keine Import-Brüche für Cython-Bau, Update-Paketliste, Tests und parallele PRs.
+
+**Ersetzt durch E-15 (25.12.2026):** Kein Massenumzug, aber neue Schichten im Paket `programm/nextube/`; alte
+Module wandern einzeln mit Weiterleitung.
 
 ## E-07 PostgreSQL einzige Datenbank
 
@@ -140,3 +146,32 @@ Eine neue Entscheidung bekommt die nächste Nummer; eine geänderte Entscheidung
 - **Folgen:** Fachliche Änderungen nur im Kern; die Kalkulation lädt ihn nur über einen Einstieg; keine Kopien
   (`tests/test_auslastung_kern.py`). Ein Versionsmanifest aus dem Quellstand weist den gemeinsamen Stand nach.
   Konzept: `docs/entwicklung/KI_BERICHTE/ANALYSEN/A-2026-005_Paket2_Zielarchitektur_Auslastung.md`.
+
+## E-15 Desktop Next Generation: Technik und Struktur
+
+- **Kontext:** Master-Auftrag „Desktop Next Generation“ (Patrick 25.12.2026): Programm bleibt Windows-EXE, wird
+  schrittweise modernisiert; Patrick schlug eine Gliederung `src/DesktopApp`, `Application`, `Domain`,
+  `Infrastructure`, `CalculationEngine`, `CadEngine`, `Geometry`, `Material`, `Production`, `LocalAgent`, `Server`,
+  `UpdateService`, `Shared` vor. M0-Analyse: `docs/project/FIRST-ASSESSMENT-REPORT.md`.
+- **Entscheidung (Patrick 25.12.2026, Karte „Alle vier freigeben“, D1 + D2):** Python, Qt (PySide6) und OpenCascade
+  bleiben, kein Neuaufbau in einer anderen Sprache. Die Gliederung wird als Paket `programm/nextube/` im bestehenden
+  Repository umgesetzt (Zuordnung in `docs/architecture/MODULE_ARCHITECTURE.md`). Neuer Code entsteht dort; alte
+  Module wandern einzeln, wenn sie fachlich angefasst werden, und bleiben als Weiterleitung, bis kein Aufrufer mehr
+  übrig ist (dann Eintrag in `update.FRUEHERE_MODULE`).
+- **Folgen:** Schichtregeln werden durch Architekturtests durchgesetzt (keine Oberfläche unter der Oberflächenschicht,
+  OpenCascade nur in der CAD-Engine). Kein neues Repository, kein Big Bang.
+
+## E-16 Rechte in PostgreSQL, Serverdienst statt API-Server
+
+- **Entscheidung (Patrick 25.12.2026, D3):** Der Arbeitsplatz spricht weiter direkt mit der zentralen PostgreSQL;
+  Rechte werden dort erzwungen (Rollen, Serverfunktionen, Row-/Column-Level-Rechte), nicht nur im Programm. Ein
+  NexTube-Serverdienst aus derselben Codebasis übernimmt Dateien, Synchronisierung, Update-Bereitstellung, Sicherung,
+  Monitoring und zentrale Protokolle; er rechnet nie CAD. Ein eigener API-Server kommt erst, wenn eine Messung oder
+  Sicherheitsprüfung ihn verlangt; die Schnittstellen werden dafür versioniert beschrieben.
+
+## E-17 Ordnerabgleich nur noch pflegen
+
+- **Entscheidung (Patrick 25.12.2026, D4):** Die Betriebsart „PostgreSQL je PC + Abgleich über gemeinsamen Ordner“
+  bleibt lauffähig und bekommt Fehlerbehebungen, aber keine neuen Mehrplatzfunktionen. Neue Mehrplatz- und
+  Offlinefunktionen (Vorgangs-Warteschlange, Teilspiegel, serverseitige Rechte) nur im Serverbetrieb, der Standard
+  ab mehreren Plätzen wird. Der Umstieg lokal → Server bleibt über `server_uebernahme`.

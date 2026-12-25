@@ -86,6 +86,9 @@ Speicherwachstum (R-08). Details: [RISKS.md](RISKS.md).
 | D3 | Anwendungsserver | PostgreSQL mit serverseitigen Rechten + NexTube-Serverdienst; eigener API-Server erst bei Bedarf |
 | D4 | Betriebsart „lokal + Ordnerabgleich“ | einfrieren (nur Fehlerbehebung), Serverbetrieb wird Standard ab mehreren Plätzen |
 
+**Entschieden:** Patrick hat am 25.12.2026 alle vier Empfehlungen freigegeben (Karte „Alle vier freigeben“); M1 startet,
+Codex-Befunde werden danach eingearbeitet. Eingetragen als ADR E-15 bis E-17 und in AGENTS.md Abschnitt 5.
+
 ## 11. Codex-Prüfung (Schritt 6)
 
 Claude kann Codex nicht selbst starten. Der Prüfauftrag liegt als Datei bereit
