@@ -23,7 +23,7 @@ Lückenlos (Patrick 27.11.2026, „durch alle Eventualitäten abgesichert“):
 6. Zweites Ziel (``sicherungsziel --pfad \\NAS\…``): jede gute Sicherung wird dorthin kopiert und per SHA-256
    nachgeprüft, die Ablage dort ein zweites Mal gespiegelt; Aufbewahrung wie oben. Misslingt das, warnt das Programm
    die Verwalter wie bei einer fehlenden Sicherung.
-7. Aufgabenplanung: Sicherung abends (Vorgabe 22:30; bis 0.9.828 auch 12:30, das übernimmt jetzt das WAL-Archiv,
+7. Aufgabenplanung: Sicherung abends (Vorgabe 22:30; bis 0.9.829 auch 12:30, das übernimmt jetzt das WAL-Archiv,
    server_wal); eine verpasste Sicherung (Server aus)
    wird nachgeholt, sobald der Rechner wieder läuft; Ergebnis und Fehler stehen im Windows-Ereignisprotokoll
    (Anwendung, Quelle Rohrlaser-Server), damit die Überwachung der IT sie sieht.
@@ -303,16 +303,18 @@ def zweitkopie(datei, ziel2, ablage, behalten=BEHALTEN):
     return dict(dateien=kopiert, ablage=dok, geloescht=aufraeumen_ordner(ziel2, behalten))
 
 
-def ereignis(text, fehler=False):
+def ereignis(text, fehler=False, nummer=None, typ=None):
     """Eintrag im Windows-Ereignisprotokoll (Anwendung, Quelle Rohrlaser-Server) für die Überwachung der IT.
-    Andere Systeme oder ohne Recht: nichts."""
+    nummer: eigene Ereignis-Nummer 1-1000 (Vorgabe 201 Fehler / 200 Info, Ampel S5 siehe server_ampel.EREIGNIS);
+    typ: ERROR, WARNING oder INFORMATION (Vorgabe nach fehler). Andere Systeme oder ohne Recht: nichts."""
     if os.name != "nt":
         return False
     import subprocess
+    typ = typ or ("ERROR" if fehler else "INFORMATION")
+    nummer = int(nummer or (201 if fehler else 200))
     with contextlib.suppress(Exception):
-        r = subprocess.run(["eventcreate", "/L", "APPLICATION", "/SO", EREIGNIS_QUELLE, "/T",
-                            "ERROR" if fehler else "INFORMATION", "/ID", "201" if fehler else "200",
-                            "/D", text[:30000]], capture_output=True, timeout=30)
+        r = subprocess.run(["eventcreate", "/L", "APPLICATION", "/SO", EREIGNIS_QUELLE, "/T", typ,
+                            "/ID", str(nummer), "/D", text[:30000]], capture_output=True, timeout=30)
         return r.returncode == 0
     return False
 

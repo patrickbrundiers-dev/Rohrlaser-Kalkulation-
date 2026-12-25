@@ -38,6 +38,7 @@ from rohrlaser import server_betrieb as sb  # noqa: E402
 from rohrlaser import zertifikate as Z  # noqa: E402
 from rohrlaser import server_mehrplatz as sm  # noqa: E402
 from rohrlaser import server_auftraege as sr  # noqa: E402
+from rohrlaser import server_ampel as samp  # noqa: E402
 from rohrlaser import server_rechte as srt  # noqa: E402
 from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
@@ -1203,7 +1204,8 @@ def kapitel_betrieb(i):
         ["Server läuft", f"%RL% status oder Port-Check TCP {sb.PORT}", "Alarm, wenn nicht erreichbar"],
         ["Letzte Sicherung", "Programm: Daten und Sicherung → Datenbank … oder %RL% sicherungen",
          f"Warnung ab {ss.WARNEN_H} Stunden"],
-        ["Freier Plattenplatz D:", "Monitoring der VM", "Warnung unter 20 %"],
+        ["Freier Plattenplatz D:", "Monitoring der VM, Server-Ampel", "Warnung unter 20 % (Ampel: gelb unter 10 %, "
+         "rot unter 5 %)"],
         ["CPU / RAM der VM", "Monitoring der VM", "dauerhaft über 80 %: VM vergrößern"],
         ["Geplante Aufgaben", "Windows-Aufgabenplanung, letztes Ergebnis", "Ergebnis ungleich 0 prüfen"],
         ["Sicherung + zweites Ziel", f"Ereignisprotokoll Anwendung, Quelle {ss.EREIGNIS_QUELLE}",
@@ -1213,7 +1215,36 @@ def kapitel_betrieb(i):
         ["Systemwerte, Anmeldungen", "%RL% status (CPU, RAM, Platte, Laufzeit, angemeldete Benutzer)",
          f"Lebenszeichen alle {sd.LEBENSZEICHEN_S} s; älter als {3 * sd.LEBENSZEICHEN_S} s: Dienst prüfen"],
         ["Anmeldeschutz", "%RL% schutz, Serverprotokoll", "viele Sperren einer Adresse: Herkunft klären"],
+        ["Server-Ampel (seit 0.9.831)", f"Ereignisprotokoll Anwendung, Quelle {ss.EREIGNIS_QUELLE}, IDs "
+         f"{min(samp.EREIGNIS.values())}-{max(samp.EREIGNIS.values()) + 1}",
+         "Warnung = gelb, Fehler = rot (Tabelle unten); ID 400 = behoben"],
     ], [24, 40, 36])
+    i.abschnitt("Server-Ampel und Ereignis-Nummern (seit 0.9.831)")
+    i.text("Jeder Arbeitsplatz zeigt rechts in der Statusleiste eine Ampel <i>● Server</i>. Mitarbeiter sehen nur "
+           "die Farbe und einen Satz; Verwalter sehen im Tooltip die Befunde und per Klick den Weg zur Lösung "
+           "(dasselbe oben im Reiter Status der Serververwaltung). Die Werte kommen aus dem Lebenszeichen des "
+           "Server-Dienstes; der Puls liest sie höchstens einmal je Minute. Ist der Server vom Arbeitsplatz aus "
+           "nicht erreichbar, ist die Ampel rot.")
+    i.text(f"Der Server-Dienst schreibt jeden Befund <b>einmal</b> ins Windows-Ereignisprotokoll des Server-Rechners "
+           f"(Anwendung, Quelle <i>{ss.EREIGNIS_QUELLE}</i>), wird er schlimmer (gelb → rot) noch einmal, und "
+           f"einen Eintrag ID {samp.EREIGNIS_BEHOBEN}, sobald er weg ist. So sieht die IT die Warnungen mit ihrem "
+           "vorhandenen Monitoring. Der Server baut dafür keine Verbindung nach außen auf und schickt keine Mails. "
+           "Es wird nie etwas automatisch gelöscht.")
+    i.tabelle(["Befund", "Gelb (Warnung)", "Rot (Fehler)"], [
+        ["Freier Platz am Laufwerk des Server-Ordners",
+         f"unter {samp.PLATTE_GELB:.0%}: ID {samp.EREIGNIS['platte']}".replace("%", " %"),
+         f"unter {samp.PLATTE_ROT:.0%}: ID {samp.EREIGNIS['platte'] + 1}; Text nennt, was belegt (Sicherungen, "
+         "WAL-Archiv, Ablage, Protokolle, Datenbank)".replace("%", " %")],
+        ["Letzte gute Sicherung", f"älter als {samp.SICHERUNG_GELB_H} h oder Probe misslungen: ID "
+         f"{samp.EREIGNIS['sicherung']}", f"älter als {samp.SICHERUNG_ROT_H} h oder keine: ID "
+         f"{samp.EREIGNIS['sicherung'] + 1}"],
+        ["Zertifikate", f"läuft in unter {samp.ZERTIFIKAT_GELB_TAGE} Tagen ab oder fehlerhaft: ID "
+         f"{samp.EREIGNIS['zertifikat']}", "–"],
+        ["WAL-Archiv", f"hängt oder Rückstau: ID {samp.EREIGNIS['wal']}", "–"],
+        ["Server-Dienst still", f"keine Meldung seit {samp.DIENST_STILL_S} s (nur in der Ampel; der Dienst kann "
+         "sich nicht selbst melden: Aufgabenplanung überwachen)", "–"],
+        ["Server nicht erreichbar", "–", "nur am Arbeitsplatz (Ampel rot); Port-Check siehe oben"],
+    ], [28, 36, 36])
     i.text("Im Programm zeigt <i>Daten und Sicherung → Datenbank …</i> außerdem die PostgreSQL-Version, die Größe der Datenbank, "
            "die Verbindungen, wartende Sperren, Abfragen über 5 Sekunden und die letzten langsamen Abfragen. Das "
            "Fenster <i>Kollegen am Server</i> zeigt, wer mit welcher Version an welchem Arbeitsplatz angemeldet ist.")

@@ -21,6 +21,13 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.831", "<b>Server-Ampel an jedem Platz</b>: Rechts in der Statusleiste zeigt <i>● Server</i> grün, gelb "
+                "oder rot, wie es dem Server geht (Sicherung, Platte, Zertifikate, WAL-Archiv, Verbindung). "
+                "Mitarbeiter sehen Farbe und einen Satz, Verwalter per Klick die Befunde und den Weg zur Lösung. "
+                "Der Server schreibt jede Warnung einmal ins Windows-Ereignisprotokoll (eigene Nummern 410-441), "
+                "damit die IT sie mit ihrem Monitoring sieht; bei knapper Platte steht dabei, was Platz belegt "
+                "[[admin_server]].",
+     "Server-Ampel in der Statusleiste und Warnungen im Windows-Ereignisprotokoll"],
     ["0.9.830", "<b>Laufende Sicherung am Server</b>: Der Server legt sein Änderungsprotokoll (WAL) laufend in ein "
                 "Archiv am zweiten Sicherungsziel. Bei einem Plattendefekt fehlen höchstens 5 Minuten statt bis zu "
                 "einem halben Tag; zurückgesetzt werden kann auf jeden Zeitpunkt (<i>--server zurueckholen "

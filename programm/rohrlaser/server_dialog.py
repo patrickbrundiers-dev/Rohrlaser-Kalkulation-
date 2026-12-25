@@ -691,6 +691,10 @@ def _puls_anwenden(fenster, merk, erg):
         abmeldung_zeigen(fenster, merk, erg["abmeldung"])
         return None
     merk["letzter_puls"] = dict(ok=bool(erg.get("ok")), dauer_s=erg.get("dauer_s"), fehler=erg.get("fehler") or {})
+    if "ampel" in erg:
+        ampel_zeigen(fenster, erg["ampel"])
+    elif erg.get("weg"):
+        ampel_zeigen(fenster, None)
     if not erg.get("ok") or erg.get("halte") is None:
         return None
     halte = erg["halte"]
@@ -744,6 +748,73 @@ def abmeldung_zeigen(fenster, merk, a):
         fenster.close()
         bausteine.mitteilen(None, f"{NAME} – abgemeldet", text)
     QTimer.singleShot(0, schliessen)
+
+
+AMPEL_FARBE = {"gruen": "GRUEN", "gelb": "ORANGE", "rot": "ROT"}
+
+
+def ampel_zeigen(fenster, ampel):
+    """S5: Server-Ampel rechts in der Statusleiste. ampel: server_ampel.stufe() oder None (Server von hier aus weg;
+    dann rot, bis wieder verbunden: danach die zuletzt gelesene Ampel). Mitarbeiter: Farbe und ein Satz im Tooltip;
+    Verwalter: Klick zeigt die Einzelheiten mit Lösungsweg. Ergebnis: die gezeigte Ampel."""
+    from . import server_ampel
+    if getattr(fenster, "stumm", True) and not hasattr(fenster, "statusBar"):
+        return None
+    if ampel is None:
+        ampel = server_ampel.stufe(None, None, verbunden=False)
+    else:
+        fenster._ampel_letzte = ampel
+    fenster._ampel = ampel
+    knopf = fenster.__dict__.get("ampel_knopf")
+    if knopf is None:
+        from PySide6.QtWidgets import QToolButton
+        knopf = fenster.ampel_knopf = QToolButton()
+        knopf.setAutoRaise(True)
+        knopf.setObjectName("server_ampel")
+        knopf.clicked.connect(lambda: ampel_einzelheiten(fenster))
+        fenster.statusBar().addPermanentWidget(knopf)
+    from . import design
+    farbe = getattr(design, AMPEL_FARBE[ampel["farbe"]])
+    knopf.setText("● Server")
+    from PySide6.QtGui import QColor, QPalette
+    pal = knopf.palette()               # Farbe über die Palette (keine neue feste Stilvorgabe, UI-Obergrenzen)
+    pal.setColor(QPalette.ButtonText, QColor(farbe))
+    knopf.setPalette(pal)
+    knopf.setProperty("ampel", ampel["farbe"])
+    s = getattr(fenster.db, "server", None)
+    tipp = ampel["satz"]
+    if s is not None and s.verwalter and ampel["punkte"]:
+        tipp += "\n\n" + "\n".join("• " + p["text"] for p in ampel["punkte"]) + "\n\nKlick: Einzelheiten und Lösung"
+    knopf.setToolTip(tipp)
+    knopf.setAccessibleName(f"Server-Ampel: {ampel['farbe']} – {ampel['satz']}")
+    knopf.show()
+    return ampel
+
+
+def ampel_wieder_da(fenster):
+    """Nach Wiederkehr der Verbindung: zuletzt gelesene Ampel statt rot (der nächste Puls liest sie neu)."""
+    if fenster.__dict__.get("_ampel") is not None and fenster._ampel["punkte"][:1] and \
+            fenster._ampel["punkte"][0]["art"] == "verbindung":
+        letzte = fenster.__dict__.get("_ampel_letzte")
+        if letzte is not None:
+            ampel_zeigen(fenster, letzte)
+        else:
+            fenster.ampel_knopf.hide()
+
+
+def ampel_einzelheiten(fenster):
+    """Klick auf die Ampel: Verwalter sehen Befunde und Lösungswege, Mitarbeiter den einen Satz."""
+    from . import bausteine, server_ampel
+    ampel = fenster.__dict__.get("_ampel")
+    if ampel is None:
+        return
+    s = getattr(fenster.db, "server", None)
+    if s is not None and s.verwalter:
+        text = server_ampel.einzelheiten(ampel) + "\n\nAlle Einzelheiten: Verwaltung → Serververwaltung."
+    else:
+        text = ampel["satz"] + ("\n\nDer Verwalter sieht die Einzelheiten in der Serververwaltung."
+                                if ampel["farbe"] != server_ampel.GRUEN else "")
+    bausteine.mitteilen(fenster, "Server-Ampel", text)
 
 
 def sicherung_warnen(fenster, zustand=None):

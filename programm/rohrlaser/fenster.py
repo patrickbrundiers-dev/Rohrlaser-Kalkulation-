@@ -5063,6 +5063,14 @@ class Hauptfenster(QMainWindow):
         self.angebote.suchen(such)
         return self.angebote.filter.rowCount()
 
+    def server_ampel_verbindung(self, da):
+        """S5: Server-Ampel bei Verbindungsverlust rot (da False) bzw. zurück auf den letzten Stand (da True)."""
+        from . import server_dialog
+        if da:
+            server_dialog.ampel_wieder_da(self)
+        else:
+            server_dialog.ampel_zeigen(self, None)
+
     def notbetrieb_wechseln(self):
         """S2: Wechsel in den Notbetrieb ohne Neustart (Knopf aus verbindung_waechter, Entscheidung E4)."""
         from . import server_dialog

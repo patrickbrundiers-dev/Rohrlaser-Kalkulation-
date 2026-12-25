@@ -342,8 +342,11 @@ class Waechter:
                 self.weg_seit = time.monotonic()
                 self.f.meldung("Datenbank nicht erreichbar – das Programm verbindet von selbst neu. Eingaben werden "
                                "gemerkt und danach gespeichert.", fehler=True)
+                self._ampel(None)
             self.notbetrieb_anbieten()
             return
+        if self.weg_seit is not None:
+            self._ampel(True)
         self.weg_seit = None
         self.angeboten = False
         if self.weg or ausstehend(db):
@@ -354,6 +357,12 @@ class Waechter:
                 zusatz = f" {g} gemerkte Eingaben gespeichert." if g else ""
                 zusatz += f" {v} verworfen (inzwischen woanders geändert)." if v else ""
                 self.f.meldung("Datenbank wieder verbunden." + zusatz)
+
+    def _ampel(self, da):
+        """S5: Server-Ampel im Serverbetrieb auf rot (weg) bzw. zurück auf den zuletzt gelesenen Stand."""
+        if getattr(self.f.db, "server", None) is None or not hasattr(self.f, "server_ampel_verbindung"):
+            return
+        self.f.server_ampel_verbindung(bool(da))     # über das Fenster: dieses Modul importiert keine Oberfläche
 
     def notbetrieb_anbieten(self, jetzt=None):
         """E4: Im Serverbetrieb nach NOTBETRIEB_NACH_S ohne Server einmal je Ausfall den Wechsel in den Notbetrieb

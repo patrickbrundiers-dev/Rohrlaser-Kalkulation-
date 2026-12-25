@@ -1,6 +1,6 @@
 """WAL-Archiv und Rücksicherung auf einen Zeitpunkt (Plan „Serverbetrieb robuster“, Paket S1, Patrick 25.12.2026).
 
-Bis 0.9.828 sicherte der Server zweimal am Tag (pg_dump 12:30 und 22:30); ein Plattendefekt um 12:00 kostete die Arbeit
+Bis 0.9.829 sicherte der Server zweimal am Tag (pg_dump 12:30 und 22:30); ein Plattendefekt um 12:00 kostete die Arbeit
 seit dem Vorabend. Jetzt (Entscheidung E1):
 
 1. PostgreSQL legt jede fertige WAL-Datei (Änderungsprotokoll, 16 MB, spätestens alle ARCHIV_TIMEOUT) über

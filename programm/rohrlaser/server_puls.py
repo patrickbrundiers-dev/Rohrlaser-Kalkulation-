@@ -23,6 +23,7 @@ import time
 from . import db_verbindung
 
 VERSATZ_S = 60          # Uhrabstand zum Server höchstens so oft messen
+AMPEL_S = 60            # Server-Ampel (S5) höchstens so oft neu lesen (zwei kleine Abfragen)
 
 
 class Huelle:
@@ -40,7 +41,8 @@ class Huelle:
 def arbeiten(db, a, merk):
     """Alles, was der Puls am Server tut. db: Programmdatenbank (Tests) oder Huelle (Faden); a: Auftrag aus der
     Oberfläche; merk: dict, das zwischen den Pulsen bleibt (Änderungszähler, Uhrabstand). Ergebnis: dict mit
-    ok (Puls angekommen), halte, stand, vorgaenge, notizen, sicherung, abmeldung, abmelden_ab, versatz, fehler.
+    ok (Puls angekommen), halte, stand, vorgaenge, notizen, sicherung, ampel, abmeldung, abmelden_ab, versatz,
+    fehler.
     VerbindungWeg/DbFehler beim Melden der Anwesenheit -> ok False (Netz weg), die übrigen Teile einzeln."""
     from . import server_dienst
     from . import server_mehrplatz as sm
@@ -82,6 +84,10 @@ def arbeiten(db, a, merk):
     if a.get("sicherung"):
         from . import server_betrieb, server_sicherung
         teil("sicherung", lambda: server_sicherung.zustand(server_betrieb.info_lesen(db.con)))
+    if time.monotonic() - merk.get("ampel_zeit", -1e9) >= AMPEL_S:
+        from . import server_ampel, server_betrieb
+        teil("ampel", lambda: server_ampel.stufe(server_ampel.lesen(db.con), server_betrieb.info_lesen(db.con)))
+        merk["ampel_zeit"] = time.monotonic()
     return out
 
 

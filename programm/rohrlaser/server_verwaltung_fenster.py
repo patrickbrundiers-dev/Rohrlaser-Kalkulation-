@@ -4,6 +4,8 @@ Reiter Status, Benutzer, Sitzungen, Anmeldungen, Arbeitsplätze, Protokolle, Sic
 server_verwaltung.py; Benutzer anlegen, Rollen und Einzelrechte bleiben auf der Seite „Arbeitsplätze, Benutzer und
 Rechte“ des Zugangssystems (Knopf springt dorthin). Aufruf: Zusammenarbeit → Serververwaltung … bzw. Datei → Datenbank.
 """
+import html
+
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QHeaderView,
                                QInputDialog, QLabel, QLineEdit, QMessageBox, QPushButton, QTableWidget,
@@ -223,6 +225,13 @@ class VerwaltungDialog(QDialog):
         zst = u["zustand"] or {}
         d = zst.get("dienst") or {}
         z = []
+        a = u.get("ampel")
+        if a:                           # S5: dieselbe Ampel wie in der Statusleiste, mit Weg zur Lösung
+            from . import server_ampel
+            farbe = {"gruen": GRUEN, "gelb": GELB, "rot": ROT}[a["farbe"]]
+            z.append(f"<b>Server-Ampel</b>: <span style='color:{farbe}'>● {a['satz']}</span>"
+                     + "".join(f"<br>• {html.escape(p['text'])}<br>&nbsp;&nbsp;Lösung: {html.escape(p['loesung'])}"
+                               for p in sorted(a["punkte"], key=lambda p: p["farbe"] != server_ampel.ROT)))
         if d:
             ram = (f"{V.groesse(d['ram_belegt'])} von {V.groesse(d['ram_gesamt'])} belegt"
                    if d.get("ram_belegt") is not None and d.get("ram_gesamt") else "?")

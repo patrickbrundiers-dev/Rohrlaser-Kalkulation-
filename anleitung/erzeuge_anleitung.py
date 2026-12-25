@@ -19768,6 +19768,12 @@ def kapitel_admin_datenbank(i):
             "Prüfwerte ersetzt, damit der Bericht weitergegeben werden kann. Vollständig (mit den Spiegel-Abrufen "
             "der Arbeitsplätze und dem WAL-Ordner) wird er am Server-Rechner mit <i>… --server bericht --ordner "
             "D:\\RohrlaserServer [--anonym]</i>.",
+            "<b>Server-Ampel</b> (seit 0.9.831): Rechts unten in der Statusleiste zeigt <i>● Server</i>, wie es "
+            "dem Server geht: grün = alles in Ordnung; gelb = Hinweis für den Verwalter (z. B. Sicherung älter als "
+            "26 Stunden, Platte fast voll, Zertifikat läuft bald ab), Sie arbeiten normal weiter; rot = Störung "
+            "(Server nicht erreichbar, Platte voll, zwei Tage keine Sicherung), bitte den Verwalter informieren. "
+            "Verwalter sehen beim Zeigen auf die Ampel die Befunde und per Klick, was zu tun ist. Dieselben "
+            "Warnungen stehen im Windows-Ereignisprotokoll des Server-Rechners für die IT.",
             "<b>Laufende Sicherung (WAL-Archiv)</b> (seit 0.9.830): Der Server schreibt sein Änderungsprotokoll "
             "laufend in ein Archiv (am zweiten Sicherungsziel, z. B. dem NAS). Bei einem Plattendefekt fehlen so "
             "höchstens 5 Minuten Arbeit statt bis zu einem halben Tag; die IT kann die Datenbank auf jeden Zeitpunkt "

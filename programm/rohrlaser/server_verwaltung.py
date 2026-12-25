@@ -80,6 +80,8 @@ def ueberblick(db):
     out["ablage"] = dict(pfad=str(pfad or ""), erreichbar=bool(ok), text=text)
     d = z.get("dienst") or {}
     out["netze"] = d.get("netze") or []
+    from . import server_ampel          # S5: dieselbe Ampel wie in der Statusleiste
+    out["ampel"] = server_ampel.stufe(z.get("dienst"), info)
     out["warnungen"] = warnungen(out)
     return out
 
@@ -111,6 +113,9 @@ def warnungen(u):
             w.append("Weniger als 10 % freier Plattenplatz am Server.")
         if d.get("ram_gesamt") and d.get("ram_belegt") and d["ram_belegt"] > RAM_WARNEN * d["ram_gesamt"]:
             w.append("Arbeitsspeicher des Servers zu über 90 % belegt.")
+    w_ = (d or {}).get("wal") or {}
+    if w_.get("warnen") or w_.get("fehler_text"):
+        w.append("WAL-Archiv: " + str(w_.get("text") or w_.get("fehler_text")))
     if sd.netz_warnung(d):
         w.append(sd.netz_warnung(d))
     z = (d or {}).get("zertifikate") or {}

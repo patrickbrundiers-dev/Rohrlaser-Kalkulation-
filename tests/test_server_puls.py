@@ -8,7 +8,8 @@ Prüft mit echtem zentralem Server (PB Verwalter, AB bearbeiten):
 - „Netz halb weg“: hängt der Server (Tabelle gesperrt), kehrt der Puls der Oberfläche sofort zurück, gibt keinen
   zweiten Auftrag ab, und der hängende Puls bricht nach der Sperrgrenze (5 s) ab statt 30 s zu warten; danach läuft
   der nächste Puls mit neuer Verbindung wieder;
-- Verbindungen je Platz bleiben unter der Grenze; beim Beenden stoppt der Faden.
+- Verbindungen je Platz bleiben unter der Grenze; beim Beenden stoppt der Faden;
+- S5: die Server-Ampel kommt mit dem Puls in die Statusleiste (Mitarbeiter-Login darf sie lesen).
 Als root (initdb verweigert root) oder ohne PostgreSQL-Programme übersprungen.
 
 Aufruf: python tests/test_server_puls.py
@@ -136,6 +137,9 @@ try:
     halte = server_dialog.puls(f2)       # holt das Ergebnis ab und wendet es an
     assert halte is not None, f2._server_puls_merk.get("letzter_puls")
     assert f2._server_puls_merk["letzter_puls"]["ok"] and faden.verbindungen == 1
+    amp = f2.__dict__.get("_ampel")          # S5: Ampel kommt mit dem Puls (Mitarbeiter darf sie lesen)
+    assert amp is not None and amp["farbe"] in ("gruen", "gelb", "rot") and f2.ampel_knopf.text() == "● Server", amp
+    assert amp["farbe"] != "gruen" and any(p["art"] == "sicherung" for p in amp["punkte"]), amp  # noch keine Sicherung
     with server.verwalter_verbinden(sb.DATENBANK) as hc:
         r = hc.execute(f"SELECT platz FROM {sm.ANWESEND} WHERE kuerzel = 'AB'").fetchall()
         assert [x[0] for x in r] == ["PLATZ-AB"], r
