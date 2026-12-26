@@ -1094,6 +1094,7 @@ class Datenbank:
             f"SELECT v.zeilen_id, v.version FROM {self._stand_schema}{VERSIONEN} v JOIN positionen p ON p.id = "
             "v.zeilen_id WHERE v.tabelle = 'positionen' AND p.angebot_id = ?", (angebot_id,)).fetchall()}
 
+    @liest
     def zeile_pruefen(self, tabelle, zeilen_id, version, was="Der Eintrag"):
         """Optimistische Sperre für eine ganze Zeile (M2.2, Tabellen mit eigener Speicherfunktion wie reklamationen):
         in der Transaktion des Speicherns aufrufen. version None = keine Prüfung. PostgreSQL sperrt die Zeile bis zum
