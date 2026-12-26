@@ -111,6 +111,8 @@ try:
             db.position_neu(A, dict(pos=pos, artikel=f"P{pos}", stueck=1))
         NR = db.angebot(A)["nummer"]
         P10 = next(p["id"] for p in db.positionen(A) if p["pos"] == 10)
+        ST = db.staffel_neu(A, dict(menge=10))
+        STUFE = db.staffeln(A)[0]["stufe_id"]
     finally:
         schliessen(db)
     with server.verwalter_verbinden(sb.DATENBANK) as con:
@@ -125,6 +127,10 @@ try:
             abgelehnt(c, "UPDATE positionen SET stueck = 99 WHERE id = %s", P10)
             abgelehnt(c, "DELETE FROM positionen WHERE id = %s", P10)
             abgelehnt(c, "INSERT INTO positionen (angebot_id, pos, artikel) VALUES (%s, 30, 'x')", A)
+            abgelehnt(c, "UPDATE staffeln SET menge = 99 WHERE id = %s", ST)            # Staffeln und Stufen ebenso
+            abgelehnt(c, "DELETE FROM staffeln WHERE id = %s", ST)
+            abgelehnt(c, "UPDATE staffel_stufen SET nr = 7 WHERE id = %s", STUFE)
+            abgelehnt(c, "UPDATE staffel_stufen SET status = 'x' WHERE id = %s", STUFE)   # nur mit „erstellen“
             t = abgelehnt(c, "INSERT INTO angebote (kunde) VALUES ('neu')")
             assert "Angebote erstellen" in t, t
             c.execute("SET session_replication_role = replica")
@@ -158,6 +164,11 @@ try:
                 c.execute("INSERT INTO positionen (angebot_id, pos, artikel) VALUES (%s, 10, 'x')", (neu,))
                 c.execute("UPDATE positionen SET stueck = 2 WHERE angebot_id = %s", (neu,))
                 c.execute("UPDATE angebote SET ersetzt_durch = 'neu' WHERE id = %s", (A,))   # Verweis Fassung
+                c.execute("INSERT INTO staffeln (angebot_id, nr, menge) VALUES (%s, 1, 5)", (neu,))
+                alt = c.execute("SELECT status FROM staffel_stufen WHERE id = %s", (STUFE,)).fetchone()[0]
+                c.execute("UPDATE staffel_stufen SET status = 'x' WHERE id = %s", (STUFE,))   # Einzelangebot
+                c.execute("UPDATE staffel_stufen SET status = %s WHERE id = %s", (alt, STUFE))
+                abgelehnt(c, "UPDATE staffel_stufen SET nr = 7 WHERE id = %s", STUFE)
                 abgelehnt(c, "UPDATE angebote SET kunde = 'fremd' WHERE id = %s", A)
                 abgelehnt(c, "INSERT INTO positionen (angebot_id, pos, artikel) VALUES (%s, 30, 'x')", A)
             with roh("AB") as c:            # andere Verbindung: das neue Angebot ist ein bestehendes
@@ -174,13 +185,27 @@ try:
                 f = db.angebot_fassung(A)
                 assert len(db.positionen(f)) == 2, db.positionen(f)
                 k = db.angebot_kopieren(A)
-                assert len(db.positionen(k)) == 2
+                assert len(db.positionen(k)) == 2 and len(db.staffeln(k)) == 1, db.staffeln(k)
             finally:
                 schliessen(db)
         finally:
             with server.verwalter_verbinden(sb.DATENBANK) as con:
                 con.execute(f'REVOKE "{G_E}" FROM rl_ab')
     fall("mit „Angebote erstellen“: anlegen samt Positionen, ändern nicht", nur_erstellen)
+
+    def loeschen_ohne_bearbeiten():
+        db = programm("PB")
+        try:
+            weg = db.angebot_neu(dict(kunde="M2 weg"))
+            db.position_neu(weg, dict(pos=10, artikel="x", stueck=1))
+            db.staffel_stufe_neu(weg)
+        finally:
+            schliessen(db)
+        with roh("AB") as c:            # „Angebote löschen“ ohne „bearbeiten“: Positionen/Stufen gehen mit (Kaskade)
+            c.execute("SELECT set_config(%s, 'Test M2', false)", (SR.LOESCHGRUND,))
+            assert c.execute("DELETE FROM angebote WHERE id = %s", (weg,)).rowcount == 1
+            assert c.execute("SELECT count(*) FROM positionen WHERE angebot_id = %s", (weg,)).fetchone()[0] == 0
+    fall("„Angebote löschen“ ohne „bearbeiten“: Angebot samt Positionen und Stufen löschen geht", loeschen_ohne_bearbeiten)
 
     def programm_ohne_recht():
         db = programm("AB")

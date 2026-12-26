@@ -29,6 +29,11 @@ FUNKTION_POSITIONEN = "rl_positionen_schutz"   # Positionen mehrerer Angebote l�
 FUNKTION_LOESCHPROTOKOLL = "rl_loeschprotokoll"   # jedes gelöschte Angebot ins Serverprotokoll (Lückenplan L05)
 FUNKTION_ANGEBOT = "rl_angebot_recht"     # Angebote anlegen/ändern nur mit Recht (Desktop Next Generation M2.1)
 FUNKTION_POSITION = "rl_position_recht"   # Positionen anlegen/ändern/löschen nur mit Recht (M2.1)
+# Kindtabellen eines Angebots mit Rechte-Trigger (M2.1): Tabelle -> (Funktion, Systemspalten, mit „erstellen“ frei)
+ANGEBOT_TEILE = {"positionen": (FUNKTION_POSITION, ("zusatz",), ()),
+                 "staffeln": ("rl_staffel_recht", (), ()),
+                 # Einzelangebot einer Stufe anlegen (Recht erstellen) setzt Status und Zeitstempel der Stufe
+                 "staffel_stufen": ("rl_stufe_recht", (), ("status", "geaendert"))}
 FUNKTION_OHNE_PROGRAMM = "rl_ohne_programm"   # Änderung an Angeboten/Positionen ohne Programm ins Protokoll (M2.4)
 LOESCHGRUND = "rohrlaser.loeschgrund"   # setzt das Programm vor dem Löschen (loeschgrund_setzen); fehlt = am Programm vorbei
 P_GELOESCHT = "geloescht"               # Art im Serverprotokoll
@@ -49,7 +54,7 @@ ANGEBOT_SYSTEMSPALTEN = ("ergebnis", "optimiert_am", "optimiert_erstmals", "opti
                          "stand", "vk_gewinn", "freigabe", "erp_preise", "bearbeiter", "fremd", "fremd_stand",
                          "geaendert", "palettenschein")
 # Positionen: Zusatzarbeit aus dem Angebot in die Stammdaten übernehmen schreibt zusatz (Recht Stammdaten Faktoren)
-POSITION_SYSTEMSPALTEN = ("zusatz",)
+POSITION_SYSTEMSPALTEN = ANGEBOT_TEILE["positionen"][1]
 # Mit „Angebote erstellen“ (ohne Bearbeiten): Angebote, die dieselbe Verbindung angelegt hat, samt Positionen weiter
 # füllen (Kopie, Fassung, Einzelangebot einer Stufe schreiben in mehreren Transaktionen); am bestehenden Angebot nur
 # den Verweis auf die neue Fassung und den Versandverlauf (Einzelangebot verschickt) setzen
@@ -333,15 +338,27 @@ BEGIN
 END $f$"""
 
 
-def _position_sql(spalten):
+def _teil_sql(tabelle, funktion, spalten, systemspalten=(), erstellen_spalten=()):
+    """Trigger-Funktion für eine Kindtabelle eines Angebots (positionen, staffeln, staffel_stufen): anlegen, ändern,
+    löschen nur mit „Angebote bearbeiten“; mit „Angebote erstellen“ nur in Angeboten, die dieselbe Verbindung angelegt
+    hat (NEU_MERKER), und die Spalten erstellen_spalten an bestehenden Zeilen. Löschen mit dem Angebot (Kaskade, Recht
+    „Angebote löschen“ prüft rl_recht an angebote) geht immer."""
     from . import zugang_berechtigung as B
     t_b = B.RECHT[ANGEBOT_BEARBEITEN].titel.replace("'", "")
+    nur_erstellen = ""
+    if [c for c in erstellen_spalten if c in spalten]:
+        nur_erstellen = f"""
+  IF TG_OP = 'UPDATE' AND EXISTS (SELECT 1 FROM pg_roles WHERE rolname = e) AND pg_has_role(session_user, e, 'MEMBER')
+  THEN
+{_ohne_systemspalten(tabelle, spalten, erstellen_spalten)}
+    IF n IS NOT DISTINCT FROM o THEN RETURN NEW; END IF;
+  END IF;"""
     return f"""
-CREATE OR REPLACE FUNCTION public.{FUNKTION_POSITION}() RETURNS trigger LANGUAGE plpgsql
+CREATE OR REPLACE FUNCTION public.{funktion}() RETURNS trigger LANGUAGE plpgsql
 SET search_path = pg_catalog, public, pg_temp AS $f$
 DECLARE
-  n public.positionen;
-  o public.positionen;
+  n public.{tabelle};
+  o public.{tabelle};
   b text := '{gruppe(ANGEBOT_BEARBEITEN)}';
   e text := '{gruppe(ANGEBOT_ERSTELLEN)}';
   neu text := coalesce(current_setting('{NEU_MERKER}', true), '') || ',';
@@ -351,14 +368,18 @@ BEGIN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
   END IF;
+  -- Angebot wird gelöscht (ON DELETE CASCADE): das Angebot ist schon weg
+  IF TG_OP = 'DELETE' AND NOT EXISTS (SELECT 1 FROM public.angebote WHERE id = OLD.angebot_id) THEN
+    RETURN OLD;
+  END IF;
   IF TG_OP = 'UPDATE' THEN
     n := NEW; o := OLD;
-{_ohne_systemspalten("positionen", spalten, POSITION_SYSTEMSPALTEN)}
+{_ohne_systemspalten(tabelle, spalten, systemspalten)}
     IF n IS NOT DISTINCT FROM o THEN RETURN NEW; END IF;
-  END IF;
+  END IF;{nur_erstellen}
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = b) OR pg_has_role(session_user, b, 'MEMBER')
-     -- Angebot kopieren/neue Fassung legt die Positionen mit an: dafür genügt „Angebote erstellen“, aber nur für
-     -- Positionen eines Angebots, das diese Verbindung angelegt hat
+     -- Angebot kopieren/neue Fassung legt die Kindzeilen mit an: dafür genügt „Angebote erstellen“, aber nur in
+     -- einem Angebot, das diese Verbindung angelegt hat
      OR (EXISTS (SELECT 1 FROM pg_roles WHERE rolname = e) AND pg_has_role(session_user, e, 'MEMBER')
          AND (TG_OP = 'INSERT' OR neu LIKE '%,' || OLD.angebot_id || ',%')
          AND (TG_OP = 'DELETE' OR neu LIKE '%,' || NEW.angebot_id || ',%'))
@@ -402,7 +423,8 @@ END $f$"""
 def angebote_schutz_einrichten(con):
     """Desktop Next Generation M2.1/M2.4 (26.12.2026, docs/project/M2_PLAN.md):
     - Rechte: Mitarbeiter-Logins (rl_…, kein Verwalter) legen Angebote nur mit „Angebote erstellen“ an und ändern sie
-      nur mit „Angebote bearbeiten“; Positionen ebenso (anlegen auch mit „erstellen“, für Kopie/Fassung). Spalten, die
+      nur mit „Angebote bearbeiten“; Positionen, Staffeln und Stufen ebenso (ANGEBOT_TEILE; mit „erstellen“ in
+      Angeboten derselben Verbindung, für Kopie/Fassung; Löschen mit dem Angebot geht immer). Spalten, die
       das Programm als Systemvorgang schreibt (ANGEBOT_SYSTEMSPALTEN, POSITION_SYSTEMSPALTEN), zählen nicht. Bisher
       prüfte das nur das Programm; mit eigener Verbindung ging es am Programm vorbei.
     - Protokoll: ändert ein Mitarbeiter-Login Angebote oder Positionen mit einer Verbindung, die nicht vom Programm
@@ -413,27 +435,31 @@ def angebote_schutz_einrichten(con):
     def spalten(t):
         return {z[0] for z in con.execute("SELECT column_name FROM information_schema.columns WHERE "     # t: fest
                                           f"table_schema = current_schema() AND table_name = '{t}'").fetchall()}
-    sp_a, sp_p = spalten("angebote"), spalten("positionen")
-    if not sp_a or not sp_p or not spalten("server_protokoll"):
+    sp_a = spalten("angebote")
+    teile = {t: spalten(t) for t in ANGEBOT_TEILE}
+    if not sp_a or not teile["positionen"] or not spalten("server_protokoll"):
         return 0
     con.execute(_angebot_sql(sp_a))
-    con.execute(_position_sql(sp_p))
     con.execute(_ohne_programm_sql())
     wann = (f"left(session_user, {len(sb.LOGIN_PRAEFIX)}) = '{sb.LOGIN_PRAEFIX}' AND "
             f"coalesce(current_setting('application_name', true), '') NOT LIKE '{PROGRAMM_KENNUNG}%'")
-    for t, name, sql in (
-            ("angebote", "rl_angebot_recht", f"BEFORE INSERT OR UPDATE ON angebote FOR EACH ROW "
-                                             f"EXECUTE FUNCTION public.{FUNKTION_ANGEBOT}()"),
-            ("positionen", "rl_position_recht", f"BEFORE INSERT OR UPDATE OR DELETE ON positionen FOR EACH ROW "
-                                                f"EXECUTE FUNCTION public.{FUNKTION_POSITION}()"),
-            ("angebote", "rl_ohne_programm", f"AFTER INSERT OR UPDATE ON angebote FOR EACH ROW WHEN ({wann}) "
-                                             f"EXECUTE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}()"),
-            ("positionen", "rl_ohne_programm", f"AFTER INSERT OR UPDATE OR DELETE ON positionen FOR EACH ROW "
-                                               f"WHEN ({wann}) EXECUTE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}()")):
+    trigger = [("angebote", "rl_angebot_recht", f"BEFORE INSERT OR UPDATE ON angebote FOR EACH ROW "
+                                                f"EXECUTE FUNCTION public.{FUNKTION_ANGEBOT}()"),
+               ("angebote", "rl_ohne_programm", f"AFTER INSERT OR UPDATE ON angebote FOR EACH ROW WHEN ({wann}) "
+                                                f"EXECUTE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}()")]
+    for t, (funktion, system, erstellen) in ANGEBOT_TEILE.items():
+        if not teile[t]:
+            continue
+        con.execute(_teil_sql(t, funktion, teile[t], system, erstellen))
+        trigger += [(t, funktion, f"BEFORE INSERT OR UPDATE OR DELETE ON {t} FOR EACH ROW "
+                                  f"EXECUTE FUNCTION public.{funktion}()"),
+                    (t, "rl_ohne_programm", f"AFTER INSERT OR UPDATE OR DELETE ON {t} FOR EACH ROW "
+                                            f"WHEN ({wann}) EXECUTE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}()")]
+    for t, name, sql in trigger:
         con.execute(f"DROP TRIGGER IF EXISTS {name} ON {t}")
         con.execute(f"CREATE TRIGGER {name} {sql}")
         con.execute(f"ALTER TABLE {t} ENABLE ALWAYS TRIGGER {name}")
-    return 2
+    return 1 + sum(1 for t in teile.values() if t)
 
 
 def loeschprotokoll_einrichten(con):

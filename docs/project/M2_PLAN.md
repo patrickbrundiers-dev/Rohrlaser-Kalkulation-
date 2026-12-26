@@ -24,7 +24,7 @@ erzwingen, kein eigener API-Server).
 | M2.1 C | Positionen als Stapel je Angebot über eine Funktion (eine Transaktion) | hoch (Tempo) | Messung vorher/nachher, Ziel nicht langsamer |
 | M2.1 D | Schreibrecht der Mitarbeiter-Logins an `angebote`/`positionen` entziehen | hoch | voller Serverlauf, Notbetrieb, Rückkehr (S7) |
 | M2.1 E | EK-Spalten hinter Sicht mit Recht `preise.ek_sehen` | mittel | Rechteprüfung, PDF/Export mit und ohne Recht |
-| M2.3 | Einmalcode Pflicht für Verwalter (Einrichtung beim nächsten Anmelden, Notfall-Codes), nach Patricks Entscheidung | mittel (Bedienung) | Anmeldetests, Offline-Anmeldung, Notbetrieb |
+| M2.3 | ~~Einmalcode Pflicht für Verwalter~~: entfällt, Patrick 26.12.2026 „Freiwillig lassen“ (Einmalcode bleibt je Konto freiwillig) | – | – |
 
 ### Umgesetzt statt M2.1 B–D (Stand 0.9.839)
 
@@ -36,13 +36,19 @@ stattdessen derselbe Schutz mit Triggern, ohne das Programm umzubauen (Test `tes
   Freigabe, ERP-Preise, Übergabe, Palettenschein), Maschine umbenennen mit Recht Maschinen, und mit „erstellen“ das
   Füllen eines Angebots, das dieselbe Verbindung angelegt hat, sowie `ersetzt_durch`/`versand` am bestehenden Angebot
   (neue Fassung, Einzelangebot einer Stufe).
-- `rl_position_recht`: Positionen anlegen/ändern/löschen nur mit „bearbeiten“, mit „erstellen“ nur in Angeboten,
-  die dieselbe Verbindung angelegt hat.
+- `rl_position_recht`, seit 0.9.840 auch `rl_staffel_recht`/`rl_stufe_recht` (`server_rechte.ANGEBOT_TEILE`):
+  anlegen/ändern/löschen nur mit „bearbeiten“, mit „erstellen“ nur in Angeboten, die dieselbe Verbindung angelegt
+  hat (an Stufen zusätzlich Status/Zeitstempel für das Einzelangebot); Löschen mit dem ganzen Angebot (Kaskade) prüft
+  nur „Angebote löschen“.
 - M2.4 `rl_ohne_programm` (AFTER ROW, SECURITY DEFINER): Änderung an Angeboten oder Positionen mit einer Verbindung,
   deren application_name nicht mit „Rohrlaser-Kalkulation“ beginnt, schreibt je Transaktion und Tabelle einen
   Eintrag `ohne_programm` ins Serverprotokoll. Grenze: Wer sich als Programm ausgibt, fehlt dort (Rechte gelten
   trotzdem).
-- Weiter offen: Staffeln/Stufen und Aufträge haben noch keinen eigenen Rechte-Trigger; M2.1 E (EK-Spalten).
+- Weiter offen: Aufträge, Lager und Reklamationen haben noch keinen eigenen Rechte-Trigger (Recht je Bereich wie im
+  Programm).
+- M2.1 E (EK-Spalten am Server verbergen) geht nicht: jeder Platz rechnet selbst und braucht die Einkaufspreise.
+  Das Recht „Einkaufspreise anzeigen“ prüft heute auch das Programm nicht; Ausblenden im Programm wartet auf
+  Patricks Entscheidung.
 
 Jedes Paket ein PR über die Merge-Reihe, Einzelplatz-Betrieb unverändert. Abnahme M2: Rechte-Probe mit eigener
 Verbindung eines Mitarbeiter-Logins ohne Befund, Wiederherstellungsübung (S8).
