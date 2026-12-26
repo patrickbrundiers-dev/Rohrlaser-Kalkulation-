@@ -4,7 +4,7 @@ Lizenzprüfung) gegen ein eigenes tauscht, soll nicht unbemerkt weiterarbeiten.
 Grundlage ist die Dateiliste Update.json im Programmordner (Prüfsumme jeder Datei, update.py). Liegt die Signatur
 Update.json.sig daneben, gilt die Liste nur mit gültiger Signatur des Update-Schlüssels (update_schluessel.py);
 ältere Installationen haben noch keine Signatur, dann wird gegen die unsignierte Liste geprüft, bis das nächste
-Update beide ablegt. Geprüft werden nur die eigenen Dateien (übersetzte Module rohrlaser.*/step_* und die beiden
+Update beide ablegt. Geprüft werden nur die eigenen Dateien (übersetzte Module rohrlaser.*/nextube.*/step_* und die beiden
 Programme), nicht Qt, Python und die übrigen Bibliotheken – das hält den Start schnell.
 
 Liegengebliebene Dateien früherer, im Quelltext gelöschter Module (update.FRUEHERE_MODULE, z. B. nach dem Entpacken
@@ -23,8 +23,9 @@ from . import update
 
 PROGRAMME = ("Rohrlaser-Angebotskalkulation.exe", "STEP-Import/STEP-Import.exe")
 MODUL_ENDUNGEN = (".pyd", ".so")
-FREMD_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")   # zusätzliche Dateien in _internal/rohrlaser: verdächtig
-ORDNER_EIGEN = "_internal/rohrlaser"
+FREMD_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")   # zusätzliche Dateien in den eigenen Ordnern: verdächtig
+PAKETE = ("rohrlaser", "nextube")                 # eigene Pakete (kompilieren.PAKETE)
+ORDNER_EIGEN = tuple(f"_internal/{p}" for p in PAKETE)
 MESSPROGRAMM_ORDNER = "STEP-Import"
 
 
@@ -35,7 +36,7 @@ def eigen(rel):
         return True
     if p.suffix.lower() not in MODUL_ENDUNGEN:
         return False
-    return "rohrlaser" in p.parts[:-1] or p.name.startswith("step_")
+    return any(paket in p.parts[:-1] for paket in PAKETE) or p.name.startswith("step_")
 
 
 def _sha256(pfad):
@@ -89,8 +90,9 @@ def pruefen(ordner, schluessel=None):
     # Module der Dateiliste (oberste Ebene): ein Rest gleichen Namens (früheres Paket zugang/ neben zugang.pyd)
     # würde beim Import vorgehen und bleibt deshalb ein Befund, solange er da ist
     heutige = {(update.rest_name(rel) or "").split("/")[0] for rel in dateien}
-    eigen_ordner = ordner / ORDNER_EIGEN
-    if eigen_ordner.is_dir():
+    for eigen_ordner in (ordner / o for o in ORDNER_EIGEN):
+        if not eigen_ordner.is_dir():
+            continue
         for p in sorted(eigen_ordner.rglob("*")):
             rel = p.relative_to(ordner).as_posix()
             if (p.is_file() and p.suffix.lower() in FREMD_ENDUNGEN and rel.casefold() not in gelistet

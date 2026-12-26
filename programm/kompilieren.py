@@ -1,15 +1,19 @@
 """Eigenen Programmcode zu Maschinencode übersetzen (Plan „Quellcode schützen“, Q3), damit weder Python-Quelltext
 noch zurückübersetzbarer Bytecode des eigenen Codes ausgeliefert wird.
 
-Jedes eigene Modul (programm/rohrlaser/*.py außer __init__.py, programm/step_messung/step_*.py außer der Startdatei
-step_start.py) wird mit Cython nach C übersetzt und als Erweiterungsmodul (.pyd unter Windows, .so unter Linux)
+Jedes eigene Modul (programm/rohrlaser/*.py außer __init__.py, programm/nextube/**/*.py außer den Paketköpfen
+__init__.py, programm/step_messung/step_*.py außer der Startdatei step_start.py) wird mit Cython nach C übersetzt und als Erweiterungsmodul (.pyd unter Windows, .so unter Linux)
 gebaut. Die Startdateien start.py und step_start.py bleiben bewusst winzig: Sie importieren nur das übersetzte Modul.
 rohrlaser.spec und step_messung.spec tauschen beim Build (Umgebungsvariable RL_KOMPILIERT = Zielordner) die Module
 im PYZ-Archiv gegen diese Erweiterungsmodule (kompiliert_tauschen); release_pruefen.py prüft danach, dass kein
 eigenes Modul mehr als Bytecode im Paket steckt.
 
 Aufruf:  python programm/kompilieren.py ZIELORDNER [-j N]
-         legt ZIELORDNER/rohrlaser/… und ZIELORDNER/step_messung/… mit den Erweiterungsmodulen neben den Quellen an.
+         legt ZIELORDNER/rohrlaser/…, ZIELORDNER/nextube/… und ZIELORDNER/step_messung/… mit den
+         Erweiterungsmodulen neben den Quellen an.
+
+Paket nextube (Desktop Next Generation, Entscheidung E-15): Unterpakete nach Schichten. Ihre Paketköpfe (__init__.py)
+bleiben Python wie der Kopf von rohrlaser und enthalten nur einen Beschreibungstext (tests/test_architektur_nextube.py).
 
 Cython-Einstellungen: language_level 3; annotation_typing aus (Typangaben im Code sind Hinweise und dürfen nicht
 zu harten C-Typen werden, sonst lehnt ein Aufruf mit int statt float ab); binding an (Funktionen verhalten sich wie
@@ -24,6 +28,8 @@ from pathlib import Path
 HIER = Path(__file__).resolve().parent
 # Dateien, die als Python bleiben: Paket-Kopf (nur Version und Name) und die Startdateien
 BLEIBT = {"rohrlaser/__init__.py", "step_messung/step_start.py"}
+# Eigene Pakete, deren Module übersetzt werden (step_messung ist kein Paket: Module step_* ohne Paketnamen)
+PAKETE = ("rohrlaser", "nextube")
 # Rechenintensive Module mit voller C-Optimierung; alle übrigen (Fenster, Dialoge, Datenbank) ohne, das spart beim
 # Build den größten Teil der Übersetzungszeit und macht im Betrieb keinen spürbaren Unterschied
 SCHNELL = {"rohrlaser.optimierung", "rohrlaser.parallel", "rohrlaser.rechnen", "rohrlaser.rohr3d", "rohrlaser.blech3d",
@@ -36,13 +42,27 @@ def module(programm=HIER):
     """(Modulname, Pfad relativ zu programm/) aller eigenen Module, die übersetzt werden."""
     programm = Path(programm)
     liste = [(f"rohrlaser.{p.stem}", f"rohrlaser/{p.name}") for p in sorted((programm / "rohrlaser").glob("*.py"))]
+    for p in sorted((programm / "nextube").rglob("*.py")):
+        rel = p.relative_to(programm).as_posix()
+        if "__pycache__" not in rel and p.name != "__init__.py":
+            liste.append((rel[:-3].replace("/", "."), rel))
     liste += [(p.stem, f"step_messung/{p.name}") for p in sorted((programm / "step_messung").glob("step_*.py"))]
     return [(name, rel) for name, rel in liste if rel not in BLEIBT]
 
 
+def koepfe(programm=HIER):
+    """Modulnamen der Paketköpfe, die als Python bleiben (rohrlaser, nextube, nextube.gemeinsam, …)."""
+    programm = Path(programm)
+    namen = {"rohrlaser"}
+    for p in (programm / "nextube").rglob("__init__.py"):
+        if "__pycache__" not in p.parts:
+            namen.add(".".join(p.parent.relative_to(programm).parts))
+    return namen
+
+
 def eigen(name):
-    """True, wenn der Modulname zum eigenen Code gehört (rohrlaser.* oder die STEP-Messung step_*)."""
-    return name == "rohrlaser" or name.startswith("rohrlaser.") or name.startswith("step_")
+    """True, wenn der Modulname zum eigenen Code gehört (rohrlaser.*, nextube.* oder die STEP-Messung step_*)."""
+    return any(name == p or name.startswith(p + ".") for p in PAKETE) or name.startswith("step_")
 
 
 def gebaut(ziel, rel):
@@ -84,13 +104,16 @@ def main(argv=None):
     from setuptools import Extension, setup
 
     ziel = Path(args.ziel).resolve()
-    for ordner in ("rohrlaser", "step_messung"):
+    for ordner in PAKETE + ("step_messung",):
+        if not (HIER / ordner).is_dir():
+            continue
         shutil.copytree(HIER / ordner, ziel / ordner, dirs_exist_ok=True,
                         ignore=shutil.ignore_patterns("__pycache__", "*.spec", "*.pyc"))
     liste = module(ziel)
     alt = os.getcwd()
-    # rohrlaser.* wird von ZIEL aus als Paket gebaut, step_* als Module ohne Paket im Ordner step_messung
-    for basis, gruppe in ((ziel, [(n, r) for n, r in liste if r.startswith("rohrlaser/")]),
+    # rohrlaser.* und nextube.* werden von ZIEL aus als Pakete gebaut, step_* als Module ohne Paket im Ordner
+    # step_messung
+    for basis, gruppe in ((ziel, [(n, r) for n, r in liste if r.split("/")[0] in PAKETE]),
                           (ziel / "step_messung", [(n, Path(r).name) for n, r in liste if r.startswith("step_messung/")])):
         os.chdir(basis)
         try:

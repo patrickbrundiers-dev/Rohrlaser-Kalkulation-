@@ -64,6 +64,11 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
 - Nach einem roten Lauf nur die roten Tests wiederholen, bis sie grün sind.
 - Nie behaupten, ein Test sei grün, der nicht gelaufen ist. Übersprungene und nicht ausgeführte Tests nennen.
 - Referenzwerte (Kalkulation, STEP-Messung, Abnahme) nur mit fachlicher Begründung ändern, nie damit ein Fehler grün wird.
+- Solldateien der Referenzsätze tragen einen Versionsstempel (`tests/daten/referenz_stempel.json`, Test
+  `test_referenz_stempel.py`): nach einer begründeten Änderung `python tests/test_referenz_stempel.py --neu "Grund"`.
+  Toleranzen (Konstanten mit TOL/TOLERANZ/FUZZY/EPS im Namen) stehen im erzeugten Register
+  `docs/calculation/TOLERANZEN.md`; wer eine ändert oder anlegt, schreibt es neu (`python werkzeuge/toleranzregister.py
+  --schreiben`) und kommentiert Einheit und Bedeutung an der Konstante (Desktop Next Generation M1, 25.12.2026).
 - Laufzeit zählt: Optimierungen müssen bitgleiche Ergebnisse liefern, sonst Patrick fragen.
 - Zeitgrenzen in Tests immer über `zeitgrenzen.unter(dauer, grenze)` prüfen, nie nackt `assert dauer < 30`: unter
   coverage (wöchentlicher Lauf) gelten sie nicht, sonst wird der Lauf ohne echten Rückschritt rot
@@ -141,8 +146,11 @@ selbst lösen (`main` hineinmergen), nie fremde Zweige umschreiben oder force-pu
   (`uebernahme`, `server_update`, CHECK in der DB); Server-Setup/-Update ohne `STEP-Import/`. Keine Rechenaufträge,
   keine STEP-Caches am Server wieder einführen.
 - **Desktop Next Generation** (Patrick 25.12.2026, E-15 bis E-17): Das Programm bleibt Windows-EXE mit Python, Qt und
-  OpenCascade. Neuer Code nach Schichten im Paket „nextube“ unter `programm` (wird mit M1 angelegt; Zuordnung
+  OpenCascade. Neuer Code nach Schichten im Paket `programm/nextube/` (Zuordnung
   `docs/architecture/MODULE_ARCHITECTURE.md`); alte Module wandern einzeln mit Weiterleitung, kein Massenumzug.
+  Regeln (Test `test_architektur_nextube.py`): Paketköpfe `__init__.py` nur Beschreibungstext; Abhängigkeit nur nach
+  unten, Qt nur in `nextube.oberflaeche`, kein OCP, kein Import aus `rohrlaser`; ein umgezogenes Modul bleibt als
+  Weiterleitung (nur `from nextube.… import …` + `__all__`) stehen und kommt in `WEITERLEITUNGEN` des Tests.
   Rechte im Serverbetrieb in der PostgreSQL erzwingen, nicht nur im Programm. Neue Mehrplatz-/Offlinefunktionen nur
   im Serverbetrieb; der Ordnerabgleich bekommt nur Fehlerbehebungen. Meilensteine: `docs/project/MILESTONES.md`;
   Codex prüft jeden Meilenstein (`docs/entwicklung/KI_AUFTRAEGE/CODEX/`).

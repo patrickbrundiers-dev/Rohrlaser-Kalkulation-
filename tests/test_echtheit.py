@@ -33,6 +33,7 @@ def programm(ordner, version=b"1"):
     dateien = {"Rohrlaser-Angebotskalkulation.exe": b"exe" + version,
                "_internal/rohrlaser/lizenz.cp312-win_amd64.pyd": b"lizenz" + version,
                "_internal/rohrlaser/datenbank.cp312-win_amd64.pyd": b"datenbank" + version,
+               "_internal/nextube/gemeinsam/zahlen.cp312-win_amd64.pyd": b"zahlen" + version,
                "_internal/PySide6/Qt6Core.dll": b"qt" + version,
                "STEP-Import/STEP-Import.exe": b"step" + version,
                "STEP-Import/_internal/step_geometrie.cp312-win_amd64.pyd": b"geo" + version,
@@ -57,10 +58,12 @@ try:
                       ("_internal/rohrlaser/lizenz.cp312-win_amd64.pyd", True),
                       ("STEP-Import/_internal/rohrlaser/anbau.cp312-win_amd64.pyd", True),
                       ("STEP-Import/_internal/step_geometrie.cp312-win_amd64.pyd", True),
+                      ("_internal/nextube/gemeinsam/zahlen.cp312-win_amd64.pyd", True),
+                      ("_internal/nextubex/a.cp312-win_amd64.pyd", False),
                       ("_internal/PySide6/Qt6Core.dll", False), ("_internal/numpy/core/_multiarray.pyd", False),
                       ("Bedienungsanleitung.pdf", False), ("_internal/rohrlaser/Lizenzbedingungen.txt", False)):
         assert echtheit.eigen(rel) is soll, rel
-    ok("eigene Dateien: übersetzte Module rohrlaser/step_* und die beiden Programme, sonst nichts")
+    ok("eigene Dateien: übersetzte Module rohrlaser/nextube/step_* und die beiden Programme, sonst nichts")
 
     # ---------------------------------------------------------------- unverändert / verändert
     prog = programm(tmp / "prog")
@@ -88,6 +91,16 @@ try:
     assert echtheit.pruefen(prog, SCHL) == "lizenz.py fremd"
     (prog / "_internal/rohrlaser/lizenz.py").unlink()
     ok("zusätzlicher Quelltext neben den übersetzten Modulen erkannt")
+    # Paket nextube (Desktop Next Generation, E-15) wird genauso geprüft, auch in Unterpaketen
+    zl = prog / "_internal/nextube/gemeinsam/zahlen.cp312-win_amd64.pyd"
+    zl.write_bytes(b"ausgetauscht")
+    assert echtheit.pruefen(prog, SCHL) == "zahlen geändert"
+    zl.write_bytes(b"zahlen1")
+    (prog / "_internal/nextube/gemeinsam/neu.py").write_text("x = 1", encoding="utf-8")
+    assert echtheit.pruefen(prog, SCHL) == "neu.py fremd"
+    (prog / "_internal/nextube/gemeinsam/neu.py").unlink()
+    assert echtheit.pruefen(prog, SCHL) == ""
+    ok("nextube: ausgetauschtes Modul und zusätzlicher Quelltext im Unterpaket erkannt")
     (prog / "STEP-Import/STEP-Import.exe").write_bytes(b"x")
     (prog / "Rohrlaser-Angebotskalkulation.exe").write_bytes(b"x")
     assert echtheit.pruefen(prog, SCHL) == "Rohrlaser-Angebotskalkulation geändert, STEP-Import geändert"
@@ -182,6 +195,8 @@ try:
     heute = {p.relative_to(WURZEL / "programm/rohrlaser").with_suffix("").as_posix()
              for p in (WURZEL / "programm/rohrlaser").rglob("*.py")}
     quelle_namen = heute | {p.stem for p in (WURZEL / "programm/step_messung").glob("*.py")}
+    quelle_namen |= {p.relative_to(WURZEL / "programm/nextube").with_suffix("").as_posix()
+                     for p in (WURZEL / "programm/nextube").rglob("*.py")}
     assert not (update.FRUEHERE_MODULE & quelle_namen), update.FRUEHERE_MODULE & quelle_namen
     ok("FRUEHERE_MODULE enthält kein heutiges Modul")
     import subprocess

@@ -48,6 +48,12 @@ Update-Dateiliste (`update.FRUEHERE_MODULE`), Tests und alle laufenden PRs brech
 | installer/, updates/ | `programm/installer/`, `update_paket.py` | unverändert |
 | legacy/ | nicht nötig: `programm/rohrlaser` *ist* der Bestand | – |
 
+Stand M1.1/M1.2 (25.12.2026): Paket `programm/nextube/` mit allen Unterpaketen angelegt (Paketköpfe nur Text),
+Bau-Einbindung in `kompilieren.py` (übersetzt wie `rohrlaser`, Köpfe bleiben Python), Echtheitsprüfung
+(`echtheit.py`, Ordner `_internal/nextube`), Reste früherer Module (`update.RESTE_ORDNER`) und Release-Prüfung
+(`release_pruefen.py`). Erster Umzug als Muster: `rohrlaser.zahlen` → `nextube.gemeinsam.zahlen` (Weiterleitung,
+dieselben Objekte). Schichtregeln prüft `tests/test_architektur_nextube.py`.
+
 ## 3. Reihenfolge der Entkopplung
 
 1. Kalkulations-Engine (schon Qt-frei, größter Nutzen für Referenzprüfung).

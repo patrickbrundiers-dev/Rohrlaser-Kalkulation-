@@ -118,15 +118,17 @@ def pruefen(ordner, umgebung=None):
 
 def bytecode_eigen(exe):
     """Namen eigener Module (kompilieren.eigen), die als Bytecode im PYZ-Archiv der .exe stecken. Der Paketkopf
-    rohrlaser (__init__.py: nur Version und Name) bleibt bewusst Python."""
+    rohrlaser (__init__.py: nur Version und Name) und die Paketköpfe von nextube (nur Beschreibungstext) bleiben bewusst
+    Python."""
     from PyInstaller.archive.readers import PKG_ITEM_PYZ, CArchiveReader
 
     import kompilieren
     archiv = CArchiveReader(str(exe))
+    koepfe = kompilieren.koepfe()
     namen = []
     for name, eintrag in archiv.toc.items():
         if eintrag[-1] == PKG_ITEM_PYZ:
-            namen += [n for n in archiv.open_embedded_archive(name).toc if kompilieren.eigen(n) and n != "rohrlaser"]
+            namen += [n for n in archiv.open_embedded_archive(name).toc if kompilieren.eigen(n) and n not in koepfe]
     return sorted(namen)
 
 

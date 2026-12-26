@@ -679,7 +679,10 @@ FRUEHERE_MODULE = frozenset({
     # zugang beim Import – zählt nur als Rest, wenn er sich wegräumen ließ (echtheit.pruefen)
     "zugang/__init__", "zugang/ausweis", "zugang/authentifizierung", "zugang/berechtigung", "zugang/protokoll",
     "zugang/pruefstelle", "zugang/sitzungen"})
-RESTE_ORDNER = ("_internal/rohrlaser", "STEP-Import/_internal/rohrlaser")
+# eigene Ordner im Programm und im Messprogramm; nextube = neues Paket (Desktop Next Generation, E-15), dort heißen
+# Reste mit Unterordner (z. B. "gemeinsam/zahlen")
+RESTE_ORDNER = ("_internal/rohrlaser", "STEP-Import/_internal/rohrlaser", "_internal/nextube",
+                "STEP-Import/_internal/nextube")
 RESTE_ENDUNGEN = (".py", ".pyc", ".pyd", ".so")
 
 
