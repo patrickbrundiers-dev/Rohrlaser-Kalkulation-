@@ -67,8 +67,8 @@ def zustand():
 
 
 def wechseln():
-    with server.verwalter_verbinden() as con:
-        con.execute("SELECT pg_switch_wal()")
+    """WAL wechseln und warten, bis die Datei archiviert ist (sonst kommt sie mitten in einer Prüfung dazu)."""
+    assert sw._bis_jetzt_archivieren(server), "WAL-Datei nicht archiviert"
 
 
 def zeilen():
@@ -155,7 +155,8 @@ try:
     weg = sw.ordner(server).with_name("WAL-weg")
     sw.ordner(server).rename(weg)
     schreiben("D1")
-    wechseln()
+    with server.verwalter_verbinden() as con:       # hier nicht auf das Archiv warten: es fehlt absichtlich
+        con.execute("SELECT pg_switch_wal()")
     z = warten(lambda: (lambda z: z if z["haengt"] else None)(zustand()), text="Archivfehler erkannt")
     assert z["warnen"] and "FEHLER" in sw.text(z), z
     schreiben("D2")

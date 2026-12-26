@@ -466,6 +466,20 @@ def _wiederherstellen(server, basis, ziel, melden, zeitpunkt=None, ziel2=None, w
         shutil.rmtree(arbeit, ignore_errors=True)
 
 
+def _bis_jetzt_archivieren(server, warten_s=30):
+    """WAL-Datei wechseln und warten, bis genau diese Datei archiviert ist (pg_stat_archiver). Ohne das fehlt der
+    Rücksicherung unter Last der letzte Eintrag nach dem Zeitpunkt, und sie endet vor dem Ziel."""
+    with server.verwalter_verbinden() as con:
+        datei = con.execute("SELECT pg_walfile_name(pg_switch_wal())").fetchone()[0]
+        ende = time.monotonic() + warten_s
+        while time.monotonic() < ende:
+            zuletzt = con.execute("SELECT last_archived_wal FROM pg_stat_archiver").fetchone()[0]
+            if zuletzt and zuletzt[:24] >= datei:
+                return True
+            time.sleep(0.2)
+    return False
+
+
 def auf_zeitpunkt(server, zeitpunkt, melden=print, ziel2=None, zurueckholen=True, **kw):
     """Server auf den Stand zum Zeitpunkt setzen (siehe oben). zurueckholen=False: nur das geprüfte Abbild
     schreiben (für die Verwaltung: erst ansehen). Ergebnis: Bericht von server_sicherung.zurueckholen bzw.
@@ -479,9 +493,7 @@ def auf_zeitpunkt(server, zeitpunkt, melden=print, ziel2=None, zurueckholen=True
     if b is None:
         raise WalFehler(f"Für {zp_text} gibt es keine Basissicherung davor (WAL-Archiv erst seit "
                         f"{(basen(server, ziel2) or [{}])[-1].get('zeit', 'nie')}). Bitte eine Sicherung wählen.")
-    with server.verwalter_verbinden() as con:
-        con.execute("SELECT pg_switch_wal()")       # alles bis jetzt ins Archiv (falls der Zeitpunkt kurz zurück liegt)
-    time.sleep(1)
+    _bis_jetzt_archivieren(server)                  # alles bis jetzt ins Archiv (falls der Zeitpunkt kurz zurück liegt)
     melden(f"Rücksicherung auf {zp_text}: Basissicherung vom {b['zeit']}, WAL aus {', '.join(map(str, quellen(server, ziel2)))}.")
     ziel_ordner = ss.ordner(server)
     ziel_ordner.mkdir(parents=True, exist_ok=True)
