@@ -197,3 +197,7 @@ finally:
     datenspeicher.alle_stoppen()
     server.stoppen()
 print("alle Prüfungen bestanden")
+sys.path.insert(0, str(HIER))
+from qt_beenden import beenden  # noqa: E402
+
+beenden()           # ohne Qt-Abbau am Prozessende (PySide6 stürzt dort gelegentlich ab, Rückgabe -11)

@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.839", "<b>Rechte für Angebote auch am Server</b>: Im Serverbetrieb prüft jetzt auch der Server, ob ein "
+                "Mitarbeiter Angebote anlegen oder bearbeiten darf, nicht nur das Programm. Wer mit einem anderen "
+                "Werkzeug (z. B. Excel oder psql) direkt in der Datenbank Angebote oder Positionen ändert, steht "
+                "außerdem im Serverprotokoll. Im Programm ändert sich nichts [[admin_server]].",
+     "Server prüft die Rechte für Angebote selbst; Änderungen am Programm vorbei im Serverprotokoll"],
     ["0.9.838", "<b>Kein Überschreiben fremder Änderungen in weiteren Bereichen</b>: Reklamationen, Staffeln, Lager "
                 "(Bestand, Meldebestand, Reservierungen), Normteilkatalog und Automatiken zählen jetzt wie Angebote und "
                 "Stammdaten jede Änderung mit. Speichert ein Kollege dieselbe Reklamation, während sie bei dir offen "

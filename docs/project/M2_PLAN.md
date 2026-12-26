@@ -1,4 +1,4 @@
-# M2 Server gehärtet – Plan (Stand 26.12.2026, main 0.9.838)
+# M2 Server gehärtet – Plan (Stand 26.12.2026, main 0.9.839)
 
 Auftrag: Patrick 25.12.2026 „Desktop Next Generation“, Meilenstein M2 ([MILESTONES.md](MILESTONES.md)); Start
 26.12.2026 08:21 UTC „Ohne codex Prüfung fortfahren“. Grundlage Entscheidung E-16 (Rechte in der PostgreSQL
@@ -25,6 +25,24 @@ erzwingen, kein eigener API-Server).
 | M2.1 D | Schreibrecht der Mitarbeiter-Logins an `angebote`/`positionen` entziehen | hoch | voller Serverlauf, Notbetrieb, Rückkehr (S7) |
 | M2.1 E | EK-Spalten hinter Sicht mit Recht `preise.ek_sehen` | mittel | Rechteprüfung, PDF/Export mit und ohne Recht |
 | M2.3 | Einmalcode Pflicht für Verwalter (Einrichtung beim nächsten Anmelden, Notfall-Codes), nach Patricks Entscheidung | mittel (Bedienung) | Anmeldetests, Offline-Anmeldung, Notbetrieb |
+
+### Umgesetzt statt M2.1 B–D (Stand 0.9.839)
+
+M2.1 B–D (Schreiben nur über Serverfunktionen) hätte alle 92 Schreibstellen des Programms umgebaut. Umgesetzt ist
+stattdessen derselbe Schutz mit Triggern, ohne das Programm umzubauen (Test `tests/test_server_rechte_m2.py`):
+
+- `rl_angebot_recht` (BEFORE ROW, ALWAYS): neues Angebot nur mit „Angebote erstellen“, Änderung nur mit „Angebote
+  bearbeiten“. Frei bleiben Systemspalten (`server_rechte.ANGEBOT_SYSTEMSPALTEN`: Rechenergebnis, Kennzahlen,
+  Freigabe, ERP-Preise, Übergabe, Palettenschein), Maschine umbenennen mit Recht Maschinen, und mit „erstellen“ das
+  Füllen eines Angebots, das dieselbe Verbindung angelegt hat, sowie `ersetzt_durch`/`versand` am bestehenden Angebot
+  (neue Fassung, Einzelangebot einer Stufe).
+- `rl_position_recht`: Positionen anlegen/ändern/löschen nur mit „bearbeiten“, mit „erstellen“ nur in Angeboten,
+  die dieselbe Verbindung angelegt hat.
+- M2.4 `rl_ohne_programm` (AFTER ROW, SECURITY DEFINER): Änderung an Angeboten oder Positionen mit einer Verbindung,
+  deren application_name nicht mit „Rohrlaser-Kalkulation“ beginnt, schreibt je Transaktion und Tabelle einen
+  Eintrag `ohne_programm` ins Serverprotokoll. Grenze: Wer sich als Programm ausgibt, fehlt dort (Rechte gelten
+  trotzdem).
+- Weiter offen: Staffeln/Stufen und Aufträge haben noch keinen eigenen Rechte-Trigger; M2.1 E (EK-Spalten).
 
 Jedes Paket ein PR über die Merge-Reihe, Einzelplatz-Betrieb unverändert. Abnahme M2: Rechte-Probe mit eigener
 Verbindung eines Mitarbeiter-Logins ohne Befund, Wiederherstellungsübung (S8).

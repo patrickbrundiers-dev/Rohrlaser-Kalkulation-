@@ -755,9 +755,19 @@ def kapitel_netzwerk(i):
            f"<b>mehrerer</b> Angebote auf einmal trifft, lehnt der Server für Logins <i>{sb.LOGIN_PRAEFIX}…</i> ohne "
            f"das Recht „Angebote löschen“ ab (Trigger <i>rl_recht</i> und <i>rl_positionen_loeschen</i>, Funktion "
            f"<i>{srt.FUNKTION_POSITIONEN}</i>, ALWAYS). Das Programm löscht Positionen immer nur eines Angebots je "
-           "Befehl, das normale Bearbeiten ist nicht betroffen. Offen (nur nach Konzept): Angebotsköpfe und Positionen "
-           "einzelner Angebote kann ein Bearbeiter mit eigener Verbindung weiter ändern, weil das Programm dafür "
-           "Schreibrecht braucht; die vollständige Lösung wäre Schreiben nur über Serverfunktionen.")
+           "Befehl, das normale Bearbeiten ist nicht betroffen.")
+    i.text(f"<b>Angebote und Positionen</b> (Desktop Next Generation M2, seit 0.9.839): Die Trigger "
+           f"<i>{srt.FUNKTION_ANGEBOT}</i> und <i>{srt.FUNKTION_POSITION}</i> (ALWAYS) verlangen für Logins "
+           f"<i>{sb.LOGIN_PRAEFIX}…</i> ohne {sb.ROLLE_VERWALTER} dieselben Einzelrechte wie das Programm: neues "
+           "Angebot nur mit „Angebote erstellen“, Angebotsfelder und Positionen ändern nur mit „Angebote "
+           "bearbeiten“. Ausgenommen sind Systemvorgänge, die das Programm auch beim Ansehen schreibt "
+           "(Rechenergebnis, Kennzahlen, Freigabe, ERP-Preise, Übergabe, Palettenschein), das Umbenennen einer "
+           "Maschine (Recht Maschinen) und mit „Angebote erstellen“ das Füllen eines Angebots, das dieselbe "
+           "Verbindung gerade angelegt hat (Kopie, neue Fassung). Ändert ein Login Angebote oder Positionen mit "
+           f"einer eigenen Verbindung am Programm vorbei (application_name beginnt nicht mit „{srt.PROGRAMM_KENNUNG}“), "
+           f"schreibt der Trigger <i>{srt.FUNKTION_OHNE_PROGRAMM}</i> je Transaktion und Tabelle einen Eintrag der "
+           f"Art <i>{srt.P_OHNE_PROGRAMM}</i> mit Login und Angebotsnummer ins Serverprotokoll. Grenze: Wer sich "
+           "selbst als Programm ausgibt, erscheint dort nicht; seine Rechte prüft der Server trotzdem.")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Server-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "

@@ -105,7 +105,8 @@ try:
     Datenbank(merk).schliessen()        # erster Start des Verwalters legt die Programmdaten an
     sb.abmelden()
     with server.verwalter_verbinden(sb.DATENBANK) as con:
-        for g in SR.gruppen():          # AB: Bearbeiten, aber kein einziges Einzelrecht am Server
+        # AB: Angebote erstellen und bearbeiten (M2.1: am Server geprüft), sonst kein einziges Einzelrecht am Server
+        for g in set(SR.gruppen()) - {SR.gruppe(SR.ANGEBOT_ERSTELLEN), SR.gruppe(SR.ANGEBOT_BEARBEITEN)}:
             con.execute(f'REVOKE "{g}" FROM rl_ab')
     SUPER_VORHER = superuser()
     TABELLE = sorted(SR.tabellen_rechte())[0]
