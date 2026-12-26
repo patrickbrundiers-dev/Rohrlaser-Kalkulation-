@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.833", "<b>Reiter „Leistung“ in der Serververwaltung</b>: langsamste Abfragen, Tabellen mit vielen toten "
+                "Zeilen, zuletzt gelaufene Datenbankpflege, ungenutzte und fehlende Indizes, Verbindungen je Login. "
+                "Der Server sammelt die Statistik selbst (pg_stat_statements, bleibt im Server); geändert wird "
+                "nichts automatisch [[admin_server]].",
+     "Reiter Leistung in der Serververwaltung (Abfragestatistik, Pflege, Indizes)"],
     ["0.9.832", "<b>Schlankerer Spiegel für den Notbetrieb</b>: Jeder Platz holt das volle Abbild der Serverdaten "
                 "nur noch einmal am Tag (morgens, je Platz zu einer anderen Zeit) und dazwischen nur die geänderten "
                 "Angebote und Stammdaten (meist wenige KB statt des ganzen Abbilds). Der Notbetrieb setzt beides "

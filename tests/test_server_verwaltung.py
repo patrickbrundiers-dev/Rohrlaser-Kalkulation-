@@ -219,7 +219,7 @@ try:
     qapp = QApplication.instance() or QApplication([])
     f1 = Hauptfenster(db1, stumm=True)
     dlg = f1.serververwaltung()
-    assert dlg is not None and dlg.reiter.count() == 7
+    assert dlg is not None and dlg.reiter.count() == 8 and dlg.reiter.tabText(7) == "Leistung"
     for i in range(dlg.reiter.count()):
         dlg.reiter.setCurrentIndex(i)
         qapp.processEvents()
@@ -244,7 +244,7 @@ try:
     f2 = Hauptfenster(db2, stumm=True)
     assert F.oeffnen(f2) is None, "Mitarbeiter bekommt nur eine Meldung"
     f2.close()
-    ok("Fenster: 7 Reiter laden, Umbenennen und Jetzt sichern über die Knöpfe, Text kopieren; Mitarbeiter nicht")
+    ok("Fenster: 8 Reiter laden (mit Leistung), Umbenennen und Jetzt sichern über die Knöpfe, Text kopieren; Mitarbeiter nicht")
 finally:
     for db in offen:
         try:

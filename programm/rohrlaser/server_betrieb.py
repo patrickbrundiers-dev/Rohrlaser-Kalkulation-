@@ -180,7 +180,7 @@ class ZentralerServer(pg_lokal.LokalerServer):
                 "ssl_min_protocol_version = 'TLSv1.2'\npassword_encryption = 'scram-sha-256'\n"
                 "idle_in_transaction_session_timeout = '10min'\ntcp_keepalives_idle = 60\n"
                 + "".join(f"{k} = {v}\n" for k, v in pg_lokal.PROTOKOLL.items())
-                + server_dienst.konfiguration(server_dienst.auth_delay_da(self))
+                + server_dienst.konfiguration(bibliotheken_=server_dienst.bibliotheken(self))
                 + self._wal_konfiguration())
 
     def _wal_konfiguration(self):
