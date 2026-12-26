@@ -1,4 +1,4 @@
-# M2 Server gehärtet – Plan (Stand 26.12.2026, main 0.9.836)
+# M2 Server gehärtet – Plan (Stand 26.12.2026, main 0.9.838)
 
 Auftrag: Patrick 25.12.2026 „Desktop Next Generation“, Meilenstein M2 ([MILESTONES.md](MILESTONES.md)); Start
 26.12.2026 08:21 UTC „Ohne codex Prüfung fortfahren“. Grundlage Entscheidung E-16 (Rechte in der PostgreSQL
