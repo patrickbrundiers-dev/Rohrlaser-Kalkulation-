@@ -29,6 +29,7 @@ HIER = Path(__file__).parent
 sys.path.insert(0, str(HIER.parent / "programm"))
 
 from rohrlaser import db_verbindung, netzpfad, notbetrieb as nb  # noqa: E402
+from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen)
 
 
 def ok(text):
@@ -206,7 +207,40 @@ try:
     ok(f"Spiegel: pg_dump vom Server mit Login des Mitarbeiters über TLS verify-full ({t_spiegel:.1f} s), "
        f"Prüfsumme, {nb.SPIEGEL_BEHALTEN} behalten")
     nb.anmeldung_merken(daten2, "AB", PW_AB, sb.RECHT_BEARBEITEN, "Testfirma")
-    db2.schliessen()
+
+    # S2 (25.12.2026): Server fällt im laufenden Programm aus -> nach 2 Minuten Notbetrieb anbieten, Wechsel ohne
+    # Neustart (Hauptfenster schließt sich, __main__ öffnet es im Notbetrieb neu)
+    from PySide6.QtWidgets import QApplication
+    from rohrlaser import server_dialog, verbindung_waechter as vw
+    from rohrlaser.fenster import Hauptfenster
+    app = QApplication.instance() or QApplication([])
+    fw = Hauptfenster(db2, stumm=True)
+    meld = []
+    fw.meldung = lambda t, fehler=False, aktion=None, **k: meld.append((t, aktion))
+    server.stoppen()
+    w = vw.Waechter.__new__(vw.Waechter)
+    w.f, w.weg = fw, False
+    w.pruefen()
+    assert w.weg and w.weg_seit is not None and not w.angeboten, meld
+    w.pruefen()
+    assert not w.angeboten, "vor 2 Minuten noch nicht angeboten"
+    w.weg_seit -= vw.NOTBETRIEB_NACH_S + 1
+    w.pruefen()
+    assert w.angeboten and meld[-1][1][0] == "Im Notbetrieb weiterarbeiten …", meld[-1]
+    n = len(meld)
+    w.pruefen()
+    assert len(meld) == n, "je Ausfall einmal"
+    t0 = time.perf_counter()
+    assert server_dialog.notbetrieb_wechseln(fw, fragen=False)
+    t_wechsel = time.perf_counter() - t0
+    assert fw.wechsel["notbetrieb"]["kuerzel"] == "AB" and not fw.isVisible()
+    assert unter(t_wechsel, 15), f"Schließen wartete {t_wechsel:.1f} s auf den toten Server"
+    ok(f"Server fällt im Betrieb aus: nach {vw.NOTBETRIEB_NACH_S} s Knopf „Im Notbetrieb weiterarbeiten …“ (einmal), "
+       f"Wechsel mit der laufenden Anmeldung ohne Neustart, Fenster zu in {t_wechsel:.1f} s")
+    try:
+        db2.schliessen()
+    except Exception:       # noqa: BLE001 - Verbindung beim Wechsel schon geschlossen
+        pass
     offen.remove(db2)
     sb.abmelden()
 

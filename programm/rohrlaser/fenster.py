@@ -33,7 +33,7 @@ from . import NAME, URHEBER, VERSION, angebotsordner, ausgabe, funktionen, hilfe
 from .angebot import kuerzel_sauber
 from .spaltenbreite import AutoGroesse
 from . import einstellungen_extras, einstellungen_nav
-from . import konflikt_dialog, verbindung_waechter
+from . import db_verbindung, konflikt_dialog, verbindung_waechter
 from .datenbank import AenderungsKonflikt
 from .einstellungen_nav import NavigationsReiter
 from .hauptreiter import HauptReiter
@@ -207,17 +207,21 @@ class StammdatenModell(QAbstractTableModel):
                 if erzwingen:
                     return self.db.aendern(tabelle, zid, feld, wert)
                 return self.db.aendern(tabelle, zid, feld, wert, version=version, erwartet=erwartet)
+            text_ = f"{self.t.titel}: {f.titel}"
+            vg = verbindung_waechter.vorgang(self.db, "feld", z["id"], f.name, wert,         # S2: als Datei merkbar
+                                             version=self.versionen.get(z["id"], 0), erwartet=z.get(f.name),
+                                             tabelle=self.t.name, text=text_)
             try:
                 try:
-                    verbindung_waechter.speichern(self.db, tun, f"{self.t.titel}: {f.titel}")
+                    verbindung_waechter.speichern(self.db, tun, text_, vg)
                 except AenderungsKonflikt as k:      # Schritt 3: nichts still überschreiben
                     if konflikt_dialog.fragen(k, f.titel) != konflikt_dialog.MEINE:
                         self.neu_laden()
                         self.meldung(f"{f.titel} nicht gespeichert: inzwischen woanders geändert, neu geladen.",
                                      fehler=True)
                         return False
-                    verbindung_waechter.speichern(self.db, lambda: tun(erzwingen=True),
-                                                  f"{self.t.titel}: {f.titel}")
+                    verbindung_waechter.speichern(self.db, lambda: tun(erzwingen=True), text_,
+                                                  dict(vg, erzwingen=True))
             except verbindung_waechter.SpaeterGespeichert:      # Schritt 5: Eingabe bleibt, wird nachgetragen
                 z[f.name] = wert
                 self.dataChanged.emit(index, index)
@@ -5059,6 +5063,11 @@ class Hauptfenster(QMainWindow):
         self.angebote.suchen(such)
         return self.angebote.filter.rowCount()
 
+    def notbetrieb_wechseln(self):
+        """S2: Wechsel in den Notbetrieb ohne Neustart (Knopf aus verbindung_waechter, Entscheidung E4)."""
+        from . import server_dialog
+        return server_dialog.notbetrieb_wechseln(self)
+
     def meldung(self, text, fehler=False, aktion=None, bericht=None):
         """Ruhige Meldung in Einblendung und Verlauf (Selbsttest/stumm: Statusleiste). aktion = (Knopftext, Funktion), z. B. Rückgängig;
         bericht = (Titel, Einzelheiten): Knopf „Bericht“ (wenn keine andere Aktion) und Eintrag im Verlauf."""
@@ -5653,6 +5662,14 @@ class Hauptfenster(QMainWindow):
                     if d >= 0.05:
                         schritte.append((f"Beenden: {name}", d))
 
+        con = getattr(self.db, "con", None)
+        if not self.stumm and con is not None and not db_verbindung.ist_sqlite(con):     # S2: gemerkte Eingaben
+            n = len(verbindung_waechter.ausstehend(self.db))
+            if n:
+                from . import bausteine
+                bausteine.mitteilen(self, "Eingaben noch nicht gespeichert",
+                                    f"{n} Eingabe(n) sind noch nicht in der Datenbank (Server nicht erreichbar). Sie "
+                                    "sind auf diesem PC als Datei gemerkt und werden beim nächsten Start nachgetragen.")
         if not self.stumm and not self.db.nur_lesen and teilen.aktiv(self.db):
             from . import teilen_fenster
             with schritt("Abgleich gemeinsamer Ordner"):

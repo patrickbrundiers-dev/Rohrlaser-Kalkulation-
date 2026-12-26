@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.829", "<b>Eingaben überstehen Absturz und Neustart</b>: Eingaben, die gerade nicht gespeichert werden können "
+                "(Server oder Netz weg), stehen jetzt zusätzlich als Datei auf diesem PC und werden auch nach einem "
+                "Absturz oder Neustart nachgetragen, nie doppelt. <b>Notbetrieb ohne Neustart</b>: Fällt der Server "
+                "während der Arbeit aus, bietet das Programm nach 2 Minuten <i>Im Notbetrieb weiterarbeiten …</i> an; "
+                "das Fenster öffnet sich dann im Notbetrieb neu, ohne das Programm neu zu starten [[admin_server]].",
+     "Gemerkte Eingaben als Datei, Notbetrieb ohne Neustart"],
     ["0.9.828", "<b>Grundlage für die nächste Programmgeneration</b>: Neuer Programmcode bekommt einen eigenen, nach "
                 "Schichten geordneten Bereich (Oberfläche, Abläufe, Fachlogik, Datenhaltung, Rechenkern). Er wird wie "
                 "der bisherige Code übersetzt ausgeliefert und beim Start auf Veränderungen geprüft. Als erstes Muster "

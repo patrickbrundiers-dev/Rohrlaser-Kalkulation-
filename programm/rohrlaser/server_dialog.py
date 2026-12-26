@@ -229,6 +229,43 @@ def notbetrieb_oeffnen(daten, anmeldung):
     return db
 
 
+def notbetrieb_wechseln(fenster, fragen=True):
+    """S2/E4 (Patrick 25.12.2026): aus dem laufenden Programm in den Notbetrieb wechseln, ohne neu zu starten. Die
+    Offline-Anmeldung nutzt Kürzel und Passwort der laufenden Sitzung (nur im Speicher). Das Hauptfenster schließt
+    sich und öffnet sich im Notbetrieb neu (__main__); gemerkte Eingaben bleiben als Datei und werden nach der
+    Rückkehr des Servers nachgetragen. Ergebnis: True, wenn gewechselt wird."""
+    from . import notbetrieb
+    db = fenster.db
+    if getattr(db, "server", None) is None:
+        return False
+    daten = Path(db.pfad).parent
+    k, pw = sb._anmeldung.get("kuerzel"), sb._anmeldung.get("passwort")
+    try:
+        anmeldung = notbetrieb_anmelden(daten, k, pw)
+    except notbetrieb.NotbetriebFehler as e:
+        fenster.meldung(f"Notbetrieb nicht möglich: {fehler_text(e)}", fehler=True)
+        return False
+    if fragen and not bausteine.entscheiden(
+            fenster, f"{NAME} – Notbetrieb",
+            "Der Server ist nicht erreichbar. Jetzt im Notbetrieb weiterarbeiten?\n\n"
+            + notbetrieb_hinweis(daten).strip() + "\n\nDie offenen Fenster schließen sich und das Programm öffnet "
+            "sich im Notbetrieb neu (ohne Neustart). Gemerkte Eingaben bleiben auf diesem PC und werden nach der "
+            "Rückkehr des Servers nachgetragen.", ja="Im Notbetrieb weiterarbeiten", nein="Weiter warten"):
+        return False
+    v = getattr(db.con, "v", None)
+    try:                                    # tote Verbindung sofort schließen: Beenden wartet nicht auf das Netz
+        if v is not None:
+            v.schliessen()
+    except Exception as e:      # noqa: BLE001 - Verbindung ohnehin tot
+        from . import protokoll
+        protokoll.warnung(f"Wechsel in den Notbetrieb: Verbindung nicht sauber geschlossen: {e}")
+    fenster.wechsel = dict(notbetrieb=anmeldung)
+    if not fenster.close():
+        fenster.wechsel = None
+        return False
+    return True
+
+
 def heben_fragen(meldung):
     """Ein Verwalter startet eine neuere Version: Server umstellen (alle müssen danach aktualisieren) oder nur
     ansehen?"""
