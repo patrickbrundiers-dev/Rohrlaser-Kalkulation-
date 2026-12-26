@@ -321,14 +321,17 @@ def meldung_geklickt(fenster, nur_zeigen=False):
             fenster.angebot_oeffnen(r[0])
 
 
-def wiedervorlagen_melden(fenster, heute=None):
-    """Fällige Wiedervorlagen aus Notizen der Kollegen einmal je Tag melden (beim Puls). Ergebnis: Anzahl."""
+def wiedervorlagen_melden(fenster, heute=None, notizen=None):
+    """Fällige Wiedervorlagen aus Notizen der Kollegen einmal je Tag melden (beim Puls). notizen: schon gelesene
+    offene Notizen (Puls im Hintergrund, S3), sonst hier gelesen. Ergebnis: Anzahl."""
     from . import funktionen
     if not funktionen.an(funktionen.WIEDERVORLAGE, fenster.db):    # Wiedervorlage ausgeschaltet: keine Erinnerung
         return 0
     heute = (heute or datetime.date.today()).isoformat()
     gemeldet = fenster.__dict__.setdefault("_wiedervorlagen_gemeldet", set())
-    neu = [n for n in teilen.notizen(fenster.db, offen_nur=True, heute=datetime.date.fromisoformat(heute))
+    if notizen is None:
+        notizen = teilen.notizen(fenster.db, offen_nur=True, heute=datetime.date.fromisoformat(heute))
+    neu = [n for n in notizen
            if n.get("faellig") and n["faellig"] <= heute and (n.get("id"), heute) not in gemeldet]
     if not neu:
         return 0
@@ -468,12 +471,14 @@ def _senden(fenster):
         abgleichen(fenster, lesen=False, leise=True)
 
 
-def server_vorgaenge(fenster):
+def server_vorgaenge(fenster, bericht=None):
     """Serverbetrieb (S4b, beim Puls): Übergaben, Notizen, Absagen und Anfragen der Kollegen zeigen wie nach einem
-    Abgleich. Eine Anfrage wird je Sitzung einmal gefragt („Später“: beim nächsten Start wieder). Ergebnis: Bericht."""
+    Abgleich. Eine Anfrage wird je Sitzung einmal gefragt („Später“: beim nächsten Start wieder). bericht: schon
+    abgeholt (Puls im Hintergrund, S3). Ergebnis: Bericht."""
     from . import server_zusammenarbeit
-    db = fenster.db
-    bericht = server_zusammenarbeit.abholen(db)
+    if bericht is None:
+        bericht = server_zusammenarbeit.abholen(fenster.db)
+    bericht = dict(bericht)
     gefragt = fenster.__dict__.setdefault("_server_anfragen_gefragt", set())
     bericht["anfragen"] = [a for a in bericht["anfragen"] if a["id"] not in gefragt]
     gefragt.update(a["id"] for a in bericht["anfragen"])

@@ -21,11 +21,18 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.827", "<b>Grundlage für die nächste Programmgeneration</b>: Neuer Programmcode bekommt einen eigenen, nach "
+    ["0.9.828", "<b>Grundlage für die nächste Programmgeneration</b>: Neuer Programmcode bekommt einen eigenen, nach "
                 "Schichten geordneten Bereich (Oberfläche, Abläufe, Fachlogik, Datenhaltung, Rechenkern). Er wird wie "
                 "der bisherige Code übersetzt ausgeliefert und beim Start auf Veränderungen geprüft. Als erstes Muster "
                 "sind die gemeinsamen Zahlen-Hilfen umgezogen. Bedienung, Berechnungen und Preise bleiben unverändert.",
      "Interner Umbau für die nächste Programmgeneration, keine sichtbare Änderung"],
+    ["0.9.827", "<b>Serverbetrieb robuster</b>: Die regelmäßige Meldung beim Server (alle 15 Sekunden: "
+                "Anwesenheit, Reservierungen, Übergaben und Notizen der Kollegen) läuft jetzt im Hintergrund mit eigener "
+                "Verbindung. Antwortet der Server kurz nicht, bleibt das Programm bedienbar statt bis zu 30 Sekunden "
+                "zu stehen. Am Server gelten je Mitarbeiter Grenzen (höchstens 12 Verbindungen, Sperren höchstens "
+                "5 Sekunden abwarten, fremde Abfragen höchstens 60 Sekunden), damit ein Platz die anderen nicht "
+                "aufhält [[admin_server]].",
+     "Puls im Hintergrund, Grenzen je Mitarbeiter am Server"],
     ["0.9.826", "<b>Serverbericht</b>: In der Serververwaltung (Status) erstellt <i>Serverbericht erstellen …</i> "
                 "eine reine Messung des Servers als ZIP: Verbindungen je Mitarbeiter, lange Abfragen, wartende Sperren, "
                 "Tabellen, Kennzahlen, Platte und Sicherung, auf Wunsch ohne Namen und Adressen. Am Server-Rechner "

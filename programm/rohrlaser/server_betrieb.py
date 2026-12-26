@@ -54,6 +54,14 @@ NUMMERN = "server_nummern"          # vergebene Nummern je Bereich (Angebote, AB
 NUMMER_SPERRE = 73101               # pg_advisory_xact_lock beim Vergeben einer Nummer
 ANWENDUNG = "Rohrlaser-Kalkulation (Server)"
 MAX_VERBINDUNGEN = 150              # 25 Plätze × (Programm, Hintergrund, Sicherung) mit Reserve
+# Grenzen je Mitarbeiter-Login (Plan Serverbetrieb robuster, S3, 25.12.2026): eine hängende Sperre oder ein Platz mit
+# Verbindungsleck hält nicht alle anderen auf. Gelten nur für Logins rl_…, nie für Verwalter/Dienst/Sicherung.
+# statement_timeout setzt das Programm selbst beim Verbinden (30 s, hat Vorrang); die 60 s am Login gelten für
+# Verbindungen am Programm vorbei (psql, Excel-ODBC). Ein Platz braucht je Login bis zu 5 Verbindungen (Programm,
+# Live-Zuhörer, Puls, Spiegel, Hintergrund); ein Kürzel an zwei Plätzen gleichzeitig kommt auf 10.
+GRENZE_SPERRE = "5s"
+GRENZE_ABFRAGE = "60s"
+GRENZE_VERBINDUNGEN = 12
 ZERT_JAHRE = 10
 
 # Zustände beim Öffnen (Sitzung.zustand)
@@ -361,6 +369,39 @@ def _port_antwortet(port, adresse="127.0.0.1", timeout_s=2.0):
         return False
 
 
+def grenzen_sql(login):
+    """SQL-Befehle für die Grenzen eines Mitarbeiter-Logins (S3)."""
+    from psycopg import sql
+    i = sql.Identifier(login)
+    return [sql.SQL("ALTER ROLE {} CONNECTION LIMIT " + str(int(GRENZE_VERBINDUNGEN))).format(i),
+            sql.SQL("ALTER ROLE {} SET lock_timeout = {}").format(i, sql.Literal(GRENZE_SPERRE)),
+            sql.SQL("ALTER ROLE {} SET statement_timeout = {}").format(i, sql.Literal(GRENZE_ABFRAGE))]
+
+
+def grenzen_setzen(con, login=None):
+    """Grenzen für einen Login oder (login=None) für alle Mitarbeiter-Logins rl_… setzen (als Verwalter).
+    Ergebnis: Anzahl Logins. Wirkt ab der nächsten Anmeldung des Logins."""
+    if login is None:
+        logins = [r[0] for r in con.execute("SELECT rolname FROM pg_roles WHERE left(rolname, %s) = %s",
+                                            (len(LOGIN_PRAEFIX), LOGIN_PRAEFIX)).fetchall()]
+    else:
+        logins = [login]
+    for name in logins:
+        for befehl in grenzen_sql(name):
+            con.execute(befehl)
+    return len(logins)
+
+
+def grenzen_lesen(con, login):
+    """Gesetzte Grenzen eines Logins: dict(verbindungen, lock_timeout, statement_timeout) (None = keine)."""
+    r = con.execute("SELECT rolconnlimit, rolconfig FROM pg_roles WHERE rolname = %s", (login,)).fetchone()
+    if r is None:
+        return {}
+    conf = dict(x.split("=", 1) for x in (r[1] or []))
+    return dict(verbindungen=None if r[0] < 0 else int(r[0]), lock_timeout=conf.get("lock_timeout"),
+                statement_timeout=conf.get("statement_timeout"))
+
+
 def rollen_einrichten(con):
     """Gruppenrollen und Leserechte (als Verwalter, Datenbank rohrlaser). Mehrfach aufrufbar."""
     for rolle in (ROLLE_LESEN, ROLLE_VERWALTER):
@@ -379,6 +420,7 @@ def rollen_einrichten(con):
     from . import server_rechte             # Rechtegruppen je Einzelrecht (Zugangssystem Paket E)
     server_rechte.verwalter_einrichten(con)
     server_dienst.verwalter_einrichten(con)  # Lebenszeichen, Anmeldeschutz, Sitzungen (Paket A 29.11.)
+    grenzen_setzen(con)                     # S3 25.12.2026: Grenzen für alle Mitarbeiter-Logins (auch alte)
 
 
 def info_einrichten(con):
@@ -465,6 +507,7 @@ def benutzer_anlegen(con, kuerzel, passwort, recht=RECHT_BEARBEITEN, name=""):
     befehl = sql.SQL(("ALTER" if da else "CREATE") + " ROLE {} LOGIN NOINHERIT" + zusatz + " PASSWORD {}").format(
         sql.Identifier(login), _pw_literal(passwort))
     con.execute(befehl)
+    grenzen_setzen(con, login)
     rechte_setzen(con, kuerzel, recht)
     if not da and recht != RECHT_LESEN:     # neuer Login: alle Rechtegruppen, das Programm grenzt sie danach ein
         from . import server_rechte

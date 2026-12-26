@@ -665,6 +665,23 @@ def kapitel_netzwerk(i):
             "Bericht wartet höchstens 2 s auf eine Sperre; Größen kommen ohne Sperre aus der Statistik (ungefähr). "
             "Ohne Pfad liegt das ZIP in <i>Berichte</i> im Server-Ordner. Bei Support-Fragen zum Serverbetrieb "
             "bitte diesen Bericht (mit <i>--anonym</i>) mitschicken.")
+    i.abschnitt("Grenzen je Login und Puls im Hintergrund")
+    i.text("Seit 0.9.827 setzt der Server für jeden Mitarbeiter-Login rl_… beim Anlegen und bei jedem Serverstart "
+           "(<i>%RL% starten</i>, Aufgabe „Rohrlaser-Server starten“) dieselben Grenzen. Sie wirken ab der nächsten "
+           "Anmeldung und sind mit <i>\\drg+</i> in psql oder im Serverbericht sichtbar.")
+    i.tabelle(["Grenze", "Wert", "Wozu"], [
+        ["CONNECTION LIMIT", str(sb.GRENZE_VERBINDUNGEN), "ein Platz braucht bis zu fünf Verbindungen (Programm, "
+         "Puls, Zuhörer, Spiegel, kurzzeitig Hilfsfäden); Reserve für zwei Plätze mit demselben Kürzel"],
+        ["lock_timeout", sb.GRENZE_SPERRE, "wer auf eine Sperre wartet, bricht ab statt die Warteschlange zu "
+         "verlängern; das Programm meldet den Fehler und versucht es beim nächsten Mal"],
+        ["statement_timeout", sb.GRENZE_ABFRAGE, "nur für Zugriffe außerhalb des Programms (psql, Excel, "
+         "Auswertungen); das Programm setzt beim Verbinden selbst 30 s, das geht vor"]], [25, 12, 63])
+    i.liste("Der Puls des Programms (alle 15 s) läuft in einem eigenen Faden mit eigener Verbindung. Hängt der "
+            "Server, wartet nur dieser Faden (höchstens bis zur Sperrgrenze bzw. bis die Verbindung als tot gilt, "
+            "30 s); die Oberfläche bleibt bedienbar und gibt keinen zweiten Puls ab. Danach verbindet sich der "
+            "nächste Puls neu.",
+            "Verbindungen je Platz im Normalbetrieb: zwei (Programm, Puls), dazu der Zuhörer für Sofort-Meldungen "
+            "und während eines Spiegel-Abrufs eine weitere. Der Serverbericht zeigt die Verbindungen je Login.")
     i.abschnitt("Rollen und Rechte")
     i.tabelle(["Ebene", "Wer", "Was"], [
         ["Windows", "Dienstkonto", "führt Server, Server-Dienst und Sicherung aus; Eigentümer des Server-Ordners"],
