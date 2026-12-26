@@ -1131,6 +1131,42 @@ def kapitel_sicherung(i):
            "entstandene bleiben. <i>--ohne-ablage</i> lässt die Ablage unverändert. Vor der ersten Änderung prüft der "
            "Befehl, dass Abbild und Zugänge lesbar sind; scheitert das Einspielen danach, werden eben angelegte "
            "Zugänge wieder entfernt (ab 0.9.639).")
+    i.abschnitt("Server wiederherstellen mit dem Assistenten (seit 0.9.835)")
+    i.text("Auf dem neuen Server-Rechner das Server-Setup installieren und den Server-Assistenten als Administrator "
+           "starten, Variante <b>Server wiederherstellen</b>. Gefragt werden: Server-Ordner (leer), Name und IP "
+           "(wie der alte Rechner), Kürzel des Verwalters mit neuem Passwort, <b>Sicherungsordner</b> (NAS bzw. "
+           "zweites Ziel oder ein kopierter Sicherungsordner), <b>Sicherungskennwort</b>, optional ein "
+           "<b>Zeitpunkt</b> und ob Zertifikate und Zugangsdatei übernommen werden (empfohlen). Schon auf der Seite "
+           "zeigt der Assistent, welche Sicherung, welche Basissicherung und wie viele WAL-Dateien er nimmt.")
+    i.liste("Voraussetzungen und Sicherungsordner prüfen (nur lesen).",
+            "Leeren Server anlegen (wie <i>einrichten</i>, ohne Programmdaten: die kommen aus der Sicherung).",
+            "Datenbank einspielen: ohne Zeitpunkt aus der neuesten guten Sicherung, mit Zeitpunkt aus der "
+            "Basissicherung davor plus WAL-Archiv bis genau dahin; geprüft gegen die Prüfwerte, dann getauscht. "
+            "Zugänge der Mitarbeiter kommen mit ihren Passwörtern zurück. Ein falsches Sicherungskennwort bricht ab, "
+            "bevor die Datenbank geändert ist.",
+            "Ablage auf den Stand der Sicherung, Zertifikate und Zugangsdatei aus der Sicherung (der Fingerabdruck "
+            "bleibt, die Arbeitsplätze verbinden sich ohne neue Zugangsdatei), Sicherungskennwort wieder gesetzt.",
+            "Netz, Dienst, Firewall, Freigabe, zweites Ziel und Aufgaben wie beim Einrichten; danach eine Sicherung "
+            "des wiederhergestellten Stands mit Probe, Funktionstest wie ein Arbeitsplatz, Zustand.",
+            nummeriert=True)
+    i.text("Aus dem Sicherungsordner wird nur gelesen. Die Probe-Instanz beim Nachspielen läuft nur auf 127.0.0.1 an "
+           "einem freien Port und wird danach gelöscht; dort meldet sich der Verwalter der Basissicherung ohne "
+           "Passwort an (das Passwort des alten Rechners ist auf dem neuen unbekannt). Geprüft in der automatischen "
+           "Prüfung (<i>test_server_wiederherstellen</i>): leerer Ordner, Zeitpunkt, Zeilen davor da und danach nicht, "
+           "Fingerabdruck und Zugangsdatei gleich, Mitarbeiter-Login mit altem Passwort.")
+    i.abschnitt("Datenbank auf einen Zeitpunkt (laufender Server)")
+    i.text("Serververwaltung → Sicherungen → <i>Auf Zeitpunkt zurückholen …</i> prüft einen Zeitpunkt gegen das "
+           "WAL-Archiv (an? Basissicherung davor?) und nennt den Befehl für den Server-Rechner zum Kopieren. Vom "
+           "Arbeitsplatz aus wird nichts geändert: das Zurückholen ersetzt den Stand für alle und gehört an den "
+           "Server-Rechner, wenn niemand arbeitet. Der jetzige Stand wird vorher gesichert.")
+    i.code(f'%RL% zurueckholen --ordner {SERVER_ORDNER} --zeitpunkt "2026-12-30 11:55"')
+    i.abschnitt("Standby-Server (nur beschrieben, nicht eingerichtet)")
+    i.text("Ein zweiter, ständig mitlaufender Server (Streaming-Replikation) würde den Ausfall auf Minuten verkürzen, "
+           "kostet aber einen zweiten Rechner, Pflege und eine Umschaltung, die geübt sein muss. Bei 10 bis 50 Plätzen "
+           "mit Notbetrieb (14 Tage offline) und WAL-Archiv (höchstens 5 Minuten Verlust) ist er nicht nötig "
+           "(Entscheidung E2 vom 25.12.2026). Soll er später kommen: zweiter Rechner mit gleicher PostgreSQL-Version, "
+           "<i>pg_basebackup -R</i> vom Server, <i>primary_conninfo</i> mit eigenem Replikations-Login über TLS, "
+           "Umschalten mit <i>pg_ctl promote</i> und neuem DNS-Eintrag; das Programm ändert sich dafür nicht.")
     i.abschnitt("Notfall: Server-Rechner defekt")
     i.liste("Neue VM nach Abschnitt 2 bis 4 vorbereiten, <b>mit gleicher IP und gleichem DNS-Namen</b>.",
             "Programm in derselben Version ablegen und <i>einrichten</i> wie in 5.4, oder mit dem Server-Setup (5.1).",
@@ -1523,6 +1559,21 @@ def kapitel_notfall(i):
     i.kapitel("Notfallhandbuch")
     i.hinweis("Ruhe bewahren: Jede Sicherung ist geprüft (Rücksicherungsprobe). Vor jedem Zurückholen sichert das "
               "Programm den jetzigen Stand noch einmal. Nichts geht verloren, was gesichert war.", warnung=True)
+    i.abschnitt("Notfallkarte (eine Seite, neben den Server legen)")
+    i.tabelle(["Schritt", "Was tun"], [
+        ["1. Ruhe", "Uhrzeit notieren. Nichts löschen, nichts neu installieren, bevor klar ist, was fehlt."],
+        ["2. Weiterarbeiten", "Ampel rot: Mitarbeiter nach 2 Minuten „Im Notbetrieb weiterarbeiten …“ (bis 14 Tage). "
+                              "Eingaben gehen nicht verloren."],
+        ["3. Ursache", "Server-Rechner an? Netz? Am Server: <i>%RL% status</i>, Windows-Ereignisprotokoll "
+                       "(Quelle Rohrlaser, Nummern 400–441)."],
+        ["4a. Daten falsch", "Serververwaltung → Sicherungen → Auf Zeitpunkt zurückholen … → Befehl am Server."],
+        ["4b. Rechner defekt", "Neuer Rechner mit gleichem Namen/IP, Server-Setup, Assistent „Server "
+                               "wiederherstellen“: NAS-Ordner, Sicherungskennwort (Tresor), ggf. Zeitpunkt."],
+        ["4c. Update misslungen", f"<i>%RL% rollback --ordner {SERVER_ORDNER}</i>"],
+        ["5. Zurück", "Mitarbeiter übertragen den Notbetrieb (Statusanzeige unten); der Verwalter entscheidet die "
+                      "Notbetrieb-Listen (Serververwaltung → Status)."],
+        ["6. Danach", "Serverbericht erstellen, Ablage prüfen, Sicherung mit Probe; Vorfall notieren."],
+    ], [22, 78])
     i.abschnitt("Notfallblatt (ausfüllen und ausdrucken)")
     i.tabelle(["Angabe", "Eintrag"], [
         ["Server-Rechner (Name / IP)", ""], ["Fingerabdruck des Servers", ""], ["Server-Code", ""],
@@ -1553,6 +1604,14 @@ def kapitel_notfall(i):
     i.abschnitt("Üben")
     i.text("Einmal im Quartal auf einer Test-VM vom NAS zurückholen und ein Angebot öffnen. Erst ein geübter "
            "Rückweg ist ein sicherer Rückweg.")
+    i.liste("Test-VM ohne Verbindung zum echten Server (eigenes Netz oder andere IP), damit sich kein Arbeitsplatz "
+            "dorthin verbindet.",
+            "Assistent „Server wiederherstellen“ mit dem NAS-Ordner; einmal ohne, einmal mit Zeitpunkt (z. B. gestern "
+            "11:00).",
+            "Mit einem Arbeitsplatz-Programm anmelden (Zugangsdatei des echten Servers, Adresse der Test-VM in der "
+            "hosts-Datei), ein Angebot öffnen, Serverbericht erstellen.",
+            "Dauer und Auffälligkeiten ins Notfallblatt; Test-VM danach löschen.",
+            nummeriert=True)
 
 
 def kapitel_deinstallation(i):

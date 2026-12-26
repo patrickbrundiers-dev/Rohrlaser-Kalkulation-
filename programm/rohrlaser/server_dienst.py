@@ -871,6 +871,11 @@ class Waechter:
         if w["fehler"]:
             self.ausgabe(f"WAL-Archiv: zweites Ziel {w['ziel']}: {w['fehler']}")
         z.update(weitergegeben=w["kopiert"], ziel2_fehler=w["fehler"], text=server_wal.text(z))
+        try:        # S8: ab wann ein Zeitpunkt zurückgeholt werden kann (Serververwaltung → Sicherungen)
+            gute = [m["zeit"] for m in server_wal.basen(self.server) if m.get("gut")]
+            z.update(basis_ab=min(gute) if gute else None, ordner=str(self.server.daten))
+        except OSError as e:
+            z["basis_fehler"] = str(e)[:200]
         return z            # Ereignisprotokoll: ampel_melden (S5, Nummer 440)
 
     def belegt(self, werte):

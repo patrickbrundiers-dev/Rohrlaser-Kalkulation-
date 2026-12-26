@@ -22,7 +22,8 @@ from . import bausteine
 ZEICHEN = {"läuft": "◐", "gut": "✓", "Warnung": "!", "übersprungen": "–", "Fehler": "✗", "offen": "○", "erledigt": "✓"}
 # Seiten: 0 Willkommen, 1 Variante, 2 Server, 3 Administrator, 4 Netzwerk, 5 Sicherung/Konto, 6 Zusammenfassung, 7 Lauf
 SEITEN = {"standard": (0, 1, 2, 3, 5, 6, 7), "benutzerdefiniert": (0, 1, 2, 3, 4, 5, 6, 7),
-          "erweitert": (0, 1, 2, 3, 4, 5, 6, 7), "update": (0, 1, 2, 5, 6, 7)}
+          "erweitert": (0, 1, 2, 3, 4, 5, 6, 7), "update": (0, 1, 2, 5, 6, 7),
+          "wiederherstellen": (0, 1, 2, 3, 8, 5, 6, 7)}       # 8 Sicherung (S8, nach dem Lauf angehängt)
 
 
 def _hinweis(text):
@@ -260,6 +261,31 @@ class Assistent(QWizard):
 
         self.s_lauf = LaufSeite(self)
         self.addPage(self.s_lauf)
+
+        p = Seite("Aus der Sicherung", "Woher die Daten kommen (Variante Server wiederherstellen).")
+        self.f_quelle = QLineEdit(a.quelle)
+        self.f_quelle.setPlaceholderText("\\\\NAS\\Backup\\Rohrlaser (zweites Sicherungsziel)")
+        p.form.addRow("Sicherungsordner", _ordner_zeile(self.f_quelle, "Sicherungsordner wählen"))
+        self.f_skw = QLineEdit()
+        self.f_skw.setEchoMode(QLineEdit.Password)
+        p.form.addRow("Sicherungskennwort", self.f_skw)
+        self.f_zp = QLineEdit(a.zeitpunkt)
+        self.f_zp.setPlaceholderText("leer = neueste Sicherung, sonst z. B. 2026-12-30 11:55")
+        p.form.addRow("Zeitpunkt", self.f_zp)
+        self.f_zert = QCheckBox("Zertifikate und Zugangsdatei aus der Sicherung übernehmen (empfohlen)")
+        self.f_zert.setChecked(a.zertifikat)
+        p.form.addRow(self.f_zert)
+        self.f_quelle_text = _hinweis("")
+        p.form.addRow("", self.f_quelle_text)
+        p.form.addRow("", _hinweis("Das Kennwort ist das Sicherungskennwort des alten Servers (Notfallkarte). Mit den "
+                                   "Zertifikaten aus der Sicherung verbinden sich alle Arbeitsplätze ohne neue "
+                                   "Zugangsdatei; Name und IP des neuen Rechners müssen dann wie beim alten sein. "
+                                   "Der Zeitpunkt braucht Basissicherung und WAL-Archiv im Sicherungsordner. "
+                                   "Administrator: Kürzel des Verwalters, das Passwort gilt ab jetzt."))
+        self.f_quelle.editingFinished.connect(self._quelle_zeigen)
+        self.f_zp.editingFinished.connect(self._quelle_zeigen)
+        self.s_quelle = p
+        self.addPage(p)
         self.currentIdChanged.connect(self._seite)
 
     def variante(self):
@@ -297,9 +323,23 @@ class Assistent(QWizard):
         a.nur_angemeldet = self.f_nurang.isChecked()
         a.erste_sicherung = self.f_erste.isChecked()
         a.dienst, a.suche = self.f_dienst.isChecked(), self.f_suche.isChecked()
-        if a.variante == "standard":
+        a.quelle = self.f_quelle.text().strip()
+        a.sicherungs_kennwort = self.f_skw.text()
+        a.zeitpunkt = self.f_zp.text().strip()
+        a.zertifikat = self.f_zert.isChecked()
+        if a.variante in ("standard", "wiederherstellen"):
+            variante = a.variante
+            a.variante = "standard"         # Wiederherstellen: Netz und Sicherung wie empfohlen
             sa.variante_anwenden(a)
+            a.variante = variante
+            a.erste_sicherung = variante == "standard"
         return a
+
+    def _quelle_zeigen(self):
+        from . import server_wiederherstellen as swh
+        q = self.f_quelle.text().strip()
+        self.f_quelle_text.setText(swh.text(swh.pruefen(q, self.f_zp.text().strip() or None)).replace("\n", "<br>")
+                                   if q else "")
 
     def validateCurrentPage(self):
         if self.currentPage() is self.s_zus:
@@ -312,7 +352,9 @@ class Assistent(QWizard):
         alle = sa.pruefen(a)
         felder = {2: ("Server-Ordner", "Firmenname", "Adresse", "Mindestens eine", "Port"),
                   3: ("Administrator",), 4: ("Name der Freigabe",),
-                  5: ("Zweites Sicherungsziel", "Sicherungszeiten", "Windows-Passwort")}.get(idx, ())
+                  5: ("Zweites Sicherungsziel", "Sicherungszeiten", "Windows-Passwort"),
+                  8: ("Sicherungsordner", "Zeitpunkt", "Sicherungskennwort", "In ", "Für ", "Im Sicherungsordner",
+                      "Server-Ordner: unter")}.get(idx, ())
         fehler += [f for f in alle if f.startswith(felder)] if felder else []
         if fehler:
             bausteine.warnen(self, "Bitte prüfen", "\n".join(fehler))

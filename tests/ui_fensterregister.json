@@ -268,6 +268,7 @@
   "Klasse:WerteUebernehmenDialog": {"paket": "P4", "stand": "offen"},
   "Klasse:WiederherstellenDialog": {"paket": "P8", "stand": "geprüft"},
   "Klasse:WiedervorlageDialog": {"paket": "P8", "stand": "geprüft"},
+  "Klasse:ZeitpunktDialog": {"paket": "P8", "stand": "offen"},
   "Klasse:ZugangDialog": {"paket": "P5", "stand": "geprüft"},
   "Klasse:ZukaufDialog": {"paket": "P6", "stand": "geprüft"},
   "Klasse:ZukaufteileDialog": {"paket": "P6", "stand": "geprüft"},

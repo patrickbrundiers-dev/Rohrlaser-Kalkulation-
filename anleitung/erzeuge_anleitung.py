@@ -19770,6 +19770,13 @@ def kapitel_admin_datenbank(i):
             "Indizes und Verbindungen je Login; der Server-Dienst sammelt das alle 10 Minuten, geändert wird nichts "
             "automatisch. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",
+            "<b>Auf Zeitpunkt zurückholen</b> (seit 0.9.835): <i>Serververwaltung → Sicherungen → Auf Zeitpunkt "
+            "zurückholen …</i> prüft, ob die Datenbank auf einen Zeitpunkt (z. B. kurz vor einem versehentlichen "
+            "Löschen) gesetzt werden kann, und nennt den Befehl für den Server-Rechner. Vom Arbeitsplatz aus wird "
+            "nichts geändert (<i>Befehl kopieren</i> legt ihn in die Zwischenablage). Fällt der ganze Server-Rechner aus, baut die IT ihn mit dem Server-Assistenten "
+            "(Variante <i>Server wiederherstellen</i>) aus der Sicherung neu auf; mit dem Häkchen <i>Zertifikate und "
+            "Zugangsdatei aus der Sicherung übernehmen (empfohlen)</i> verbinden sich die Arbeitsplätze danach ohne "
+            "neue Zugangsdatei.",
             "<b>Ablage prüfen</b> (seit 0.9.834): <i>Serververwaltung → Status → Ablage prüfen …</i> sucht fehlende "
             "oder veränderte Dateien der Anfrage-Akten, Dateien ohne Verweis, Angebotsordner ohne Angebot und Reste "
             "abgebrochener Kopien. Es ändert nichts; aufgeräumt wird nur nach Ihrer Bestätigung, und auch dann wird "
