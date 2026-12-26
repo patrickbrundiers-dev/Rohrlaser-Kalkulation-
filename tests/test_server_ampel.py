@@ -137,7 +137,9 @@ with tempfile.TemporaryDirectory() as tmp:
         def execute(self, sql, werte=()):
             class R:
                 def fetchall(self_):
-                    return list(info(30).items())
+                    # Die Dienst-Runde rechnet mit der echten Uhr (nicht JETZT): Sicherung 30 h vor jetzt
+                    gut = (datetime.datetime.now() - datetime.timedelta(hours=30)).isoformat(timespec="seconds")
+                    return list(dict(sicherung_zeit=gut, sicherung_gut=gut, sicherung_probe="ok").items())
             return R()
     w.melder = sa.Melder(lambda text, typ, nummer: geschrieben.append((nummer, typ)))
     vorher = len(geschrieben)

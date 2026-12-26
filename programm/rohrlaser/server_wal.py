@@ -26,6 +26,7 @@ import json
 import os
 import shutil
 import socket
+import subprocess
 import tarfile
 import time
 from pathlib import Path
@@ -426,8 +427,11 @@ def _wiederherstellen(server, basis, ziel, melden, zeitpunkt=None, ziel2=None, w
             z.append(f"recovery_target_time = '{_zeit_text(zeitpunkt)[1]}'")
         with open(pgdir / "postgresql.auto.conf", "a", encoding="utf-8") as f:
             f.write("\n# Rohrlaser: Rücksicherung auf Zeitpunkt / Probe (S1)\n" + "\n".join(z) + "\n")
+        # Ohne Pipes (wie pg_lokal.LokalerServer.starten): unter Windows erbt der Server sonst die Ausgabe-Handles
+        # von pg_ctl, und das Warten auf das Ende der Ausgabe hört nie auf. Meldungen stehen in start.log.
         r = pg_lokal._lauf([pg_ctl, "start", "-D", str(pgdir), "-w", "-t", str(warten_s), "-l",
-                            str(arbeit / "start.log")], timeout=warten_s + 30)
+                            str(arbeit / "start.log")], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=warten_s + 30)
         gestartet = r.returncode == 0
         if not gestartet:
             log = (arbeit / "start.log").read_text(encoding="utf-8", errors="replace")[-800:]

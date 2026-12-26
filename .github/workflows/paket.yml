@@ -83,6 +83,10 @@ jobs:
           sudo apt-get install -y --no-install-recommends python3-pip libegl1 libxkbcommon0 poppler-utils
           # PostgreSQL 16: die einzige Datenbank des Programms (SQLite entfernen, 19.11.2026); werkzeuge/mit_pg.py
           sudo apt-get install -y --no-install-recommends postgresql-16
+          # S9 (25.12.2026): Weg zur nächsten Hauptversion prüfen (tests/test_server_pg_version.py); nur die Programme,
+          # die Tests laufen weiter mit 16 (ROHRLASER_PG_BIN). Fehlt das Paket, prüft der Test 16 -> 16.
+          sudo apt-get install -y --no-install-recommends postgresql-17 \
+            || echo "PostgreSQL 17 nicht verfügbar: test_server_pg_version prüft den Weg mit 16 -> 16"
           # Scans lesen (Plan W6c, tests/test_formular.py); im Windows-Paket wird Tesseract mitgeliefert
           sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng
           # Bildschirm mit OpenGL (Mesa) für tests/test_ansicht_gl.py
@@ -377,7 +381,7 @@ jobs:
         run: |
           $eigen = "https://github.com/$env:UPDATE_REPO/releases/download/werkzeuge"
           $zip = $null
-          foreach ($v in @("16.11-1", "16.10-1", "16.9-1", "16.8-1")) {
+          foreach ($v in @("16.16-1", "16.15-1", "16.14-1", "16.13-1", "16.12-1", "16.11-1", "16.10-1")) {
             $name = "postgresql-$v-windows-x64-binaries.zip"
             $datei = "$env:RUNNER_TEMP\$name"
             try { Invoke-WebRequest "$eigen/$name" -OutFile $datei -MaximumRetryCount 2 -RetryIntervalSec 5; "${name}: aus Rohrlaser-Updates"; $zip = $datei; break } catch { }

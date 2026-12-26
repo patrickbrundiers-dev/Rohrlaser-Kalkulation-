@@ -21,12 +21,17 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
-    ["0.9.836", "<b>Kein Überschreiben fremder Änderungen in weiteren Bereichen</b>: Reklamationen, Staffeln, Lager "
+    ["0.9.837", "<b>Kein Überschreiben fremder Änderungen in weiteren Bereichen</b>: Reklamationen, Staffeln, Lager "
                 "(Bestand, Meldebestand, Reservierungen), Normteilkatalog und Automatiken zählen jetzt wie Angebote und "
                 "Stammdaten jede Änderung mit. Speichert ein Kollege dieselbe Reklamation, während sie bei dir offen "
                 "ist, meldet das Fenster es beim Speichern, statt seine Eingabe zu überschreiben. Grundlage für den "
                 "Serverbetrieb mit vielen Plätzen (nächste Programmgeneration, M2).",
      "Reklamationen: Änderungen von Kollegen werden nicht mehr überschrieben"],
+    ["0.9.836", "<b>PostgreSQL-Version im Blick</b>: Serververwaltung und Serverbericht zeigen die laufende Version "
+                "der Datenbank und melden, wenn nach einem Server-Update ein Neustart aussteht. Der Wechsel auf die "
+                "nächste Hauptversion (PostgreSQL 17) ist vorbereitet und geprüft (Pflichtsicherung, Probe, "
+                "Rückweg), aber noch nicht eingeschaltet [[admin_server]].",
+     "PostgreSQL-Version in der Serververwaltung, Weg zu PostgreSQL 17 vorbereitet"],
     ["0.9.835", "<b>Server wiederherstellen</b>: Fällt der Server-Rechner aus, baut der Server-Assistent (Variante "
                 "„Server wiederherstellen“) ihn auf einem neuen Rechner aus der Sicherung neu auf, auf Wunsch bis "
                 "zu einem Zeitpunkt; Zertifikate und Zugangsdatei bleiben, die Arbeitsplätze verbinden sich ohne "

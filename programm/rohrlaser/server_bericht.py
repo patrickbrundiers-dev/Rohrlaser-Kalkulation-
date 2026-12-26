@@ -277,11 +277,21 @@ def ordner_groesse(pfad):
     return dict(pfad=str(pfad), groesse=gesamt, dateien=n)
 
 
+def sb_fehler():
+    from . import server_betrieb as sb
+    return sb.ServerFehler
+
+
 def am_server(server):
     """Was nur am Server-Rechner lesbar ist (Protokoll, Datenordner)."""
     from . import server_dienst
     out = dict(spiegel=spiegel_abrufe(server_dienst.LogLeser(server).dateien()))
     out["wal"] = ordner_groesse(Path(server.pg) / "pg_wal")
+    try:                    # S9: Version der Programme und des Datenordners (Neustart nach Update ausstehend?)
+        from . import server_pg_version as spv
+        out["postgresql"] = dict(programme=spv.programm_version(server.bin)[1], datenordner=spv.daten_version(server.pg))
+    except (OSError, ValueError, AttributeError, sb_fehler()) as e:
+        out["postgresql"] = dict(fehler=str(e)[:200])
     try:
         from . import server_sicherung
         out["sicherungen"] = ordner_groesse(server_sicherung.ordner(server))
@@ -458,6 +468,9 @@ def text(bericht):
     if srv:
         titel("Am Server-Rechner")
         z.append(f"  WAL-Ordner {_mb(srv['wal']['groesse'])} ({srv['wal']['dateien']} Dateien)")
+        pg = srv.get("postgresql") or {}
+        if pg.get("programme"):
+            z.append(f"  PostgreSQL-Programme {pg['programme']}, Datenordner Hauptversion {pg.get('datenordner')}")
         if srv.get("sicherungen"):
             z.append(f"  Sicherungen {_mb(srv['sicherungen']['groesse'])} ({srv['sicherungen']['dateien']} Dateien)")
         sp = srv.get("spiegel", {}).get("summe_je_tag", {})

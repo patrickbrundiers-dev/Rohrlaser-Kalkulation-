@@ -19770,6 +19770,10 @@ def kapitel_admin_datenbank(i):
             "Indizes und Verbindungen je Login; der Server-Dienst sammelt das alle 10 Minuten, geändert wird nichts "
             "automatisch. Das Fenster frischt sich alle 30 Sekunden auf; <i>Als Text kopieren</i> für "
             "den Support.",
+            "<b>PostgreSQL-Version</b> (seit 0.9.836): Der Reiter <i>Status</i> der Serververwaltung nennt die "
+            "laufende Version der Datenbank; nach einem Server-Update mit neueren Programmen steht dort „Neustart des "
+            "Servers ausstehend“. Der Wechsel auf eine neue Hauptversion ist vorbereitet und kommt erst mit einem "
+            "eigenen Update.",
             "<b>Auf Zeitpunkt zurückholen</b> (seit 0.9.835): <i>Serververwaltung → Sicherungen → Auf Zeitpunkt "
             "zurückholen …</i> prüft, ob die Datenbank auf einen Zeitpunkt (z. B. kurz vor einem versehentlichen "
             "Löschen) gesetzt werden kann, und nennt den Befehl für den Server-Rechner. Vom Arbeitsplatz aus wird "
