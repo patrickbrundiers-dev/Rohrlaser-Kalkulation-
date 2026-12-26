@@ -945,7 +945,7 @@ def kapitel_arbeitsplaetze(i):
             "Erreicht der Arbeitsplatz die Ablage unter einem anderen Pfad (Laufwerksbuchstabe), unter "
             "<i>Einstellungen → Mein Arbeitsplatz am Server</i> eintragen.", nummeriert=True)
     i.text("Fällt der Server im laufenden Betrieb aus, bietet das Programm nach 2 Minuten <i>Im Notbetrieb "
-           "weiterarbeiten …</i> an (seit 0.9.828, nur auf Klick): das Hauptfenster schließt die tote Verbindung, "
+           "weiterarbeiten …</i> an (seit 0.9.829, nur auf Klick): das Hauptfenster schließt die tote Verbindung, "
            "schließt sich und öffnet sich mit der Offline-Anmeldung der laufenden Sitzung im Notbetrieb neu, ohne "
            "Programmneustart.")
     i.text("Ist der Server nicht erreichbar, bietet das Programm <i>Noch einmal</i>, <i>Im Notbetrieb arbeiten</i> "
@@ -1163,7 +1163,7 @@ def kapitel_betrieb(i):
             "startet ihn nach einem Absturz nach 5, 30 und 60 Sekunden neu. Starten und Stoppen mit den Befehlen "
             "<i>starten</i>/<i>stoppen</i> gehen dann über den Dienst.",
             "Arbeitsplätze verbinden sich selbst neu; Eingaben, die gerade nicht gespeichert werden konnten, werden "
-            "gemerkt und nachgespeichert. Seit 0.9.828 stehen sie zusätzlich als Datei <i>Daten\\ausstehende_eingaben.json"
+            "gemerkt und nachgespeichert. Seit 0.9.829 stehen sie zusätzlich als Datei <i>Daten\\ausstehende_eingaben.json"
             "</i> am Arbeitsplatz (Format 1: je Vorgang UUID, Zeit in UTC, Kürzel, Platz, Art feld/position/angebot, "
             "Tabelle, Zeile, Feld, Wert, gelesene Version, angezeigter Wert) und überstehen Absturz und Neustart. "
             "Steht der Wert schon in der Datenbank, zählt der Vorgang als erledigt (genau einmal). Verworfene "

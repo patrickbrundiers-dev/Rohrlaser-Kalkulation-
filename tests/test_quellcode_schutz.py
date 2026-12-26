@@ -26,10 +26,16 @@ def ok(text):
 module = dict(kompilieren.module())
 quellen = {f"rohrlaser/{p.name}" for p in (PROGRAMM / "rohrlaser").glob("*.py")}
 quellen |= {f"step_messung/{p.name}" for p in (PROGRAMM / "step_messung").glob("step_*.py")}
+# Paket nextube (E-15): alle Module außer den Paketköpfen, auch in Unterpaketen
+quellen |= {p.relative_to(PROGRAMM).as_posix() for p in (PROGRAMM / "nextube").rglob("*.py") if p.name != "__init__.py"}
 assert set(module.values()) == quellen - kompilieren.BLEIBT, quellen - kompilieren.BLEIBT - set(module.values())
 assert module["rohrlaser.rechnen"] == "rohrlaser/rechnen.py" and module["rohrlaser.lizenz"] == "rohrlaser/lizenz.py"
 assert module["rohrlaser.__main__"] == "rohrlaser/__main__.py" and module["step_messen"] == "step_messung/step_messen.py"
 assert "rohrlaser" not in module and "step_start" not in module
+assert module["nextube.gemeinsam.zahlen"] == "nextube/gemeinsam/zahlen.py" and "nextube" not in module
+assert {"rohrlaser", "nextube", "nextube.gemeinsam", "nextube.fach.material"} <= kompilieren.koepfe()
+assert not set(module) & kompilieren.koepfe() and kompilieren.eigen("nextube.gemeinsam.zahlen")
+assert not kompilieren.eigen("nextubex") and not kompilieren.eigen("rohrlaserx.a")
 assert all(kompilieren.eigen(n) for n in module) and not kompilieren.eigen("PySide6.QtCore")
 assert kompilieren.SCHNELL <= set(module) | {"rohrlaser.rohr3d"}, kompilieren.SCHNELL - set(module)
 assert kompilieren.DIREKTIVEN["annotation_typing"] is False and kompilieren.DIREKTIVEN["binding"] is True
@@ -78,18 +84,22 @@ tmp = Path(tempfile.mkdtemp(prefix="quellcode_"))
 for ordner in ("rohrlaser", "step_messung"):
     (tmp / ordner).mkdir()
 for name, rel in module.items():
+    (tmp / rel).parent.mkdir(parents=True, exist_ok=True)
     (tmp / rel).write_text("# Quelle")
     (tmp / rel).with_suffix(".cp312-win_amd64.pyd").write_bytes(b"MZ")
 (tmp / "rohrlaser" / "__init__.py").write_text("VERSION = '0'")
 (tmp / "step_messung" / "step_start.py").write_text("# Start")
 pure = [("rohrlaser", "rohrlaser/__init__.py", "PYMODULE"), ("rohrlaser.rechnen", "rohrlaser/rechnen.py", "PYMODULE"),
         ("rohrlaser.__main__", "rohrlaser/__main__.py", "PYMODULE"), ("step_geometrie", "step_geometrie.py", "PYMODULE"),
-        ("reportlab.pdfgen", "reportlab/pdfgen/__init__.py", "PYMODULE")]
+        ("reportlab.pdfgen", "reportlab/pdfgen/__init__.py", "PYMODULE"),
+        ("nextube", "nextube/__init__.py", "PYMODULE"), ("nextube.gemeinsam", "nextube/gemeinsam/__init__.py", "PYMODULE"),
+        ("nextube.gemeinsam.zahlen", "nextube/gemeinsam/zahlen.py", "PYMODULE")]
 a = Analyse(pure)
-assert kompilieren.kompiliert_tauschen(a, tmp) == 3
-assert [e[0] for e in a.pure] == ["rohrlaser", "reportlab.pdfgen"], a.pure
+assert kompilieren.kompiliert_tauschen(a, tmp) == 4
+assert [e[0] for e in a.pure] == ["rohrlaser", "reportlab.pdfgen", "nextube", "nextube.gemeinsam"], a.pure
 ziele = {e[0]: e for e in a.binaries}
 assert "rohrlaser/rechnen.cp312-win_amd64.pyd" in ziele and "rohrlaser/__main__.cp312-win_amd64.pyd" in ziele
+assert "nextube/gemeinsam/zahlen.cp312-win_amd64.pyd" in ziele      # Unterpaket landet in seinem Ordner
 assert "step_geometrie.cp312-win_amd64.pyd" in ziele and ziele["step_geometrie.cp312-win_amd64.pyd"][2] == "EXTENSION"
 # fehlt ein übersetztes Modul, bricht der Build ab (lieber kein Paket als ein lesbares)
 (tmp / "rohrlaser" / "rechnen.cp312-win_amd64.pyd").unlink()

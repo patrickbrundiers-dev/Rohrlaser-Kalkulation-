@@ -21,12 +21,12 @@ ERLAUBT = {"PySide6", "reportlab", "cryptography", "pypdfium2", "pypdfium2_raw",
 spec = (PROGRAMM / "rohrlaser.spec").read_text(encoding="utf-8")
 excludes = set(re.findall(r'"([\w.]+)"', spec[spec.index("excludes=["):spec.index("]", spec.index("excludes=["))]))
 fremd = {}
-for f in sorted((PROGRAMM / "rohrlaser").rglob("*.py")):
+for f in sorted([*(PROGRAMM / "rohrlaser").rglob("*.py"), *(PROGRAMM / "nextube").rglob("*.py")]):
     for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
         namen = [a.name for a in n.names] if isinstance(n, ast.Import) else \
             [n.module] if isinstance(n, ast.ImportFrom) and n.level == 0 and n.module else []
         for m in namen:
-            if m.split(".")[0] not in sys.stdlib_module_names and m.split(".")[0] not in ("rohrlaser", "rl_auslastung"):
+            if m.split(".")[0] not in sys.stdlib_module_names and m.split(".")[0] not in ("rohrlaser", "nextube", "rl_auslastung"):
                 fremd.setdefault(m, f.name)
 falsch = {m: d for m, d in fremd.items() if m.split(".")[0] not in ERLAUBT}
 assert not falsch, f"Import fehlt im Windows-Paket (requirements/spec): {falsch}"

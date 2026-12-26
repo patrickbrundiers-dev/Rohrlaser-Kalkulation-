@@ -112,12 +112,15 @@ def form(fn):
     return ast.dump(y, annotate_fields=False)
 
 
-gemeinsam = {form(x): x.name for x in alle["rohrlaser.zahlen"][1].body if isinstance(x, ast.FunctionDef)}
+# Die Hilfen stehen seit 0.9.826 in nextube/gemeinsam/zahlen.py (rohrlaser.zahlen ist die Weiterleitung, M1.1)
+gemeinsam = {form(x): x.name for x in alle["nextube.gemeinsam.zahlen"][1].body if isinstance(x, ast.FunctionDef)}
+assert len(gemeinsam) == 4, gemeinsam
 kopien = [f"{n}.{x.name} (= zahlen.{gemeinsam[form(x)]})" for n, (_, b) in alle.items()
-          if n.startswith("rohrlaser.") and n != "rohrlaser.zahlen"
+          if n.split(".")[0] in ("rohrlaser", "nextube") and n != "nextube.gemeinsam.zahlen"
           for x in b.body if isinstance(x, ast.FunctionDef) and form(x) in gemeinsam]
-assert not kopien, "Kopie einer gemeinsamen Hilfsfunktion, bitte aus rohrlaser/zahlen.py einbinden:\n" + "\n".join(kopien)
-print(f"OK    Keine Kopien der {len(gemeinsam)} gemeinsamen Hilfsfunktionen (rohrlaser/zahlen.py)")
+assert not kopien, ("Kopie einer gemeinsamen Hilfsfunktion, bitte aus nextube/gemeinsam/zahlen.py einbinden:\n"
+                    + "\n".join(kopien))
+print(f"OK    Keine Kopien der {len(gemeinsam)} gemeinsamen Hilfsfunktionen (nextube/gemeinsam/zahlen.py)")
 
 # ------------------------------------------------------------------ 3. volle Rechnung ohne Qt, parallel bitgleich
 import test_regression_ergebnisse as T  # noqa: E402

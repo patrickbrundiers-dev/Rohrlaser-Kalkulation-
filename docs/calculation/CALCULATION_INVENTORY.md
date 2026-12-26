@@ -57,7 +57,8 @@ Staffeln: jede Menge eigener Lauf (staffeln.rechnen_alle), Alternativen eigene K
   Tabelle → Hinweis statt Wert.
 - **Toleranzen** (belegt im Code): Heilung ≤ 1 mm, Nähen 0,01 mm, Schneidweg-Bilanz 0,01 mm, Gegenprobe STEP ↔ Editor
   0,1 mm Linienabstand, Durchdringung ≤ 0,002 mm, Schneidweg/Konturklasse gespeichert auf 0,1 mm, Anzeige-Ausdünnung
-  0,05 mm. Eine zentrale Toleranztabelle fehlt (Aufgabe M4, Regel 3 aus dem Auftrag).
+  0,05 mm. Alle 171 benannten Toleranzen stehen im erzeugten [Toleranzregister](TOLERANZEN.md) (M1.5); der Test
+  `test_toleranzregister.py` hält es aktuell.
 - **Rundung**: ohne Zwischenrundung gerechnet, gerundet werden Preis je Teil (Einstellung) und die Anzeige; Summen =
   Σ gerundeter Preis × Stück.
 - **Leere Felder** rechnen nie mit erfundenen Werten (0, Vorgabe oder „nicht berücksichtigt“ mit Hinweis).
@@ -76,7 +77,9 @@ Staffeln: jede Menge eigener Lauf (staffeln.rechnen_alle), Alternativen eigene K
 1. Die Kalkulation liest **nur Positionsfelder** und Stammdaten; sie braucht weder Qt noch OCCT
    (`test_architektur_2611`). Sie kann deshalb als eigenständige Engine-Bibliothek gekapselt werden.
 2. Die STEP-Messung läuft **immer im eigenen Prozess** (Absturzschutz, Speichergrenze); Übergabe als JSON.
-3. Stammdaten werden zur Rechenzeit aus der Datenbank gelesen. Für unveränderliche Angebote braucht jede Kalkulation
-   einen **Stammdaten-Stempel** (welcher Stand von Preis, Maschine, Schneiddaten) – heute gibt es Festschreiben
-   (`preisbasis`/`freigabe`) und `stammdaten_stand`, aber keinen vollständigen Stempel je Rechnung (Lücke G-06).
+3. Die Engine greift nicht selbst auf die Datenbank zu: `rechnen.kalkulation(kopf, positionen, ergebnis, k, tabellen,
+   einstellungen)` bekommt die Stammdaten als Abbild (`Datenbank.tabellen()`, neu gebaut, wenn der Zähler
+   `stammdaten_stand` steigt). Gespeichert wird aber nicht, **welcher** Stand für eine Kalkulation benutzt wurde; für
+   unveränderliche Angebote gibt es Festschreiben (`preisbasis`/`freigabe`), aber keinen Stempel je Rechnung (Lücke G-06).
+   Der Stempel lässt sich deshalb ohne Umbau der Engine ergänzen: Prüfsumme über das übergebene Abbild.
 4. Merker (`rechenmerker`, `_KALK_MERK`, Angebots-Cache) sind reine Beschleuniger; Ergebnisse dürfen nie von ihnen abhängen.

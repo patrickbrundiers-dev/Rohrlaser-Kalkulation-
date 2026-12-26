@@ -20,8 +20,9 @@ Anwendung ──▶ KalkulationsEingabe (Positionen, Mengen/Staffeln, Kopf)
 
 - **Eingabe und Ergebnis als Datenklassen** mit Versionsnummer; heute arbeitet die Kalkulation auf Positionsfeldern
   (dict-artig). Die Umstellung erfolgt per Adapter, bitgleich geprüft über R1–R8.
-- **StammdatenStand**: die Engine liest Stammdaten nicht selbst aus der DB, sondern bekommt einen Stand übergeben
-  (heute liest `rechnen` über die Datenbank). Damit: Angebote reproduzierbar, offline rechenbar, Preisänderungen
+- **StammdatenStand**: die Engine bekommt die Stammdaten schon heute als Abbild übergeben (`tabellen`,
+  `einstellungen` aus `Datenbank.tabellen()`); neu ist, dass das Abbild eine Prüfsumme trägt, die mit der Kalkulation
+  gespeichert wird. Damit: Angebote reproduzierbar, offline rechenbar, Preisänderungen
   verändern festgeschriebene Angebote nachweislich nicht (Regel 9, Modul 06).
 - **Versionsstempel** in jedem Ergebnis: Engine-Version, Programmversion, Prüfsumme StammdatenStand.
 

@@ -47,7 +47,7 @@ Jede Schnittstelle bekommt eine Versionsnummer und eine Beschreibung unter `docs
 
 | Nr. | Schnittstelle | Zwischen | Heute | Ziel |
 |---|---|---|---|---|
-| IF-1 | Engine-Aufruf STEP | Desktop ↔ STEP-Import.exe | Kommandozeile + Fortschritt stdout + JSON, unversioniert | JSON-Schema mit Version, Fehlercodes, Zeitabbruch |
+| IF-1 | Engine-Aufruf STEP | Desktop ↔ STEP-Import.exe | Kommandozeile + Fortschrittszeilen auf stdout + Ergebnis-JSON (Format versioniert, `step_ergebnis.SCHEMA_VERSION` 1.32), Zeitlimit je Körper (Einstellung `step_zeitlimit`, 600 s) | Aufrufprotokoll beschrieben ([IF-1](schnittstellen/IF-1_STEP_ENGINE.md)), Fehlercodes, Speichergrenze je Prozess |
 | IF-2 | Kalkulation | Anwendung ↔ Engine | Funktionsaufruf `rechnen.kalkulation` | stabile Bibliotheks-API mit Eingabe-/Ergebnis-Datenklassen und Stammdaten-Stempel |
 | IF-3 | Datenbank | Desktop ↔ PostgreSQL | SQL direkt aus 131 Modulen | Zugriff über Repository-Schicht; kritische Schreibwege als Serverfunktionen |
 | IF-4 | Vorgangs-Warteschlange | Desktop ↔ Serverdienst/DB | zustandsbasiert je Angebot (Notbetrieb) | Vorgang = UUID, Basis-Version, Inhalt; Antwort angenommen/Konflikt |
@@ -123,7 +123,7 @@ Rückweg der Programmdateien, Sicherung vor Server-Update). Ergänzungen:
 TLS verify-full (vorhanden), Rollen und Einzelrechte serverseitig (Ausbau), MFA/TOTP für Verwalter (vorhanden für Konten,
 Pflicht für Verwalter einschalten), Passwörter nur als scrypt/Hash, Audit-Log zentral, verschlüsselte Sicherungen auf
 dem Zweitziel (SYS-016), getrennte Test- und Produktivumgebung (Staging-PC, Testkanal), keine Zugangsdaten im Code
-(Test), kein Internet (Netzschutz auch im Messprozess, SYS-007), dokumentierte Wiederherstellung (S8 Notfallkarte).
+(Test), kein Internet (Netzschutz in allen Prozessen, auch STEP-Import.exe über `step_netz`; Rest SYS-002), dokumentierte Wiederherstellung (S8 Notfallkarte).
 
 ## 9. Abgrenzung zum laufenden Plan „Serverbetrieb robuster“ (S0–S10)
 
