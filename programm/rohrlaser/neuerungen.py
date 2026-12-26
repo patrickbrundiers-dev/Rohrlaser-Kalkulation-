@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.840", "<b>Rechte am Server auch für Staffeln</b>: Staffeln und Stufen eines Angebots ändert am Server nur, "
+                "wer Angebote bearbeiten darf, wie Angebot und Positionen. Behoben: Wer Angebote löschen, aber nicht "
+                "bearbeiten darf, konnte im Serverbetrieb ein Angebot mit Positionen nicht löschen [[admin_server]].",
+     "Server prüft Rechte auch für Staffeln; Löschen ohne Bearbeiten-Recht geht wieder"],
     ["0.9.839", "<b>Rechte für Angebote auch am Server</b>: Im Serverbetrieb prüft jetzt auch der Server, ob ein "
                 "Mitarbeiter Angebote anlegen oder bearbeiten darf, nicht nur das Programm. Wer mit einem anderen "
                 "Werkzeug (z. B. Excel oder psql) direkt in der Datenbank Angebote oder Positionen ändert, steht "
