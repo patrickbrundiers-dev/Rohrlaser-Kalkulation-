@@ -8,7 +8,7 @@ Ist (`notbetrieb.py`, Konzept `docs/notbetrieb/KONZEPT_0212.md`):
   übertragen / ersetzen / Konflikt (beide Fassungen als JSON in `Daten/Notbetrieb/Konflikte`).
 - Offline-Anmeldung 14 Tage (scrypt-Prüfwert, DPAPI).
 
-Gemerkte Eingaben bei Server- oder Netzausfall (Serverbetrieb-Plan Paket S2, eigener PR, vorläufig 0.9.828; Format
+Gemerkte Eingaben bei Server- oder Netzausfall (Serverbetrieb-Plan Paket S2, eigener PR, 0.9.829; Format
 der Datei 1, festgelegt 25.12.2026):
 
 - Datei `Daten\ausstehende_eingaben.json` am Arbeitsplatz, atomar geschrieben; eine unlesbare Datei wird als
