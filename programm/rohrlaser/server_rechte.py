@@ -27,6 +27,9 @@ FUNKTION_DDL = "rl_ddl_schutz"         # Ereignis-Trigger: Struktur ändern nur 
 FUNKTION_SYSTEM = "rl_system_schutz"   # Systemtabellen und Protokolle (Systemaudit 03.12.2026, SYS-001)
 FUNKTION_POSITIONEN = "rl_positionen_schutz"   # Positionen mehrerer Angebote löschen (C-2026-008 C8-17)
 FUNKTION_LOESCHPROTOKOLL = "rl_loeschprotokoll"   # jedes gelöschte Angebot ins Serverprotokoll (Lückenplan L05)
+FUNKTION_ANGEBOT = "rl_angebot_recht"     # Angebote anlegen/ändern nur mit Recht (Desktop Next Generation M2.1)
+FUNKTION_POSITION = "rl_position_recht"   # Positionen anlegen/ändern/löschen nur mit Recht (M2.1)
+FUNKTION_OHNE_PROGRAMM = "rl_ohne_programm"   # Änderung an Angeboten/Positionen ohne Programm ins Protokoll (M2.4)
 LOESCHGRUND = "rohrlaser.loeschgrund"   # setzt das Programm vor dem Löschen (loeschgrund_setzen); fehlt = am Programm vorbei
 P_GELOESCHT = "geloescht"               # Art im Serverprotokoll
 OHNE_PROGRAMM = "ohne Programm, direkt in der Datenbank"
@@ -37,7 +40,25 @@ OHNE_PROGRAMM = "ohne Programm, direkt in der Datenbank"
 SYSTEM_TABELLEN = (("server_info", "gesperrt", 0), ("server_nummern", "anfuegen", 0),
                    ("server_protokoll", "anfuegen", 0), ("zg_protokoll", "anfuegen", 200_000))
 ANGEBOT_LOESCHEN = "angebot.loeschen"
-
+ANGEBOT_ERSTELLEN, ANGEBOT_BEARBEITEN = "angebot.erstellen", "angebot.bearbeiten"
+# M2.1: Spalten von angebote, die das Programm ohne Recht „Bearbeiten“ schreibt (Systemvorgänge und eigene Rechte):
+# Rechenergebnis und Kennzahlen (auch beim Ansehen eines Angebots), Freigabe (Fertigung), ERP-Preise, Übergabe an
+# einen Kollegen (bearbeiter, fremd), Zeitstempel „geändert“ (folgt einer Positionsänderung, die selbst geprüft wird),
+# Palettenschein (Recht Versand bearbeiten)
+ANGEBOT_SYSTEMSPALTEN = ("ergebnis", "optimiert_am", "optimiert_erstmals", "optimiert_hand", "vk_am", "vk_netto",
+                         "stand", "vk_gewinn", "freigabe", "erp_preise", "bearbeiter", "fremd", "fremd_stand",
+                         "geaendert", "palettenschein")
+# Positionen: Zusatzarbeit aus dem Angebot in die Stammdaten übernehmen schreibt zusatz (Recht Stammdaten Faktoren)
+POSITION_SYSTEMSPALTEN = ("zusatz",)
+# Mit „Angebote erstellen“ (ohne Bearbeiten): Angebote, die dieselbe Verbindung angelegt hat, samt Positionen weiter
+# füllen (Kopie, Fassung, Einzelangebot einer Stufe schreiben in mehreren Transaktionen); am bestehenden Angebot nur
+# den Verweis auf die neue Fassung und den Versandverlauf (Einzelangebot verschickt) setzen
+NEU_MERKER = "rohrlaser.angebote_neu"
+ANGEBOT_ERSTELLEN_SPALTEN = ("ersetzt_durch", "versand")
+# Maschine umbenennen (Stammdaten, Recht Maschinen) zieht die Maschinen-ID in allen Angeboten mit
+ANGEBOT_MASCHINE_RECHT, ANGEBOT_MASCHINE_SPALTEN = "stamm.maschinen", ("maschine", "zeitbasis", "preisbasis")
+PROGRAMM_KENNUNG = "Rohrlaser-Kalkulation"      # Anfang von application_name aller Verbindungen des Programms
+P_OHNE_PROGRAMM = "ohne_programm"               # Art im Serverprotokoll
 
 def gruppe(recht):
     return PRAEFIX + recht.replace(".", "_")
@@ -50,7 +71,8 @@ def tabellen_rechte():
 
 def rechte():
     """Alle Rechte mit eigener Gruppe am Server."""
-    return tuple(sorted(set(tabellen_rechte().values()) | set(ZR.RECHTE_EINSTELLUNGEN.values()) | {ANGEBOT_LOESCHEN}))
+    return tuple(sorted(set(tabellen_rechte().values()) | set(ZR.RECHTE_EINSTELLUNGEN.values())
+                        | {ANGEBOT_LOESCHEN, ANGEBOT_ERSTELLEN, ANGEBOT_BEARBEITEN}))
 
 
 def gruppen():
@@ -262,6 +284,158 @@ BEGIN
 END $f$"""
 
 
+def _ohne_systemspalten(tabelle, spalten, systemspalten):
+    """PL/pgSQL: n/o als Kopien von NEW/OLD ohne die Systemspalten (nur die, die es in der Tabelle gibt)."""
+    weg = [c for c in systemspalten if c in spalten]
+    return "\n".join(f"  n.{c} := NULL; o.{c} := NULL;" for c in weg)
+
+
+def _angebot_sql(spalten):
+    from . import zugang_berechtigung as B
+    t_e, t_b = (B.RECHT[r].titel.replace("'", "") for r in (ANGEBOT_ERSTELLEN, ANGEBOT_BEARBEITEN))
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_ANGEBOT}() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp AS $f$
+DECLARE
+  n public.angebote;
+  o public.angebote;
+  g text;
+  titel text;
+BEGIN
+  IF left(session_user, {len(sb.LOGIN_PRAEFIX)}) <> '{sb.LOGIN_PRAEFIX}'
+     OR pg_has_role(session_user, '{sb.ROLLE_VERWALTER}', 'MEMBER') THEN RETURN NEW; END IF;
+  IF TG_OP = 'INSERT' THEN
+    PERFORM set_config('{NEU_MERKER}', coalesce(current_setting('{NEU_MERKER}', true), '') || ',' || NEW.id, false);
+    g := '{gruppe(ANGEBOT_ERSTELLEN)}'; titel := '{t_e}';
+  ELSE
+    n := NEW; o := OLD;
+{_ohne_systemspalten("angebote", spalten, ANGEBOT_SYSTEMSPALTEN)}
+    IF n IS NOT DISTINCT FROM o THEN RETURN NEW; END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{gruppe(ANGEBOT_MASCHINE_RECHT)}')
+       AND pg_has_role(session_user, '{gruppe(ANGEBOT_MASCHINE_RECHT)}', 'MEMBER') THEN
+{_ohne_systemspalten("angebote", spalten, ANGEBOT_MASCHINE_SPALTEN)}
+      IF n IS NOT DISTINCT FROM o THEN RETURN NEW; END IF;
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{gruppe(ANGEBOT_ERSTELLEN)}')
+       AND pg_has_role(session_user, '{gruppe(ANGEBOT_ERSTELLEN)}', 'MEMBER') THEN
+      IF (coalesce(current_setting('{NEU_MERKER}', true), '') || ',') LIKE '%,' || OLD.id || ',%' THEN
+        RETURN NEW;
+      END IF;
+{_ohne_systemspalten("angebote", spalten, ANGEBOT_ERSTELLEN_SPALTEN)}
+      IF n IS NOT DISTINCT FROM o THEN RETURN NEW; END IF;
+    END IF;
+    g := '{gruppe(ANGEBOT_BEARBEITEN)}'; titel := '{t_b}';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = g) OR pg_has_role(session_user, g, 'MEMBER') THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'Keine Berechtigung am Server: %', titel USING ERRCODE = '42501';
+END $f$"""
+
+
+def _position_sql(spalten):
+    from . import zugang_berechtigung as B
+    t_b = B.RECHT[ANGEBOT_BEARBEITEN].titel.replace("'", "")
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_POSITION}() RETURNS trigger LANGUAGE plpgsql
+SET search_path = pg_catalog, public, pg_temp AS $f$
+DECLARE
+  n public.positionen;
+  o public.positionen;
+  b text := '{gruppe(ANGEBOT_BEARBEITEN)}';
+  e text := '{gruppe(ANGEBOT_ERSTELLEN)}';
+  neu text := coalesce(current_setting('{NEU_MERKER}', true), '') || ',';
+BEGIN
+  IF left(session_user, {len(sb.LOGIN_PRAEFIX)}) <> '{sb.LOGIN_PRAEFIX}'
+     OR pg_has_role(session_user, '{sb.ROLLE_VERWALTER}', 'MEMBER') THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' THEN
+    n := NEW; o := OLD;
+{_ohne_systemspalten("positionen", spalten, POSITION_SYSTEMSPALTEN)}
+    IF n IS NOT DISTINCT FROM o THEN RETURN NEW; END IF;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = b) OR pg_has_role(session_user, b, 'MEMBER')
+     -- Angebot kopieren/neue Fassung legt die Positionen mit an: dafür genügt „Angebote erstellen“, aber nur für
+     -- Positionen eines Angebots, das diese Verbindung angelegt hat
+     OR (EXISTS (SELECT 1 FROM pg_roles WHERE rolname = e) AND pg_has_role(session_user, e, 'MEMBER')
+         AND (TG_OP = 'INSERT' OR neu LIKE '%,' || OLD.angebot_id || ',%')
+         AND (TG_OP = 'DELETE' OR neu LIKE '%,' || NEW.angebot_id || ',%'))
+  THEN
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION 'Keine Berechtigung am Server: %', '{t_b}' USING ERRCODE = '42501';
+END $f$"""
+
+
+def _ohne_programm_sql():
+    return f"""
+CREATE OR REPLACE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp AS $f$
+DECLARE
+  merker text := 'rohrlaser.ohne_programm_' || TG_TABLE_NAME;
+  wer text := upper(substr(session_user, {len(sb.LOGIN_PRAEFIX) + 1}));
+  zeile record;
+  objekt text;
+BEGIN
+  -- einmal je Transaktion und Tabelle (ein UPDATE über viele Zeilen schreibt nicht Tausende Einträge)
+  IF coalesce(current_setting(merker, true), '') = '1' THEN RETURN NULL; END IF;
+  PERFORM set_config(merker, '1', true);
+  IF TG_OP = 'DELETE' THEN zeile := OLD; ELSE zeile := NEW; END IF;
+  IF TG_TABLE_NAME = 'angebote' THEN
+    objekt := coalesce(nullif(zeile.nummer, ''), 'ID ' || zeile.id::text);
+  ELSE
+    SELECT coalesce(nullif(a.nummer, ''), 'ID ' || a.id::text) INTO objekt FROM angebote a WHERE a.id = zeile.angebot_id;
+    objekt := coalesce(objekt, 'Angebot ' || zeile.angebot_id::text);
+  END IF;
+  EXECUTE format('INSERT INTO %I.server_protokoll (kuerzel, platz, art, objekt, text) VALUES ($1, $2, $3, $4, $5)',
+                 TG_TABLE_SCHEMA)
+    USING wer, coalesce(host(inet_client_addr()), 'Server'), '{P_OHNE_PROGRAMM}', left(objekt, 500),
+          format('%s in %s ohne Programm (Anwendung „%s“), zuerst bei %s', TG_OP, TG_TABLE_NAME,
+                 coalesce(nullif(current_setting('application_name', true), ''), 'unbekannt'), objekt);
+  RETURN NULL;
+END $f$"""
+
+
+def angebote_schutz_einrichten(con):
+    """Desktop Next Generation M2.1/M2.4 (26.12.2026, docs/project/M2_PLAN.md):
+    - Rechte: Mitarbeiter-Logins (rl_…, kein Verwalter) legen Angebote nur mit „Angebote erstellen“ an und ändern sie
+      nur mit „Angebote bearbeiten“; Positionen ebenso (anlegen auch mit „erstellen“, für Kopie/Fassung). Spalten, die
+      das Programm als Systemvorgang schreibt (ANGEBOT_SYSTEMSPALTEN, POSITION_SYSTEMSPALTEN), zählen nicht. Bisher
+      prüfte das nur das Programm; mit eigener Verbindung ging es am Programm vorbei.
+    - Protokoll: ändert ein Mitarbeiter-Login Angebote oder Positionen mit einer Verbindung, die nicht vom Programm
+      kommt (application_name beginnt nicht mit PROGRAMM_KENNUNG, z. B. psql oder Excel), steht das einmal je
+      Transaktion im Serverprotokoll (Art ohne_programm). Löschen ganzer Angebote protokolliert schon L05.
+    Zeilen-Trigger, ALWAYS. Als rohrlaser_app (Eigentümer), mehrfach aufrufbar; ohne Tabellen nichts.
+    Ergebnis: Anzahl eingerichteter Tabellen."""
+    def spalten(t):
+        return {z[0] for z in con.execute("SELECT column_name FROM information_schema.columns WHERE "     # t: fest
+                                          f"table_schema = current_schema() AND table_name = '{t}'").fetchall()}
+    sp_a, sp_p = spalten("angebote"), spalten("positionen")
+    if not sp_a or not sp_p or not spalten("server_protokoll"):
+        return 0
+    con.execute(_angebot_sql(sp_a))
+    con.execute(_position_sql(sp_p))
+    con.execute(_ohne_programm_sql())
+    wann = (f"left(session_user, {len(sb.LOGIN_PRAEFIX)}) = '{sb.LOGIN_PRAEFIX}' AND "
+            f"coalesce(current_setting('application_name', true), '') NOT LIKE '{PROGRAMM_KENNUNG}%'")
+    for t, name, sql in (
+            ("angebote", "rl_angebot_recht", f"BEFORE INSERT OR UPDATE ON angebote FOR EACH ROW "
+                                             f"EXECUTE FUNCTION public.{FUNKTION_ANGEBOT}()"),
+            ("positionen", "rl_position_recht", f"BEFORE INSERT OR UPDATE OR DELETE ON positionen FOR EACH ROW "
+                                                f"EXECUTE FUNCTION public.{FUNKTION_POSITION}()"),
+            ("angebote", "rl_ohne_programm", f"AFTER INSERT OR UPDATE ON angebote FOR EACH ROW WHEN ({wann}) "
+                                             f"EXECUTE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}()"),
+            ("positionen", "rl_ohne_programm", f"AFTER INSERT OR UPDATE OR DELETE ON positionen FOR EACH ROW "
+                                               f"WHEN ({wann}) EXECUTE FUNCTION public.{FUNKTION_OHNE_PROGRAMM}()")):
+        con.execute(f"DROP TRIGGER IF EXISTS {name} ON {t}")
+        con.execute(f"CREATE TRIGGER {name} {sql}")
+        con.execute(f"ALTER TABLE {t} ENABLE ALWAYS TRIGGER {name}")
+    return 2
+
+
 def loeschprotokoll_einrichten(con):
     """Lückenplan 17.12.2026, L05 (Paket 6): jedes Löschen von Angeboten am Server landet im Serverprotokoll (wer,
     von welcher Adresse, welche Nummern, Grund). Das Programm nennt vor dem Löschen den Grund (loeschgrund_setzen);
@@ -392,6 +566,7 @@ def tabellen_einrichten(con):
     n += positionen_schutz_einrichten(con)
     system_schutz_einrichten(con)
     loeschprotokoll_einrichten(con)
+    angebote_schutz_einrichten(con)
     return n
 
 
