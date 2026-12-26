@@ -1480,7 +1480,12 @@ def kapitel_abnahme(i):
             "Ereignisprotokoll zeigt ID 200 (Quelle Rohrlaser-Server)",
             "Wiederherstellung einmal auf einer Test-VM vom NAS geübt (zurueckholen --mit-zertifikat)",
             "ein Arbeitsplatz verbunden, Angebot angelegt, an einem zweiten Arbeitsplatz sichtbar",
-            "ein Angebot an zwei Plätzen gleichzeitig geöffnet: der zweite Platz sieht nur ansehen")
+            "ein Angebot an zwei Plätzen gleichzeitig geöffnet: der zweite Platz sieht nur ansehen",
+            "Sicherungskennwort gesetzt und im Tresor, Notfallkarte (Handbuch E) ausgefüllt neben dem Server",
+            "WAL-Archiv an (<i>wal</i>), erste Basissicherung mit Probe am NAS",
+            "Server-Ampel an einem Arbeitsplatz grün; Platte künstlich gefüllt: gelb und Ereignis 410",
+            "Serverbericht erstellt (<i>bericht --anonym</i>) und an den Programm-Ansprechpartner gegeben",
+            "Server wiederherstellen mit dem Assistenten einmal auf einer Test-VM geübt (mit Zeitpunkt)")
     i.abschnitt("Befehlsreferenz")
     i.text(f"Alle Befehle: <i>{EXE} --server &lt;befehl&gt; --ordner {SERVER_ORDNER} …</i>. Die Liste kommt direkt "
            "aus dem Programm.")
