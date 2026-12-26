@@ -967,7 +967,32 @@ class Datenbank:
         + fertigung.TABELLEN + etiketten.TABELLEN + reklamation.TABELLEN + auftraege.TABELLEN \
         + rahmenauftrag.TABELLEN + angebot_papierkorb.TABELLEN
 
-    VERSION_TABELLEN = ("angebote", "positionen", "staffel_stufen")  # dazu alle Stammdaten-Tabellen (ALLE_TABELLE)
+    # Versionsnummer je Zeile (zeilen_version) für diese Tabellen und alle Stammdaten-Tabellen (ALLE_TABELLE).
+    # Desktop Next Generation M2.2 (26.12.2026): dazu die übrigen Fachtabellen, die Mitarbeiter ändern
+    VERSION_TABELLEN = ("angebote", "positionen", "staffel_stufen", "staffeln", "reklamationen", "automatik",
+                        "lager_bestand", "lager_meldebestand", "lager_reservierung", "normteil_familie",
+                        "normteil_variante", "normteil_alias", "normteil_referenz")
+    # Tabellen ohne Versionsnummer und warum (tests/test_versionen_m2.py: jede Tabelle steht in genau einer Liste;
+    # eine neue Tabelle muss hier oder bei den versionierten eingeordnet werden)
+    PROTOKOLL, ZAEHLER, SCHLUESSEL, EREIGNIS, ABLEITUNG = (
+        "Protokoll: nur anfügen, nie ändern", "Zähler/Verwaltung des Programms", "ohne Spalte id (Schlüssel statt id)",
+        "Ereignisse: Stand entsteht aus der Folge der Ereignisse", "abgeleitet/Zwischenspeicher, neu berechenbar")
+    OHNE_VERSION = {
+        "angebot_aenderungen": ZAEHLER, "stammdaten_stand": ZAEHLER, "zeilen_version": ZAEHLER,
+        "schema_stand": ZAEHLER, "teilen_geaendert": ZAEHLER, "zg_konto_stand": ZAEHLER, "zg_installation": ZAEHLER,
+        "zg_migration": ZAEHLER, "zg_arbeitsplaetze": ZAEHLER, "zg_sitzungen": ZAEHLER,
+        "zg_anmeldeversuche": PROTOKOLL, "zg_protokoll": PROTOKOLL, "step_protokoll": PROTOKOLL,
+        "preis_verlauf": PROTOKOLL, "normteil_verlauf": PROTOKOLL, "teilen_verlauf": PROTOKOLL,
+        "teilen_aenderungen": PROTOKOLL, "lager_buchungen": PROTOKOLL, "online_abrufe": PROTOKOLL,
+        "ki_aktionen": PROTOKOLL, "ki_empfehlungen": PROTOKOLL, "rueckmeldungen": PROTOKOLL,
+        "angebote_papierkorb": PROTOKOLL, "erp_kaeufe": PROTOKOLL, "material_importe": PROTOKOLL,
+        "material_import_posten": PROTOKOLL, "lst_dateien": PROTOKOLL, "lst_teile": PROTOKOLL,
+        "auftrag_ereignisse": EREIGNIS, "auftrag_status": EREIGNIS, "rahmen_ereignisse": EREIGNIS,
+        "auftrag_kopf": EREIGNIS, "auftrag_positionen": EREIGNIS, "auftrag_angebote": EREIGNIS,
+        "rahmen_kopf": EREIGNIS, "einstellungen": SCHLUESSEL, "erp_zuordnung": SCHLUESSEL,
+        "lager_auftraege": SCHLUESSEL, "netze": ABLEITUNG, "fracht_kalkulationen": ABLEITUNG,
+        "teilen_basis": ABLEITUNG, "teilen_herkunft": ABLEITUNG, "teilen_schnappschuss": ABLEITUNG,
+    }
 
     def _stand_einrichten(self):
         """Änderungszähler der Stammdaten: TEMP-Trigger (nur diese Verbindung, nicht in der Datei) zählen jedes
@@ -1016,8 +1041,11 @@ class Datenbank:
         # Versionsnummer je Zeile (Schritt 3 „Versionsnummern gegen Überschreiben“): jede Änderung einer Zeile über
         # jeden Weg (Eingabe, Abgleich, Import, Neuberechnung) erhöht sie; gelöschte Zeilen verlieren ihren Eintrag
         vorhanden = set(db_verbindung.tabellen(self.con))
+        # Serverbetrieb: ein Mitarbeiter-Login darf keine Trigger anlegen (rl_ddl_schutz). Vorhandene bleiben; fehlt
+        # einer (neue Programmversion vor dem Verwalter gestartet), legt ihn der nächste Start des Verwalters an
+        darf = sqlite or self._darf_struktur_aendern()
         for t in self.VERSION_TABELLEN + tuple(x for x in ALLE_TABELLE if x not in self.VERSION_TABELLEN):
-            if t not in vorhanden:
+            if t not in vorhanden or not (darf or db_trigger.vorhanden(self.con, f"zv_{t}_update", t)):
                 continue
             db_trigger.trigger(
                 self.con, f"zv_{t}_update", t, "UPDATE",
@@ -1065,6 +1093,18 @@ class Datenbank:
         return {r[0]: r[1] for r in self.con.execute(
             f"SELECT v.zeilen_id, v.version FROM {self._stand_schema}{VERSIONEN} v JOIN positionen p ON p.id = "
             "v.zeilen_id WHERE v.tabelle = 'positionen' AND p.angebot_id = ?", (angebot_id,)).fetchall()}
+
+    def zeile_pruefen(self, tabelle, zeilen_id, version, was="Der Eintrag"):
+        """Optimistische Sperre für eine ganze Zeile (M2.2, Tabellen mit eigener Speicherfunktion wie reklamationen):
+        in der Transaktion des Speicherns aufrufen. version None = keine Prüfung. PostgreSQL sperrt die Zeile bis zum
+        Ende der Transaktion. Gelöscht oder Version weiter: AenderungsKonflikt, nichts geschrieben."""
+        if version is None:
+            return
+        sperre = "" if db_verbindung.ist_sqlite(self.con) else " FOR UPDATE"
+        if self.con.execute(f'SELECT id FROM "{tabelle}" WHERE id=?{sperre}', (zeilen_id,)).fetchone() is None:
+            raise AenderungsKonflikt(tabelle, zeilen_id, was, None, None, geloescht=True)
+        if self.version(tabelle, zeilen_id) != version:
+            raise AenderungsKonflikt(tabelle, zeilen_id, was, "neuer Stand eines Kollegen", "nicht gespeichert")
 
     def _konflikt_pruefen(self, tabelle, zeilen_id, feld, wert, version, erwartet):
         """Optimistische Sperre vor dem Ändern eines Felds, in der Transaktion des Änderns (PostgreSQL: Zeile bis

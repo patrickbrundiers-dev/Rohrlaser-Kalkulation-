@@ -59,8 +59,10 @@ def _schreibschutz(db):
         raise Lesemodus(f"Lesemodus – {db.nur_lesen}.")
 
 
-def speichern(db, angebot_id, werte, reklamation_id=None, wer=None):
-    """Neue Reklamation anlegen (reklamation_id None) oder ändern. Ergebnis: id. ReklamationFehler sonst."""
+def speichern(db, angebot_id, werte, reklamation_id=None, wer=None, version=None):
+    """Neue Reklamation anlegen (reklamation_id None) oder ändern. Ergebnis: id. ReklamationFehler sonst.
+    version: Versionsnummer beim Öffnen (db.version); hat ein Kollege inzwischen gespeichert oder gelöscht,
+    AenderungsKonflikt und nichts geschrieben (M2.2)."""
     _schreibschutz(db)
     kopf = db.angebot(angebot_id)
     if not kopf:
@@ -85,6 +87,7 @@ def speichern(db, angebot_id, werte, reklamation_id=None, wer=None):
             spalten = list(w)
             return db.con.execute(f"INSERT INTO reklamationen ({', '.join(spalten)}) VALUES "
                                   f"({', '.join('?' * len(spalten))})", [w[s] for s in spalten]).lastrowid
+        db.zeile_pruefen("reklamationen", reklamation_id, version, "Die Reklamation")
         alt = db.con.execute("SELECT status, erledigt_am FROM reklamationen WHERE id=?", (reklamation_id,)).fetchone()
         if alt is None:
             raise ReklamationFehler("Reklamation nicht gefunden.")

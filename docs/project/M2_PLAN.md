@@ -1,0 +1,30 @@
+# M2 Server gehärtet – Plan (Stand 26.12.2026, main 0.9.836)
+
+Auftrag: Patrick 25.12.2026 „Desktop Next Generation“, Meilenstein M2 ([MILESTONES.md](MILESTONES.md)); Start
+26.12.2026 08:21 UTC „Ohne codex Prüfung fortfahren“. Grundlage Entscheidung E-16 (Rechte in der PostgreSQL
+erzwingen, kein eigener API-Server).
+
+## 1. Bestand
+
+| Punkt | Heute | Lücke |
+|---|---|---|
+| Serverbetrieb-Plan S0–S10 | S0–S8 gemergt (0.9.826–0.9.835), S9 als PR #1043, S10 Doku offen | wird im eigenen Thread fertig |
+| M2.1 Rechte | Trigger `rl_recht` (Stammdaten, Einstellungen, Löschen), `rl_system_schutz`, `rl_positionen_schutz`, `rl_ddl_schutz`, Löschprotokoll (L05) | Login „Bearbeiten“ kann mit eigener Verbindung fremde Angebote **ändern** und Positionen einzeln löschen; EK-Spalten liest jeder Login (L05, Konzept [KONZEPT_SCHREIBEN_UEBER_SERVERFUNKTIONEN.md](../system-audit/KONZEPT_SCHREIBEN_UEBER_SERVERFUNKTIONEN.md), Stufe A gemessen: 92 Schreibstellen) |
+| M2.2 Versionen | Tabelle `zeilen_version` + Trigger für `angebote`, `positionen`, `staffel_stufen` und alle Stammdaten: 69 von 122 Tabellen | 53 ohne; davon Protokolle/Zähler (anfügen, keine Version nötig) und **schreibbare Fachtabellen ohne Version**: `staffeln`, `auftrag_kopf`, `auftrag_positionen`, `rahmen_kopf`, `lager_*`, `reklamationen`, `normteil_*`, `erp_zuordnung`, `automatik`, `einstellungen` (Schlüssel statt id) |
+| M2.3 Zweiter Faktor | Einmalcode (TOTP) je Konto möglich, freiwillig; Entwickler-Zugang mit TOTP | keine Pflicht für Verwalter; der Datenbank-Login selbst hat keinen zweiten Faktor (Passwort, TLS verify-full) |
+| M2.4 Protokoll | `server_protokoll` (anfügen), `zg_protokoll`, Änderungsverlauf vom Programm geschrieben | Änderungen am Programm vorbei sieht der Server nicht |
+
+## 2. Pakete und Reihenfolge
+
+| Paket | Inhalt | Risiko | Prüfung |
+|---|---|---|---|
+| M2.2 | Versionen für die schreibbaren Fachtabellen ohne Version; Test, der jede neue schreibbare Tabelle einer Klasse zuordnet (versioniert / Protokoll / Zähler) | niedrig | Mehrplatz- und Konflikttests, Rechentests bitgleich |
+| M2.4 | Serverprotokoll für Änderungen an Angeboten und Positionen, die nicht vom Programm kommen (Trigger prüft die Programmkennung der Sitzung), plus Abfrage in der Serververwaltung | mittel (Last je Zeile) | Lasttest 25 Plätze, p95 nicht schlechter |
+| M2.1 B | Serverfunktionen `rl_angebot_speichern`/`rl_angebot_loeschen` (SECURITY DEFINER: Recht, Sperre, Stand, Verlauf); Programm schreibt Angebotsköpfe im Serverbetrieb darüber | mittel | `test_server_audit_2911`, Mehrplatz, bitgleich |
+| M2.1 C | Positionen als Stapel je Angebot über eine Funktion (eine Transaktion) | hoch (Tempo) | Messung vorher/nachher, Ziel nicht langsamer |
+| M2.1 D | Schreibrecht der Mitarbeiter-Logins an `angebote`/`positionen` entziehen | hoch | voller Serverlauf, Notbetrieb, Rückkehr (S7) |
+| M2.1 E | EK-Spalten hinter Sicht mit Recht `preise.ek_sehen` | mittel | Rechteprüfung, PDF/Export mit und ohne Recht |
+| M2.3 | Einmalcode Pflicht für Verwalter (Einrichtung beim nächsten Anmelden, Notfall-Codes), nach Patricks Entscheidung | mittel (Bedienung) | Anmeldetests, Offline-Anmeldung, Notbetrieb |
+
+Jedes Paket ein PR über die Merge-Reihe, Einzelplatz-Betrieb unverändert. Abnahme M2: Rechte-Probe mit eigener
+Verbindung eines Mitarbeiter-Logins ohne Befund, Wiederherstellungsübung (S8).

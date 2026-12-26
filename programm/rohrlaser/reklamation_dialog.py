@@ -12,6 +12,7 @@ from . import reklamation as rk
 from . import stil
 from .angebot import aktiv as position_aktiv
 from .ausgabe import euro_text
+from .datenbank import AenderungsKonflikt
 
 
 def _z(x):
@@ -33,6 +34,8 @@ class ReklamationDialog(QDialog):
         super().__init__(parent)
         self.db, self.angebot_id, self.alt = db, angebot_id, alt or {}
         self.werte = None
+        # Stand beim Öffnen: speichert ein Kollege dieselbe Reklamation inzwischen, wird nichts überschrieben (M2.2)
+        self.version = db.version("reklamationen", self.alt["id"]) if self.alt.get("id") else None
         kopf = db.angebot(angebot_id) or {}
         self.setWindowTitle(f"Reklamation – {kopf.get('nummer') or ''}".strip(" –"))
         self.setMinimumWidth(520)
@@ -121,8 +124,8 @@ class ReklamationDialog(QDialog):
                           kosten=self.kosten.value(), status=self.status.currentText(),
                           bemerkung=self.bemerkung.text().strip())
         try:
-            self.id = rk.speichern(self.db, self.angebot_id, self.werte, self.alt.get("id"))
-        except rk.ReklamationFehler as e:          # im Fenster zeigen, es bleibt offen
+            self.id = rk.speichern(self.db, self.angebot_id, self.werte, self.alt.get("id"), version=self.version)
+        except (rk.ReklamationFehler, AenderungsKonflikt) as e:          # im Fenster zeigen, es bleibt offen
             self.fehler.setText(str(e))
             self.fehler.show()
             self.werte = None

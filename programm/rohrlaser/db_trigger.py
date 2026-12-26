@@ -127,6 +127,12 @@ def namen(con, endung):
         "WHERE NOT t.tgisinternal") if r[0].endswith(endung)]
 
 
+def vorhanden(con, name, tabelle):
+    """True, wenn der Trigger name an tabelle schon angelegt ist (PostgreSQL; SQLite: immer False, dort sind die
+    Trigger der Zähler TEMP und werden je Verbindung neu angelegt)."""
+    return _pg(con) and (name, tabelle) in _bestand(con)[1]
+
+
 def loeschen(con, name, tabelle):
     if not _pg(con):
         con.execute(f'DROP TRIGGER IF EXISTS "{name}"')
