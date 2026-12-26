@@ -172,6 +172,7 @@ TESTS = [
     ("test_toleranzregister.py", {}),
     ("test_referenz_stempel.py", {}),
     ("test_architektur_nextube.py", {}),
+    ("test_versionen_m2.py", {}),
     ("test_ausnahmen_zaehler.py", {}),
     ("test_stangenende.py", QT),
     ("test_fertigungslos.py", QT),

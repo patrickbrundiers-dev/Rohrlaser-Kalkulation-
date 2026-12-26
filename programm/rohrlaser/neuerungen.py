@@ -21,6 +21,12 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.838", "<b>Kein Überschreiben fremder Änderungen in weiteren Bereichen</b>: Reklamationen, Staffeln, Lager "
+                "(Bestand, Meldebestand, Reservierungen), Normteilkatalog und Automatiken zählen jetzt wie Angebote und "
+                "Stammdaten jede Änderung mit. Speichert ein Kollege dieselbe Reklamation, während sie bei dir offen "
+                "ist, meldet das Fenster es beim Speichern, statt seine Eingabe zu überschreiben. Grundlage für den "
+                "Serverbetrieb mit vielen Plätzen (nächste Programmgeneration, M2).",
+     "Reklamationen: Änderungen von Kollegen werden nicht mehr überschrieben"],
     ["0.9.837", "<b>Serverbetrieb: Handbücher und Abnahme ergänzt</b>: IT-Handbuch mit Notfallkarte, Abnahme-Punkten "
                 "für Sicherungskennwort, WAL-Archiv, Ampel, Serverbericht und Wiederherstellen; Windows-Abnahme um "
                 "fünf Prüfungen erweitert [[admin_server]].",
