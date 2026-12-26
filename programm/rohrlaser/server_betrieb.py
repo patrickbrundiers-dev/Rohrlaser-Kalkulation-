@@ -180,7 +180,17 @@ class ZentralerServer(pg_lokal.LokalerServer):
                 "ssl_min_protocol_version = 'TLSv1.2'\npassword_encryption = 'scram-sha-256'\n"
                 "idle_in_transaction_session_timeout = '10min'\ntcp_keepalives_idle = 60\n"
                 + "".join(f"{k} = {v}\n" for k, v in pg_lokal.PROTOKOLL.items())
-                + server_dienst.konfiguration(server_dienst.auth_delay_da(self)))
+                + server_dienst.konfiguration(server_dienst.auth_delay_da(self))
+                + self._wal_konfiguration())
+
+    def _wal_konfiguration(self):
+        from . import server_wal        # S1: WAL-Archiv von Anfang an
+        return server_wal.konfiguration(self)
+
+    def anlegen(self):
+        from . import server_wal
+        server_wal.ordner(self).mkdir(parents=True, exist_ok=True)     # Annahmestelle für archive_command
+        return super().anlegen()
 
     def starten(self, warten_s=30):
         # Performance-Audit P-07: ohne Adminrechte ist der Datenordner nicht lesbar (Rechte nach S-01). Dann nie
@@ -1048,6 +1058,11 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
       eingespielt und geprüft, dann getauscht), die Ablage ebenso; auch zum Umzug auf einen neuen Server-Rechner
       (--mit-zertifikat: Zertifikate und Zugangsdatei aus der Sicherung, die Arbeitsplätze verbinden sich ohne
       neue Zugangsdatei)
+  zurueckholen --ordner ORDNER --zeitpunkt "JJJJ-MM-TT HH:MM" [--nur-abbild]
+      Datenbank auf den Stand zu einem Zeitpunkt (Basissicherung + WAL-Archiv, Ortszeit des Servers); erst
+      nachgespielt und geprüft, dann wie oben getauscht (--nur-abbild: nur das geprüfte Abbild schreiben)
+  wal --ordner ORDNER [--basis]
+      Zustand des WAL-Archivs und der Basissicherungen; --basis: jetzt eine Basissicherung mit Probe
   dienst --ordner ORDNER [--entfernen] [--konto KONTO]
       Datenbank als Windows-Dienst „Rohrlaser-Datenbank“ eintragen (startet automatisch, nach einem Absturz neu;
       Vorgabe Konto NetworkService) bzw. austragen (Daten bleiben)
@@ -1079,7 +1094,7 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
   sicherungskennwort --ordner ORDNER
       Kennwort, mit dem die privaten Serverschlüssel in jeder Sicherung verschlüsselt werden (ohne Kennwort
       enthält die Sicherung nur die öffentlichen Zertifikate); wird abgefragt, verschlüsselt im Server-Ordner
-  aufgaben --ordner ORDNER [--uhrzeit 12:30,22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
+  aufgaben --ordner ORDNER [--uhrzeit 22:30] [--konto DOMÄNE\\NAME] [--nur-angemeldet]
       Windows-Aufgabenplanung: Server und Server-Dienst beim Hochfahren starten, zu den Uhrzeiten sichern; verpasste
       Sicherungen werden nachgeholt (unter dem Konto, das den Server eingerichtet hat; sein Windows-Passwort wird
       abgefragt)
@@ -1098,7 +1113,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("befehl", choices=("einrichten", "starten", "stoppen", "status", "benutzer", "zugang", "ablage",
                                          "anfragen", "rechnen", "dienst-laufen", "altlasten", "uebernehmen", "dazunehmen", "vergleichen",
-                                         "lasttest", "sichern", "sicherungen", "zurueckholen", "aufgaben",
+                                         "lasttest", "sichern", "sicherungen", "zurueckholen", "wal", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
                                          "deinstallieren", "rollback", "update", "zertifikate",
                                          "sicherungskennwort", "bericht"))
@@ -1120,7 +1135,10 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--plaetze", type=int, default=25)
     p.add_argument("--runden", type=int, default=10)
     p.add_argument("--behalten", type=int, default=14)
-    p.add_argument("--uhrzeit", default="12:30,22:30")
+    p.add_argument("--uhrzeit", default="22:30")         # S1: 12:30 entfällt (WAL-Archiv, E1)
+    p.add_argument("--zeitpunkt")
+    p.add_argument("--basis", action="store_true")
+    p.add_argument("--nur-abbild", action="store_true")
     p.add_argument("--mit-zertifikat", action="store_true")
     p.add_argument("--ohne-ablage", action="store_true")
     p.add_argument("--anlass", default="taeglich")
@@ -1185,6 +1203,8 @@ def main(argv=None, eingabe=None, ausgabe=print):
         with s.verwalter_verbinden(DATENBANK) as con:      # Rollen und Serverfunktionen auf diesen Stand
             rollen_einrichten(con)
             neu = server_dienst.konfiguration_nachziehen(con, s)
+            from . import server_wal        # S1: WAL-Archiv bei älteren Servern einschalten
+            neu += server_wal.nachziehen(con, s)
         ausgabe(f"Server läuft (Port {s.port}).")
         if neu:
             ausgabe("Neue Einstellungen (" + ", ".join(neu) + ") wirken nach dem nächsten Neustart des Servers.")
@@ -1326,7 +1346,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
         if not s.laeuft():
             s.starten()
         return 0 if server_last.lauf(s, a.plaetze, a.runden, melden=ausgabe)["bestanden"] else 1
-    elif a.befehl in ("sichern", "sicherungen", "zurueckholen", "aufgaben", "sicherungsziel"):
+    elif a.befehl in ("sichern", "sicherungen", "zurueckholen", "wal", "aufgaben", "sicherungsziel"):
         from . import server_sicherung as ss
         if a.befehl != "aufgaben" and not s.laeuft():
             s.starten()
@@ -1356,6 +1376,19 @@ def main(argv=None, eingabe=None, ausgabe=print):
             for x in liste:
                 ausgabe(f"  {x['datei'].name:<52} {x['mb']:>8.1f} MB  {'Probe ok' if x['gut'] else 'PROBE FEHLER'}")
             ausgabe(f"{len(liste)} Sicherungen in {ss.ordner(s)}")
+        elif a.befehl == "zurueckholen" and a.zeitpunkt:
+            from . import server_wal
+            server_wal.auf_zeitpunkt(s, a.zeitpunkt, melden=ausgabe, zurueckholen=not a.nur_abbild,
+                                     mit_ablage=False)
+        elif a.befehl == "wal":
+            from . import server_wal
+            if a.basis:
+                server_wal.basis_sichern(s, melden=ausgabe)
+            with s.verwalter_verbinden() as con:
+                ausgabe(server_wal.text(server_wal.zustand(con, s)))
+            for m in server_wal.basen(s):
+                ausgabe(f"  Basis {m['zeit']}  {m.get('mb', 0):.1f} MB  {'gut' if m.get('gut') else 'FEHLER'}  "
+                        f"{m.get('probe', '')}  ({m['ordner']})")
         elif a.befehl == "zurueckholen":
             if not a.datei:
                 raise ServerFehler("Bitte --datei SICHERUNG.pgdump angeben (Liste: sicherungen).")

@@ -23,7 +23,8 @@ Lückenlos (Patrick 27.11.2026, „durch alle Eventualitäten abgesichert“):
 6. Zweites Ziel (``sicherungsziel --pfad \\NAS\…``): jede gute Sicherung wird dorthin kopiert und per SHA-256
    nachgeprüft, die Ablage dort ein zweites Mal gespiegelt; Aufbewahrung wie oben. Misslingt das, warnt das Programm
    die Verwalter wie bei einer fehlenden Sicherung.
-7. Aufgabenplanung: Sicherung mittags und abends (Vorgabe 12:30 und 22:30); eine verpasste Sicherung (Server aus)
+7. Aufgabenplanung: Sicherung abends (Vorgabe 22:30; bis 0.9.828 auch 12:30, das übernimmt jetzt das WAL-Archiv,
+   server_wal); eine verpasste Sicherung (Server aus)
    wird nachgeholt, sobald der Rechner wieder läuft; Ergebnis und Fehler stehen im Windows-Ereignisprotokoll
    (Anwendung, Quelle Rohrlaser-Server), damit die Überwachung der IT sie sieht.
 
@@ -55,7 +56,7 @@ BEHALTEN = 14
 WOCHEN = 8                  # dazu je Woche die neueste gute Sicherung, so viele Wochen
 MONATE = 12                 # und je Monat die neueste gute, so viele Monate
 WARNEN_H = 36
-UHRZEITEN = "12:30,22:30"   # Vorgabe der Aufgabenplanung
+UHRZEITEN = "22:30"         # Vorgabe der Aufgabenplanung (S1: 12:30 entfällt, WAL-Archiv sichert laufend)
 KONFIG = ".konfiguration.zip"
 ROLLEN_GEHEIM = ".rollen.geheim"    # Zugänge verschlüsselt mit dem Sicherungskennwort (Systemaudit SYS-016)
 NEBEN = (".json", ".rollen.sql", ROLLEN_GEHEIM, KONFIG, ds.LISTE)     # Begleitdateien eines Abbilds
@@ -466,12 +467,40 @@ def sichern(server, anlass=TAEGLICH, behalten=BEHALTEN, melden=print):
     if weg:
         melden(f"{len(weg)} ältere tägliche Sicherungen gelöscht (behalten: {behalten} Tage, dazu je Woche und "
                "Monat eine).")
+    basis = None
+    if gut and anlass == TAEGLICH:          # S1: einmal je Woche Basissicherung für das WAL-Archiv (mit Probe)
+        basis = _basis_wenn_faellig(server, melden)
     if not gut:
         raise SicherungFehler("Rücksicherungsprobe nicht bestanden: " + "; ".join(abweichung[:5]))
+    if basis and not basis.get("gut"):
+        raise SicherungFehler(f"Sicherung gut, aber Basissicherung für das WAL-Archiv fehlgeschlagen: "
+                              f"{basis.get('probe') or basis.get('fehler')}")
     if z2_text.startswith("FEHLER"):
         raise SicherungFehler(f"Sicherung gut, aber zweites Ziel fehlgeschlagen: {z2_text[8:]}")
     return dict(datei=datei, rollen=rollen, gut=gut, tabellen=len(soll), zeilen=zeilen, mb=mb, dauer_s=dauer,
                 geloescht=weg, ablage=dok, ziel2=z2_text or None)
+
+
+def _basis_wenn_faellig(server, melden):
+    """Basissicherung, wenn das WAL-Archiv an ist und die letzte gute älter als eine Woche. Ergebnis: Bericht, None
+    (nicht fällig/aus) oder dict(gut=False, fehler) – das Ergebnis steht auch in der Serverinfo."""
+    from . import server_wal
+    try:
+        with server.verwalter_verbinden() as con:
+            an = con.execute("SELECT setting FROM pg_settings WHERE name = 'archive_mode'").fetchone()[0] == "on"
+        if not an or not server_wal.basis_faellig(server):
+            return None
+        b = server_wal.basis_sichern(server, melden=melden)
+    except (server_wal.WalFehler, OSError) as e:
+        b = dict(gut=False, fehler=str(e)[:300])
+        melden(f"Basissicherung für das WAL-Archiv: {e}")
+    with server.programm_verbinden() as con:
+        werte = dict(wal_basis_zeit=datetime.datetime.now().isoformat(timespec="seconds"),
+                     wal_basis_probe="ok" if b.get("gut") else f"FEHLER: {b.get('probe') or b.get('fehler')}"[:300])
+        if b.get("gut"):
+            werte["wal_basis_gut"] = werte["wal_basis_zeit"]
+        sb.info_setzen(con, **werte)
+    return b
 
 
 def sicherungen(server):

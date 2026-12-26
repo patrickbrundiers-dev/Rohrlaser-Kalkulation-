@@ -43,6 +43,7 @@ from rohrlaser import zugang_server as zs  # noqa: E402
 from rohrlaser import server_sicherung as ss  # noqa: E402
 from rohrlaser import server_assistent as sa  # noqa: E402
 from rohrlaser import server_dienst as sd  # noqa: E402
+from rohrlaser import server_wal as sw  # noqa: E402
 from rohrlaser import server_entfernen as se  # noqa: E402
 from rohrlaser import server_update as su  # noqa: E402
 from rohrlaser import server_finden as sf  # noqa: E402
@@ -102,11 +103,14 @@ def pg_einstellungen():
     """Die Einstellungen, die der Server in postgresql.conf schreibt (dieselbe Funktion wie beim Einrichten)."""
     server = object.__new__(sb.ZentralerServer)
     server.port = sb.PORT
+    server.daten = Path(SERVER_ORDNER)
     werte = {}
     for zeile in server._konfiguration().splitlines():
         m = re.match(r"\s*([a-z_]+)\s*=\s*(.+?)\s*$", zeile)
         if m:
             werte[m.group(1)] = m.group(2).strip("'")
+    from rohrlaser import server_wal
+    werte["archive_command"] = server_wal.archive_command(server, posix=False)     # Windows-Form fürs Handbuch
     return werte
 
 
@@ -991,7 +995,8 @@ def kapitel_arbeitsplaetze(i):
 
 def kapitel_sicherung(i):
     i.kapitel("Sicherung, Wiederherstellung und Notfall")
-    i.text(f"Der Server <b>sichert sich zweimal täglich selbst</b> (Vorgabe {_zeiten()} Uhr): Datenbank, Ablage "
+    i.text(f"Der Server <b>sichert sich täglich selbst</b> (Vorgabe {_zeiten()} Uhr; die Mittagssicherung um 12:30 "
+           "entfällt seit 0.9.830, das WAL-Archiv sichert laufend): Datenbank, Ablage "
            "und Server-Einstellungen. Jede Sicherung wird sofort probeweise eingespielt und geprüft und danach auf "
            "ein zweites Ziel kopiert. Aufgabe der IT: das zweite Ziel bereitstellen, die Warnungen überwachen und "
            "einmal im Jahr die Wiederherstellung üben.")
@@ -1007,7 +1012,9 @@ def kapitel_sicherung(i):
                                  "Ablage und Zertifikat; alte Zugangsdatei gilt weiter"],
         ["Fehler bleibt unbemerkt", "Windows-Ereignisprotokoll (Quelle Rohrlaser-Server), Warnung an die Verwalter "
                                     "im Programm"],
-        ["Datenverlust zwischen zwei Sicherungen", "zwei Sicherungen am Tag: höchstens ein halber Arbeitstag"],
+        ["Datenverlust zwischen zwei Sicherungen", f"WAL-Archiv (seit 0.9.830): höchstens {sw.ARCHIV_TIMEOUT} "
+                                                   "Arbeit, Rücksicherung auf jeden Zeitpunkt seit der ältesten "
+                                                   "Basissicherung"],
     ], [34, 66])
     i.abschnitt("Was die Programmsicherung macht")
     i.liste(f"Sicherung mit festem Stand nach <i>{SERVER_ORDNER}\\{ss.ORDNER}</i>: Datenbank (<i>{ss.ENDUNG}</i>), "
@@ -1029,6 +1036,28 @@ def kapitel_sicherung(i):
             f"Jedes Ergebnis steht im Windows-Ereignisprotokoll: Anwendung, Quelle <i>{ss.EREIGNIS_QUELLE}</i>, "
             "ID 200 = gut, ID 201 = Fehler.")
     i.code(f"%RL% sichern     --ordner {SERVER_ORDNER}\n%RL% sicherungen --ordner {SERVER_ORDNER}")
+    i.abschnitt("WAL-Archiv und Rücksicherung auf einen Zeitpunkt")
+    i.liste(f"PostgreSQL legt jede fertige WAL-Datei (Änderungsprotokoll, spätestens alle {sw.ARCHIV_TIMEOUT}) über "
+            f"<i>archive_command</i> in <i>{SERVER_ORDNER}\\{sw.ORDNER}</i> ab. Der Ordner braucht Schreibrecht für "
+            "den Datenbank-Dienst (NetworkService; richtet <i>starten</i> ein).",
+            f"Der Server-Dienst gibt die Dateien an das zweite Ziel weiter (<i>{NAS}\\{sw.ZIEL2_WAL}</i>, SHA-256 "
+            "geprüft) und löscht sie erst danach am Server. Ohne zweites Ziel bleibt das Archiv am Server und schützt "
+            "dann nur vor Bedienfehlern.",
+            f"Einmal je {sw.BASIS_TAGE} Tage legt die abendliche Sicherung eine Basissicherung an (pg_basebackup, am "
+            f"zweiten Ziel unter <i>{sw.BASIS}</i>) und spielt sie probeweise mit dem Archiv ein. Es bleiben "
+            f"{sw.BASIS_BEHALTEN}; WAL-Dateien vor der ältesten werden gelöscht.",
+            f"Hängt das Archiv (Ziel fehlt, kein Schreibrecht) oder liegen über {sw.RUECKSTAU_WARNEN // 1024 ** 3} GB "
+            "WAL am Server, warnen Lebenszeichen und Windows-Ereignisprotokoll. PostgreSQL arbeitet weiter, die "
+            "WAL-Dateien sammeln sich dann in pg_wal: nicht wochenlang so laufen lassen.",
+            "Ältere Server bekommen das Archiv beim nächsten <i>starten</i>; es wirkt nach dem folgenden Neustart der "
+            "Datenbank. Die Aufgabe „Rohrlaser-Server Sicherung“ mit 12:30 und 22:30 bitte einmal mit <i>aufgaben</i> "
+            "neu anlegen (Vorgabe jetzt 22:30).",
+            "Rücksicherung auf einen Zeitpunkt (Ortszeit des Servers): die passende Basissicherung wird in einen "
+            "Probe-Ordner entpackt, ein zweiter PostgreSQL (nur 127.0.0.1, freier Port) spielt die WAL-Dateien bis "
+            "dahin nach, daraus entsteht ein geprüftes Abbild; dann der gewohnte Weg wie <i>zurueckholen --datei</i> "
+            "(jetziger Stand wird vorher gesichert). Die Ablage bleibt dabei unverändert.")
+    i.code(f"%RL% wal          --ordner {SERVER_ORDNER} [--basis]\n"
+           f"%RL% zurueckholen --ordner {SERVER_ORDNER} --zeitpunkt \"2026-12-30 11:55\" [--nur-abbild]")
     i.abschnitt("Zweites Ziel")
     i.code(f"%RL% sicherungsziel --ordner {SERVER_ORDNER} --pfad {NAS}")
     i.liste("Nach jeder guten Sicherung kopiert der Server Abbild und Begleitdateien dorthin und prüft jede Datei per "

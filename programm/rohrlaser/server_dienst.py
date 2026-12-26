@@ -835,6 +835,26 @@ class Waechter:
             self._zert = merk
         return merk[1]
 
+    def wal(self, con):
+        """S1: archivierte WAL-Dateien zum zweiten Ziel weitergeben, Zustand fürs Lebenszeichen (Ampel, Bericht)."""
+        from . import server_wal
+        try:
+            w = server_wal.weitergeben(self.server)
+            z = server_wal.zustand(con, self.server)
+        except Exception as e:      # noqa: BLE001 - das Lebenszeichen geht trotzdem
+            self.ausgabe(f"WAL-Archiv: {e}")
+            return dict(fehler_text=str(e)[:200])
+        if w["fehler"]:
+            self.ausgabe(f"WAL-Archiv: zweites Ziel {w['ziel']}: {w['fehler']}")
+        z.update(weitergegeben=w["kopiert"], ziel2_fehler=w["fehler"], text=server_wal.text(z))
+        if z.get("warnen") and not getattr(self, "_wal_gewarnt", False):
+            from . import server_sicherung as ss
+            ss.ereignis(f"Rohrlaser-Server: {server_wal.text(z)}", fehler=True)
+            self._wal_gewarnt = True
+        elif not z.get("warnen"):
+            self._wal_gewarnt = False
+        return z
+
     def runde(self, con=None):
         """Eine Runde. Aufträge der Verwaltung (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil der
         Runde scheitert (Echttest 29.11.2026: Sicherung erst nach Neustart des Dienstes); der Fehler kommt danach."""
@@ -863,7 +883,8 @@ class Waechter:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
                 lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server),
                                         zertifikate=self.zertifikate_kurz(),
-                                        oeffentlich=oeffentliche_adressen()), self.seit, self.version)
+                                        oeffentlich=oeffentliche_adressen(), wal=self.wal(con)),
+                              self.seit, self.version)
                 self._zuletzt = time.monotonic()
                 self.sicherungen_melden(con)
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):
