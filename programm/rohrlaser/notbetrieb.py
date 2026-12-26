@@ -9,6 +9,10 @@ weiterarbeiten kann, ohne eine zweite Datenhaltung daneben zu betreiben, gilt:
 1. Spiegel (online, im Hintergrund): in festen Abständen ein Abbild der Serverdatenbank mit pg_dump in
    Daten/Notbetrieb/Spiegel (nur lesend am Server, eigener Login des Mitarbeiters, TLS mit geprüftem Zertifikat).
    Der Spiegel ist eine Sicherungsdatei, keine Datenbank: online arbeitet niemand damit.
+   Seit S4 (Serverbetrieb robuster, 25.12.2026, E3): ein Vollspiegel nur einmal am Tag je Platz (ab 6 Uhr versetzt),
+   dazwischen alle 2 h nur ein Teilspiegel mit den geänderten Angeboten (je Kennung, Inhalt wie beim Abgleich) und
+   geänderten Stammdaten-Tabellen. Der Notbetrieb liest Vollspiegel + Teile der Reihe nach; jeder Teil hat
+   Prüfsumme und Verweis auf seinen Vollspiegel, ein beschädigter Teil beendet die Kette.
 2. Notbetrieb (offline): aus dem neuesten Spiegel entsteht im eingebetteten PostgreSQL dieses PCs
    (Daten/Notbetrieb/pg, wie die lokale Betriebsart) eine Arbeitsdatenbank. Für jedes Angebot wird dabei der
    Fingerabdruck des Server-Stands gemerkt (Basis). Neue Angebote bekommen vorläufige Nummern (V-<Kürzel>-n).
@@ -31,14 +35,18 @@ weiterarbeiten kann, ohne eine zweite Datenhaltung daneben zu betreiben, gilt:
 
 Außerdem: speicher_pruefen (Befund B4: vor vollem Laufwerk warnen).
 """
+import base64
 import contextlib
 import datetime
+import decimal
+import gzip
 import hashlib
 import hmac
 import json
 import os
 import secrets
 import shutil
+import zlib
 from pathlib import Path
 
 ORDNER = "Notbetrieb"
@@ -50,6 +58,13 @@ ZUSTAND = "notbetrieb.json"     # Basis, Herkunft, übertragene Angebote
 ANMELDUNG = "anmeldung.json"    # Offline-Anmeldung (Prüfwerte, DPAPI)
 GUELTIG_TAGE = 14               # Patrick 02.12.2026
 SPIEGEL_BEHALTEN = 2
+STAND = "spiegel_stand.json"    # S4: Stand am Server beim letzten Spiegel dieses Platzes (Grundlage des Teilspiegels)
+TEIL_ENDUNG = ".json.gz"
+TEIL_FORMAT = 1
+TEIL_GRENZE = 64 * 1024 * 1024  # größer geschätzt: lieber gleich voll
+VOLL_AB_MIN = 6 * 60            # täglicher Vollspiegel ab 6:00 …
+VOLL_FENSTER_MIN = 240          # … je Platz versetzt bis 10:00 (E3)
+VOLL_SPAETESTENS_H = 26
 SPIEGEL_STD_VORGABE = 2         # Einstellung notbetrieb_spiegel_std (0 = kein Spiegel, kein Notbetrieb)
 SPERRE_NACH = 5                 # Fehlversuche der Offline-Anmeldung, danach 60 s, verdoppelt
 SCRYPT = dict(n=2 ** 14, r=8, p=1, dklen=32)
@@ -59,6 +74,11 @@ _NICHT_MELDEN = {"angebote", "positionen", "staffeln", "staffel_stufen", "netze"
                  "angebot_aenderungen", "server_anwesenheit", "server_sperren", "server_protokoll", "server_zustand",
                  "server_vorgaenge", "teilen_aenderungen", "teilen_herkunft", "schema_stand", "einstellungen",
                  "zg_sitzung", "zg_konto_stand", "zg_protokoll", "aenderungsverlauf", "stammdaten_stand"}
+
+
+_IM_ANGEBOT = {"angebote", "positionen", "netze", "staffeln", "staffel_stufen", "step_protokoll"}
+# nie als ganze Tabelle in den Teilspiegel: Merker, Zähler, Verlauf (im Notbetrieb nicht nötig; der Vollspiegel hat ihn)
+_NICHT_IM_TEIL = _NICHT_MELDEN | {"angebot_aenderungen", "zeilen_version"}
 
 
 class NotbetriebFehler(Exception):
@@ -341,6 +361,7 @@ def spiegel_schreiben(daten, vorbereitet, programm=None, schema=None, jetzt=None
     ziel = o / f"spiegel_{jetzt:%Y-%m-%d_%H%M%S}.pgdump"
     neu = ziel.with_name(ziel.name + ".neu")
     v = spiegel_abfragen(vorbereitet)
+    stand = _stand_holen(v)         # S4: Stand VOR dem Dump (was danach geändert wird, kommt in den nächsten Teil)
     r = pg_lokal._lauf([pg_abbild._programm("pg_dump"), *v["befehl_ziel"], "-Fc", "-Z", "6", "--no-owner",
                         "--no-privileges", *([f"--role={v['rolle']}"] if v["rolle"] else []),
                         *[f"--exclude-table=public.{t}" for t in v["ohne"]], "-f", str(neu)],
@@ -360,11 +381,285 @@ def spiegel_schreiben(daten, vorbereitet, programm=None, schema=None, jetzt=None
     angaben = dict(v["angaben"], zeit=_zeit_text(jetzt), programm=programm or VERSION,
                    schema=int(schema or SCHEMA_VERSION), bytes=ziel.stat().st_size, sha256=_sha256(ziel))
     _json_schreiben(ziel.with_suffix(".json"), angaben)
+    if stand is not None:
+        _json_schreiben(o / STAND, dict(stand, voll=ziel.name, zeit=_zeit_text(jetzt), teile=[]))
     for alt, _m in spiegel_liste(daten)[SPIEGEL_BEHALTEN:]:
         with contextlib.suppress(OSError):
             alt.unlink()
             alt.with_suffix(".json").unlink()
+    behalten = {p.name for p, _m in spiegel_liste(daten)}
+    for t in o.glob(f"teil_*{TEIL_ENDUNG}"):        # Teile gehören zu einem Vollspiegel; ohne ihn wertlos
+        if _json_lesen(_teil_angaben(t)).get("voll") not in behalten:
+            with contextlib.suppress(OSError):
+                t.unlink()
+                _teil_angaben(t).unlink()
     return ziel
+
+
+# ------------------------------------------------------------------------------------------------ Teilspiegel (S4)
+def voll_minute(platz):
+    """Minute des Tages, ab der dieser Platz seinen täglichen Vollspiegel schreibt (je Platz versetzt)."""
+    return VOLL_AB_MIN + zlib.crc32(str(platz or "").upper().encode("utf-8")) % VOLL_FENSTER_MIN
+
+
+def voll_faellig(daten, platz, jetzt=None):
+    """S4/E3: Grund für einen Vollspiegel (Text) oder None, wenn ein Teilspiegel genügt."""
+    from .datenbank import SCHEMA_VERSION
+    jetzt = jetzt or _jetzt()
+    p, meta = spiegel_neuester(daten)
+    if p is None:
+        return "noch kein Vollspiegel"
+    if int(meta.get("schema") or 0) != int(SCHEMA_VERSION):
+        return "anderer Datenbankaufbau"
+    st = _json_lesen(spiegel_ordner(daten) / STAND)
+    if not st or st.get("voll") != p.name or st.get("format") != TEIL_FORMAT:
+        return "kein Stand zum Vollspiegel"
+    try:
+        zeit = datetime.datetime.fromisoformat(meta.get("zeit"))
+    except (TypeError, ValueError):
+        return "Zeit des Vollspiegels unlesbar"
+    if (jetzt - zeit).total_seconds() > VOLL_SPAETESTENS_H * 3600:
+        return f"Vollspiegel älter als {VOLL_SPAETESTENS_H} h"
+    if zeit.date() < jetzt.date() and jetzt.hour * 60 + jetzt.minute >= voll_minute(platz):
+        return "täglicher Vollspiegel"
+    return None
+
+
+def _teil_angaben(pfad):
+    return Path(str(pfad)[:-len(TEIL_ENDUNG)] + ".json")
+
+
+def _stand_lesen(con):
+    """Stand am Server (eigene Verbindung): {angebote: {id: [uid, Zähler, Staffeln, Stufen]}, tabellen: {Tabelle:
+    [Änderungen, Seiten]}}. Änderungen je Angebot: Zähler angebot_aenderungen (Kopf und Positionen) und Prüfsumme der
+    Staffeln/Stufen; Tabellen: Zähler der Serverstatistik (eingefügt + geändert + gelöscht)."""
+    angebote = {str(i): [str(u), int(n or 0), "", ""] for i, u, n in con.execute(
+        "SELECT a.id, a.uid, coalesce(z.n, 0) FROM angebote a LEFT JOIN angebot_aenderungen z ON z.angebot_id = a.id "
+        "WHERE a.uid IS NOT NULL").fetchall()}
+    for stelle, t in ((2, "staffeln"), (3, "staffel_stufen")):
+        for i, h in con.execute(f"SELECT angebot_id, md5(string_agg(t::text, '|' ORDER BY t.id)) FROM {t} t "
+                                "GROUP BY angebot_id").fetchall():
+            if str(i) in angebote:
+                angebote[str(i)][stelle] = h
+    tabellen = {t: [int(n or 0), int(seiten or 0)] for t, n, seiten in con.execute(
+        "SELECT s.relname, s.n_tup_ins + s.n_tup_upd + s.n_tup_del, c.relpages FROM pg_stat_user_tables s "
+        "JOIN pg_class c ON c.oid = s.relid WHERE s.schemaname = 'public'").fetchall()}
+    return dict(format=TEIL_FORMAT, angebote=angebote, tabellen=tabellen)
+
+
+def _verbinden(v):
+    from . import db_verbindung
+    return db_verbindung.KompatVerbindung(db_verbindung.PostgresVerbindung(v["zugang"], v["passwort"], nur_lesen=True))
+
+
+def _stand_holen(v):
+    """Stand für einen Vollspiegel; None, wenn nicht lesbar (dann ist der nächste Spiegel wieder voll)."""
+    if not v.get("zugang"):
+        return None
+    try:
+        con = _verbinden(v)
+    except Exception as e:      # noqa: BLE001 - Stand fehlt: nächster Spiegel wieder voll
+        from . import protokoll
+        protokoll.warnung(f"Spiegel: Stand am Server nicht lesbar: {e}")
+        return None
+    try:
+        return _stand_lesen(con)
+    except Exception as e:      # noqa: BLE001
+        from . import protokoll
+        protokoll.warnung(f"Spiegel: Stand am Server nicht lesbar: {e}")
+        return None
+    finally:
+        con.v.schliessen()
+
+
+def _im_teil(t):
+    """Gehört die Tabelle als Ganzes in einen Teilspiegel? (Angebote kommen einzeln; Merker, Verlauf und
+    Serverbetrieb nie.)"""
+    return not (t in _IM_ANGEBOT or t in _NICHT_IM_TEIL or t.startswith(("server_", "zg_", "teilen_")))
+
+
+def _wert_aus(w):
+    if isinstance(w, memoryview):
+        w = bytes(w)
+    if isinstance(w, (bytes, bytearray)):
+        return {"b64": base64.b64encode(bytes(w)).decode("ascii")}
+    if isinstance(w, (dict, list)):
+        return {"json": json.dumps(w, ensure_ascii=False, default=str)}
+    if isinstance(w, (datetime.datetime, datetime.date, datetime.time)):
+        return w.isoformat()
+    if isinstance(w, decimal.Decimal):
+        return str(w)
+    return w
+
+
+def _wert_ein(w):
+    if isinstance(w, dict):
+        if "b64" in w:
+            return base64.b64decode(w["b64"])
+        if "json" in w:
+            return w["json"]
+    return w
+
+
+class VollNoetig(NotbetriebFehler):
+    """Ein Teilspiegel wäre zu groß oder hat keine Grundlage: lieber gleich einen Vollspiegel schreiben."""
+
+
+def teil_schreiben(daten, vorbereitet, jetzt=None):
+    """S4/E3: nur geänderte Angebote (je Kennung) und geänderte Stammdaten-Tabellen seit dem letzten Spiegel dieses
+    Platzes nach Daten/Notbetrieb/Spiegel/teil_<Zeit>.json.gz, mit Prüfsumme und Verweis auf den Vollspiegel.
+    Ergebnis: Pfad oder None (nichts geändert). VollNoetig, wenn ein Vollspiegel besser ist."""
+    from . import db_verbindung, teilen
+    jetzt = jetzt or _jetzt()
+    o = spiegel_ordner(daten)
+    voll, _meta = spiegel_neuester(daten)
+    st = _json_lesen(o / STAND)
+    if voll is None or not st or st.get("voll") != voll.name or st.get("format") != TEIL_FORMAT:
+        raise VollNoetig("kein Stand zum Vollspiegel")
+    stufe, frei = speicher_pruefen(o)
+    if stufe == KRITISCH:
+        raise OSError(f"Spiegel ausgelassen: nur {frei:.1f} GB frei")
+    v = spiegel_abfragen(vorbereitet)
+    con = _verbinden(v)
+    try:
+        neu = _stand_lesen(con)
+        alt_a, alt_t = st.get("angebote") or {}, st.get("tabellen") or {}
+        geaendert = [i for i, w in neu["angebote"].items() if alt_a.get(i) != w]
+        geloescht = sorted(w[0] for i, w in alt_a.items() if i not in neu["angebote"])
+        lesbar = set(v["tabellen"])
+        tabellen = sorted(t for t, w in neu["tabellen"].items()
+                          if t in lesbar and _im_teil(t) and (alt_t.get(t) or [None])[0] != w[0])
+        seiten = sum(neu["tabellen"][t][1] for t in tabellen) + len(geaendert) * 4
+        if seiten * 8192 > TEIL_GRENZE:
+            raise VollNoetig(f"Teilspiegel wäre etwa {seiten * 8192 / 1e6:.0f} MB groß")
+        if not geaendert and not geloescht and not tabellen:
+            _json_schreiben(o / STAND, dict(st, tabellen=neu["tabellen"], geprueft=_zeit_text(jetzt)))
+            return None
+        karte = teilen._uid_karte(con, "zukauf_artikel")
+        angebote = []
+        for i in geaendert:
+            inhalt, netze = teilen.angebot_inhalt(con, int(i), karte)
+            angebote.append(dict(uid=neu["angebote"][i][0], inhalt=inhalt,
+                                 netze={str(k): base64.b64encode(d).decode("ascii") for k, d in netze.items()}))
+        daten_t = {}
+        for t in tabellen:
+            spalten = list(db_verbindung.spalten(con, t))
+            zeilen = con.execute(f'SELECT {", ".join(chr(34) + c + chr(34) for c in spalten)} FROM "{t}"').fetchall()
+            daten_t[t] = dict(spalten=spalten, zeilen=[[_wert_aus(w) for w in z] for z in zeilen])
+    finally:
+        con.v.schliessen()
+    nr = len(st.get("teile") or []) + 1
+    ziel = o / f"teil_{jetzt:%Y-%m-%d_%H%M%S}{TEIL_ENDUNG}"
+    inhalt = dict(format=TEIL_FORMAT, voll=voll.name, nr=nr, vorher=(st.get("teile") or [None])[-1],
+                  zeit=_zeit_text(jetzt), angebote=angebote, geloescht=geloescht, tabellen=daten_t)
+    roh = gzip.compress(json.dumps(inhalt, ensure_ascii=False, default=str).encode("utf-8"), 6)
+    neu_pfad = ziel.with_name(ziel.name + ".neu")
+    with open(neu_pfad, "wb") as f:
+        f.write(roh)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(neu_pfad, ziel)
+    _json_schreiben(_teil_angaben(ziel), dict(voll=voll.name, nr=nr, zeit=_zeit_text(jetzt), bytes=len(roh),
+                                              sha256=hashlib.sha256(roh).hexdigest(), angebote=len(angebote),
+                                              geloescht=len(geloescht), tabellen=tabellen))
+    _json_schreiben(o / STAND, dict(st, angebote=neu["angebote"], tabellen=neu["tabellen"],
+                                    teile=list(st.get("teile") or []) + [ziel.name], zeit=_zeit_text(jetzt)))
+    return ziel
+
+
+def spiegel_auffrischen(daten, vorbereitet, platz=None, jetzt=None):
+    """Was der Spiegel-Faden alle 2 h tut: Vollspiegel, wenn fällig (einmal am Tag je Platz versetzt, erster
+    Spiegel, neue Version, Teil zu groß), sonst nur die Änderungen. Ergebnis: dict(art voll/teil/nichts, pfad,
+    grund)."""
+    grund = voll_faellig(daten, platz or (vorbereitet.get("angaben") or {}).get("platz"), jetzt)
+    if grund is None:
+        try:
+            pfad = teil_schreiben(daten, vorbereitet, jetzt)
+            return dict(art="teil" if pfad else "nichts", pfad=pfad, grund="")
+        except VollNoetig as e:
+            grund = str(e)
+    return dict(art="voll", pfad=spiegel_schreiben(daten, vorbereitet, jetzt=jetzt), grund=grund)
+
+
+def teile_liste(daten, voll):
+    """[(Pfad, Angaben)] der Teilspiegel zum Vollspiegel voll in ihrer Reihenfolge, nur geprüfte und lückenlose:
+    ein fehlender oder beschädigter Teil beendet die Kette (der Notbetrieb hat dann den Stand davor)."""
+    st = _json_lesen(spiegel_ordner(daten) / STAND) or {}
+    if st.get("voll") != Path(voll).name:
+        return []
+    out = []
+    for name in st.get("teile") or []:
+        p = spiegel_ordner(daten) / name
+        meta = _json_lesen(_teil_angaben(p))
+        if not meta or not p.is_file() or p.stat().st_size != meta.get("bytes") or _sha256(p) != meta.get("sha256") \
+                or meta.get("voll") != Path(voll).name:
+            from . import protokoll
+            protokoll.warnung(f"Notbetrieb: Teilspiegel {name} fehlt oder ist beschädigt – Stand bis zum Teil davor")
+            break
+        out.append((p, meta))
+    return out
+
+
+def _schluessel(con, t):
+    r = con.execute("SELECT a.attname FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = "
+                    "ANY(i.indkey) WHERE i.indrelid = ?::regclass AND i.indisprimary", (f'public."{t}"',)).fetchall()
+    return [x[0] for x in r]
+
+
+def _tabelle_einspielen(con, t, d):
+    from . import db_verbindung, protokoll
+    vorhanden = set(db_verbindung.spalten(con, t))
+    idx = [i for i, c in enumerate(d["spalten"]) if c in vorhanden]
+    spalten = [d["spalten"][i] for i in idx]
+    zeilen = [[_wert_ein(z[i]) for i in idx] for z in d["zeilen"]]
+    namen = ", ".join(chr(34) + c + chr(34) for c in spalten)
+    marken = ", ".join("?" * len(spalten))
+    pk = [c for c in _schluessel(con, t) if c in spalten]
+    if not pk:
+        con.execute(f'DELETE FROM "{t}"')
+        con.executemany(f'INSERT INTO "{t}" ({namen}) VALUES ({marken})', zeilen)
+        return
+    rest = [c for c in spalten if c not in pk]
+    setzen = (" DO UPDATE SET " + ", ".join(f'"{c}" = excluded."{c}"' for c in rest)) if rest else " DO NOTHING"
+    con.executemany(f'INSERT INTO "{t}" ({namen}) VALUES ({marken}) ON CONFLICT '
+                    f'({", ".join(chr(34) + c + chr(34) for c in pk)}){setzen}', zeilen)
+    schluessel = {tuple(z[spalten.index(c)] for c in pk) for z in zeilen}
+    for alt in con.execute(f'SELECT {", ".join(chr(34) + c + chr(34) for c in pk)} FROM "{t}"').fetchall():
+        if tuple(alt) not in schluessel and tuple(str(x) for x in alt) not in {tuple(str(x) for x in k)
+                                                                                for k in schluessel}:
+            try:
+                con.execute("SAVEPOINT teil_loeschen")
+                con.execute(f'DELETE FROM "{t}" WHERE ' + " AND ".join(f'"{c}" = ?' for c in pk), tuple(alt))
+                con.execute("RELEASE SAVEPOINT teil_loeschen")
+            except db_verbindung.DbFehler as e:     # noch verwiesen: Zeile bleibt, nur melden
+                con.execute("ROLLBACK TO SAVEPOINT teil_loeschen")
+                protokoll.warnung(f"Notbetrieb: {t} {alt} am Server gelöscht, hier noch verwendet: {e}")
+    if "id" in spalten:
+        con.execute(f"SELECT setval(pg_get_serial_sequence('public.\"{t}\"', 'id'), "
+                    f'greatest((SELECT max(id) FROM "{t}"), 1)) WHERE pg_get_serial_sequence(\'public."{t}"\', '
+                    "'id') IS NOT NULL")
+
+
+def teil_einspielen(db, pfad):
+    """Einen Teilspiegel in die Notbetriebs-Datenbank: Tabellen ersetzen, Angebote je Kennung ersetzen oder neu,
+    am Server gelöschte Angebote löschen. Ergebnis: dict(angebote, geloescht, tabellen)."""
+    from . import teilen
+    inhalt = json.loads(gzip.decompress(Path(pfad).read_bytes()).decode("utf-8"))
+    con = db.con
+    with con:
+        for t, d in inhalt["tabellen"].items():
+            _tabelle_einspielen(con, t, d)
+        for a in inhalt["angebote"]:
+            r = con.execute("SELECT id FROM angebote WHERE uid = ?", (a["uid"],)).fetchone()
+            netze = {k: base64.b64decode(w) for k, w in a["netze"].items()}
+            teilen.angebot_einsetzen(con, a["inhalt"], netze, None, None, r[0] if r else None)
+    geloescht = 0
+    for uid in inhalt["geloescht"]:
+        r = db.con.execute("SELECT id FROM angebote WHERE uid = ?", (uid,)).fetchone()
+        if r:
+            db.angebot_loeschen(r[0], trotz_schutz=True)
+            geloescht += 1
+    return dict(angebote=len(inhalt["angebote"]), geloescht=geloescht, tabellen=sorted(inhalt["tabellen"]))
 
 
 # ------------------------------------------------------------------------------------------------ Fingerabdrücke
@@ -484,17 +779,28 @@ def anlegen(daten, kuerzel, platz=None, spiegel=None, bin_ordner=None, jetzt=Non
     from .datenbank import Datenbank
     db = Datenbank(pfad)
     try:
+        eingespielt, stand_zeit = [], meta.get("zeit", "")
+        for tp, tm in teile_liste(daten, spiegel):       # S4: Änderungen seit dem Vollspiegel, der Reihe nach
+            try:
+                teil_einspielen(db, tp)
+            except Exception as e:      # noqa: BLE001 - Stand bis zum Teil davor bleibt, Notbetrieb geht trotzdem
+                from . import protokoll
+                protokoll.warnung(f"Notbetrieb: Teilspiegel {tp.name} nicht eingespielt: {e}")
+                break
+            eingespielt.append(tp.name)
+            stand_zeit = tm.get("zeit") or stand_zeit
         _einstellungen_fuer_platz(db, kuerzel, platz or server_betrieb.platz())
         z = dict(art="notbetrieb", kuerzel=str(kuerzel).upper(), platz=platz or server_betrieb.platz(),
                  server=meta.get("server", ""), host=meta.get("host", ""), spiegel=Path(spiegel).name,
-                 spiegel_zeit=meta.get("zeit", ""), angelegt=_zeit_text(jetzt or _jetzt()), programm=VERSION,
+                 spiegel_zeit=stand_zeit, voll_zeit=meta.get("zeit", ""), teile=eingespielt,
+                 angelegt=_zeit_text(jetzt or _jetzt()), programm=VERSION,
                  basis=angebote_abdruecke(db.con), tabellen=tabellen_abdruecke(db.con), uebertragen={})
     finally:
         db.schliessen()
     _zustand_schreiben(daten, z)
     from . import protokoll
-    protokoll.info(f"Notbetrieb angelegt aus {Path(spiegel).name} (Stand {meta.get('zeit')}), "
-                   f"{len(z['basis'])} Angebote")
+    protokoll.info(f"Notbetrieb angelegt aus {Path(spiegel).name} (Stand {meta.get('zeit')}) und "
+                   f"{len(z['teile'])} Teilspiegeln (Stand {z['spiegel_zeit']}), {len(z['basis'])} Angebote")
     return z
 
 
