@@ -24,6 +24,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -142,7 +143,9 @@ def _probe(server, neu_bin, neu, soll, melden):
     pg_ctl = str(Path(neu_bin) / pg_lokal._exe("pg_ctl"))
     log = Path(server.daten) / "pg_upgrade" / "probe.log"
     opt = f"-p {port} -c listen_addresses=127.0.0.1 -c archive_mode=off -c ssl=off -c unix_socket_directories=''"
+    # Ohne Pipes: unter Windows erbt der Server sonst die Ausgabe-Handles von pg_ctl (Warten hört nie auf).
     r = pg_lokal._lauf([pg_ctl, "start", "-D", str(neu), "-w", "-t", str(PROBE_WARTEN_S), "-l", str(log), "-o", opt],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        timeout=PROBE_WARTEN_S + 30)
     if r.returncode != 0:
         raise VersionFehler("Die neue Version startet nicht: " + log.read_text(encoding="utf-8",
