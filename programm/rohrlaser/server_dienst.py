@@ -847,13 +847,37 @@ class Waechter:
         if w["fehler"]:
             self.ausgabe(f"WAL-Archiv: zweites Ziel {w['ziel']}: {w['fehler']}")
         z.update(weitergegeben=w["kopiert"], ziel2_fehler=w["fehler"], text=server_wal.text(z))
-        if z.get("warnen") and not getattr(self, "_wal_gewarnt", False):
-            from . import server_sicherung as ss
-            ss.ereignis(f"Rohrlaser-Server: {server_wal.text(z)}", fehler=True)
-            self._wal_gewarnt = True
-        elif not z.get("warnen"):
-            self._wal_gewarnt = False
-        return z
+        return z            # Ereignisprotokoll: ampel_melden (S5, Nummer 440)
+
+    def belegt(self, werte):
+        """S5: bei knapper Platte (unter 10 %) höchstens stündlich messen, was Platz belegt (nie löschen)."""
+        from . import server_ampel as sa
+        frei, gesamt = werte.get("platte_frei"), werte.get("platte_gesamt")
+        if not gesamt or frei is None or frei >= sa.PLATTE_GELB * gesamt:
+            self._belegt = None
+            return None
+        merk = getattr(self, "_belegt", None)
+        if merk is None or time.monotonic() - merk[0] > sa.BELEGT_S:
+            try:
+                merk = (time.monotonic(), sa.belegt(self.server))
+            except OSError as e:
+                self.ausgabe(f"Platzbelegung nicht messbar: {e}")
+                merk = (time.monotonic(), {})
+            self._belegt = merk
+        return merk[1]
+
+    def ampel_melden(self, con, werte):
+        """S5: Befunde der Ampel einmal ins Windows-Ereignisprotokoll (und „behoben“, wenn weg)."""
+        from . import server_ampel as sa
+        from . import server_betrieb as sb
+        melder = getattr(self, "melder", None)
+        if melder is None:
+            melder = self.melder = sa.Melder()
+        try:
+            for nummer, text in melder.melden(sa.punkte(dict(werte, alter_s=0), sb.info_lesen(con))):
+                self.ausgabe(f"Ereignis {nummer}: {text}")
+        except Exception as e:      # noqa: BLE001 - die Runde geht trotzdem weiter
+            self.ausgabe(f"Ereignisprotokoll: {e}")
 
     def runde(self, con=None):
         """Eine Runde. Aufträge der Verwaltung (Sicherung vor dem Update) laufen auch, wenn ein anderer Teil der
@@ -881,10 +905,11 @@ class Waechter:
                 self._tabellen = True
             if time.monotonic() - self._zuletzt >= LEBENSZEICHEN_S:
                 self.vorher = systemwerte(self.server.daten, self.vorher)
-                lebenszeichen(con, dict(self.vorher, netze=netze_lesen(self.server),
-                                        zertifikate=self.zertifikate_kurz(),
-                                        oeffentlich=oeffentliche_adressen(), wal=self.wal(con)),
-                              self.seit, self.version)
+                werte = dict(self.vorher, netze=netze_lesen(self.server), zertifikate=self.zertifikate_kurz(),
+                             oeffentlich=oeffentliche_adressen(), wal=self.wal(con))
+                werte["belegt"] = self.belegt(werte)
+                lebenszeichen(con, werte, self.seit, self.version)
+                self.ampel_melden(con, werte)
                 self._zuletzt = time.monotonic()
                 self.sicherungen_melden(con)
             for login, adresse in fehlversuche(self.leser.neue_zeilen()):
