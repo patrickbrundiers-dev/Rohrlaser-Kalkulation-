@@ -1091,6 +1091,10 @@ HILFE = """Rohrlaser-Server (Serverversion) – Befehle auf dem Server-Rechner:
   zertifikate --ordner ORDNER --importieren --ca CA.pem --zertifikat SERVER.pem --schluessel SERVER.key [--ersetzen]
       Zertifikat der Firmen-PKI einspielen (geprüft: Schlüssel, Kette, Gültigkeit); eine andere
       Zertifizierungsstelle als bisher nur mit --ersetzen (danach neue Zugangsdatei an alle Arbeitsplätze)
+  hauptversion --ordner ORDNER [--neu-bin PFAD [--umstellen] | --zurueck [--alt-bin PFAD]]
+      PostgreSQL-Version (laufend, Programme, Datenordner); mit --neu-bin: Wechsel der Hauptversion prüfen
+      (Pflichtsicherung, pg_upgrade --check und Kopie in pg-neu, Probe; der Server läuft danach weiter wie vorher);
+      --umstellen erst, wenn die Programme des Servers die neue Version haben; --zurueck: Rückweg
   sicherungskennwort --ordner ORDNER
       Kennwort, mit dem die privaten Serverschlüssel in jeder Sicherung verschlüsselt werden (ohne Kennwort
       enthält die Sicherung nur die öffentlichen Zertifikate); wird abgefragt, verschlüsselt im Server-Ordner
@@ -1116,7 +1120,7 @@ def main(argv=None, eingabe=None, ausgabe=print):
                                          "lasttest", "sichern", "sicherungen", "zurueckholen", "wal", "aufgaben",
                                          "sicherungsziel", "dienst", "netz", "sitzungen", "abmelden", "schutz",
                                          "deinstallieren", "rollback", "update", "zertifikate",
-                                         "sicherungskennwort", "bericht"))
+                                         "sicherungskennwort", "bericht", "hauptversion"))
     p.add_argument("--ordner", required=True)
     p.add_argument("--admin")
     p.add_argument("--name", default="")
@@ -1158,6 +1162,10 @@ def main(argv=None, eingabe=None, ausgabe=print):
     p.add_argument("--zertifikat")
     p.add_argument("--schluessel")
     p.add_argument("--anonym", action="store_true")
+    p.add_argument("--neu-bin")                         # S9 hauptversion: Ordner mit den neuen PostgreSQL-Programmen
+    p.add_argument("--alt-bin")
+    p.add_argument("--umstellen", action="store_true")
+    p.add_argument("--zurueck", action="store_true")
     a = p.parse_args(argv)
     lies = eingabe or (lambda frage: getpass.getpass(frage))
 
@@ -1190,6 +1198,17 @@ def main(argv=None, eingabe=None, ausgabe=print):
         ausgabe(f"Bericht gespeichert: {sbe.schreiben(b, a.pfad or Path(s.daten) / 'Berichte')}")
     elif a.befehl == "zertifikate":         # Auftrag 01.12.2026: Status, Adressen, Erneuern, Firmen-PKI
         _zertifikate_befehl(s, a, ausgabe)
+    elif a.befehl == "hauptversion":            # S9: Weg 16 -> 17 vorbereitet, eingeschaltet erst mit dem Update
+        from . import server_pg_version as spv
+        if a.zurueck:
+            spv.zurueck(s, a.alt_bin, melden=ausgabe)
+        elif not a.neu_bin:
+            if not s.laeuft():
+                s.starten()
+            with s.verwalter_verbinden() as con:
+                ausgabe(spv.zustand(con, s.bin)["text"] + f"; Datenordner Version {spv.daten_version(s.pg)}")
+        else:
+            spv.wechseln(s, a.neu_bin, umstellen=a.umstellen, melden=ausgabe)
     elif a.befehl == "sicherungskennwort":
         kw = lies("Sicherungskennwort für die Serverschlüssel (mindestens 10 Zeichen): ")
         if eingabe is None and kw != lies("Noch einmal: "):

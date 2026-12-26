@@ -86,6 +86,19 @@ def ueberblick(db):
     return out
 
 
+def pg_text(db, d):
+    """S9: PostgreSQL-Version für den Reiter Status: aus dem Lebenszeichen (mit Version der Programme am Server),
+    sonst direkt vom Server."""
+    pg = (d or {}).get("pg") or {}
+    if pg.get("text"):
+        return pg["text"]
+    try:
+        from . import server_pg_version as spv
+        return f"PostgreSQL {spv.laufend(db.con)}"
+    except Exception as e:      # noqa: BLE001 - nur Anzeige
+        return f"PostgreSQL: Version nicht lesbar ({e})"
+
+
 def zertifikate_text(d):
     """Eine Zeile für den Reiter Status aus dem Lebenszeichen des Server-Dienstes (Auftrag 01.12.2026)."""
     z = (d or {}).get("zertifikate")

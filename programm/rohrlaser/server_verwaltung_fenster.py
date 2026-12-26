@@ -253,6 +253,7 @@ class VerwaltungDialog(QDialog):
                      f" Größe {V.groesse(zst.get('datenbank_groesse'))}, {zst.get('verbindungen', '?')} Verbindungen")
         z.append(f"<b>Online</b>: {len(zst.get('benutzer') or [])} Benutzer ({', '.join(zst.get('benutzer') or []) or '–'})"
                  f" an {len(zst.get('plaetze') or [])} Arbeitsplätzen")
+        z.append(V.pg_text(self.db, d))
         z += [u["sicherung"], u["rechner"], u["ablage"].get("text") or "Ablage am Server: keine eingetragen",
               "Datenbank-Netz: " + (", ".join(u["netze"]) if u["netze"] else "Vorgabe (Firmennetz)"), u["verbindung"],
               V.zertifikate_text(d)]
