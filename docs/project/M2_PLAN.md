@@ -24,7 +24,7 @@ erzwingen, kein eigener API-Server).
 | M2.1 C | Positionen als Stapel je Angebot über eine Funktion (eine Transaktion) | hoch (Tempo) | Messung vorher/nachher, Ziel nicht langsamer |
 | M2.1 D | Schreibrecht der Mitarbeiter-Logins an `angebote`/`positionen` entziehen | hoch | voller Serverlauf, Notbetrieb, Rückkehr (S7) |
 | M2.1 E | EK-Spalten hinter Sicht mit Recht `preise.ek_sehen` | mittel | Rechteprüfung, PDF/Export mit und ohne Recht |
-| M2.3 | Einmalcode Pflicht für Verwalter (Einrichtung beim nächsten Anmelden, Notfall-Codes), nach Patricks Entscheidung | mittel (Bedienung) | Anmeldetests, Offline-Anmeldung, Notbetrieb |
+| M2.3 | ~~Einmalcode Pflicht für Verwalter~~: entfällt, Patrick 26.12.2026 „Freiwillig lassen“ (Einmalcode bleibt je Konto freiwillig) | – | – |
 
 ### Umgesetzt statt M2.1 B–D (Stand 0.9.839)
 
