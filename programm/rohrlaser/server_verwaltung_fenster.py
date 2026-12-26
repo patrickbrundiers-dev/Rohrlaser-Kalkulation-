@@ -557,7 +557,7 @@ def zeitpunkt_pruefen(text, wal, jetzt=None):
     if not ab or zp < datetime.datetime.fromisoformat(ab).astimezone():
         return dict(befehl=None, fehler=f"Für {zp_text} gibt es keine Basissicherung davor (WAL-Archiv ab "
                                         f"{str(ab or 'noch keiner Basissicherung')[:16].replace('T', ' ')}).")
-    ordner = wal.get("ordner") or "D:\\RohrlaserServer"
+    ordner = wal.get("ordner") or "<Server-Ordner>"     # ohne Meldung des Dienstes: Platzhalter, kein fester Pfad
     return dict(befehl=f'Rohrlaser-Angebotskalkulation.exe --server zurueckholen --ordner "{ordner}" '
                        f'--zeitpunkt "{zp:%Y-%m-%d %H:%M:%S}"', fehler=None)
 
