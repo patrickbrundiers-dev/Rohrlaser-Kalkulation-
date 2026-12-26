@@ -13,6 +13,7 @@ damit zeigt die Angebotsübersicht „Akte aktuell“ oder „Akte veraltet“. 
 ihren eigenen Angebotsordner und damit ihre eigene Akte. Ohne Qt."""
 import datetime
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -88,6 +89,19 @@ def naechste_version(akte_ordner):
     return (max((int(e.get("version") or 0) for e in v), default=0) + 1) if v else 1
 
 
+def _kopieren(quelle, ziel):
+    """S7: erst <Datei>.neu, dann umbenennen (nie eine halbe Datei in der Akte)."""
+    neu = Path(ziel).with_name(Path(ziel).name + ".neu")
+    shutil.copyfile(quelle, neu)
+    os.replace(neu, ziel)
+
+
+def _schreiben(ziel, daten):
+    neu = Path(ziel).with_name(Path(ziel).name + ".neu")
+    neu.write_bytes(daten)
+    os.replace(neu, ziel)
+
+
 def ablegen(akte_ordner, nummer, dokumente, akte_json=None, bilder=None, schnitt=None, eintrag=None):
     """Erzeugte Dateien in die Akte legen. dokumente = {art: fertige PDF-Datei (Zwischendatei)}, bilder =
     {Dateiname: PNG-Bytes}, schnitt = PDF nur mit dem Schnittschema, akte_json = Text der Akte, eintrag = Angaben für
@@ -104,20 +118,20 @@ def ablegen(akte_ordner, nummer, dokumente, akte_json=None, bilder=None, schnitt
         g = _wegsichern(ziel, alt_version, o / PDF / VERSIONEN)
         if g:
             gesichert.append(g)
-        shutil.copyfile(quelle, ziel)
+        _kopieren(quelle, ziel)
         dateien[art] = ziel
     if schnitt:
         ziel = o / SCHNITT / dateiname(nummer, "Schnittschema")
         g = _wegsichern(ziel, alt_version, o / SCHNITT)
         if g:
             gesichert.append(g)
-        shutil.copyfile(schnitt, ziel)
+        _kopieren(schnitt, ziel)
         dateien["schnittschema"] = ziel
     for name, png in (bilder or {}).items():
-        (o / TECHNIK / sauber(name)).write_bytes(png)
+        _schreiben(o / TECHNIK / sauber(name), png)
     if akte_json is not None:
         ziel = o / DATEN / f"kalkulation_V{version}.json"
-        ziel.write_text(akte_json, encoding="utf-8")
+        _schreiben(ziel, akte_json.encode("utf-8"))
         dateien["kalkulationsdaten"] = ziel
     v = verzeichnis(o)
     e = dict(eintrag or {}, version=version, dateien={a: Path(p).name for a, p in dateien.items()},

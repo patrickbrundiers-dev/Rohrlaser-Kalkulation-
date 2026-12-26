@@ -19,6 +19,7 @@ import socket
 import sys
 import tempfile
 import threading
+import time
 from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -187,6 +188,69 @@ try:
     assert ra[0] == "RA-2026-0001" and ra[-1] == "RA-2026-0016", ra
     ok("Auftrags- und Rahmenauftragsnummern am Server: zwei Plätze gleichzeitig, fortlaufend, nie doppelt")
 
+    # ------------------------------------------------------------------ S7 (25.12.2026): Ablage prüfen
+    from rohrlaser import ablage_pruefung as AP
+    q = tmp / "Quelle"
+    q.mkdir()
+    (q / "a.step").write_bytes(b"STEP" * 100)
+    (q / "b.pdf").write_bytes(b"%PDF" * 50)
+    akte, _ = anfragen_akten.ablage(db1).anlegen(dict(quelle="ordner", betreff="Prüflauf S7"),
+                                                [q / "a.step", q / "b.pdf"], "s7-pruef")
+    e0 = AP.pruefen(db1, genau=True)
+    assert e0["akten"] >= 1 and e0["dateien"] >= 2 and not e0["fehlend"], e0
+    dateien = {d["name"]: Path(d["pfad"]) for d in akte.dateien()}
+    dateien["a.step"].unlink()
+    dateien["b.pdf"].write_bytes(b"XXXX" * 50)          # gleiche Größe, anderer Inhalt
+    (dateien["b.pdf"].parent / "fremd.txt").write_text("ohne Verweis", encoding="utf-8")
+    (ablage / teilen.ANGEBOTE / "2099-99999 Ohne Angebot").mkdir(parents=True)
+    rest = ablage / teilen.ANGEBOTE / "abgebrochen.pdf.neu"
+    rest.write_bytes(b"halb")
+    os.utime(rest, (time.time() - 7200, time.time() - 7200))
+    e1 = AP.pruefen(db1, genau=False)
+    gruende = {(name, grund) for _nr, name, grund in e1["fehlend"]}
+    assert ("a.step", "fehlt") in gruende and not any(n == "b.pdf" for n, _ in gruende), e1["fehlend"]
+    e2 = AP.pruefen(db1, genau=True)
+    assert ("b.pdf", "Prüfsumme weicht ab") in {(n, g) for _nr, n, g in e2["fehlend"]}, e2["fehlend"]
+    assert [Path(x).name for x in e2["ohne_verweis"]] == ["fremd.txt"], e2["ohne_verweis"]
+    assert [Path(x).name for x in e2["ordner_ohne_angebot"]] == ["2099-99999 Ohne Angebot"], e2
+    assert [Path(x).name for x in e2["reste"]] == ["abgebrochen.pdf.neu"], e2["reste"]
+    assert "Es wurde nichts verändert" in AP.text(e2)
+    assert rest.is_file() and (dateien["b.pdf"].parent / "fremd.txt").is_file(), "Prüfen ändert nichts"
+    ziel, n = AP.aussortieren(e2["ablage"], e2["reste"] + e2["ohne_verweis"] + e2["ordner_ohne_angebot"])
+    assert n == 3 and not rest.exists() and (ziel / teilen.ANGEBOTE / "abgebrochen.pdf.neu").is_file(), (ziel, n)
+    assert (ziel / teilen.ANGEBOTE / "2099-99999 Ohne Angebot").is_dir()
+    e3 = AP.pruefen(db1)
+    assert not e3["reste"] and not e3["ohne_verweis"] and not e3["ordner_ohne_angebot"], e3
+    try:
+        AP.aussortieren(e2["ablage"], [str(tmp / "Quelle" / "b.pdf")])
+        raise AssertionError("Datei außerhalb der Ablage verschoben")
+    except ValueError:
+        pass
+    ok("Ablage prüfen: fehlende Datei, abweichende Prüfsumme (nur genau), Datei ohne Verweis, Angebotsordner ohne "
+       "Angebot, Rest .neu; Prüfen ändert nichts, Aufräumen verschiebt nach _Aussortiert (nie außerhalb der Ablage)")
+
+    # Schreiben in die Ablage über Zwischendatei: Angebots-PDF entsteht unter .neu und wird erst fertig umbenannt
+    from rohrlaser import pdf as pdf_mod
+    ziel_pdf = ablage / teilen.ANGEBOTE / "atomar.pdf"
+    gesehen = []
+    echt_replace = os.replace
+
+    def replace_merken(a, b):
+        gesehen.append((Path(a).name, Path(b).name, Path(b).exists()))
+        return echt_replace(a, b)
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Frame, PageTemplate, Paragraph
+    pdf_mod.os.replace = replace_merken
+    try:
+        doc = pdf_mod.AtomarDoc(str(ziel_pdf))
+        doc.addPageTemplates([PageTemplate(frames=[Frame(40, 40, 500, 700)])])
+        doc.build([Paragraph("Test", getSampleStyleSheet()["Normal"])])
+    finally:
+        pdf_mod.os.replace = echt_replace
+    assert gesehen == [("atomar.pdf.neu", "atomar.pdf", False)], gesehen
+    assert ziel_pdf.read_bytes().startswith(b"%PDF") and not ziel_pdf.with_name("atomar.pdf.neu").exists()
+    ok("PDF in die Ablage: erst atomar.pdf.neu, dann Umbenennen (kein halbes PDF bei Abbruch)")
+
     # ------------------------------------------------------------------ Oberfläche
     from PySide6.QtWidgets import QApplication
     from rohrlaser import server_dialog
@@ -204,6 +268,16 @@ try:
     frisch(db2)
     assert teilen.dateiordner(db2) == ablage
     ok("Oberfläche: Ablage im Hauptfenster, Datei → Datenbank zeigt sie, Fenster „Ablage am Server“ nur für Verwalter")
+    from rohrlaser import server_verwaltung_fenster as svf
+    vd = svf.VerwaltungDialog(f1, db1)
+    (ablage / teilen.ANGEBOTE / "2099-99998 Knopf").mkdir()
+    e = vd.ablage_pruefen(genau=False, aufraeumen=False)
+    assert [Path(x).name for x in e["ordner_ohne_angebot"]] == ["2099-99998 Knopf"] and "aussortiert" not in e
+    assert (ablage / teilen.ANGEBOTE / "2099-99998 Knopf").is_dir(), "„Nichts ändern“ ändert nichts"
+    e = vd.ablage_pruefen(genau=False, aufraeumen=True)
+    assert e["aussortiert"]["anzahl"] == 1 and not (ablage / teilen.ANGEBOTE / "2099-99998 Knopf").exists()
+    vd.close()
+    ok("Serververwaltung → Status → „Ablage prüfen …“: Bericht, Aufräumen nur nach Bestätigung")
     for f in (f1, f2):
         f.stumm = True
         f.close()

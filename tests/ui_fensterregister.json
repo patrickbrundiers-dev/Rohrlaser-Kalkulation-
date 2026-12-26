@@ -217,6 +217,7 @@
   "Klasse:ReklamationDialog": {"paket": "P8", "stand": "geprüft"},
   "Klasse:ReklamationenDialog": {"paket": "P8", "stand": "geprüft"},
   "Klasse:RohrzugDialog": {"paket": "P8", "stand": "geprüft"},
+  "Klasse:RueckkehrDialog": {"paket": "P8", "stand": "offen"},
   "Klasse:Satz3dDialog": {"paket": "P6", "stand": "offen"},
   "Klasse:SatzBildenDialog": {"paket": "P8", "stand": "geprüft"},
   "Klasse:SatzDialog": {"paket": "P6", "stand": "offen"},

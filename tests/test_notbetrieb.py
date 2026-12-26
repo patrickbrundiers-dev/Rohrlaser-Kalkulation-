@@ -15,6 +15,7 @@ Als root (initdb verweigert root) oder ohne PostgreSQL-Programme wird der Server
 Aufruf: python tests/test_notbetrieb.py
 """
 import datetime
+import json
 import os
 import socket
 import sys
@@ -275,6 +276,14 @@ try:
         nbdb.con.execute("UPDATE angebote SET kunde=? WHERE id=?", ("Kunde A1 offline geändert", id_nb[nr["A1"]]))
         nbdb.con.execute("UPDATE angebote SET kunde=? WHERE id=?", ("Kunde A2 offline", id_nb[nr["A2"]]))
         nbdb.con.execute("DELETE FROM angebote WHERE id=?", (id_nb[nr["A3"]],))
+    # S7: offline Stammdaten und eine Einstellung geändert, Angebots-PDF in der lokalen Ablage erzeugt
+    from rohrlaser import kunden_daten
+    kunden_daten.anlegen(nbdb, dict(kundennr="K-S7", name="Offline Kunde GmbH"))
+    nbdb.einstellung_setzen("step_ordner", "C:/AB-Platz/STEP-offline")
+    lokal_ablage = tmp / "LokalAblage"
+    (lokal_ablage / f"{vorl} Neu im Notbetrieb" / "Fassung 2").mkdir(parents=True)
+    (lokal_ablage / f"{vorl} Neu im Notbetrieb" / "Angebot.pdf").write_bytes(b"%PDF offline")
+    (lokal_ablage / f"{vorl} Neu im Notbetrieb" / "Fassung 2" / "Angebot-2.pdf").write_bytes(b"%PDF offline 2")
     ae = nb.aenderungen(nbdb)
     arten = {a["nummer"]: a["art"] for a in ae["angebote"]}
     assert arten == {vorl: nb.NEU, vorl + "-2": nb.NEU, nr["A1"]: nb.GEAENDERT, nr["A2"]: nb.GEAENDERT, nr["A3"]: nb.GELOESCHT}, arten
@@ -363,6 +372,17 @@ try:
     assert fam[grund + "-2"] == grund, fam
     assert db2.con.execute("SELECT ersetzt_durch FROM angebote WHERE nummer=?", (grund,)).fetchone()[0] == grund + "-2"
     assert list((daten2 / nb.ORDNER / nb.KONFLIKTE).glob("*server_vorher.json")), "Server-Fassung vorher abgelegt"
+    srv_ablage = tmp / "ServerAblage"
+    (srv_ablage / "Angebote" / "2026-99999 Fremd").mkdir(parents=True)
+    assert (grund, grund) in b["paare"] and (nr["A1"], nr["A1"]) in b["paare"], b["paare"]
+    grund_paar = [vorl, grund]      # die vorläufige Nummer merkt sich die Notbetriebs-DB (Ordner umbenennen)
+    n_dat = nb.dateien_mitnehmen(nbdb, b, lokal_ablage, srv_ablage / "Angebote")
+    angekommen = srv_ablage / "Angebote" / f"{grund} Neu im Notbetrieb"
+    assert n_dat == 2 and (angekommen / "Angebot.pdf").read_bytes() == b"%PDF offline", (n_dat, grund_paar)
+    assert (angekommen / "Fassung 2" / "Angebot-2.pdf").is_file()
+    assert nb.dateien_mitnehmen(nbdb, b, lokal_ablage, srv_ablage / "Angebote") == 0, "nichts doppelt/überschrieben"
+    ok("S7: offline erzeugte Angebotsordner (PDF, Fassungen) kommen unter der endgültigen Nummer in die Ablage am "
+       "Server, nichts wird überschrieben")
     b2 = nb.uebertragen(daten2, nbdb, db2)
     assert not b2["neu"] and not b2["ersetzt"] and [k["nummer"] for k in b2["konflikt"]] == [nr["A2"]], b2
     assert sum(1 for a in db2.angebote() if a["kunde"] == "Neu im Notbetrieb") == 2, "doppelt übertragen"
@@ -444,6 +464,59 @@ try:
     kunden = [a["kunde"] for a in db2.angebote()]
     assert "Kunde A2 am Server geändert" in kunden and "Kunde A2 offline" in kunden, "beide Fassungen erhalten"
     assert nb.offen(nbdb) == 0
+    # S7: offline geänderte Stammdaten/Einstellungen und gelöschte Angebote als Liste für den Verwalter
+    assert "kunden" in nb.aenderungen(nbdb)["tabellen"]
+    liste = nb.rueckkehr_liste(daten2, nbdb, db2)
+    art = {(e["tabelle"], e.get("ziel") or e["schluessel"]): e for e in liste["zeilen"]}
+    k_s7 = [e for e in liste["zeilen"] if e["tabelle"] == "kunden" and e["notbetrieb"]["kundennr"] == "K-S7"]
+    assert len(k_s7) == 1 and k_s7[0]["art"] == "neu" and k_s7[0]["server"] is None, liste["zeilen"]
+    st = art.get(("einstellungen", "@platz:PC-ZWEI:step_ordner"))
+    assert st and st["art"] == "geaendert" and st["server"]["wert"] != st["notbetrieb"]["wert"], art.keys()
+    assert not any(e["tabelle"] == "einstellungen" and "letzte_" in e["notbetrieb"]["name"]
+                   for e in liste["zeilen"]), "Merker des Programms gehören nicht in die Liste"
+    assert [a["nummer"] for a in liste["angebote"]] == [nr["A3"]], liste["angebote"]
+    lp = nb.rueckkehr_schreiben(liste, daten2, srv_ablage)
+    assert lp.parent == srv_ablage / nb.RUECKKEHR and (daten2 / nb.ORDNER / "Rueckkehr" / lp.name).is_file()
+    assert not db2.con.execute("SELECT 1 FROM kunden WHERE kundennr='K-S7'").fetchone(), "nie automatisch"
+    assert db2.einstellung("step_ordner") == "C:/AB-Platz/STEP"
+    listen = nb.rueckkehr_listen(srv_ablage)
+    assert len(listen) == 1
+    texte = dict(nb.eintraege(listen[0][1]))
+    k_kunde = f"z{liste['zeilen'].index(k_s7[0])}"
+    k_einst = f"z{liste['zeilen'].index(st)}"
+    assert "STEP-offline" in texte[k_einst] and "offline gelöscht" in texte["a0"], texte
+    # Verwalter (PB) entscheidet in der Serververwaltung: Kunde und Einstellung übernehmen, A3 löschen, Rest verwerfen
+    os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-EINS"
+    r = nb.rueckkehr_entscheiden(db1, lp, [k_kunde, k_einst, "a0"], True, wer="PB")
+    assert not r["fehler"] and len(r["ok"]) == 3, r
+    assert db1.con.execute("SELECT name FROM kunden WHERE kundennr='K-S7'").fetchone()[0] == "Offline Kunde GmbH"
+    assert db1.con.execute("SELECT wert FROM einstellungen WHERE name='@platz:PC-ZWEI:step_ordner'").fetchone()[0] \
+        == json.dumps("C:/AB-Platz/STEP-offline")
+    assert not db1.con.execute("SELECT 1 FROM angebote WHERE nummer=?", (nr["A3"],)).fetchone()
+    assert db1.con.execute("SELECT COUNT(*) FROM angebote_papierkorb WHERE nummer=?", (nr["A3"],)).fetchone()[0] == 1, \
+        "A3 im Papierkorb"
+    rest = [k for k, _t in nb.eintraege(nb._json_lesen(lp))]
+    from rohrlaser import notbetrieb_fenster as nbf
+    from rohrlaser import server_verwaltung_fenster as svf
+    fv = Hauptfenster(db1, stumm=True)
+    vd = svf.VerwaltungDialog(fv, db1)
+    db1.einstellung_setzen("server_ablage_hier", str(srv_ablage))
+    dlg = vd.notbetrieb_listen(zeigen=False)
+    assert dlg.liste.count() == len(rest), (dlg.liste.count(), rest)
+    if rest:
+        assert not dlg.entscheiden(False, {str(lp): rest})
+    assert dlg.liste.count() == 0 and not lp.exists() and (lp.parent / nb.ERLEDIGT / lp.name).is_file()
+    erledigt = nb._json_lesen(lp.parent / nb.ERLEDIGT / lp.name)["entschieden"]
+    assert erledigt[k_kunde]["wahl"] == "übernommen" and erledigt[k_kunde]["wer"] == "PB", erledigt
+    assert all(erledigt[k]["wahl"] == "verworfen" for k in rest)
+    db1.einstellung_setzen("server_ablage_hier", "")
+    vd.close()
+    fv.close()
+    os.environ["ROHRLASER_ARBEITSPLATZ"] = "PC-ZWEI"
+    assert isinstance(nbf.RueckkehrDialog, type)
+    ok("S7: offline geänderte Stammdaten/Einstellungen und gelöschte Angebote als Liste in der Ablage am Server, "
+       "nichts automatisch; Verwalter übernimmt/verwirft Zeile für Zeile (Kunde, Platz-Einstellung, Angebot in den "
+       "Papierkorb), erledigte Liste nach _Notbetrieb/Erledigt")
     nbdb.schliessen()
     ziel = nb.abschliessen(daten2)
     assert (ziel / nb.DATEI).is_file() and (ziel / "pg").is_dir() and nb.zustand(daten2) is None
