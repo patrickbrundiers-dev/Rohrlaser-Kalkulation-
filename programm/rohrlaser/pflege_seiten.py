@@ -69,7 +69,10 @@ class StammdatenUebersicht(QWidget):
         raster = QGridLayout(innen)
         raster.setSpacing(12)
         for i, (titel, seite, tabelle) in enumerate(self.eintraege):
-            k = bausteine.karte(titel, [bausteine.knopf("Öffnen", klick=lambda _=False, s=seite: self.oeffnen(s))])
+            knopf = bausteine.knopf("Öffnen")
+            knopf.setProperty("eintrag", i)
+            knopf.clicked.connect(self._geklickt)      # gebundene Methode statt Lambda: kein Zyklus beim Beenden
+            k = bausteine.karte(titel, [knopf])
             zahl = QLabel("")
             zahl.setObjectName("nebentext")
             k.inhalt.addWidget(zahl)
@@ -78,6 +81,11 @@ class StammdatenUebersicht(QWidget):
         raster.setRowStretch(len(self.eintraege) // SPALTEN + 1, 1)
         flaeche.setWidget(innen)
         lay.addWidget(flaeche, 1)
+
+    def _geklickt(self):
+        i = self.sender().property("eintrag")
+        if isinstance(i, int) and 0 <= i < len(self.eintraege):
+            self.oeffnen(self.eintraege[i][1])
 
     def oeffnen(self, seite):
         """Zur Seite unter Einstellungen wechseln (Schutz und Rechte wie beim Weg über Einstellungen)."""
