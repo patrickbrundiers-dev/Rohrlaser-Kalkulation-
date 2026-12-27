@@ -6,6 +6,8 @@ Daten“). Gezeigt wird die Hülle nur, wenn beides zutrifft – so bleibt keine
 
 SchnellKarte: Karte „Schnellzugriffe“ mit den Knöpfen aus werkzeugleiste.schnellzugriffe (Aktionsbibliothek) und den
 zuletzt verwendeten Funktionen.
+
+VolumenDiagramm: Säulen „angeboten“ und „beauftragt“ je Monat (Entwurf 4 „Premium Kalkulation“, Dashboard).
 """
 from PySide6.QtCore import QEvent, QSize, Qt
 from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QToolButton, QVBoxLayout, QWidget
@@ -163,3 +165,53 @@ class SchnellKarte(QWidget):
         self._spalten = 0               # Breite kann sich verdeckt geändert haben: Spalten neu bestimmen
         self.anordnen()
         self.zustand()
+
+
+MONATE = ("Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez")
+
+
+class VolumenDiagramm(QWidget):
+    """Je Monat zwei Säulen: angeboten (Akzent, hell) und beauftragt (grün). daten = [(Monat, angeboten,
+    beauftragt)] aus cockpit.volumen. Farben über stil.farbe (Dunkelmodus)."""
+
+    def __init__(self):
+        super().__init__()
+        self.daten = []
+        self.setMinimumHeight(120)              # darf schrumpfen statt mit der Summenzeile zu überlappen
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+
+    def sizeHint(self):
+        return QSize(400, 170)
+
+    def setzen(self, daten):
+        self.daten = list(daten)
+        from .ausgabe import euro_text
+        self.setToolTip("\n".join(f"{MONATE[d.month - 1]} {d.year}: {euro_text(a)} € angeboten, "
+                                   f"{euro_text(b)} € beauftragt" for d, a, b in self.daten))
+        self.update()
+
+    def paintEvent(self, _e):
+        from PySide6.QtCore import QRectF
+        from PySide6.QtGui import QPainter
+        if not self.daten:
+            return
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        unten_text = 18
+        h = self.height() - unten_text - 4
+        hoechst = max([a for _d, a, _b in self.daten] + [1.0])
+        breite = self.width() / len(self.daten)
+        saeule = min(22.0, breite / 3.2)
+        text = stil.farbe(design.TEXT_GRAU)
+        for i, (d, a, b) in enumerate(self.daten):
+            mitte = breite * (i + 0.5)
+            for wert, farbe, versatz in ((a, design.PREIS_BALKEN[3], -saeule - 1), (b, design.GRUEN, 1)):
+                hoehe = h * wert / hoechst
+                if hoehe > 0:
+                    p.setPen(Qt.NoPen)
+                    p.setBrush(stil.farbe(farbe))
+                    p.drawRoundedRect(QRectF(mitte + versatz, 4 + h - hoehe, saeule, hoehe), 3, 3)
+            p.setPen(text)
+            p.drawText(QRectF(breite * i, h + 6, breite, unten_text), Qt.AlignHCenter | Qt.AlignTop,
+                       MONATE[d.month - 1])
+        p.end()

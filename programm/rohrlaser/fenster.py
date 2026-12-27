@@ -3046,6 +3046,17 @@ class StartSeite(QWidget):
         self.meldebestand.setVisible(False)
         dl.addWidget(self.meldebestand)
 
+        # Angebotsvolumen der letzten 6 Monate (Entwurf 4 „Premium Kalkulation“, Dashboard): angeboten und beauftragt
+        from .startseite_karten import VolumenDiagramm
+        volumen, vl = karte("Angebotsvolumen")
+        self.volumen = VolumenDiagramm()
+        vl.addWidget(self.volumen)
+        self.volumen_text = QLabel()
+        self.volumen_text.setObjectName("nebentext")
+        self.volumen_text.setMinimumWidth(1)       # eine Zeile; schmaler wird sie abgeschnitten statt zu überlappen
+        vl.addWidget(self.volumen_text)
+        self.volumen_karte = volumen
+
         # Neue Anfragen aus dem Anfrage-Ordner (Plan W6a), über den Angeboten; nur mit Einstellung sichtbar
         from .anfragen_karte import AnfragenKarte
         self.anfragen = AnfragenKarte(fenster)
@@ -3083,7 +3094,7 @@ class StartSeite(QWidget):
         self.huellen = {k: Huelle(w, lambda: self.spalten_pruefen()) for k, w in (
             ("kacheln", self.kacheln), ("auftrag_kacheln", self.auftrag_kacheln),
             ("anfragen_kacheln", self.anfragen_kacheln), ("anfragen", self.anfragen.karte), ("angebote", angebote),
-            ("heute", heute), ("schnellzugriffe", self.schnell), ("stammdaten", stamm), ("sicherung", sicherung))}
+            ("volumen", volumen), ("heute", heute), ("schnellzugriffe", self.schnell), ("stammdaten", stamm), ("sicherung", sicherung))}
         # Karten in einem Rollbereich: die Startseite verlangt so nie mehr Höhe als der Bildschirm hat, sonst wächst
         # das maximierte Fenster beim Reiterwechsel über den Rand (Patrick 20.11.2026: „Maximierter Bildschirm darf
         # sich nicht verändern“)
@@ -3169,7 +3180,7 @@ class StartSeite(QWidget):
         """Spalte ohne sichtbare Karte ausblenden (z. B. ohne Recht „Angebote sehen“ oder alles nach rechts)."""
         sehen = getattr(self, "_sehen", True)
         for n, spalte in enumerate((self.links_spalte, self.rechts_spalte)):
-            voll = any(h.parent() is spalte and h.inhalt_sichtbar() and (sehen or k not in ("angebote", "anfragen"))
+            voll = any(h.parent() is spalte and h.inhalt_sichtbar() and (sehen or k not in ("angebote", "anfragen", "volumen"))
                        for k, h in self.huellen.items())
             spalte.setVisible(voll)
             self.raster.setColumnStretch(n, (3, 2)[n] if voll else 0)
@@ -3182,6 +3193,7 @@ class StartSeite(QWidget):
         sehen = rollen.darf(self.f.db, rollen.B_ANGEBOTE, rollen.SEHEN)
         bearbeiten = rollen.darf(self.f.db, rollen.B_ANGEBOTE) and not self.f.db.nur_lesen
         self.angebote_karte.setVisible(sehen)
+        self.volumen_karte.setVisible(sehen)     # Verkaufspreise wie in der Angebotsliste: nur mit „Angebote sehen“
         self._sehen = sehen
         if hasattr(self, "links_spalte"):           # ohne Angebote (und Anfragen) keine leere linke Spalte
             self.spalten_pruefen()
@@ -3268,6 +3280,14 @@ class StartSeite(QWidget):
         from .staffel_einzelangebot import ein_vorgang       # Haupt- und Einzelangebote der Stufen: ein Vorgang
         vorgaenge = ein_vorgang(alle)           # Pipeline und Kennzahlen; die Wiedervorlage bleibt je Angebot
         self.pipeline_werte = cockpit.pipeline(vorgaenge)
+        daten = cockpit.volumen(vorgaenge)
+        self.volumen.setzen(daten)
+        angeboten, beauftragt = sum(x[1] for x in daten), sum(x[2] for x in daten)
+        blau, gruen = stil.farbe(design.PREIS_BALKEN[3]).name(), stil.farbe(design.GRUEN).name()
+        self.volumen_text.setText(f"<span style='color:{blau}'>■</span> angeboten {euro_text(angeboten)} €&nbsp;&nbsp; "
+                                  f"<span style='color:{gruen}'>■</span> beauftragt {euro_text(beauftragt)} € "
+                                  f"(6 Monate, eigene Angebote, netto)" if angeboten else
+                                  "Noch keine Angebote mit Verkaufspreis in den letzten 6 Monaten.")
         self.pipeline_setzen([(v, f"{v}  {n}" + (f" · {euro_text(summe)} €" if summe else ""))
                               for v, n, summe in self.pipeline_werte])
         self.wiedervorlagen = cockpit.wiedervorlagen(alle, self.f.db.einstellung("gueltigkeit"),

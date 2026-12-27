@@ -181,3 +181,29 @@ def kennzahlen(zeilen, heute=None, zeitraum=ZEITRAUM_TAGE):
                 abgelehnt_wert=round(sum(_betrag(z) for z in abgelehnt), 2), offen=len(offen), offen_wert=offen_wert,
                 potenzial=round(offen_wert * len(beauftragt) / entschieden, 2) if entschieden else None,
                 gewinn_mittel=round(sum(gewinne) / len(gewinne), 2) if gewinne else None)
+
+
+def volumen(zeilen, heute=None, monate=6):
+    """Angebotsvolumen der letzten monate Kalendermonate (Entwurf 4, Dashboard): je Monat (erster Tag des Monats,
+    Summe angeboten, Summe beauftragt) aus Datum und Verkaufspreis netto der eigenen Angebote. Alte Fassungen
+    (ersetzt) und Stornierte zählen nicht. Gleiche Werte wie die Angebotsliste (vk_netto)."""
+    heute = heute or datetime.date.today()
+    reihe = []
+    j, m = heute.year, heute.month
+    for _ in range(monate):
+        reihe.append(datetime.date(j, m, 1))
+        j, m = (j, m - 1) if m > 1 else (j - 1, 12)
+    reihe.reverse()
+    summen = {d: [0.0, 0.0] for d in reihe}
+    for z in zeilen:
+        if z.get("fremd") or _vorgang(z) in ("Ersetzt", "Storniert"):
+            continue
+        d = _datum(z.get("datum"))
+        if d is None or d > heute:
+            continue
+        schluessel = datetime.date(d.year, d.month, 1)
+        if schluessel in summen:
+            summen[schluessel][0] += _betrag(z)
+            if _vorgang(z) == "Beauftragt":
+                summen[schluessel][1] += _betrag(z)
+    return [(d, round(a, 2), round(b, 2)) for d, (a, b) in summen.items()]
