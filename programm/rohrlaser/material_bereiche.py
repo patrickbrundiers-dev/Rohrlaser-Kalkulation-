@@ -22,6 +22,8 @@ from . import bausteine
 
 BEREICHE = ("Dashboard", "Materialübersicht", "Werkstoffe", "Abmessungen", "Materialkombinationen", "Einkaufspreise",
             "Lieferanten", "ERP-Import", "Preisverlauf", "Importhistorie", "Einstellungen")
+# M2.1 E: Bereiche, die nur aus Einkaufspreisen bestehen (ohne Recht „Einkaufspreise anzeigen“ gesperrt)
+EK_BEREICHE = ("Einkaufspreise", "ERP-Import", "Preisverlauf")
 TABELLEN_BEREICH = {"Werkstoffe": "werkstoffe", "Abmessungen": "profile", "Materialkombinationen": "materialstamm",
                     "Einkaufspreise": "preise", "Lieferanten": "material_lieferanten"}
 
@@ -94,6 +96,7 @@ def einrichten(seite, uebersicht):
         seite.bereich_seiten[name] = w
         seite.bereiche.addTab(w, name)
     seite.bereiche.setCurrentWidget(uebersicht)
+    ek_bereiche_pruefen(seite)
     seite.bereiche.currentChanged.connect(lambda i: bereich_gezeigt(seite, seite.bereiche.tabText(i)))
     from PySide6.QtGui import QKeySequence, QShortcut
     for taste, fn in TASTEN(seite):     # nur auf der Seite Material (keine Überschneidung mit dem Hauptfenster)
@@ -142,9 +145,23 @@ def tabellenseite(seite, name):
     return w.tabelle_seite
 
 
+def ek_bereiche_pruefen(seite):
+    """EK-Bereiche ohne Recht sperren (Reiter grau, Hinweis im Tooltip); Ergebnis: sichtbar ja/nein."""
+    from . import ek_anzeige, zugang_rechte
+    frei = ek_anzeige.sichtbar(seite.db)
+    for name in EK_BEREICHE:
+        i = seite.bereiche.indexOf(seite.bereich_seiten[name])
+        seite.bereiche.setTabEnabled(i, frei)
+        seite.bereiche.setTabToolTip(i, "" if frei else zugang_rechte.EK_GRUND)
+    return frei
+
+
 def bereich_gezeigt(seite, name):
     from . import admin_schutz
     from .admin_schutz_fenster import sperren
+    if not ek_bereiche_pruefen(seite) and name in EK_BEREICHE:
+        bereich_zeigen(seite, "Materialübersicht")
+        return
     if name in TABELLEN_BEREICH:
         ts = tabellenseite(seite, name)
         ts.neu_laden()

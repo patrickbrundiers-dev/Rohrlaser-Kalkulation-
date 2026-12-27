@@ -15,6 +15,7 @@ from . import (abmessung, angebot_check, angebot_mail, ausgabe, baugruppe, engli
 from .klartext import fehler_text
 from . import nummern as angebotsnummern
 from .angebot import aktiv as position_aktiv, kein_laserteil
+from . import ek_anzeige
 from . import protokoll
 from . import diagnose
 from . import bausteine
@@ -693,7 +694,8 @@ class AusgabeMixin:
                                                              positionen=self.positionen, staffel=staffel,
                                                              plausi=plausi, maschine=maschine, co2=bilanz,
                                                              bearbeitungen=bearb,
-                                                             punkte=getattr(self, "_check_punkte", None)))
+                                                             punkte=getattr(self, "_check_punkte", None),
+                                                             ek=ek_anzeige.sichtbar(self.db)))
 
     def pruefplan_pdf(self, erstmuster=None):
         """Prüfplan / Messprotokoll (Vorschlag S1): je Rohrlaserteil die Sollmaße aus der STEP bzw. dem Schneidweg-

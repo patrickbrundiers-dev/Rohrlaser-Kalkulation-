@@ -17,6 +17,7 @@ from .kunden_csv_dialog import dateifehler
 from .stammdaten import ROH
 from .zukauf_preise import _fuellen, _tabelle
 from . import bausteine
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 AMPEL = {E.GRUEN: "#E2F0D9", E.GELB: design.GELB_FLAECHE, E.ROT: "#F8D7DA"}
 KEINE = "(keine)"
@@ -120,7 +121,7 @@ class VerlaufBild(QWidget):
         p.end()
 
 
-class VerlaufDialog(QDialog):
+class VerlaufDialog(NurMitEk, QDialog):
     """Käufe einer Gruppe mit Verlauf; Haken „zählt“ je Kauf (3a: Ausreißer von Hand mitrechnen oder weglassen)."""
     SPALTEN = ("Zählt", "Kaufdatum", "Menge [m]", "€/m", "Artikelnummer", "EK-Artikel", "Hinweis")
 
@@ -172,7 +173,7 @@ class VerlaufDialog(QDialog):
         self.accept()
 
 
-class ErpPreiseDialog(QDialog):
+class ErpPreiseDialog(NurMitEk, QDialog):
     """Prüfliste und Übersicht aus allen gespeicherten Käufen; Änderungen an der Zuordnung werden sofort gemerkt."""
     ARTIKEL = ("Ampel", "Artikelnummer", "EK-Artikel", "Käufe", "Meter", "Profil", "Werkstoff", "Oberfläche", "Hinweis")
     PREISE = ("Profil", "Werkstoff", "Oberfläche", "Käufe", "Meter", "Ø €/m", "≙ €/kg",

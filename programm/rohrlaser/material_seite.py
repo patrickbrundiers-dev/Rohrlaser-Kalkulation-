@@ -21,6 +21,8 @@ from . import design
 from . import material_ki, materialplattform as mp, stil
 from .stammdaten import zahl_als_text
 from . import bausteine
+from . import ek_anzeige  # M2.1 E: Einkaufspreise nur mit Recht
+from .ek_anzeige import NurMitEk
 
 TITEL = "Material"
 BLOCK = 500
@@ -43,7 +45,13 @@ SPALTEN = (("favorit", "★", None, True), ("profil_id", "Abmessung", None, True
 LISTE, MATRIX = "Liste", "Matrix"
 
 
+# M2.1 E: Felder mit Einkaufspreisen (ohne Recht „Einkaufspreise anzeigen“ als „–“)
+EK_FELDER = frozenset(("preis_kg", "preis_m", "preis_stange", "erp_schnitt", "erp_letzter", "erp_abw", "vorschlag_m"))
+
+
 def _text(z, feld, stellen):
+    if feld in EK_FELDER and not ek_anzeige.sichtbar():
+        return ek_anzeige.VERBORGEN
     v = z.get(feld)
     if feld == "favorit":
         return "★" if v else ""
@@ -362,6 +370,7 @@ class MaterialBereich(QWidget):
         self.erp_knopf.clicked.connect(lambda: self.erp_kaeufe())
         hl.addWidget(self.erp_knopf, 0, Qt.AlignLeft)
         self.detail.addTab(hw, "Preishistorie")
+        self.preishistorie = hw
 
         self.stapel = QSplitter(Qt.Horizontal)
         self.stapel.addWidget(self.filter_baum)
@@ -473,6 +482,8 @@ class MaterialBereich(QWidget):
 
     def sortieren(self, spalte):
         feld = SPALTEN[spalte][0]
+        if feld in EK_FELDER and not ek_anzeige.sichtbar(self.db):
+            return                  # M2.1 E: Reihenfolge würde die Einkaufspreise verraten
         alt, ab = self._sort
         self._sort = (feld, not ab if alt == feld else False)
         self.anwenden()
@@ -584,23 +595,26 @@ class MaterialBereich(QWidget):
             self.bild.setPixmap(querschnitt_pixmap(pr, 96, stil.umsetzen(stil.AKZENT)))
         except Exception:           # noqa: BLE001
             self.bild.clear()
-        exakt = self._preis_exakt(z)
+        ek = ek_anzeige.sichtbar(self.db)
+        exakt = self._preis_exakt(z) if ek else None
         zeilen = [("Materialgruppe", z["kategorie"] or "–"), ("Werkstoff", " · ".join(
                   x for x in (z["werkstoff"], z["werkstoff_nr"], z["norm"]) if x) or z["werkstoff_id"]),
                   ("Profilart", z["form"]), ("Innenmaß", z["innen"] or "–"),
                   ("Gewicht", f"{zahl_als_text(z['kgm'], 3)} kg/m" if z["kgm"] is not None else "fehlt (Dichte?)"),
                   ("Dichte", f"{zahl_als_text(z['dichte'], 2)} kg/dm³" if z["dichte"] is not None else "fehlt"),
-                  ("Preis", f"{zahl_als_text(z['preis_kg'], 2)} €/kg · {zahl_als_text(z['preis_m'], 2)} €/m"
+                  ("Preis", ek_anzeige.VERBORGEN if not ek else
+                   f"{zahl_als_text(z['preis_kg'], 2)} €/kg · {zahl_als_text(z['preis_m'], 2)} €/m"
                    if z["preis_m"] is not None else "fehlt"),
                   ("Preisquelle", z["quelle"] + (f", Stand {_datum(z['stand'])}" if z["stand"] else "")),
                   ("Im Angebot (6 m, mit Teuerung)", f"{zahl_als_text(exakt, 2)} €/m" if exakt is not None else "–"),
-                  ("Stange 6 m", f"{zahl_als_text(z['preis_stange'], 2)} €" if z["preis_stange"] is not None else "–"),
+                  ("Stange 6 m", f"{zahl_als_text(z['preis_stange'], 2)} €" if ek and z["preis_stange"] is not None
+                   else "–"),
                   ("Handelslängen", _text(z, "handelslaengen", None) or "Stangenlänge des Angebots"),
                   ("Lieferanten", ", ".join(z["lieferanten"]) or "–"),
                   ("Mindestabnahme", f"{int(z['mindest'])} Stangen" if z["mindest"] else "–"),
                   ("In Angeboten", f"{z['nutzung']}" + (f", zuletzt {_datum(z['zuletzt'])}" if z["zuletzt"] else "")),
                   ]
-        if z.get("erp_anzahl"):
+        if z.get("erp_anzahl") and ek:
             zeilen.append(("ERP-Einkauf", f"Ø {zahl_als_text(z['erp_schnitt'], 2)} €/m ({z['erp_anzahl']} Käufe, "
                            f"{zahl_als_text(z['erp_meter'], 0)} m)" + (
                                f", {zahl_als_text(z['erp_abw'], 1)} % zum Stammdatenpreis"
@@ -634,13 +648,14 @@ class MaterialBereich(QWidget):
                     it.setForeground(QBrush(stil.farbe(stil.TEXT_GRAU)))
                     it.setToolTip("Preis nicht (mehr) gültig")
                 self.lief_tabelle.setItem(r, c, it)
+        ek_anzeige.spalten_ausblenden(self.lief_tabelle, (1, 2), self.db)     # Preis, €/m
         self.lief_tabelle.resizeColumnsToContents()
         alt = mp.alternativen(z, lief, k, self.db.tabellen())
         for a in alt:
             t = f"{a['art']}: {a['text']}"
-            if a["preis_m"] is not None:
+            if a["preis_m"] is not None and ek:
                 t += f" · {zahl_als_text(a['preis_m'], 2)} €/m"
-            if a["ersparnis_pct"] is not None:
+            if a["ersparnis_pct"] is not None and ek:
                 t += f" ({zahl_als_text(a['ersparnis_pct'], 1)} % {'günstiger' if a['ersparnis_pct'] > 0 else 'teurer'})"
             self.alt_liste.addItem(t)
         if not alt:
@@ -649,6 +664,11 @@ class MaterialBereich(QWidget):
             it = QListWidgetItem(f"{a['nummer']} · {a.get('kunde') or ''} · {_datum(a.get('geaendert'))}")
             it.setData(Qt.UserRole, a["id"])
             self.verwendung.addItem(it)
+        i = self.detail.indexOf(self.preishistorie)     # M2.1 E: Preishistorie nur mit Recht
+        self.detail.setTabEnabled(i, ek)
+        self.detail.setTabToolTip(i, "" if ek else ek_anzeige.ZR.EK_GRUND)
+        if not ek:
+            return
         g = self._erp.get((z["profil_id"], z["werkstoff_id"])) if hasattr(self, "_erp") else None
         pp = mp.preis_punkte(self.db, z["profil_id"], z["werkstoff_id"], gruppe=g or {})
         self.kurve.setzen(pp, z.get("preis_m"))
@@ -770,7 +790,7 @@ class MaterialBereich(QWidget):
                     continue
                 art = ("fehlt" if z["quelle"] == mp.QUELLE_FEHLT else "ton" if z["quelle"] == mp.QUELLE_TONNE
                        else "alt" if (z["alter_tage"] or 0) > mp.STAND_ALT_TAGE else "ok")
-                it = QTableWidgetItem(zahl_als_text(z["preis_m"], 2) if z["preis_m"] is not None else "–")
+                it = QTableWidgetItem(_text(z, "preis_m", 2) if z["preis_m"] is not None else "–")
                 it.setTextAlignment(Qt.AlignCenter)
                 it.setBackground(QBrush(stil.farbe(farben[art])))
                 it.setToolTip(f"{p} · {w}: {z['quelle']}" + (f", Stand {_datum(z['stand'])}" if z["stand"] else ""))
@@ -1104,6 +1124,8 @@ class MaterialBereich(QWidget):
                                                   "CSV (*.csv);;Excel (*.xlsx)")
             if not pfad:
                 return None
+        if not ek_anzeige.sichtbar(self.db):        # M2.1 E: Export ohne Einkaufspreise
+            zeilen = [{k: (None if k in EK_FELDER else v) for k, v in z.items()} for z in zeilen]
         if str(pfad).lower().endswith(".xlsx"):
             mp.xlsx_export(zeilen, pfad)
         else:
@@ -1355,7 +1377,7 @@ class PreisKurve(QWidget):
 
 
 # ---------------------------------------------------------------------- Dialoge
-class LieferantDialog(QDialog):
+class LieferantDialog(NurMitEk, QDialog):
     def __init__(self, parent, z, lieferanten):
         super().__init__(parent)
         self.setWindowTitle(f"Lieferantenpreis · {z['profil_id']} · {z['werkstoff_id']}")

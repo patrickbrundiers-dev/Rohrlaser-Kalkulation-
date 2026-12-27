@@ -105,6 +105,7 @@ class StammdatenModell(QAbstractTableModel):
         self.neu_laden()
 
     def neu_laden(self):
+        self._ek_frei = None            # Recht „Einkaufspreise anzeigen“ beim nächsten Zugriff neu lesen
         self.beginResetModel()
         # Versionen VOR den Zeilen lesen: ändert jemand dazwischen, gilt die Zeile als geändert (nie umgekehrt)
         self.versionen = self.db.versionen(self.t.name)
@@ -140,10 +141,23 @@ class StammdatenModell(QAbstractTableModel):
         art, s = self.spalten[abschnitt]
         return s.titel if art == "feld" else (s[0] if art == "berechnet" else "Prüfung")
 
+    def ek_verborgen(self, spalte):
+        """M2.1 E: Einkaufspreis-Spalte ohne Recht „Einkaufspreise anzeigen“ (Anzeige „–“, nicht änderbar)."""
+        from . import ek_anzeige
+        art, s = self.spalten[spalte]
+        name = s.name if art == "feld" else (s[0] if art == "berechnet" else "")
+        if not ek_anzeige.ek_spalte(self.t.name, name):
+            return False
+        if getattr(self, "_ek_frei", None) is None:     # einmal je Laden, nicht je Zelle (neu_laden setzt zurück)
+            self._ek_frei = ek_anzeige.sichtbar(self.db)
+        return not self._ek_frei
+
     def roh(self, zeile, spalte):
         """Wert für Sortierung und Prüfung."""
         z = self.daten[zeile]
         art, s = self.spalten[spalte]
+        if art != "pruefung" and self.ek_verborgen(spalte):
+            return None
         if art == "feld":
             return z.get(s.name)
         if art == "berechnet":
@@ -154,6 +168,10 @@ class StammdatenModell(QAbstractTableModel):
         if not index.isValid():
             return None
         art, s = self.spalten[index.column()]
+        if art != "pruefung" and rolle in (Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.ToolTipRole,
+                                           Qt.ItemDataRole.EditRole) and self.ek_verborgen(index.column()):
+            from .ek_anzeige import VERBORGEN
+            return VERBORGEN if rolle == Qt.ItemDataRole.DisplayRole else None
         w = self.roh(index.row(), index.column())
         if rolle == Qt.ItemDataRole.ToolTipRole and (abw := self.standard_wert(index.row(), index.column())):
             return f"{wert_als_text(s, w) or 'leer'} – Standard: {wert_als_text(s, abw[1]) or 'leer'}"
@@ -182,7 +200,8 @@ class StammdatenModell(QAbstractTableModel):
 
     def flags(self, index):
         f = Qt.ItemIsEnabled | Qt.ItemIsSelectable
-        if self.spalten[index.column()][0] == "feld" and not self.admin_gesperrt:
+        if self.spalten[index.column()][0] == "feld" and not self.admin_gesperrt \
+                and not self.ek_verborgen(index.column()):
             f |= Qt.ItemIsEditable
         return f
 

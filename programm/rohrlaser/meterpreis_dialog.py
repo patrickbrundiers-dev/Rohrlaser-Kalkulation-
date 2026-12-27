@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
                                QVBoxLayout)
 
-from . import bausteine, design, erp_preise, hilfe, naht, querschnitt, rechnen, stil, tempo, wand_dialog
+from . import bausteine, design, ek_anzeige, erp_preise, hilfe, naht, querschnitt, rechnen, stil, tempo, wand_dialog
 from .stammdaten import (EIGENMATERIAL, KUNDENMATERIAL, MATERIAL_HERKUNFT, ROH, ROHR_FORMEN, ROHRARTEN, zahl_als_text,
                          zahl_aus_text)
 
@@ -194,6 +194,9 @@ class MeterpreisDialog(QDialog):
             lay.addWidget(t)
         self.tabelle = QTableWidget(len(gruppen), len(SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(SPALTEN)
+        # ohne Recht „Einkaufspreise anzeigen“: Meterpreise und ERP-Vorschlag ausgeblendet (M2.1 E, 27.12.2026)
+        self.ek_verborgen = ek_anzeige.spalten_ausblenden(self.tabelle, (11, 12, ERP_VORSCHLAG),
+                                                          getattr(seite, "db", None))
         self.tabelle.verticalHeader().setVisible(False)
         self.tabelle.verticalHeader().setDefaultSectionSize(BILD + 6)
         self.tabelle.setIconSize(QSize(BILD, BILD))

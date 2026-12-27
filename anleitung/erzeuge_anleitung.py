@@ -15206,6 +15206,19 @@ def kapitel_einstellungen(i):
            "hierher ziehen) und das Menü (<i>Neue Fassung des Angebots</i>, Optimieren, STEP importieren) kein "
            "Angebot an; ohne <i>Angebote sehen</i> zeigt die Startseite keine Angebote, Preise und Vertriebszahlen, "
            "nur Aufträge, Auslastung und Notizen (seit 0.9.348).")
+    i.text("<b>Einkaufspreise nur mit Recht</b> (seit 0.9.841): Ohne das Recht <i>Einkaufspreise anzeigen</i> zeigt "
+           "das Programm keine Einkaufspreise. Es haben die Rollen Systemadministrator, Administrator und Kalkulator "
+           "Pro; Kalkulator Standard, Mitarbeiter und Nur Lesen haben es nicht. Ohne das Recht stehen Einkaufspreise "
+           "als „–“ in Tabellen (z. B. Spalte Materialpreis [€/m] im Angebot, Stammdaten Preise, Lieferlängen, "
+           "Werkstoffe, Material-Übersicht), die Reiter <i>Einkaufspreise</i>, <i>ERP-Import</i> und "
+           "<i>Preisverlauf</i> der Material-Seite sind gesperrt, Fenster nur mit Einkaufspreisen (Preisverlauf, "
+           "ERP-Preise, Online-Preise, EK eintragen, Preis-Aufbau, Bleche-Übersicht) öffnen sich nicht, und bei "
+           "Zukaufartikeln fehlen Abschnitt <i>Einkaufspreis</i>, EK, Einstand und Deckungsbeitrag; der "
+           "Verkaufspreis bleibt. Im Kalkulations-PDF stehen Meterpreise und EK der Zukaufteile als „–“. "
+           "<b>Gerechnet wird genauso</b> wie mit dem Recht. Summen wie Materialkosten und Herstellkosten bleiben "
+           "sichtbar, weil man ohne sie nicht kalkulieren kann (daraus lässt sich ein Meterpreis zurückrechnen). "
+           "Grenze: Im Serverbetrieb kann jemand mit eigenem Datenbank-Werkzeug die Preise am Server lesen, "
+           "siehe IT-Handbuch.")
     i.text("Zusätzlich sperren die Rollen <b>Einstellungsseiten</b> (Roadmap Phase 2, ERP-003): Wer laut <i>Rechte der Rollen</i> <i>Angebote und Kalkulation</i> nicht bearbeiten darf, ändert keine Verkaufsvorgaben (Zuschläge und Preise, Gewinn gestaffelt, Neue Angebote, Texte im PDF, Angebot per E-Mail, Automatik und Prüfung). Wer weder <i>Arbeitsvorbereitung</i> noch <i>Produktion</i> bearbeiten darf (z. B. nur Kalkulation), ändert keine Fertigungsdaten (Maschinen, Schneiddaten, Arbeitsgang-Regeln, Zusatzarbeiten, Seiten Fertigung, Kosten und Stundensatz, Schweißbaugruppen, Knickrahmen, Dreh-/Frästeil-Zeiten, Auslastung). Diese Seiten zeigen dann das Schloss; ein freigeschalteter Admin ändert alles.")
     i.abschnitt("Seiten der Einstellungen", marke="vorgaben")
     i.bild("einstellungen", "Einstellungen, Seite Funktionen", hoehe=125 * mm, legende=[

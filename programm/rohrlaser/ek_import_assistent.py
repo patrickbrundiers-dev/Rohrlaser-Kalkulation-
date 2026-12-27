@@ -13,6 +13,7 @@ from . import design
 from . import csv_import
 from . import erp_preise as E
 from . import import_assistent as IA
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 STUFE_FARBE = {E.EXAKT: IA.GRUEN, E.WAHRSCHEINLICH: IA.GELB, E.KEIN_TREFFER: IA.ROT}
 GRUPPE_FARBE = {E.NEU_KAUF: IA.GRUEN, E.VORHANDEN: IA.GRAU, E.DOPPELT: IA.GELB, E.FEHLERHAFT: IA.ROT}
@@ -264,7 +265,7 @@ class AbschlussSchritt(IA.QWidget):
         return n, meldungen
 
 
-class EkAssistent(IA.Assistent):
+class EkAssistent(NurMitEk, IA.Assistent):
     def __init__(self, parent, db, pfad, daten, profilname="", spalten=None, lieferant=""):
         self.db, self.pfad, self.daten = db, pfad, daten
         self._v, self._v_schl = None, None

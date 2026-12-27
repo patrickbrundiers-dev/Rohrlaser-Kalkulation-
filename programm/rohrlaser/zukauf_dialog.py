@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
                                QTableWidgetItem, QToolButton, QVBoxLayout, QWidget)
 
 from . import design
-from . import funktionen, stil, zukauf
+from . import ek_anzeige, funktionen, stil, zukauf
 from .stammdaten import zahl_als_text, zahl_aus_text
 from .zukauf_schnell import SchnellDialog
 from . import geister  # noqa: E402
@@ -134,6 +134,8 @@ class ZukaufDialog(QDialog):
         lay.addLayout(neu)
         self.tabelle = QTableWidget(0, len(SPALTEN))
         self.tabelle.setHorizontalHeaderLabels(SPALTEN)
+        self.ek_sichtbar = not ek_anzeige.spalten_ausblenden(self.tabelle, (5, EK_GESAMT), db)     # M2.1 E
+        self.ek.setVisible(self.ek_sichtbar)
         self.tabelle.setSelectionBehavior(QAbstractItemView.SelectRows)
         self.tabelle.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
                                      | QAbstractItemView.AnyKeyPressed | QAbstractItemView.SelectedClicked)
@@ -688,10 +690,11 @@ class ZukaufDialog(QDialog):
             vk_sum = gesamt * c
             mw = vk_sum * self.mwst
             self.summe.setText(
-                f"<b>Summe Position</b> ({zahl_als_text(self._stueck(), 0)} Teile): EK {preis_text(ek_sum)} € · "
+                f"<b>Summe Position</b> ({zahl_als_text(self._stueck(), 0)} Teile): "
+                + (f"EK {preis_text(ek_sum)} € · " if self.ek_sichtbar else "") +
                 f"VK netto {preis_text(vk_sum)} € · MwSt. {zahl_als_text(float(self.mwst) * 100, 0)} % "
                 f"{preis_text(mw)} € · VK brutto {preis_text(vk_sum + mw)} €"
-                + (f" · Aufschlag {preis_text(vk_sum - ek_sum)} €" if ek_sum else "")
+                + (f" · Aufschlag {preis_text(vk_sum - ek_sum)} €" if ek_sum and self.ek_sichtbar else "")
                 + f" <span style='color:{design.TEXT_GRAU}'>(EK und Aufschlag nur intern, nie im Kundenangebot)</span>"
                 if self.eintraege else "")
             self.info.setText(

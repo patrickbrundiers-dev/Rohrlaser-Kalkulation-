@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.841", "<b>Einkaufspreise nur mit Recht</b>: Ohne das Recht „Einkaufspreise anzeigen“ zeigt das Programm "
+                "keine Einkaufspreise mehr: Meterpreise, Preise je kg und Tonne, EK der Zukaufartikel und Bleche stehen "
+                "als „–“, reine Preisfenster öffnen sich nicht, das Kalkulations-PDF zeigt sie nicht. Das Recht haben "
+                "Systemadministrator, Administrator und Kalkulator Pro. Gerechnet wird unverändert [[benutzer_rollen]].",
+     "Einkaufspreise nur noch mit Recht „Einkaufspreise anzeigen“ sichtbar"],
     ["0.9.840", "<b>Rechte am Server auch für Staffeln</b>: Staffeln und Stufen eines Angebots ändert am Server nur, "
                 "wer Angebote bearbeiten darf, wie Angebot und Positionen. Behoben: Wer Angebote löschen, aber nicht "
                 "bearbeiten darf, konnte im Serverbetrieb ein Angebot mit Positionen nicht löschen [[admin_server]].",

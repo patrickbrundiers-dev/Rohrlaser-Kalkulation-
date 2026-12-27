@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QFo
 from . import abmessung, hilfe, rechnen, stil
 from .meterpreis_dialog import laengen_text, querschnitt_pixmap
 from .stammdaten import zahl_als_text
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 
 def _z(w, stellen=2):
@@ -348,7 +349,7 @@ class AbmessungFenster(QDialog):
             self.accept()
 
 
-class PreisFenster(QDialog):
+class PreisFenster(NurMitEk, QDialog):
     """Preis-Aufbau des Materials einer Abmessung (Doppelklick auf Material € oder berechnet €/m)."""
 
     def __init__(self, material, g):

@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFormLayout, QHBox
                                QVBoxLayout)
 
 from . import design
-from . import vollmaterial, zukauf
+from . import ek_anzeige, vollmaterial, zukauf
 from .stammdaten import zahl_als_text, zahl_aus_text
 from . import geister  # noqa: E402
 
@@ -205,6 +205,10 @@ class SchnellDialog(QDialog):
             self.info.setText("")
             return
         self.info.setStyleSheet(f"color: {design.TEXT_GRAU};")
+        if not ek_anzeige.sichtbar(self.db):        # Recht „Einkaufspreise anzeigen“ fehlt (M2.1 E)
+            self.info.setText(f"{w['bezeichnung']}: {zahl_als_text(w['gewicht'], 3)} kg je Stück; Sägen kommt als "
+                              "Zusatzarbeit an die Position.")
+            return
         self.info.setText(f"{w['bezeichnung']}: {zahl_als_text(w['gewicht'], 3)} kg × "
                           f"{zahl_als_text(w['preis_kg'], 2)} €/kg = EK "
                           f"{zahl_als_text(vollmaterial.ek(w['gewicht'], w['preis_kg']), 2)} € je Stück; Sägen kommt "

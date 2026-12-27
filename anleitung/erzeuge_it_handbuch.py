@@ -769,6 +769,13 @@ def kapitel_netzwerk(i):
            f"schreibt der Trigger <i>{srt.FUNKTION_OHNE_PROGRAMM}</i> je Transaktion und Tabelle einen Eintrag der "
            f"Art <i>{srt.P_OHNE_PROGRAMM}</i> mit Login und Angebotsnummer ins Serverprotokoll. Grenze: Wer sich "
            "selbst als Programm ausgibt, erscheint dort nicht; seine Rechte prüft der Server trotzdem.")
+    i.text("<b>Einkaufspreise</b> (Desktop Next Generation M2.1 E, seit 0.9.841): Das Recht „Einkaufspreise "
+           "anzeigen“ blendet Einkaufspreise nur <b>im Programm</b> aus (Material, Zukaufartikel, Stammdaten, "
+           "Angebot, Kalkulations-PDF). Am Server lässt es sich nicht durchsetzen, weil jeder Arbeitsplatz selbst "
+           "rechnet und dafür die Preise lesen muss. <b>Grenze</b>: Wer sein Server-Login kennt und sich mit einem "
+           "eigenen Werkzeug (psql, Excel, ODBC) verbindet, kann die Preistabellen lesen. Wer das verhindern muss, "
+           "gibt diesen Mitarbeitern das Login-Passwort nicht heraus (das Programm meldet sich selbst an) und "
+           "prüft das Serverprotokoll auf Einträge „ohne Programm“.")
     i.text(f"<b>Entwickler am Server</b>: Es gibt kein festes Entwicklerpasswort. Der Server-Dienst prüft "
            f"signierte Anmeldeanfragen im Ordner <i>{zs.ORDNER}</i> der Ablage (Entwickler-Ausweis mit dem "
            f"Lizenzschlüssel geprüft, nur für diesen Server, 2 Minuten gültig) und vergibt dem Login "

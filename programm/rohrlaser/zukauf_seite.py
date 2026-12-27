@@ -13,7 +13,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDialog,
 
 from . import design
 from .bausteine import FlussLayout
-from . import funktionen, hilfe, stil, tastatur, vollmaterial, zukauf
+from . import ek_anzeige, funktionen, hilfe, stil, tastatur, vollmaterial, zukauf
 from .stammdaten import ZUKAUF_TYPEN
 from .klartext import fehler_text
 from .stammdaten import Feld, wert_aus_text, wert_als_text, zahl_als_text, zahl_aus_text
@@ -150,6 +150,7 @@ class ZukaufFormular(QWidget):
     def __init__(self, db, parent=None):
         super().__init__(parent)
         self.db = db
+        self.ek_sichtbar = ek_anzeige.sichtbar(db)       # Recht „Einkaufspreise anzeigen“ (M2.1 E)
         self.zeilen_id = None
         self.geaendert = False
         self._laedt = False
@@ -308,6 +309,8 @@ class ZukaufFormular(QWidget):
         fb.addRow("Eingangsfracht", self._zeile(self.fracht, QLabel("€ je Bestellung +"), self.fracht_einheit,
                                                 QLabel("€ je Einheit")))
         fb.addRow("Weitere Bezugskosten", self._zeile(self.weitere, QLabel("€ je Bestellung")))
+        if not self.ek_sichtbar:            # Recht „Einkaufspreise anzeigen“ fehlt (M2.1 E, 27.12.2026)
+            self.abschnitte["B  Einkaufspreis"][0].parentWidget().hide()
         fc = self._bereich(lay, "C  Aufschlag", klappbar=True)
         fc.addRow("Aufschlag aus", self.quelle)
         fc.addRow("", self.quelle_info)
@@ -719,7 +722,7 @@ class ZukaufFormular(QWidget):
             self.fa.setRowVisible(w, blech)
         self.fa.setRowVisible(self.werkstoff, blech or voll)
         for w in (self.zeile_voll, self.zeile_kg, self.voll_info):
-            self.fa.setRowVisible(w, voll)
+            self.fa.setRowVisible(w, voll and (w is not self.zeile_kg or self.ek_sichtbar))
         norm = werte["artikeltyp"] == NORMTEIL
         for w in (self.zeile_norm, self.zeile_norm2, self.n_info):
             self.fa.setRowVisible(w, norm)
@@ -737,7 +740,7 @@ class ZukaufFormular(QWidget):
             self.voll_info.setText(
                 f"Gewicht {zahl_als_text(werte_v['gewicht'], 3)} kg je Stück" if werte_v.get("gewicht") else
                 "Gewicht: Ø bzw. Kante, Länge und Werkstoff (mit Dichte) eintragen")
-            if preis is not None:
+            if preis is not None and self.ek_sichtbar:
                 self.voll_info.setText(self.voll_info.text() + f", {zahl_als_text(werte_v['preis_kg'], 2)} €/kg"
                                        f" → EK {zahl_als_text(preis, 2)} € je Stück (wird beim Speichern beim "
                                        "bevorzugten Lieferanten eingetragen; Sägen ist eine Zusatzarbeit im Angebot)")
@@ -811,6 +814,9 @@ class ZukaufFormular(QWidget):
             if v["aufschlag_pct"] is not None:
                 zeilen.append(("Aufschlag auf Einstand / Marge vom Verkaufspreis",
                                f"{prozent(v['aufschlag_pct'])} / {prozent(v['marge_pct'])}", "", False))
+            if not self.ek_sichtbar:        # ohne Recht nur der Verkaufspreis: EK, Einstand, Aufschlag und Marge
+                ek = ("Einkaufspreis", "Bezugskostenanteil", "Einstandspreis", "Deckungsbeitrag", "Aufschlag auf")
+                zeilen = [z for z in zeilen if not z[0].startswith(ek) and z[0] != v["regel"]]   # verraten den EK
         self.ergebnis_zeilen = zeilen
         while self.ergebnis_gitter.count():
             alt = self.ergebnis_gitter.takeAt(0).widget()
@@ -1091,7 +1097,7 @@ class ArtikelSeite(QWidget):
             out.sort(key=lambda a: ((a["_bezug"].get("lieferant") or "~").lower(), name(a)))
         elif art == "Artikelnummer":
             out.sort(key=lambda a: ((a.get("artikelnr") or "~").lower(), name(a)))
-        elif art == "EK je Einheit":
+        elif art == "EK je Einheit" and ek_anzeige.sichtbar(self.db):
             ek = lambda a: a["_vorschau"]["je_einheit"]["ek"] if a["_vorschau"] and not a["_vorschau"]["fehler"] else -1
             out.sort(key=lambda a: (-ek(a), name(a)))
         else:
@@ -1099,6 +1105,14 @@ class ArtikelSeite(QWidget):
         return out
 
     def zellen(self, a):
+        w = self._zellen(a)
+        if not ek_anzeige.sichtbar(self.db):        # Recht „Einkaufspreise anzeigen“ fehlt (M2.1 E)
+            if w["ek"] not in (EK_FEHLT, "kein Preis"):
+                w["ek"] = ek_anzeige.VERBORGEN
+            w["bezug"] = ""
+        return w
+
+    def _zellen(self, a):
         v = a["_vorschau"]
         ok = v is not None and not v["fehler"]
         quelle = {zukauf.KATEGORIE: "Kat.", zukauf.INDIVIDUELL: "indiv.", zukauf.STANDARD: "Std."}
@@ -1151,8 +1165,10 @@ class ArtikelSeite(QWidget):
     def _einpassen(self):
         """Nullwert-Regel: leere optionale Spalten ausblenden; bei schmalem Fenster weitere Spalten weglassen."""
         zellen = getattr(self, "zellen_text", [])
+        ek = ek_anzeige.sichtbar(self.db)
         for c, (_, n, immer) in enumerate(SPALTEN):
-            self.tabelle.setColumnHidden(c, not immer and not any(w[n] for w in zellen))
+            self.tabelle.setColumnHidden(c, (not immer and not any(w[n] for w in zellen))
+                                         or (not ek and n in ("ek", "bezug")))
         platz = self.tabelle.viewport().width()
         if platz <= 0:
             return
@@ -1193,6 +1209,9 @@ class ArtikelSeite(QWidget):
         a = self.zeile(self.gewaehlt())
         for k in (self.k_bearbeiten, self.k_duplizieren, self.k_archiv, self.k_ek):
             k.setEnabled(a is not None)
+        if not ek_anzeige.sichtbar(self.db):
+            self.k_ek.setEnabled(False)
+            self.k_ek.setToolTip(ek_anzeige.EK_GRUND)
         self.k_archiv.setText("Wieder aktivieren" if a and archiviert(a) else "Archivieren")
         if not a:
             self.detail.setText(f"<span style='color:{GRAU}'>Artikel markieren: hier stehen Lieferanten, Staffeln "
@@ -1213,12 +1232,16 @@ class ArtikelSeite(QWidget):
                          + (f", aus {a['herkunft']}" if a.get("herkunft") else "")
                          + (f" ({a['step_datei']})" if a.get("step_datei") else ""))
         teile = [f"<b>{kopf}</b> &nbsp; <span style='color:{GRAU}'>{' · '.join(extra)}</span>"]
+        ek = ek_anzeige.sichtbar(self.db)       # ohne Recht: Lieferanten ohne Preise, nur der Verkaufspreis
         for b in a["bezuege"]:
             z = [("★ " if b.get("bevorzugt") == "ja" else "") + (b.get("lieferant") or "ohne Lieferant")]
             if b.get("lieferanten_artnr"):
                 z.append(f"Art.-Nr. {b['lieferanten_artnr']}")
             pe = b.get("preiseinheit") or 1
             st = zukauf.staffel_text(b.get("preise"))
+            if not ek:
+                teile.append(" · ".join(z))
+                continue
             z.append(f"Preise je {zahl_als_text(pe, None)} {zukauf.EINHEIT_KURZ.get(a.get('einheit'), '')}: "
                      + (st.replace(' | ', ', ') + " €" if st else f"<span style='color:{design.ROT}'>kein Preis</span>"))
             for n, t in (("mindestmenge", "Mindestmenge"), ("vpe", "VPE"), ("lieferzeit", "Lieferzeit")):
@@ -1231,8 +1254,11 @@ class ArtikelSeite(QWidget):
             bez = f" + Bezug {euro_einheit(je['bezug'])} = Einstand {euro_einheit(je['einstand'])}" if je["bezug"] else ""
             if a["_je_bestellung"]:
                 bez += f" (zzgl. Bezugskosten {euro(a['_je_bestellung'])} je Bestellung)"
-            teile.append(f"Je Einheit{menge}: Einkauf {euro_einheit(je['ek'])}{bez}; {v['regel']} = "
-                         f"{euro_einheit(je['aufschlag'])}; <b>Verkaufspreis {euro_einheit(je['vk'])}</b>")
+            if ek:
+                teile.append(f"Je Einheit{menge}: Einkauf {euro_einheit(je['ek'])}{bez}; {v['regel']} = "
+                             f"{euro_einheit(je['aufschlag'])}; <b>Verkaufspreis {euro_einheit(je['vk'])}</b>")
+            else:
+                teile.append(f"Je Einheit{menge}: <b>Verkaufspreis {euro_einheit(je['vk'])}</b>")
             if v["warnung"]:
                 teile.append(f"<span style='color:{GELB}'>{v['warnung']}</span>")
         if zukauf.ek_fehlt(a) and not archiviert(a):
@@ -1350,6 +1376,8 @@ class ArtikelSeite(QWidget):
 
     def ek_eintragen(self, zeilen_id=None, preis=None):
         """Einkaufspreis je Einheit beim bevorzugten Lieferanten eintragen (Abfrage, preis für Tests)."""
+        if not ek_anzeige.pruefen(self, self.db):
+            return False
         a = self.zeile(zeilen_id or self.gewaehlt())
         if not a:
             self.meldung("Bitte zuerst einen Artikel markieren.", fehler=True)
