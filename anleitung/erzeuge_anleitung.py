@@ -1246,6 +1246,11 @@ def kapitel_start(i):
            "Reihenfolge in der Liste ist die Reihenfolge auf der Seite. Die Kennzahl-Zeilen (Angebote, Aufträge, "
            "Anfragen) gehören nach oben, das Programm setzt sie sonst selbst dorthin. <i>Standard</i> stellt die Vorgabe "
            "wieder her.")
+    i.text("Karte <b>Angebotsvolumen</b> (links unter den Angeboten): je Monat der letzten sechs Monate eine helle "
+           "Säule für den angebotenen und eine grüne für den beauftragten Verkaufspreis netto der eigenen Angebote, "
+           "darunter die Summen. Gezählt wird nach Angebotsdatum mit dem Verkaufspreis aus der Angebotsliste; alte "
+           "Fassungen und stornierte Angebote zählen nicht. Die Maus über dem Diagramm zeigt die Beträge je Monat. "
+           "Ohne Recht <i>Angebote sehen</i> bleibt die Karte ausgeblendet.")
     i.liste("Neue Karte <b>Schnellzugriffe</b>: große Knöpfe für die gewählten Funktionen, darunter "
             "<b>Zuletzt verwendet</b> mit den sechs zuletzt benutzten Funktionen als Links. Die Knöpfe stehen in so "
             "vielen Spalten, wie ungekürzt nebeneinander passen, und behalten immer ihre volle Höhe.",

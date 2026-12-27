@@ -72,12 +72,13 @@ SCHNELL_VORGABE = ["angebot_neu", "angebot_neu_step", "kalk_neu", "mat_suchen", 
 KARTEN = (("kacheln", "Kennzahlen Angebote (Entwürfe, offen, Aufträge, Trefferquote)"),
           ("auftrag_kacheln", "Kennzahlen Aufträge"), ("anfragen_kacheln", "Kennzahlen Anfragen"),
           ("anfragen", "Neue Anfragen"), ("angebote", "Angebote und zuletzt bearbeitet"),
+          ("volumen", "Angebotsvolumen der letzten 6 Monate"),
           ("heute", "Heute: Pipeline, Wiedervorlage, Notizen, Automatik"),
           ("schnellzugriffe", "Schnellzugriffe und zuletzt verwendet"), ("stammdaten", "Stammdaten"),
           ("sicherung", "Systemstatus: Daten und Sicherung"))
 KARTE_TITEL = dict(KARTEN)
 OBEN_KARTEN = ("kacheln", "auftrag_kacheln", "anfragen_kacheln")      # Kachelzeilen: nur oben
-START_VORGABE = {"oben": ["kacheln", "auftrag_kacheln", "anfragen_kacheln"], "links": ["anfragen", "angebote"],
+START_VORGABE = {"oben": ["kacheln", "auftrag_kacheln", "anfragen_kacheln"], "links": ["anfragen", "angebote", "volumen"],
                  "rechts": ["heute", "schnellzugriffe", "stammdaten", "sicherung"]}
 
 # Arbeitsbereiche (Punkt 9): eingebaute Layoutprofile; eigene speichert der Benutzer unter einem Namen

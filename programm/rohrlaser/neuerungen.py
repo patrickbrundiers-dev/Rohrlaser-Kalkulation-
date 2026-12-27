@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.843", "<b>Neues Design, Teil 2</b>: Die Startseite hat die Karte <i>Angebotsvolumen</i>: je Monat der "
+                "letzten sechs Monate angeboten und beauftragt (netto, eigene Angebote) als Säulen mit Summen "
+                "[[dashboard_anpassen]].",
+     "Startseite: Diagramm Angebotsvolumen der letzten sechs Monate"],
     ["0.9.842", "<b>Neues Design, Teil 1</b>: In der Seitenleiste gibt es unter Pflege zwei neue Bereiche: "
                 "<i>Bauteile</i> (Bauteilbibliothek als Seite) und <i>Stammdaten</i> (alle Stammdaten als Karten, "
                 "Öffnen führt zur Seite unter Einstellungen). Der Verkaufspreis steht dezent grün, Gewinn und Marge "
