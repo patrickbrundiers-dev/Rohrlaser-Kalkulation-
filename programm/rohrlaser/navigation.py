@@ -23,11 +23,13 @@ EINSTELLUNG = "navigation_breite"
 GRUPPEN = ("Arbeiten", "Auftrag", "Pflege")
 GRUPPE = {"Start": "Arbeiten", "Anfragen": "Arbeiten", "Austausch": "Arbeiten", "Materialanfragen": "Arbeiten", "Angebote": "Arbeiten", "Kunden": "Arbeiten",
           "Aufträge": "Auftrag", "Rahmenaufträge": "Auftrag", "Produktion": "Auftrag", "Auswertung": "Auftrag", "Versand": "Auftrag", "Fertigung": "Auftrag", "Lager": "Auftrag",
-          "Material": "Pflege", "Zukaufartikel": "Pflege", "Frachtkosten": "Pflege", "Einstellungen": None}
+          "Material": "Pflege", "Zukaufartikel": "Pflege", "Frachtkosten": "Pflege", "Bauteile": "Pflege",
+          "Stammdaten": "Pflege", "Einstellungen": None}
 SYMBOL = {"Start": "start", "Anfragen": "anfragen", "Austausch": "austausch", "Materialanfragen": "materialanfrage",
           "Angebote": "angebote", "Kunden": "kunden", "Aufträge": "auftraege", "Rahmenaufträge": "rahmenauftrag",
           "Produktion": "produktion", "Auswertung": "auswertung", "Versand": "versand", "Fertigung": "fertigung",
-          "Lager": "lager", "Material": "materialstamm", "Zukaufartikel": "zukauf", "Frachtkosten": "fracht", "Einstellungen": "einstellungen"}
+          "Lager": "lager", "Material": "materialstamm", "Zukaufartikel": "zukauf", "Frachtkosten": "fracht",
+          "Bauteile": "bibliothek", "Stammdaten": "datenbank", "Einstellungen": "einstellungen"}
 TIPP = {"Start": "Übersicht: Kennzahlen, zuletzt bearbeitete Angebote, Datensicherung",
         "Anfragen": "Kundenanfragen: Neu, In Bearbeitung, Erledigt; übernehmen, zuweisen, kalkulieren",
         "Austausch": "Austauschordner: gemeinsame Dateien, Zuordnung zu Kunde/Angebot, Aufgaben, Versionen",
@@ -44,6 +46,8 @@ TIPP = {"Start": "Übersicht: Kennzahlen, zuletzt bearbeitete Angebote, Datensic
         "Material": "Materialien suchen, vergleichen und pflegen: Abmessungen, Werkstoffe, Preise, Lieferanten",
         "Zukaufartikel": "Zukaufartikel, Kategorien und Lieferanten",
         "Frachtkosten": "Frachtkosten nach PLZ rechnen",
+        "Bauteile": "Bauteilbibliothek: gespeicherte Bauteile suchen, ansehen und pflegen",
+        "Stammdaten": "Alle Stammdaten auf einen Blick; Öffnen führt zur Seite unter Einstellungen",
         "Einstellungen": "Stammdaten, Vorgaben und Einstellungen"}
 TEXT_FARBE = design.EINGABE_RAHMEN          # Symbole auf der dunklen Leiste; gewählt weiß
 

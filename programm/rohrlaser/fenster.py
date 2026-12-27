@@ -3747,6 +3747,14 @@ class Hauptfenster(QMainWindow):
         from .material_seite import MaterialBereich
         self.material = MaterialBereich(self)
         self.reiter.addTab(self.material, self.material.titel)
+        # Entwurf 4 (Patrick 27.12.2026): Bauteile und Stammdaten als eigene Einträge, nur neue Wege zu Vorhandenem
+        from .pflege_seiten import BauteileSeite, StammdatenUebersicht
+        self.bauteile = BauteileSeite(self)
+        self.reiter.addTab(self.bauteile, self.bauteile.titel)
+        self.stammdaten = StammdatenUebersicht(self, [(w.t.titel, w, w.t.name) if hasattr(w, "t") else
+                                                      ("Zusatzarbeiten", w, "zusatzarbeiten") for w in unter]
+                                               + [("Zeitvorgaben", self.zeitvorgaben, None)])
+        self.reiter.addTab(self.stammdaten, self.stammdaten.titel)
         self.reiter.addTab(self.bereich, "Einstellungen")
         from . import seitenkoepfe
         seitenkoepfe.anwenden(self)                 # einheitlicher Kopf der Bereiche (UI/UX Next Level Phase 5)
