@@ -7,7 +7,9 @@ gelten ohne Zutun.
 
 - seitenkopf(titel, untertitel, aktionen): Titel und Untertitel links, Aktionen rechts (Hauptknopf zuletzt)
 - karte(titel): Karte mit Titelzeile; Inhalt in karte.inhalt (QVBoxLayout)
-- kennzahl(titel, wert, unter, hervor): Kennzahl-Kachel, hervor = Akzentfläche (z. B. Verkaufspreis)
+- kennzahl(titel, wert, unter, hervor, vk): Kennzahl-Kachel mit weichem Schatten; hervor = Akzentfläche, vk = dezent grün
+  für den Verkaufspreis (Entwurf 4)
+- vorzeichen(label, zahl): Gewinn/Marge grün wenn positiv, rot wenn negativ
 - chip(text, stufe): Status-Chip ok / warnung / fehler / info / neutral, immer mit Zeichen (✓ ! ✕ i)
 - hinweisband(text, stufe, knopf): Hinweis über die volle Breite mit optionalem Knopf
 - knopf(text, haupt, symbol): Knopf; haupt = Hauptknopf der Seite (höchstens einer je Seite)
@@ -183,11 +185,37 @@ def karte(titel="", rechts=()):
     return rahmen
 
 
-def kennzahl(titel, wert="", unter="", hervor=False):
-    """Kennzahl-Kachel: Titel (klein), Wert (groß), Zeile darunter. hervor=True: Akzentfläche für die wichtigste Zahl
-    der Seite. Ergebnis: QFrame mit .titel, .wert, .unter (QLabel) und setzen(wert, unter)."""
+def schatten(w):
+    """Weicher Schatten unter einer Kachel (Entwurf 4). Nur für Widgets mit Beschriftungen: Qt rendert das Widget
+    samt Inhalt dafür als Bild, für Tabellen oder 3D-Ansichten wäre das zu langsam (Karten: Unterkante im Stylesheet)."""
+    from PySide6.QtGui import QColor
+    from PySide6.QtWidgets import QGraphicsDropShadowEffect
+    effekt = QGraphicsDropShadowEffect(w)
+    effekt.setBlurRadius(design.SCHATTEN_UNSCHAERFE)
+    effekt.setOffset(0, design.SCHATTEN_VERSATZ)
+    effekt.setColor(QColor(0, 0, 0, design.SCHATTEN_DECKUNG))
+    w.setGraphicsEffect(effekt)
+    return effekt
+
+
+def vorzeichen(label, zahl):
+    """Gewinn, Marge, Deckungsbeitrag: grün wenn positiv, rot wenn negativ, sonst normal (Entwurf 4). Die Farbe kommt
+    aus dem Stylesheet (Eigenschaft vorzeichen), damit Dunkel und Hoher Kontrast gelten."""
+    wert = "plus" if zahl is not None and zahl > 0 else "minus" if zahl is not None and zahl < 0 else ""
+    if label.property("vorzeichen") != wert:
+        label.setProperty("vorzeichen", wert)
+        label.style().unpolish(label)
+        label.style().polish(label)
+    return wert
+
+
+def kennzahl(titel, wert="", unter="", hervor=False, vk=False):
+    """Kennzahl-Kachel: Titel (klein), Wert (groß), Zeile darunter, mit weichem Schatten. hervor=True: Akzentfläche für
+    die wichtigste Zahl der Seite; vk=True: dezent grün für den Verkaufspreis. Ergebnis: QFrame mit .titel, .wert,
+    .unter (QLabel) und setzen(wert, unter)."""
     rahmen = QFrame()
-    rahmen.setObjectName("kennzahl_hervor" if hervor else "kennzahl")
+    rahmen.setObjectName("kennzahl_hervor" if hervor else "kennzahl_vk" if vk else "kennzahl")
+    schatten(rahmen)
     v = QVBoxLayout(rahmen)
     v.setContentsMargins(design.ABSTAND, design.ABSTAND_KLEIN + 2, design.ABSTAND, design.ABSTAND_KLEIN + 2)
     v.setSpacing(2)

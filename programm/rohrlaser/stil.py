@@ -21,15 +21,19 @@ ROTER_RAHMEN = f"border: 1px solid {ROT}; border-radius: 3px; background: {ROT_F
 # Einheitliches Aussehen angelehnt an die PDF-Ausgaben: Dunkelblau #1F4E78 als Akzent (aktiver Reiter, Titel,
 # Hauptknöpfe, Linie unter Tabellenköpfen), helle neutrale Flächen, Karten mit dünnem Rahmen, Zebra-Zeilen
 STIL = """
-QFrame#karte { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
+QFrame#karte { background: #FFFFFF; border: 1px solid #E3E7EC; border-bottom: 2px solid #D5DBE3; border-radius: 8px; }
 QLabel#kartentitel { font-weight: bold; color: #1F4E78; }
 QLabel#gruppentitel { font-weight: bold; color: #3A4656; padding-bottom: 2px; border-bottom: 1px solid #E3E7EC; }
 QFrame#kennzahl { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
+QFrame#kennzahl_vk { background: #E3F4E8; border: 1px solid #B7DFC3; border-radius: 8px; }
+QFrame#kennzahl_vk QLabel#kennzahl_gross { color: #1E6B34; }
+QLabel[vorzeichen="plus"] { color: #1E6B34; }
+QLabel[vorzeichen="minus"] { color: #B42318; }
 QLabel#kennzahltitel { color: #5F6B7A; }
 QLabel#kennzahlwert { font-weight: bold; color: #1F2937; }
 QLabel#summenzeile { background: #F5F7FA; border: 1px solid #E3E7EC; border-radius: 4px; padding: 6px; }
 QFrame#preis { background: #EEF4FB; border: 1px solid #C9DAEE; border-radius: 4px; }
-QLabel#preiswert { font-weight: bold; font-size: 17pt; color: #1F4E78; }
+QLabel#preiswert { font-weight: bold; font-size: 17pt; color: #1E6B34; }
 QLabel#preiswert_klein { font-weight: bold; font-size: 11pt; color: #3A4656; }
 QLabel#stand_ok { background: #E3F4E8; color: #1E6B34; border: 1px solid #B7DFC3; border-radius: 4px; font-weight: bold; }
 QLabel#stand_offen { background: #FFF6DB; color: #7A5A00; border: 1px solid #F0D98C; border-radius: 4px; font-weight: bold; }
@@ -155,11 +159,11 @@ QLabel#abschnitt_gross { font-size: 13pt; font-weight: bold; color: #1F2937; pad
 QTreeWidget#einstnav { border: 1px solid #E3E7EC; border-radius: 8px; background: #FFFFFF; padding: 4px; }
 QTreeWidget#einstnav::item { padding: 3px 4px; border-radius: 4px; }
 QTreeWidget#einstnav::item:selected { background: #E8EEF5; color: #1F4E78; font-weight: bold; }
-QFrame#kennzahlleiste { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
+QFrame#kennzahlleiste { background: #FFFFFF; border: 1px solid #E3E7EC; border-bottom: 2px solid #D5DBE3; border-radius: 8px; }
 QLabel#kennzahlwert_leiste { font-size: 12pt; font-weight: bold; color: #1F2937; }
-QFrame#detailbereich { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
+QFrame#detailbereich { background: #FFFFFF; border: 1px solid #E3E7EC; border-bottom: 2px solid #D5DBE3; border-radius: 8px; }
 QFrame#fussleiste { border-top: 1px solid #E3E7EC; }
-QFrame#kopfband { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
+QFrame#kopfband { background: #FFFFFF; border: 1px solid #E3E7EC; border-bottom: 2px solid #D5DBE3; border-radius: 8px; }
 QFrame#kopfband QLabel { border: none; }
 QPushButton#suchknopf { text-align: left; padding: 3px 12px; min-width: 300px; color: #5F6B7A; background: #FFFFFF;
     border: 1px solid #C5CCD6; border-radius: 6px; }

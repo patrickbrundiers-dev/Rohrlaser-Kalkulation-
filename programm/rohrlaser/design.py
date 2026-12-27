@@ -62,6 +62,17 @@ CHIPS = {
     "neutral": (TEXT_GRAU, NEUTRAL_FLAECHE, ""),
 }
 
+# Entwurf 4 „Premium Kalkulation“ (Patrick 27.12.2026, UI-M1): Verkaufspreis dezent grün, Gewinn und Marge grün wenn
+# positiv (rot wenn negativ), Karten mit zurückhaltendem Schatten. Nur vorhandene Farben, damit Dunkel und Hoher Kontrast
+# ohne neue Umsetzung gelten.
+VK_TEXT, VK_FLAECHE, VK_RAHMEN = GRUEN, GRUEN_FLAECHE, "#B7DFC3"
+PLUS_TEXT, MINUS_TEXT = GRUEN, ROT
+# Karten, Kennzahlleisten, Kopf- und Detailbereiche: Schatten als etwas dunklere Unterkante im Stylesheet (kein
+# Grafikeffekt: der würde Tabellen und 3D-Ansichten in Karten bei jedem Neuzeichnen als Bild rendern)
+KARTE_KANTE = RAHMEN
+# Kennzahl-Kacheln (nur Beschriftungen): echter weicher Schatten [px Unschärfe, px Versatz nach unten, Deckung 0-255]
+SCHATTEN_UNSCHAERFE, SCHATTEN_VERSATZ, SCHATTEN_DECKUNG = 14, 2, 26
+
 # Preisbalken der Kalkulation (UI Next Level Phase 3): Kostengruppen von dunkel (Material) nach hell, Gewinn grün
 PREIS_BALKEN = ("#1F4E78", "#2E6DA4", "#5B8FC7", "#8DB3DC", "#A6C2E0", "#BCCAD9", "#9AA7B6", "#C5CCD6")
 PREIS_BALKEN_GEWINN = ("#2E8B4A", "#8CCB9E")       # Gewinn, Skonto/Rundung
