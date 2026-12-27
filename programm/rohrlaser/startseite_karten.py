@@ -177,9 +177,11 @@ class VolumenDiagramm(QWidget):
     def __init__(self):
         super().__init__()
         self.daten = []
-        self.setMinimumHeight(150)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setFixedHeight(170)
+        self.setMinimumHeight(120)              # darf schrumpfen statt mit der Summenzeile zu überlappen
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+
+    def sizeHint(self):
+        return QSize(400, 170)
 
     def setzen(self, daten):
         self.daten = list(daten)

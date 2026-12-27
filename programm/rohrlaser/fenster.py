@@ -3053,7 +3053,7 @@ class StartSeite(QWidget):
         vl.addWidget(self.volumen)
         self.volumen_text = QLabel()
         self.volumen_text.setObjectName("nebentext")
-        self.volumen_text.setWordWrap(True)
+        self.volumen_text.setMinimumWidth(1)       # eine Zeile; schmaler wird sie abgeschnitten statt zu überlappen
         vl.addWidget(self.volumen_text)
         self.volumen_karte = volumen
 
