@@ -4248,7 +4248,9 @@ def kapitel_angebot(i):
     i.abschnitt("Eingaben: Schalter, Knopfreihen, Rechnen im Feld", marke="eingaben")
     i.text("Ja/Nein-Fragen sind <b>Schalter</b> (Einstellungen) bzw. <b>Häkchen</b> in der Tabellenzelle: ein "
            "Klick schaltet um. Wenige Möglichkeiten stehen als <b>Knopfreihe</b> nebeneinander. In jedem Zahlenfeld "
-           "darf man <b>rechnen</b>, z. B. <i>6000/4</i> oder <i>1250-2*3</i>.", kurz=True)
+           "darf man <b>rechnen</b>, z. B. <i>6000/4</i> oder <i>1250-2*3</i>. Textfelder, Auswahllisten und "
+           "Zahlenfelder sind überall gleich hoch (Dichte <i>Normal</i> und <i>Komfortabel</i>; <i>Kompakt</i> "
+           "bleibt eng für Tabellen).", kurz=True)
     i.genauer()
     i.liste("Schalter in den Einstellungen: Klick oder Leertaste; rechts daneben steht Ja oder Nein.",
             "Häkchen in Tabellen (z. B. Aktiv, 3D, Fremdleistung, Anfangsschnitt gerade): Klick aufs Häkchen, "

@@ -21,6 +21,9 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.844", "<b>Neues Design, Teil 3</b>: Textfelder, Auswahllisten und Zahlenfelder sind überall gleich hoch "
+                "und etwas luftiger (Dichte Normal und Komfortabel; Kompakt bleibt eng).",
+     "Eingabefelder überall gleich hoch"],
     ["0.9.843", "<b>Neues Design, Teil 2</b>: Die Startseite hat die Karte <i>Angebotsvolumen</i>: je Monat der "
                 "letzten sechs Monate angeboten und beauftragt (netto, eigene Angebote) als Säulen mit Summen "
                 "[[dashboard_anpassen]].",
