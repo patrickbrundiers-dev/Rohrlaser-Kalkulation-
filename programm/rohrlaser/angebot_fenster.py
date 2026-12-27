@@ -419,6 +419,15 @@ class AngeboteListe(Liste):
             f = QFont()
             f.setItalic(True)
             return f
+        if rolle == Qt.ItemDataRole.ForegroundRole and index.isValid():
+            # Entwurf 4 (UI-M2): Verkaufspreis dezent grün, Gewinn grün wenn positiv, rot wenn negativ
+            spalte = self.spalten[index.column()]
+            if spalte[1] == "vk_netto" and self.zeilen[index.row()].get("vk_netto"):
+                return QBrush(stil.farbe(design.VK_TEXT))
+            if spalte[0] == "Gewinn [%]":
+                g = self.wert(index.row(), index.column())
+                if isinstance(g, (int, float)) and g:
+                    return QBrush(stil.farbe(design.PLUS_TEXT if g > 0 else design.MINUS_TEXT))
         if rolle == Qt.ItemDataRole.BackgroundRole and index.isValid() and self.spalten[index.column()][0] in ("Status", "Vorgang"):
             w = self.wert(index.row(), index.column())
             farbe = STATUS_FARBE.get(w) or VORGANG_FARBE.get(str(w).split(" ")[0])

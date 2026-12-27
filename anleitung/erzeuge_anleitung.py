@@ -7236,7 +7236,8 @@ def kapitel_optimieren(i):
            "Feld <i>Gewinn [%]</i> z. B. <b>gestaffelt · 30,0 %</b> – der Satz, mit dem gerechnet wird; der Mauszeiger "
            "darauf zeigt die Stufen und die Gewinnbasis. Eine Zahl eintippen = fester Gewinn nur für dieses Angebot; "
            "der Knopf <b>Gestaffelt</b> daneben nimmt ihn wieder weg. Die Angebotsliste zeigt den Satz in der Spalte "
-           "<i>Gewinn [%]</i> ([[angebote]]).")
+           "<i>Gewinn [%]</i> ([[angebote]]); dort steht er grün, wenn er positiv ist, und rot, wenn er negativ ist, der "
+           "Verkaufspreis daneben dezent grün.")
     i.abschnitt("Nebenzeit, Schneidgas, Ausschuss, Schrotterlös und Preiseinheit", marke="kalkulation_genauer")
     i.text("Diese Werte machen die Kalkulation genauer. Alle sind leer bzw. 0, bis man sie einträgt; dann bleiben die "
            "Preise wie bisher. Auch die Preiseinheit für Kleinteile ist ab Werk aus.", kurz=True)

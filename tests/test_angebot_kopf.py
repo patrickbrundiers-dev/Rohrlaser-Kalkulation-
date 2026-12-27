@@ -14,6 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "programm"))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PySide6.QtCore import Qt  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QMessageBox  # noqa: E402
 
@@ -21,7 +22,7 @@ app = QApplication.instance() or QApplication([])
 app.setStyle("Fusion")
 for _n in ("information", "warning", "critical", "question"):
     setattr(QMessageBox, _n, staticmethod(lambda *a, **k: QMessageBox.No))
-from rohrlaser import angebot_fenster, angebot_kopfband, kalk_kopf, preisleiter, rechnen, stil  # noqa: E402
+from rohrlaser import angebot_fenster, angebot_kopfband, design, kalk_kopf, preisleiter, rechnen, stil  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 from rohrlaser.fenster import Hauptfenster  # noqa: E402
 
@@ -55,6 +56,16 @@ pruefe(_kk.kacheln["gewinn"].wert.property("vorzeichen") == "minus"
        and _kk.kacheln["marge"].wert.property("vorzeichen") == "plus"
        and _kk.kacheln["marge"].unter.text() == f"vom Warenwert · {preisleiter.GUT}", "A5 Vorzeichen und Marge-Zeile")
 pruefe('QLabel#kennzahl_gross[vorzeichen="plus"]' in stil.STIL, "A5 Vorzeichenfarbe schlägt die Kachelschrift")
+_al = angebot_fenster.AngeboteListe(angebot_fenster.AngeboteSeite.SPALTEN,
+                                    [dict(nummer="A-1", vk_netto=100.0, gewinn=12.0), dict(nummer="A-2", gewinn=-3.0),
+                                     dict(nummer="A-3", vk_netto=50.0, gewinn=8.0, fremd=True)])
+_sp = {t: i for i, (t, *_rest) in enumerate(_al.spalten)}
+_fg = lambda r, t: _al.data(_al.index(r, _sp[t]), Qt.ItemDataRole.ForegroundRole)
+pruefe(_fg(0, "Verkaufspreis netto [€]").color() == stil.farbe(design.VK_TEXT)
+       and _fg(0, "Gewinn [%]").color() == stil.farbe(design.PLUS_TEXT)
+       and _fg(1, "Gewinn [%]").color() == stil.farbe(design.MINUS_TEXT) and _fg(1, "Verkaufspreis netto [€]") is None
+       and _fg(2, "Verkaufspreis netto [€]").color() == stil.farbe(angebot_fenster.FREMD_FARBE),
+       "A6 Angebotsliste: Verkaufspreis grün, Gewinn mit Vorzeichen, fremde Angebote bleiben grau")
 
 # ---------------------------------------------------------------- Angebot öffnen
 angebot_fenster.AngebotSeite.CHECK_SOFORT = False

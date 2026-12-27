@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.846", "<b>Neues Design, Angebotsliste</b>: In der Angebotsliste steht der Verkaufspreis dezent grün, der "
+                "Gewinn grün, wenn er positiv ist, und rot, wenn er negativ ist. Angebote anderer Mitarbeiter bleiben "
+                "grau.",
+     "Angebotsliste: Verkaufspreis grün, Gewinn mit Farbe"],
     ["0.9.845", "<b>Neues Design, Kalkulation</b>: Die Kennzahlen über der Kalkulation sind jetzt Herstellkosten, "
                 "Gemeinkosten und Zukauf, Selbstkosten, Verkaufspreis (dezent grün), Gewinn und Marge. Gewinn und "
                 "Marge stehen grün, wenn sie positiv sind, und rot, wenn sie negativ sind. Material und Laser stehen "
