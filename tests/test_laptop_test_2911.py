@@ -78,11 +78,11 @@ QApplication.processEvents()
 b = getattr(s, "_wirtschaft", None)
 assert b and b.get("marge") is not None, b
 z = f"{100 * b['marge']:.1f}".replace(".", ",")
-kachel = s.kalk_kopf.kacheln["gewinn"].unter.text()
-assert kachel == f"Marge {z} % vom Warenwert", (kachel, z)
+kachel = s.kalk_kopf.kacheln["marge"]
+assert kachel.wert.text() == f"{z} %" and kachel.unter.text().startswith("vom Warenwert"), (kachel.wert.text(), z)
 assert f"Marge {z} %" in s.kopfband.marge.text(), s.kopfband.marge.text()
 assert "vom Warenwert" in s.kopfband.marge.toolTip()
-ok(f"L2 Kachel Gewinn und Kopfband: Marge {z} % vom Warenwert")
+ok(f"L2 Kachel Marge und Kopfband: Marge {z} % vom Warenwert")
 
 # ---------------------------------------------------------------- L4 Spaltenköpfe hoch genug
 s.reiter.setCurrentIndex(next(i for i in range(s.reiter.count()) if "Kalkulation" in s.reiter.tabText(i)))

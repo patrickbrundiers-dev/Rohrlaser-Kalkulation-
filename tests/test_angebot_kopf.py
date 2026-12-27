@@ -45,6 +45,16 @@ pruefe(angebot_kopfband.marge_chip(None) == ("Marge –", "neutral")
 leer = [(n, 0.0, "") for _, n, _ in rechnen.KOSTENARTEN]
 pruefe(kalk_kopf.balken_teile(leer) == [] and len(kalk_kopf.gruppen(leer)) == len(rechnen.KOSTEN_GRUPPEN),
        "A4 ohne Kosten kein Balkenteil")
+_w = dict(material=100.0, laser_schneiden=50.0, herstell=150.0, programmierung=10.0, pauschalen=5.0,
+          zukauf_einstand=20.0, selbst=185.0, gewinn=-15.0, verkauf=170.0)
+_kk = kalk_kopf.KalkKopf().setzen([(n, _w.get(n, 0.0), "") for _, n, _ in rechnen.KOSTENARTEN],
+                                  dict(marge=0.125, stufe=preisleiter.GUT))
+pruefe([_kk.kacheln[k].wert.text() for k in ("herstell", "gemein", "selbst", "verkauf", "gewinn", "marge")]
+       == ["150,00 €", "35,00 €", "185,00 €", "170,00 €", "-15,00 €", "12,5 %"], "A5 Kacheln: Herstell + Gemein = Selbst")
+pruefe(_kk.kacheln["gewinn"].wert.property("vorzeichen") == "minus"
+       and _kk.kacheln["marge"].wert.property("vorzeichen") == "plus"
+       and _kk.kacheln["marge"].unter.text() == f"vom Warenwert · {preisleiter.GUT}", "A5 Vorzeichen und Marge-Zeile")
+pruefe('QLabel#kennzahl_gross[vorzeichen="plus"]' in stil.STIL, "A5 Vorzeichenfarbe schlägt die Kachelschrift")
 
 # ---------------------------------------------------------------- Angebot öffnen
 angebot_fenster.AngebotSeite.CHECK_SOFORT = False
@@ -89,6 +99,10 @@ kk = s.kalk_kopf
 verkauf = kk.kacheln["verkauf"]
 werte = [w.text() for w in verkauf.findChildren(type(band.vk))]
 pruefe(any(w == vk for w in werte), f"A3 Kachel Verkaufspreis netto = {vk} ({werte})")
+pruefe(verkauf.objectName() == "kennzahl_vk" and list(kk.kacheln) == [k for k, _, _ in kalk_kopf.KACHELN]
+       == ["herstell", "gemein", "selbst", "verkauf", "gewinn", "marge"], "A3 Kacheln nach Entwurf 4, Verkaufspreis grün")
+pruefe(kk.kacheln["marge"].wert.property("vorzeichen") in ("plus", "minus", "")
+       and kk.kacheln["gewinn"].wert.property("vorzeichen") in ("plus", "minus"), "A3 Gewinn und Marge mit Vorzeichenfarbe")
 pruefe(len(kk.balken.teile) >= 2 and all(b > 0 for _, b in kk.balken.teile),
        f"A3 Preisbalken mit {len(kk.balken.teile)} Teilen")
 kk.balken.grab()             # Zeichnen ohne Fehler

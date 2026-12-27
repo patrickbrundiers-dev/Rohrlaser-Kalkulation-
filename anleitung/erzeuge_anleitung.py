@@ -2595,9 +2595,11 @@ def kapitel_angebot(i):
            "ist rot mit <i>(unvollständig)</i> und der Knopf heißt rot <b>⚠ Angebot (PDF)</b>; vor dem PDF nennt der "
            "Angebots-Check den FEHLER und verlangt eine Begründung. Eine Stangenlänge über der max. Stangenlänge der "
            "Maschine meldet das Programm schon beim Eingeben.")
-    i.text("Im Reiter <b>Kalkulation</b> stehen über der Tabelle sechs Kennzahlen: <i>Material</i>, <i>Laser und "
-           "Rüsten</i>, <i>Herstellkosten</i>, <i>Selbstkosten</i>, <i>Gewinn</i> und <i>Verkaufspreis netto</i> (mit "
-           "Anteil am Verkaufspreis bzw. der Marge). Darunter zeigt der Balken <b>Woraus sich der Preis "
+    i.text("Im Reiter <b>Kalkulation</b> stehen über der Tabelle sechs Kennzahlen: <i>Herstellkosten</i> (mit "
+           "Maschinenzeit), <i>Gemeinkosten und Zukauf</i> (Programmierung, Pauschalen und Aufschläge, Zukaufteile; "
+           "zusammen mit den Herstellkosten die Selbstkosten), <i>Selbstkosten</i>, <i>Verkaufspreis netto</i> "
+           "(dezent grün), <i>Gewinn</i> und <i>Marge</i> (vom Warenwert, wie im Angebotskopf). Gewinn und Marge "
+           "stehen grün, wenn sie positiv sind, und rot, wenn sie negativ sind. Darunter zeigt der Balken <b>Woraus sich der Preis "
            "zusammensetzt</b> die Kostengruppen in ihrer Größe, mit Legende und Beträgen. Alle Beträge kommen "
            "unverändert aus dem Preisaufbau.")
     i.genauer("Karten auf- und zuklappen, Spaltenbreiten")

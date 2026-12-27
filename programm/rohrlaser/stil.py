@@ -29,6 +29,8 @@ QFrame#kennzahl_vk { background: #E3F4E8; border: 1px solid #B7DFC3; border-radi
 QFrame#kennzahl_vk QLabel#kennzahl_gross { color: #1E6B34; }
 QLabel[vorzeichen="plus"] { color: #1E6B34; }
 QLabel[vorzeichen="minus"] { color: #B42318; }
+QLabel#kennzahl_gross[vorzeichen="plus"] { color: #1E6B34; }
+QLabel#kennzahl_gross[vorzeichen="minus"] { color: #B42318; }
 QLabel#kennzahltitel { color: #5F6B7A; }
 QLabel#kennzahlwert { font-weight: bold; color: #1F2937; }
 QLabel#summenzeile { background: #F5F7FA; border: 1px solid #E3E7EC; border-radius: 4px; padding: 6px; }

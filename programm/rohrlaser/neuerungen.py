@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.845", "<b>Neues Design, Kalkulation</b>: Die Kennzahlen über der Kalkulation sind jetzt Herstellkosten, "
+                "Gemeinkosten und Zukauf, Selbstkosten, Verkaufspreis (dezent grün), Gewinn und Marge. Gewinn und "
+                "Marge stehen grün, wenn sie positiv sind, und rot, wenn sie negativ sind. Material und Laser stehen "
+                "weiter im Balken darunter.",
+     "Kalkulation: Kennzahlen nach neuem Design mit Marge"],
     ["0.9.844", "<b>Neues Design, Teil 3</b>: Textfelder, Auswahllisten und Zahlenfelder sind überall gleich hoch "
                 "und etwas luftiger (Dichte Normal und Komfortabel; Kompakt bleibt eng).",
      "Eingabefelder überall gleich hoch"],
