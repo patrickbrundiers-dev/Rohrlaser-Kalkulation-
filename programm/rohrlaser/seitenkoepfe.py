@@ -23,6 +23,8 @@ KOEPFE = (
     ("fracht", "Frachtkosten einer Sendung rechnen und vergleichen."),
     ("zukauf", "Zukaufartikel mit Kategorien, Lieferanten und Aufschlägen."),
     ("material", "Werkstoffe, Abmessungen, Einkaufspreise und Lieferanten."),
+    ("bauteile", "Gespeicherte Bauteile suchen, in 3D ansehen und pflegen. Einsetzen geht im Angebot."),
+    ("stammdaten", "Alle Stammdaten auf einen Blick. Öffnen führt zur Seite unter Einstellungen."),
 )
 
 

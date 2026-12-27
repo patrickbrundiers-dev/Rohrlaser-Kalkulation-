@@ -173,3 +173,5 @@ finally:
         print("Stoppen:", e)
 
 print("\nPerformance-Befunde P-01/P-02/P-05/P-06 gut.")
+import qt_beenden  # noqa: E402
+qt_beenden.beenden(0)       # ohne Qt-Abbau beenden (Regel für Qt-Tests; CI stürzte sonst beim Aufräumen ab)

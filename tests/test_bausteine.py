@@ -72,6 +72,24 @@ pruefe("{PFEIL" not in stil.stylesheet("Dunkel"), "B5 Dunkel: Pfeile eingesetzt"
 pruefe(design.ECKE < design.ECKE_KARTE and design.UI_KLEIN < design.UI_TEXT < design.UI_ABSCHNITT < design.UI_TITEL,
        "B5 Ecken und Schriftstufen aufsteigend")
 
+# Entwurf 4 „Premium Kalkulation“ (UI-M1): Verkaufspreis grün, Gewinn/Marge nach Vorzeichen, Schatten
+vk = bausteine.kennzahl("Verkaufspreis", "1.250,00 €", vk=True)
+pruefe(vk.objectName() == "kennzahl_vk" and vk.graphicsEffect() is not None, "B6 Kennzahl Verkaufspreis grün mit Schatten")
+pruefe(f"QFrame#kennzahl_vk {{ background: {design.VK_FLAECHE}" in stil.STIL
+       and f"QLabel#preiswert {{ font-weight: bold; font-size: 17pt; color: {design.VK_TEXT}" in stil.STIL
+       and f"QFrame#kopfband QLabel#kennzahl_gross {{ color: {design.VK_TEXT}; }}" in stil.STIL,
+       "B6 Verkaufspreis im Stylesheet grün (Kachel und Angebotskopf)")
+from PySide6.QtWidgets import QLabel  # noqa: E402
+m = QLabel("12,5 %")
+pruefe(bausteine.vorzeichen(m, 12.5) == "plus" and bausteine.vorzeichen(m, -3) == "minus"
+       and bausteine.vorzeichen(m, 0) == "" and bausteine.vorzeichen(m, None) == "", "B6 Vorzeichen Gewinn/Marge")
+pruefe(f'QLabel[vorzeichen="plus"] {{ color: {design.PLUS_TEXT}; }}' in stil.STIL
+       and f'QLabel[vorzeichen="minus"] {{ color: {design.MINUS_TEXT}; }}' in stil.STIL, "B6 Vorzeichenfarben im Stylesheet")
+pruefe(f"border-bottom: 2px solid {design.KARTE_KANTE}" in stil.STIL.split("QFrame#karte {", 1)[1].split("}", 1)[0],
+       "B6 Karte mit Schattenkante")
+pruefe(all(f in stil.UMSETZUNG["Dunkel"] for f in (design.VK_FLAECHE, design.VK_RAHMEN, design.KARTE_KANTE)),
+       "B6 Dunkel: neue Flächen haben eine dunkle Entsprechung")
+
 if fehler:
     print(f"\n{len(fehler)} Fehler")
     sys.exit(1)

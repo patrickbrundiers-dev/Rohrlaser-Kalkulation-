@@ -85,6 +85,7 @@ class BibliothekDialog(QDialog):
         zu = QPushButton("Schließen")
         zu.clicked.connect(self.reject)
         unten.addWidget(zu)
+        self.knoepfe["schliessen"] = zu
         lay.addLayout(unten)
         self.kategorien_laden()
         self.laden()
