@@ -76,7 +76,8 @@ pruefe(design.ECKE < design.ECKE_KARTE and design.UI_KLEIN < design.UI_TEXT < de
 vk = bausteine.kennzahl("Verkaufspreis", "1.250,00 €", vk=True)
 pruefe(vk.objectName() == "kennzahl_vk" and vk.graphicsEffect() is not None, "B6 Kennzahl Verkaufspreis grün mit Schatten")
 pruefe(f"QFrame#kennzahl_vk {{ background: {design.VK_FLAECHE}" in stil.STIL
-       and f"QLabel#preiswert {{ font-weight: bold; font-size: 17pt; color: {design.VK_TEXT}" in stil.STIL,
+       and f"QLabel#preiswert {{ font-weight: bold; font-size: 17pt; color: {design.VK_TEXT}" in stil.STIL
+       and f"QFrame#kopfband QLabel#kennzahl_gross {{ color: {design.VK_TEXT}; }}" in stil.STIL,
        "B6 Verkaufspreis im Stylesheet grün (Kachel und Angebotskopf)")
 from PySide6.QtWidgets import QLabel  # noqa: E402
 m = QLabel("12,5 %")

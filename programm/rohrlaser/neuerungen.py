@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.842", "<b>Neues Design, Teil 1</b>: In der Seitenleiste gibt es unter Pflege zwei neue Bereiche: "
+                "<i>Bauteile</i> (Bauteilbibliothek als Seite) und <i>Stammdaten</i> (alle Stammdaten als Karten, "
+                "Öffnen führt zur Seite unter Einstellungen). Der Verkaufspreis steht dezent grün, Gewinn und Marge "
+                "grün oder rot nach Vorzeichen, Karten und Kennzahlen haben einen leichten Schatten.",
+     "Neue Bereiche Bauteile und Stammdaten, Verkaufspreis grün"],
     ["0.9.841", "<b>Einkaufspreise nur mit Recht</b>: Ohne das Recht „Einkaufspreise anzeigen“ zeigt das Programm "
                 "keine Einkaufspreise mehr: Meterpreise, Preise je kg und Tonne, EK der Zukaufartikel und Bleche stehen "
                 "als „–“, reine Preisfenster öffnen sich nicht, das Kalkulations-PDF zeigt sie nicht. Das Recht haben "

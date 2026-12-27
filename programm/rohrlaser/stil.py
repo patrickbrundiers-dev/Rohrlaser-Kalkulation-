@@ -165,6 +165,7 @@ QFrame#detailbereich { background: #FFFFFF; border: 1px solid #E3E7EC; border-bo
 QFrame#fussleiste { border-top: 1px solid #E3E7EC; }
 QFrame#kopfband { background: #FFFFFF; border: 1px solid #E3E7EC; border-bottom: 2px solid #D5DBE3; border-radius: 8px; }
 QFrame#kopfband QLabel { border: none; }
+QFrame#kopfband QLabel#kennzahl_gross { color: #1E6B34; }
 QPushButton#suchknopf { text-align: left; padding: 3px 12px; min-width: 300px; color: #5F6B7A; background: #FFFFFF;
     border: 1px solid #C5CCD6; border-radius: 6px; }
 QPushButton#suchknopf:hover { border-color: #1F4E78; color: #1F2937; }

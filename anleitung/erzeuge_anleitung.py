@@ -631,7 +631,12 @@ def kapitel_ueberblick(i):
             "optimiert (gelb) oder <i>Veraltet</i> (rot, [[veraltet]]), steht das zusätzlich oben in der Übersicht.")])
     i.text("Links die <b>Seitenleiste</b> nach Arbeitsbereichen: <i>Arbeiten</i> (Start, Angebote, Kunden), "
            "<i>Auftrag</i> (Versand, Fertigung, Lager), <i>Pflege</i> (Material [[material_seite]], Frachtkosten [[frachtkosten]], "
-           "Zukaufartikel [[zukauf]]) und ganz unten <i>Einstellungen</i> (mit Passwort). Geöffnete Angebote stehen oben in der "
+           "Zukaufartikel [[zukauf]], <i>Bauteile</i>, <i>Stammdaten</i>) und ganz unten <i>Einstellungen</i> (mit Passwort). "
+           "<i>Bauteile</i> zeigt die Bauteilbibliothek als Seite: suchen, in 3D ansehen, Favorit, Kategorie, kopieren, "
+           "löschen; als Position eingesetzt wird ein Bauteil weiter im Angebot. <i>Stammdaten</i> zeigt alle "
+           "Stammdatentabellen als Karten mit ihrer Anzahl; <i>Öffnen</i> führt zur selben Seite unter Einstellungen "
+           "(Passwort und Rechte gelten dort wie gewohnt). Der Verkaufspreis steht grün, Gewinn und Marge grün, "
+           "wenn sie positiv sind, rot, wenn sie negativ sind. Geöffnete Angebote stehen oben in der "
            "Menüzeile neben dem Knopf <i>☰ Menü</i>: ganz links die <i>Angebotsliste</i> (blau hinterlegt, damit "
            "sie sich von den Angeboten abhebt), daneben je Angebot ein Reiter, der sich mit dem × schließt; rechts daneben die Suche (Strg+K). Die Angebote erscheinen, solange "
            "<i>Angebote</i> gewählt ist; ein Klick auf <i>Angebote</i> führt zum zuletzt gezeigten Angebot zurück. "
