@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.847", "<b>Neues Design, Angebot</b>: Der Detailbereich rechts neben der Positionsliste zeigt oben ein "
+                "3D-Bild der gewählten Position, wenn genug Platz ist. Im Reiter Kalkulation ist der Preisaufbau Zeile "
+                "für Zeile jetzt aufklappbar (<i>Preisaufbau im Detail</i>, ab Werk zu).",
+     "Angebot: 3D-Bild im Detailbereich, Preisaufbau aufklappbar"],
     ["0.9.846", "<b>Neues Design, Angebotsliste</b>: In der Angebotsliste steht der Verkaufspreis dezent grün, der "
                 "Gewinn grün, wenn er positiv ist, und rot, wenn er negativ ist. Angebote anderer Mitarbeiter bleiben "
                 "grau.",

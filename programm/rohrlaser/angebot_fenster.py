@@ -2773,6 +2773,7 @@ KOMPAKT_IMMER = {"pos", "artikel", "profil", "stueck", "laenge", "material", "ob
 # gilt (Patrick 26.10.2026: „Übersicht als Standardansicht“), danach wird die Wahl wieder gemerkt
 STANGENBILD_EINSTELLUNG = "ansicht_stangenbild_2"
 KOMPAKT_EINSTELLUNG = "ansicht_kalk_kompakt"    # Reiter Kalkulation: kompakte Übersicht (Vorgabe) oder alle Spalten
+PREISAUFBAU_EINSTELLUNG = "angebot_preisaufbau_offen"     # Preisaufbau im Detail aufgeklappt (Entwurf 4)
 PLAN_GLEICH = {"profil", "werkstoff", "oberflaeche", "stange", "end", "greif"}   # einmal über dem Schnittplan
 UEBERSICHT_MIN, UEBERSICHT_BREIT = 320, 400      # Breite der Übersicht rechts (1366 px bzw. ab 1700 px)
 # Dreispaltige Angebotsseite (UI-Modernisierung U3, Patrick 12.11.2026): links Kopf, Kalkulation und Fracht,
@@ -3419,7 +3420,14 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         from .kalk_kopf import KalkKopf          # Kennzahlen und Preisbalken (UI Next Level Phase 3)
         self.kalk_kopf = KalkKopf()
         kl.addWidget(self.kalk_kopf)
-        kl.addWidget(self.summen)
+        # Entwurf 4 (UI-M2): der Preisaufbau Zeile für Zeile ist aufklappbar (Kennzahlen und Balken darüber reichen
+        # meist); offen/zu merkt sich der Arbeitsplatz
+        self.preisaufbau = bausteine.aufklappbereich("Preisaufbau im Detail",
+                                                     offen=self.db.einstellung(PREISAUFBAU_EINSTELLUNG) is True,
+                                                     inhalt=self.summen)
+        self.preisaufbau.knopf.setToolTip("Alle Kostenarten des Angebots einzeln mit Beträgen (wie im Kalkulations-PDF)")
+        self.preisaufbau.knopf.toggled.connect(self._preisaufbau_merken)
+        kl.addWidget(self.preisaufbau)
         kz = QHBoxLayout()
         kz.addWidget(self.kalk_info, 1)
         self.unter_haken_kalk = self._unter_haken(unter_an)
@@ -6372,7 +6380,43 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         d.setzen(p, m.arbeitsgaenge(r), m.werte[r] if r < len(m.werte) else None, z,
                  mp[1] if isinstance(mp, (tuple, list)) and len(mp) > 1 else None,
                  rechenweg=lambda: herkunft.bausteine(z, p, self.kopf, self.k, self.tabellen))
+        d.bild_setzen(self._detail_bild(p, r) if d.rechts else None)
         d.show()
+
+    def _detail_bild(self, p, r):
+        """3D-Vorschau der Position fürs Detailpanel rechts (Entwurf 4, UI-M2): dasselbe Modell wie das kleine Bild in
+        der Liste (STEP-Netz, von Hand geändert aus den Eingaben, sonst aus den Eingaben des Editors), nur größer.
+        Gemerkt je Position, solange sich Technik, Länge, Profil oder Enden nicht ändern. None ohne Modell."""
+        from .positions_detail import DETAIL_RECHTS_BREITE, PositionsDetail
+        m = self.pos_modell
+        pid = p.get("id")
+        schluessel = (pid, pid in m.mit_netz) + tuple(p.get(n) for n in VORSCHAU_FELDER)
+        merker = self.__dict__.setdefault("_detail_bilder", {})
+        if schluessel in merker:
+            return merker[schluessel]
+        bild = None
+        try:
+            from .ansicht3d import entpacken, vorschaubild
+            netz = None
+            if pid in m.mit_netz:
+                netz = self.hand_netz(p)
+                if netz is None:
+                    daten = self.db.netz(pid)
+                    netz = entpacken(daten) if daten else None
+            else:
+                netz = self.eingaben_netz(p)
+            if netz:
+                bild = vorschaubild(netz, DETAIL_RECHTS_BREITE - 40, PositionsDetail.BILD_HOEHE,
+                                    self.devicePixelRatioF())
+        except Exception:       # noqa: BLE001  beschädigte Daten: Detailpanel ohne Bild, nie das Angebot stören
+            bild = None
+        if len(merker) > 64:
+            merker.clear()
+        merker[schluessel] = bild
+        return bild
+
+    def _preisaufbau_merken(self, an):
+        self.db.einstellung_setzen(PREISAUFBAU_EINSTELLUNG, bool(an))
 
     def _detail_zusatz(self):
         i = self.pos_ansicht.currentIndex()
