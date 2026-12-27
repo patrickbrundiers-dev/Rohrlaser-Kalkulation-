@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from . import design
 from . import zusatz_offen
 from . import angebot_papierkorb
+from . import ek_anzeige
 from . import abmessung, anbau, profil_neu, blech, drehfraes_preis, dreid, fracht_angebot, ausgabe, naht, rechnen, schneidweg, step, tastatur, \
     teilen, virtuell, vorschau, zukauf, zukauf_ek, baugruppe, bg_mengen, blech_preis, hintergrund
 from .angebot_ausgabe import AusgabeMixin
@@ -1885,9 +1886,29 @@ class PositionenModell(QAbstractTableModel):
     def merken_an(self, an):
         self._merk = {} if an else None
 
+    # Spalten mit Einkaufspreisen: ohne Recht „Einkaufspreise anzeigen“ „–“ und nicht bearbeitbar (M2.1 E,
+    # Patrick 27.12.2026). Gerechnet wird unverändert; das Recht wird je Modell einmal gelesen (Anmeldung wechselt
+    # nur mit Neustart der Seite).
+    _ek_frei = None
+
+    def ek_verborgen(self, spalte):
+        art, x = self.spalten[spalte]
+        if art != "ek_blech" and not (art == "feld" and getattr(x, "name", None) == "preis_m"):
+            return False
+        if self._ek_frei is None:
+            self._ek_frei = ek_anzeige.sichtbar(self.s.db)
+        return not self._ek_frei
+
     def data(self, index, rolle=Qt.ItemDataRole.DisplayRole):
         if not index.isValid():
             return None
+        if self.ek_verborgen(index.column()):
+            if rolle == Qt.ItemDataRole.DisplayRole:
+                return ek_anzeige.VERBORGEN
+            if rolle == Qt.ItemDataRole.ToolTipRole:
+                return ek_anzeige.EK_GRUND
+            if rolle == Qt.ItemDataRole.EditRole:
+                return None
         if self._merk is None:
             return self._anzeige(index, rolle, self._data(index, rolle))
         schl = (index.row(), index.column(), int(rolle))
@@ -2198,6 +2219,8 @@ class PositionenModell(QAbstractTableModel):
 
     def flags(self, index):
         f = Qt.ItemIsEnabled | Qt.ItemIsSelectable
+        if self.ek_verborgen(index.column()):
+            return f
         art = self.spalten[index.column()][0]
         if art == "feld" and not (self.s.kopf or {}).get("fremd"):
             f |= Qt.ItemIsEditable
@@ -2703,12 +2726,19 @@ def ausw_kennzahlen(ausw):
                 ersparnis=f"{_z(s['manuell'] - s['stangen'], 0)} Stangen", gemeinsam=_z(s["gemeinsam"], 0))
 
 
-def zukauf_info(summen):
+# Spalten der Zukauf-Übersicht, die den Einkaufspreis zeigen oder verraten (ohne Recht „–“, M2.1 E)
+ZUKAUF_EK = ("ek", "einkauf", "bezug", "einstand", "aufschlag", "db_pct")
+
+
+def zukauf_info(summen, ek=True):
     n = len(summen["zukauf"])
     if not n:
         return ("Keine Zukaufteile. Zukaufteile einer Position: Position markieren, dann 'Zukaufteile …' "
                 "(oder Doppelklick in die Spalte Zukaufteile) und den Artikel direkt eintippen, ohne Artikelstamm.")
     e, a = summen["zukauf_einstand"], summen["zukauf_aufschlag"]
+    if not ek:
+        return (f"{n} Artikel · Verkauf {_z(e + a)} € (netto, ohne Skonto). Gleiche Artikel aller Positionen werden "
+                "zusammen bestellt.")
     return (f"{n} Artikel · Einstand {_z(e)} € · Aufschlag {_z(a)} € · Verkauf {_z(e + a)} € (netto, ohne Skonto). "
             "Gleiche Artikel aller Positionen werden zusammen bestellt; gerechnet wird mit dem Preisstand, der in "
             "den Positionen gespeichert ist.")
@@ -6067,8 +6097,10 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
             self.wiederholteile_anzeigen()
         self.zeiten_seite.setzen(summen)
         self.zusatz_seite.setzen(summen)
-        self.zukauf.setzen(zukauf_zeilen(summen["zukauf"]))
-        self.zukauf_info.setText(zukauf_info(summen))
+        ek = ek_anzeige.sichtbar(self.db)       # ohne Recht „Einkaufspreise anzeigen“: EK-Spalten „–“ (M2.1 E)
+        self.zukauf.setzen([z if ek else dict(z, **dict.fromkeys(ZUKAUF_EK, ek_anzeige.VERBORGEN))
+                            for z in zukauf_zeilen(summen["zukauf"])])
+        self.zukauf_info.setText(zukauf_info(summen, ek))
         self.zukauf_zeigen()
         self.summen.setText(" · ".join(f"<b>{t} {_z(w)} €</b>" if fett else f"{t} {_z(w)} €"
                                        for t, w, fett in kosten if fett or sichtbar(w)))
@@ -7407,6 +7439,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         """Alle Bleche des Angebots mit Richtwerten, Richtpreis und Angebotspreis (änderbar) und je Werkstoff und
         Dicke die Tafelbelegung zum Ansehen (Patrick 03.11.2026). dialog(d) bedient das Fenster statt exec (Tests).
         Ergebnis: Anzahl geänderter Preise."""
+        if not ek_anzeige.pruefen(self, self.db):       # Richt- und Angebotspreise sind Einkaufspreise (M2.1 E)
+            return 0
         from .blech_uebersicht import BlecheDialog
         zeilen = [r for r, p in enumerate(self.positionen) if blech.lesen(p.get("technik"))
                   and blech_preis.stand(p) is not None]
@@ -10702,6 +10736,8 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         Preisstands (sonst zukauf.BLECH_LIEFERANT) als Staffelzeile 'ab Stückzahl der Position' gespeichert und die
         Position bekommt den neuen Preisstand. preise = [Preis je Zeile oder None] statt Dialog; dialog(d) bedient den
         Dialog statt exec (Tests). Ergebnis: Anzahl eingetragener Preise."""
+        if not ek_anzeige.pruefen(self, self.db):
+            return 0
         if zeilen is None:
             zeilen = sorted({i.row() for i in self.pos_ansicht.selectionModel().selectedIndexes()})
         liste = zukauf_ek.zeilen([(r, self.positionen[r]) for r in (zeilen or range(len(self.positionen)))],

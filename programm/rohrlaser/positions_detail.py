@@ -13,6 +13,7 @@ from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget
 
 from . import design
+from . import ek_anzeige
 from . import arbeitsgaenge as ag
 from . import stil
 
@@ -380,7 +381,7 @@ class PositionsDetail(QFrame):
         chips.append(f"<a href='neu' style='color:{stil.umsetzen(design.AKZENT)}'>+ Arbeitsgang</a>")
         self.ag.setText(" &nbsp;".join(chips))
         mat = [(" · ".join(x for x in (p.get("profil_id"), p.get("werkstoff_id")) if x) or "–", "", False)]
-        if meterpreis:
+        if meterpreis and ek_anzeige.sichtbar():        # Einkaufspreis nur mit Recht (M2.1 E)
             mat.append(("Meterpreis", f"{_z(meterpreis)} €/m", False))
         if p.get("laenge"):
             mat.append(("Länge", f"{_z(p['laenge'], 1)} mm", False))

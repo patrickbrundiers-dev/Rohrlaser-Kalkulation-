@@ -24,6 +24,7 @@ from . import spaltenbreite, stil, zugang
 from .bausteine import FlussLayout
 from .stammdaten import zahl_als_text
 from . import bausteine
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 GRUEN, ORANGE, GRAU = stil.farbe_fest(stil.GRUEN_FLAECHE), stil.farbe_fest(design.ORANGE), stil.farbe_fest("#7A8594")
 FORMEN = ("", "Rundrohr", "Quadratrohr", "Rechteckrohr", "Flachstahl", "L-Profil", "U-Profil")
@@ -70,7 +71,7 @@ def abmessung_text(z):
     return " ".join(x for x in (f or "", "x".join(_z(v, 1) for v in (a, b, w) if v)) if x)
 
 
-class OnlinePreiseDialog(QDialog):
+class OnlinePreiseDialog(NurMitEk, QDialog):
     """vorwahl: dict(profil_id, werkstoff_id, menge_m, stangenlaenge) aus dem Angebot bzw. den Stammdaten."""
 
     def __init__(self, db, parent=None, vorwahl=None, reiter=0):

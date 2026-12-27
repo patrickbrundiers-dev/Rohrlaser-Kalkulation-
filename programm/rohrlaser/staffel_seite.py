@@ -20,7 +20,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComb
                                QPushButton, QSplitter, QTabWidget, QTableView, QTableWidget, QTableWidgetItem,
                                QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
-from . import abruf, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil, tempo
+from . import abruf, ek_anzeige, fracht_angebot, hilfe, hintergrund, protokoll, rechnen, staffeln, stil, tempo
 from .datenbank import AenderungsKonflikt
 from .klartext import fehler_text
 from .fenster import FARBE_BERECHNET, FARBE_STATUS
@@ -414,8 +414,16 @@ class StufeDialog(QDialog):
         lay.addStretch(1)
         preis_seite = QWidget()
         pl = QVBoxLayout(preis_seite)
-        pl.addWidget(QLabel("<b>Materialpreis je Abmessung</b> (leer = Preis des Angebots)"))
-        pl.addWidget(self.preise, 1)
+        if ek_anzeige.sichtbar(getattr(a, "db", None)):
+            pl.addWidget(QLabel("<b>Materialpreis je Abmessung</b> (leer = Preis des Angebots)"))
+            pl.addWidget(self.preise, 1)
+        else:                               # Meterpreise sind Einkaufspreise (M2.1 E, 27.12.2026)
+            hinweis = QLabel(ek_anzeige.EK_GRUND)
+            hinweis.setWordWrap(True)
+            pl.addWidget(hinweis)
+            pl.addWidget(self.preise, 1)
+            self.preise.hide()
+            pl.addStretch(1)
         # Zusatzarbeiten je Staffel (Patrick 16.12.2026): Preis, Kosten, Fixanteil, Mindestbetrag in dieser Stufe
         from .staffel_zusatz import ZusatzPreiseSeite, arbeiten
         _k, _pos, _st, _kk, _tab, _e = seite._args()
@@ -1359,7 +1367,8 @@ class StufeErgebnis:
             name = schnitt_name(a)
             abm = " · ".join([str(a["profil"]), str(a["werkstoff"])] + ([a["oberflaeche"]] if a.get("oberflaeche")
                                                                          and a["oberflaeche"] != "roh" else []))
-            zeilen.append((f"Materialpreis {name} [€/m]", "Kundenmaterial" if a.get("kunde") else _z(a.get("preis_m")),
+            zeilen.append((f"Materialpreis {name} [€/m]", "Kundenmaterial" if a.get("kunde") else
+                           ek_anzeige.wert(_z(a.get("preis_m"))),
                            "Stufe" if abm in eigen else "Angebot"))
             zeilen.append((f"Lieferlänge {name} [mm]", _z(a.get("stange"), 0),
                            "Stufe (Lieferlänge je Stufe)" if self.stufe.get("laenge_auto") == "ja" else "Angebot"))
@@ -1543,7 +1552,7 @@ def schnitt_tipp(a):
               "Stangen: " + " + ".join(f"{n} × {_z(ln, 0)} mm" for ln, n in a["laengen"]),
               f"Material {_z(a['meter'], 2)} m, davon Teile {_z(a['nutz_m'], 2)} m, "
               f"Verschnitt {_z(a['meter'] - a['nutz_m'], 2)} m"]
-    if a.get("preis_m") is not None:
+    if a.get("preis_m") is not None and ek_anzeige.sichtbar():
         zeilen.append(f"Meterpreis {_z(a['preis_m'], 2)} €/m")
     zeilen.append(f"Stangenkosten inkl. Verschnitt {_z(a['kosten'])} €")
     return "\n".join(zeilen)
@@ -1629,6 +1638,7 @@ class StangenAnzeige(QWidget):
         ab = (sch or {}).get("abmessungen") or []
         verg = vergleich_je_abmessung(angebot)
         self.tabelle.setColumnCount(len(SCHEMA_SPALTEN) + (len(VERGLEICH_SPALTEN) if verg else 0))
+        ek_anzeige.spalten_ausblenden(self.tabelle, (SCHEMA_SPALTEN.index("€/m"),))     # Einkaufspreis (M2.1 E)
         self.tabelle.setRowCount(len(ab) + (1 if ab else 0))
         summe = dict(stangen=0, meter=0.0, nutz_m=0.0, kosten=0.0)
         gezeigt = set()

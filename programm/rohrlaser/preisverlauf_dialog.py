@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
 from . import preisverlauf as pv
 from . import spaltenbreite
 from .stammdaten import zahl_als_text as zahl
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 
 class Kurve(QWidget):
@@ -120,7 +121,7 @@ def kennzahl_text(punkte, einheit):
     return " · ".join(teile) or "Noch zu wenig Verlauf für Durchschnitte."
 
 
-class PreisverlaufDialog(QDialog):
+class PreisverlaufDialog(NurMitEk, QDialog):
     """MAT-008: Auswahl Werkstoff/Abmessung (alle Schlüssel im Verlauf), Kurve, Liste, Durchschnitte."""
 
     def __init__(self, db, parent=None, auswahl=None):
@@ -177,7 +178,7 @@ class PreisverlaufDialog(QDialog):
                                  _datum(e.get("zeit"))) for e in reversed(eintr)])
 
 
-class EkVerlaufDialog(QDialog):
+class EkVerlaufDialog(NurMitEk, QDialog):
     """PART-013: EK der ersten Staffel je Artikel und Lieferant aus dem Protokoll der Preisänderungen."""
 
     def __init__(self, db, parent=None, artikel_id=None, grenze=0.0):

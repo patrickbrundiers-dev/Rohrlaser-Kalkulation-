@@ -8,6 +8,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QDialog, QDialogButtonBox, QHe
 
 from . import zukauf
 from .stammdaten import zahl_als_text, zahl_aus_text
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 SPALTEN = ("Pos.", "Artikel", "Lieferant", "Stückzahl", "EK bisher", "EK je Stück [€]")
 EK = 5
@@ -38,7 +39,7 @@ def zeilen(positionen, nur_fehlend=False):
     return out
 
 
-class EkDialog(QDialog):
+class EkDialog(NurMitEk, QDialog):
     """Tabelle der Zukaufteile; ergebnis: [(Eintrag aus zeilen(), Preis)] der Zeilen mit eingetragenem EK."""
 
     def __init__(self, parent, liste):

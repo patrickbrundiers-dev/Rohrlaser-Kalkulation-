@@ -1507,7 +1507,7 @@ class AnteilBalken(Flowable):
             c.rect(0, 0.4 * mm, max(0.4, self.breite * self.anteil), 2.4 * mm, fill=1, stroke=0)
 
 
-def _material_tabelle(material, profile):
+def _material_tabelle(material, profile, ek=True):
     """Materialeinsatz je Abmessung (rechnen.material_abmessungen) mit Querschnitt; Meterpreis von Hand fett."""
     kopf = ["", "Abmessung", "Werkstoff · Oberfläche", "Lieferlänge", "Pos.", "Stangen", "Meter", "Gewicht [kg]",
             "Ausnutzung", "Meterpreis [€/m]", "Material [€]"]
@@ -1520,7 +1520,9 @@ def _material_tabelle(material, profile):
         else:
             laenge = f"{_z(next(iter(g['laengen']), g['stange']), 0)} mm"
         preis = "Kundenmaterial" if g["kunde"] else _z(g["wirksam"]) if g["wirksam"] is not None else "–"
-        if g["manuell"] is not None and not g["kunde"]:
+        if not ek and not g["kunde"]:       # ohne Recht „Einkaufspreise anzeigen“ (M2.1 E)
+            preis = "–"
+        elif g["manuell"] is not None and not g["kunde"]:
             fett.append(len(daten))
             preis += " *"
         elif g.get("erp") and not g["kunde"]:
@@ -1892,7 +1894,7 @@ def _abruf_abschnitt(kopf, summen):
     return [CondPageBreak(40 * mm), _p("Abruf-/Rahmenangebot", S_H2), tab, Spacer(1, 5 * mm)]
 
 
-def _zukauf_abschnitt(summen, positionen=None):
+def _zukauf_abschnitt(summen, positionen=None, ek=True):
     """Zukaufteile einzeln (Plan M9): Artikel, Positionen, Menge, Einstand, Aufschlag, Verkauf; leer ohne
     Zukaufteile. Zukaufartikel ohne Artikelstamm (12.11.2026) mit „ohne Stamm“, Hersteller unter der Bezeichnung."""
     gruppen = [g for g in summen.get("zukauf") or () if g]
@@ -1916,18 +1918,19 @@ def _zukauf_abschnitt(summen, positionen=None):
                                         "ohne Stamm" if g.get("artikel_id") is None else None) if x)
         daten.append([_p(st.get("artikelnr") or "", S_FETT), _p(bez, S_KLEIN), _p(", ".join(nummern), S_KLEIN),
                       f"{_z(menge, 0 if menge == int(menge) else 2)} {st.get('einheit') or ''}".strip(),
-                      _p(b.get("lieferant") or "", S_KLEIN), _z(_f(b.get("ek")), 3), _z(_f(g.get("einstand"))),
-                      _p(g.get("regel") or "", S_KLEIN), _z(_f(g.get("aufschlag"))), _z(_f(g.get("vk"))),
+                      _p(b.get("lieferant") or "", S_KLEIN), _z(_f(b.get("ek")), 3) if ek else "–",
+                      _z(_f(g.get("einstand"))) if ek else "–",
+                      _p(g.get("regel") or "", S_KLEIN), _z(_f(g.get("aufschlag"))) if ek else "–", _z(_f(g.get("vk"))),
                       _p(hinweis, S_KLEIN)])
-    daten.append([_p("Summe", S_FETT), "", "", "", "", "", _z(_f(summen.get("zukauf_einstand"))), "",
-                  _z(_f(summen.get("zukauf_aufschlag"))),
+    daten.append([_p("Summe", S_FETT), "", "", "", "", "", _z(_f(summen.get("zukauf_einstand"))) if ek else "–", "",
+                  _z(_f(summen.get("zukauf_aufschlag"))) if ek else "–",
                   _z(_f(summen.get("zukauf_einstand")) + _f(summen.get("zukauf_aufschlag"))), ""])
     return [Spacer(1, 5 * mm), CondPageBreak(40 * mm), _p("Zukaufteile", S_H2),
             _tabelle(daten, [w * mm for w in (24, 40, 14, 20, 24, 17, 22, 38, 22, 20, 32)], rechts=(3, 5, 6, 8, 9),
                      fett_zeilen=[len(daten) - 1])]
 
 
-def _staffel_abschnitt(staffel):
+def _staffel_abschnitt(staffel, ek=True):
     """Staffelpreise je Mengenstufe (Plan M7) aus den gespeicherten Mengenläufen; leer ohne Staffeln."""
     zeilen = [z for z in staffel or () if z and z.get("menge")]
     if not zeilen:
@@ -1948,10 +1951,10 @@ def _staffel_abschnitt(staffel):
             Spacer(1, 1.5 * mm),
             _p("Je Stufe ein eigener Mengenlauf (eigener Schnittplan, Rüsten und Fracht der Stufe). Beträge der Stufe "
                "gesamt, Preis je Einheit wie im Angebot.", ParagraphStyle("sth2", parent=S_KLEIN, textColor=GRAU))] \
-        + _schnittschema_stufen(zeilen)
+        + _schnittschema_stufen(zeilen, ek)
 
 
-def _schnittschema_stufen(zeilen):
+def _schnittschema_stufen(zeilen, ek=True):
     """Schnittschema je Mengenstufe (Plan Kalkulation 11.11.2026, B1; wie Reiter Staffeln → „Schnittschema …“): je
     Stufe und Abmessung Stangen, Teilelängen, Meter, €/m, Materialkosten und Ausnutzung, damit sich der Materialpreis
     jeder Stufe nachrechnen lässt. Leer, wenn keine Stufe ein gespeichertes Schnittschema hat."""
@@ -1972,7 +1975,7 @@ def _schnittschema_stufen(zeilen):
                           f"{_z(z['menge'], 0)} {z.get('einheit') or ''}".strip() if n == 0 else "",
                           _p(abm + (" (Kundenmaterial)" if a.get("kunde") else ""), S_KLEIN),
                           _z(a.get("stangen"), 0), _p(laengen, S_KLEIN), _z(a.get("meter")), _z(a.get("nutz_m")),
-                          _z(a.get("preis_m")), _z(a.get("kosten")),
+                          _z(a.get("preis_m")) if ek else "–", _z(a.get("kosten")),
                           f"{_z(100 * a['ausnutzung'], 1)} %" if a.get("ausnutzung") is not None else ""])
     if len(daten) == 1:
         return []
@@ -2020,13 +2023,14 @@ def _maschinen_text(kopf, summen, positionen):
 
 def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=None, muster=None, profile=None,
                     hinweise=None, positionen=None, staffel=None, plausi=None, maschine=None, co2=None,
-                    bearbeitungen=None, punkte=None):
+                    bearbeitungen=None, punkte=None, ek=True):
     """Kalkulation A4 quer. material = rechnen.material_abmessungen(...) (Materialeinsatz je Abmessung), muster =
     ausgabe.werkstatt(...)['muster'] (Stangenbild am Ende), profile = Stammdaten Profile {ID: Zeile} für die
     Querschnitte, hinweise = rechnen.laser_hinweise (Laser-Hinweise der Werkstoffe), positionen = Positionen des
     Angebots (Bezeichnung, Muster), staffel = gespeicherte Staffelzeilen, plausi = plausibel.punkte (Warnungen),
     maschine = Stammdaten der Maschine (Rechenweg des ermittelten Stundensatzes), co2 = co2.angebot(...) (CO₂-Bilanz,
-    nur mit Funktion „CO₂-Bilanz“), punkte = offene Punkte des Angebots-Checks (angebot_check.Punkt).
+    nur mit Funktion „CO₂-Bilanz“), punkte = offene Punkte des Angebots-Checks (angebot_check.Punkt), ek = False ohne
+    Recht „Einkaufspreise anzeigen“: Meterpreise, EK und Einstand der Zukaufteile als „–“ (M2.1 E, 27.12.2026).
     PDF-Prüfung 11.12.2026 (Paket 2): jede Seite trägt „INTERN · NICHT AN KUNDEN“ (Kopf, Fuß, Metadaten), oben der
     Kalkulationsstand und die Hinweise nach Dringlichkeit, die Einzelnachweise folgen als Anhang."""
     einst = einst or {}
@@ -2121,13 +2125,13 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
                       "Laserzeit × Leistung × Strommix (Einstellungen). Richtwert, keine zertifizierte Bilanz.",
                       ParagraphStyle("co", parent=S_KLEIN, textColor=GRAU)), Spacer(1, 5 * mm)]
     if material:            # Materialeinsatz je Abmessung (Patrick 22.10.2026), eingestellt im Fenster 'Material …'
-        tab, hand, erp = _material_tabelle(material, profile or {})
+        tab, hand, erp = _material_tabelle(material, profile or {}, ek)
         inhalt += [CondPageBreak(40 * mm), _p("Materialeinsatz je Abmessung", S_H2), tab]
         hinweis = ("Meterpreis = womit das Angebot rechnet (Lieferlängen, Preise bzw. Tonnenpreis mit Aufpreis der "
                    "Oberfläche); Material € je Stange mit Händler-Mehrlänge. Ausnutzung = Teilelängen / Stangenlänge.")
-        if hand:
+        if hand and ek:
             hinweis += " * = Meterpreis von Hand (Fenster 'Material …' bzw. Spalte Materialpreis [€/m])."
-        if erp:             # ERP-Preis je Abmessung (Patrick 30.10.2026), nur intern
+        if erp and ek:      # ERP-Preis je Abmessung (Patrick 30.10.2026), nur intern
             hinweis += " " + "; ".join(erp) + "."
         inhalt += [Spacer(1, 1.5 * mm), _p(hinweis, ParagraphStyle("mh", parent=S_KLEIN, textColor=GRAU)),
                    Spacer(1, 5 * mm)]
@@ -2168,6 +2172,8 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
                _p(rechnen.zeiten_text(k, summen), ParagraphStyle("zs", parent=S_KLEIN, textColor=GRAU)),
                Spacer(1, 5 * mm)]
     liste = _zeilen_kalk(zeilen, positionen, summen)
+    if not ek:              # Einstand und Aufschlag der Zukaufteile verraten den EK (M2.1 E)
+        liste = [dict(z, zukauf_einstand_teil=None, zukauf_aufschlag_teil=None) for z in liste]
     inhalt += [CondPageBreak(40 * mm), _p("Kalkulation je Position: Kosten je Teil", S_H2),
                _spalten_tabelle(KALK_KOSTEN, liste, breite, fett=("pos", "herstell_teil")),
                Spacer(1, 1.5 * mm),
@@ -2178,9 +2184,9 @@ def kalkulation_pdf(pfad, kopf, zeilen, summen, einst, aktuell=True, material=No
                Spacer(1, 1.5 * mm),
                _p("Beträge je Teil, außer den Spalten 'Position'. Spalten ohne Wert sind ausgeblendet.",
                   ParagraphStyle("kh2", parent=S_KLEIN, textColor=GRAU))]
-    inhalt += _zukauf_abschnitt(summen, positionen)
+    inhalt += _zukauf_abschnitt(summen, positionen, ek)
     inhalt += _baugruppen_abschnitt(zeilen, breite)
-    inhalt += _staffel_abschnitt(staffel)
+    inhalt += _staffel_abschnitt(staffel, ek)
     # Schneidzeit je Teil nach Konturklassen: Schneidweg je Klasse / Vorschub der Klasse (ohne Zukaufteile und
     # Schweißbaugruppen, die nicht geschnitten werden, Plan F3)
     liste = [z for z in liste if not z.get("zukaufteil") and not z.get("baugruppe")]

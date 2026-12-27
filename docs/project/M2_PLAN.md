@@ -47,8 +47,9 @@ stattdessen derselbe Schutz mit Triggern, ohne das Programm umzubauen (Test `tes
 - Weiter offen: Aufträge, Lager und Reklamationen haben noch keinen eigenen Rechte-Trigger (Recht je Bereich wie im
   Programm).
 - M2.1 E (EK-Spalten am Server verbergen) geht nicht: jeder Platz rechnet selbst und braucht die Einkaufspreise.
-  Das Recht „Einkaufspreise anzeigen“ prüft heute auch das Programm nicht; Ausblenden im Programm wartet auf
-  Patricks Entscheidung.
+  Patrick 27.12.2026 (Karte): „Im Programm ausblenden“ -> 0.9.841: `ek_anzeige.py` + `zugang_rechte.ek_sichtbar`;
+  ohne Recht „–“ in Tabellen, reine Preisfenster gesperrt (`NurMitEk`), Kalkulations-PDF ohne Meterpreise/Zukauf-EK,
+  Rechnung bitgleich (tests/test_ek_sichtbar.py E1–E9). Grenze psql/Excel im IT-Handbuch.
 
 Jedes Paket ein PR über die Merge-Reihe, Einzelplatz-Betrieb unverändert. Abnahme M2: Rechte-Probe mit eigener
 Verbindung eines Mitarbeiter-Logins ohne Befund, Wiederherstellungsübung (S8).

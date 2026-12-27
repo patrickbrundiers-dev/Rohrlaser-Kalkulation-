@@ -10,7 +10,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QPainter
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
-from . import bausteine, design, stil
+from . import bausteine, design, ek_anzeige, stil
 
 AUSNUTZUNG_GUT, AUSNUTZUNG_KNAPP = 0.85, 0.70     # Chip grün ab 85 %, gelb ab 70 %, darunter rot (nur Anzeige)
 
@@ -125,6 +125,8 @@ class AbmessungDetail(QFrame):
                                                   f"Lieferlänge {_z(g['stange'], 0)} mm" if g.get("stange") else "",
                                                   "Kundenmaterial" if g.get("kunde") else "Eigenmaterial") if x))
         preis, herkunft = meterpreis_text(g)
+        if not ek_anzeige.sichtbar():       # Recht „Einkaufspreise anzeigen“ fehlt (M2.1 E)
+            preis, herkunft = ek_anzeige.VERBORGEN, ek_anzeige.EK_GRUND
         w = self.werte.werte
         w["Meterpreis"].setText(preis)
         w["Preis"].setText(herkunft)

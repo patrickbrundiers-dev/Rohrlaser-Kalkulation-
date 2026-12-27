@@ -149,6 +149,29 @@ def _admin_frei(db):
     return bool(s is not None and s.freigeschaltet and admin_schutz.ist_admin(db))
 
 
+EK_SEHEN = "preise.ek_sehen"
+EK_GRUND = ("Einkaufspreise sind für dich ausgeblendet (Recht „Einkaufspreise anzeigen“ fehlt). Das Rechnen nutzt "
+            "sie trotzdem; ein Administrator kann das Recht unter Benutzer und Rollen vergeben.")
+
+
+def ek_sichtbar(db=None):
+    """Recht „Einkaufspreise anzeigen“ (M2.1 E, Patrick 27.12.2026: im Programm ausblenden). Nur Anzeige: Rechnen,
+    Kalkulation und Angebots-PDF nutzen die Einkaufspreise unverändert. Wie bei den ändernden Rechten (pruefen) gilt es
+    nur mit Anmeldung über das Zugangssystem; Entwickler und freigeschaltete Admins sehen alles. Grenze: Mit einer
+    eigenen Verbindung zum Server (psql, Excel) bleiben die Preise lesbar, weil jeder Platz selbst rechnet."""
+    ps = PS.AKTUELL
+    if ps is None:
+        return True
+    s = ps.sitzung
+    if s is None or s.beendet or s.entwickler:
+        return True
+    from . import admin_schutz
+    a = admin_schutz.SITZUNG
+    if a is not None and a.freigeschaltet and (db is None or admin_schutz.ist_admin(db)):
+        return True
+    return ps.darf(EK_SEHEN)
+
+
 def pruefen(db, methode, args=(), kwargs=None, fehler=KeinRecht):
     """Vor jeder ändernden Datenbank-Methode (datenbank.schreibt)."""
     ps = PS.AKTUELL

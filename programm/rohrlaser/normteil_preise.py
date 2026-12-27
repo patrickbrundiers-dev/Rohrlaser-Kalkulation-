@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QDialog, QDialogBut
                                QHBoxLayout, QLabel, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget)
 
 from . import zukauf
+from .ek_anzeige import NurMitEk  # M2.1 E: nur mit Recht „Einkaufspreise anzeigen“
 
 TITEL = "Normteile ohne Preis"
 
@@ -444,7 +445,7 @@ class NormteilPreisSeite(QWidget):
         return n
 
 
-class PreisAenderungDialog(QDialog):
+class PreisAenderungDialog(NurMitEk, QDialog):
     """K4: abweichende Preise der Preisliste alt → neu, je Zeile ein Haken (vorbelegt)."""
 
     def __init__(self, parent, abweichend):
