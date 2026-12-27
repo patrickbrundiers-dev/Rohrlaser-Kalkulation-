@@ -72,6 +72,9 @@ PLUS_TEXT, MINUS_TEXT = GRUEN, ROT
 KARTE_KANTE = RAHMEN
 # Kennzahl-Kacheln (nur Beschriftungen): echter weicher Schatten [px Unschärfe, px Versatz nach unten, Deckung 0-255]
 SCHATTEN_UNSCHAERFE, SCHATTEN_VERSATZ, SCHATTEN_DECKUNG = 14, 2, 26
+# Einheitliche Höhe der Eingabefelder (Textfeld, Auswahl, Zahlenfeld) je Dichte [px]; kompakt ohne Vorgabe (Zellen-
+# Editoren in 18-px-Zeilen)
+EINGABE_HOEHE = {"normal": 20, "komfortabel": 26}
 
 # Preisbalken der Kalkulation (UI Next Level Phase 3): Kostengruppen von dunkel (Material) nach hell, Gewinn grün
 PREIS_BALKEN = ("#1F4E78", "#2E6DA4", "#5B8FC7", "#8DB3DC", "#A6C2E0", "#BCCAD9", "#9AA7B6", "#C5CCD6")

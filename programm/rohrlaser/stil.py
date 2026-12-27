@@ -9,7 +9,7 @@ import re as _re
 # Reiter, Titel und Hauptknöpfe; ROT Fehler, GELB Warnung, ORANGE Abweichung, GRUEN in Ordnung
 from .design import (  # noqa: E402,F401
     ARBEITSFLAECHE, CHIPS, AKZENT, AKZENT_DUNKEL, BLAU_FLAECHE, FLAECHE, GELB_FLAECHE, GELB_TEXT, GRUEN, GRUEN_FLAECHE, LINIE, ORANGE, ORANGE_FLAECHE, RAHMEN,
-    ROT, ROT_FLAECHE, TEXT, TEXT_GRAU,
+    ROT, ROT_FLAECHE, TEXT, TEXT_GRAU, EINGABE_HOEHE,
 )
 # Abschnitte in Balken (kostenbalken.py) der Reihe nach: gut unterscheidbar, auch in Graustufen
 # Farben der Positionen im Stangenbild, in der Stangen-Übersicht und in der Abwicklung der Stange (je Position gleich)
@@ -388,6 +388,9 @@ DICHTE_CSS = {
     "komfortabel": "QPushButton { padding: 7px 14px; }\nQTabBar::tab { padding: 7px 14px; }\n"
                    "QTreeView::item { min-height: 26px; }\nQHeaderView::section { padding: 6px; }\n",
 }
+# Entwurf 4 (UI-M1): Eingabefelder gleich hoch, unabhängig vom Fenster
+for _d, _h in EINGABE_HOEHE.items():
+    DICHTE_CSS[_d] += f"QLineEdit, QComboBox, QAbstractSpinBox {{ min-height: {_h}px; }}\n"
 _HEX = None
 _thema = "Hell"                 # wirksames Theme (nach „Wie Windows“ aufgelöst), gesetzt von anwenden()
 _FEST = []                      # [(QColor, Hell-Farbe)]: Farbkonstanten, die anwenden() umfärbt

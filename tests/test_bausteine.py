@@ -89,6 +89,10 @@ pruefe(f"border-bottom: 2px solid {design.KARTE_KANTE}" in stil.STIL.split("QFra
        "B6 Karte mit Schattenkante")
 pruefe(all(f in stil.UMSETZUNG["Dunkel"] for f in (design.VK_FLAECHE, design.VK_RAHMEN, design.KARTE_KANTE)),
        "B6 Dunkel: neue Flächen haben eine dunkle Entsprechung")
+for _dichte, _hoehe in design.EINGABE_HOEHE.items():
+    pruefe(f"QLineEdit, QComboBox, QAbstractSpinBox {{ min-height: {_hoehe}px; }}" in stil.stylesheet("Hell", _dichte),
+           f"B7 Feldhöhe {_hoehe} px bei Dichte {_dichte}")
+pruefe("QLineEdit" not in stil.DICHTE_CSS["kompakt"], "B7 Kompakt ohne Feldhöhe (Zellen-Editoren)")
 
 if fehler:
     print(f"\n{len(fehler)} Fehler")
