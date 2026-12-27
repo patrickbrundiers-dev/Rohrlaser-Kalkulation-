@@ -1,7 +1,8 @@
 """Kennzahlen und Preisbalken über der Kalkulation (UI/UX Next Level Phase 3, Freigabe Patrick 26.11.2026).
 
-Sechs Kennzahl-Kacheln (Material, Laser und Rüsten, Herstellkosten, Selbstkosten, Gewinn, Verkaufspreis) und ein
-Balken „Woraus sich der Preis zusammensetzt“ mit Legende. Die Beträge kommen unverändert aus rechnen.kostenarten
+Sechs Kennzahl-Kacheln nach Entwurf 4 (UI-M2, Freigabe Patrick 27.12.2026): Herstellkosten, Gemeinkosten und Zukauf,
+Selbstkosten, Verkaufspreis (dezent grün), Gewinn und Marge (grün wenn positiv, rot wenn negativ). Material und Laser
+stehen weiter einzeln im Balken „Woraus sich der Preis zusammensetzt“ mit Legende. Die Beträge kommen unverändert aus rechnen.kostenarten
 (dieselben Zahlen wie der Preisaufbau), gruppiert nach rechnen.KOSTEN_GRUPPEN; hier wird nichts neu gerechnet.
 """
 from PySide6.QtCore import QRectF, Qt
@@ -10,12 +11,14 @@ from PySide6.QtWidgets import QGridLayout, QLabel, QSizePolicy, QVBoxLayout, QWi
 
 from . import bausteine, design, rechnen
 
-KACHELN = (("material", "Material", ("Material",)),
-           ("maschine", "Laser und Rüsten", ("Laser schneiden", "Rüsten")),
-           ("herstell", "Herstellkosten", ("Herstellkosten",)),
+# (Schlüssel, Titel, Gruppen aus rechnen.KOSTEN_GRUPPEN); Herstellkosten + Gemeinkosten und Zukauf = Selbstkosten.
+# „marge“ ist keine Summe, sondern kommt aus preisleiter.bewertung (dieselbe Zahl wie Kopfband und Seitenleiste).
+KACHELN = (("herstell", "Herstellkosten", ("Herstellkosten",)),
+           ("gemein", "Gemeinkosten und Zukauf", ("Programmierkosten", "Pauschalen und Aufschläge", "Zukaufteile")),
            ("selbst", "Selbstkosten", ("Selbstkosten",)),
+           ("verkauf", "Verkaufspreis netto", ("Verkaufspreis",)),
            ("gewinn", "Gewinn", ("Gewinn",)),
-           ("verkauf", "Verkaufspreis netto", ("Verkaufspreis",)))
+           ("marge", "Marge", ()))
 GEWINN_GRUPPEN = ("Gewinn", "Skonto", "Kundenkonditionen und Rundung", "Angebotsregeln")
 
 
@@ -82,7 +85,7 @@ class KalkKopf(QWidget):
         raster.setSpacing(design.ABSTAND)
         self.kacheln = {}
         for i, (name, titel, _) in enumerate(KACHELN):
-            k = bausteine.kennzahl(titel, "–", "", hervor=name == "verkauf")
+            k = bausteine.kennzahl(titel, "–", "", vk=name == "verkauf")
             self.kacheln[name] = k
             raster.addWidget(k, 0, i)
             raster.setColumnStretch(i, 1)
@@ -101,17 +104,23 @@ class KalkKopf(QWidget):
         """kosten: rechnen.kostenarten(...); bewertung: preisleiter.bewertung; unter: {Kachel: Text} (optional)."""
         g = {t: b for t, b, _ in gruppen(kosten)}
         unter = dict(unter or {})
-        if bewertung and bewertung.get("marge") is not None:
-            unter.setdefault("verkauf", f"Marge {_z(100 * bewertung['marge'], 1)} %"
-                             + (f" · {bewertung['stufe']}" if bewertung.get("stufe") else ""))
+        marge = bewertung.get("marge") if bewertung else None
+        if marge is not None:
             # gleiche Zahl wie Kopfband und Seitenleiste (Laptop-Test 29.11.2026): Marge vom Warenwert, nicht der
             # Anteil am Verkaufspreis (der enthält durchgereichte Beträge wie Fracht und Zukauf)
-            unter.setdefault("gewinn", f"Marge {_z(100 * bewertung['marge'], 1)} % vom Warenwert")
+            unter.setdefault("marge", "vom Warenwert" + (f" · {bewertung['stufe']}" if bewertung.get("stufe") else ""))
         vk = g.get("Verkaufspreis") or 0
         for name, _, teile in KACHELN:
+            if name == "marge":
+                self.kacheln[name].setzen(f"{_z(100 * marge, 1)} %" if marge is not None else "–",
+                                          unter.get(name, ""))
+                bausteine.vorzeichen(self.kacheln[name].wert, marge)
+                continue
             wert = sum(g.get(t, 0) for t in teile)
-            anteil = f"{_z(100 * wert / vk, 1)} % vom Verkaufspreis" if vk and name not in ("verkauf",) else ""
+            anteil = f"{_z(100 * wert / vk, 1)} % vom Verkaufspreis" if vk and name != "verkauf" else ""
             self.kacheln[name].setzen(f"{_z(wert)} €", unter.get(name, anteil))
+            if name == "gewinn":
+                bausteine.vorzeichen(self.kacheln[name].wert, wert)
         teile = balken_teile(kosten)
         self.balken.setzen(teile)
         from . import stil

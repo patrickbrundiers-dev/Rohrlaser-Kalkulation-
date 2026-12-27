@@ -6089,7 +6089,7 @@ class AngebotSeite(VorschlaegeMixin, FamilieMixin, OhneStepMixin, AkteMixin, Aus
         self._kopfband_setzen(vk, stand, e.get("netto"))
         self._pdf_knopf_setzen()
         self.kalk_kopf.setzen(kosten, self._wirtschaft if hasattr(self, "_wirtschaft") else None,
-                              {"maschine": f"{rechnen.zeit_text(zs['maschine_min'])} Maschinenzeit"})
+                              {"herstell": f"{rechnen.zeit_text(zs['maschine_min'])} Maschinenzeit"})
         self.uebersicht_bereich.zeitbild_setzen(summen)
         self.uebersicht_bereich.baugruppen_setzen(self._baugruppen_kosten())
         self.uebersicht_rahmen.jetzt_anpassen()
