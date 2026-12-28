@@ -6,6 +6,7 @@ K2 Seite Aufträge: vier Kacheln über der Liste mit echten Werten, Auftragswert
 K3 Liste: Auftragswert dezent grün, überschrittener Liefertermin rot
 P1 auftrag_produktion.kennzahlen: in Bearbeitung, Problem, wartet, Restzeit (Soll × offener Anteil, Stunden)
 P2 Seite Produktion: vier Kacheln mit echten Werten, „Problem / Klärung“ rot sobald ein Problem gemeldet ist
+R1 Seite Rahmenaufträge (UI-M5): vier Kacheln statt Textzeile, Volumen grün, „Abrufe überfällig“ rot sobald > 0
 
 Aufruf: python werkzeuge/mit_pg.py -- python tests/test_auftraege_entwurf4.py
 """
@@ -99,6 +100,23 @@ pr.rueckmelden(db, z0["auftrag"], z0["position"], z0["ag"], pr.PROBLEM, grund="M
 ps.neu_laden()
 pruefe(ps.kacheln["problem"].wert.text() == "1" and ps.kacheln["problem"].wert.property("vorzeichen") == "minus",
        "P2 Problem gemeldet: Kachel rot")
+
+# R1 ------------------------------------------------------------------------------------------------------------
+from rohrlaser import rahmen_seite, rahmenauftrag as ra  # noqa: E402
+rs = rahmen_seite.RahmenSeite(f)
+rs.neu_laden()
+pruefe(list(rs.kacheln) == [x[0] for x in rahmen_seite.KACHELN] and rs.kacheln["aktiv"].wert.text() == "0"
+       and rs.kacheln["volumen"].objectName() == "kennzahl_vk", "R1 vier Kacheln, Volumen als grüne Kachel")
+alt_summen = ra.summen
+ra.summen = lambda z: dict(alt_summen(z), ueberfaellig=2, rot=1)
+try:
+    rs.neu_laden()
+finally:
+    ra.summen = alt_summen
+pruefe(rs.kacheln["ueberfaellig"].wert.text() == "2" and rs.kacheln["ueberfaellig"].wert.property("vorzeichen") == "minus"
+       and "1 rot" in rs.kacheln["ueberfaellig"].unter.text(), "R1 überfällige Abrufe: Kachel rot, Ampel darunter")
+rs.neu_laden()
+pruefe(rs.kacheln["ueberfaellig"].wert.property("vorzeichen") == "", "R1 ohne überfällige Abrufe nicht rot")
 
 print(f"\n{len(fehler)} Fehler" if fehler else "\nAlles in Ordnung.")
 import qt_beenden  # noqa: E402
