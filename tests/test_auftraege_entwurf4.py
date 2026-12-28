@@ -4,6 +4,8 @@ K1 auftraege.kennzahlen: offen, davon in Produktion, verzögert, diese Woche fä
 K2 Seite Aufträge: vier Kacheln über der Liste mit echten Werten, Auftragswert grün (kennzahl_vk), „Verzögert“ rot
    sobald ein Auftrag verzögert ist
 K3 Liste: Auftragswert dezent grün, überschrittener Liefertermin rot
+P1 auftrag_produktion.kennzahlen: in Bearbeitung, Problem, wartet, Restzeit (Soll × offener Anteil, Stunden)
+P2 Seite Produktion: vier Kacheln mit echten Werten, „Problem / Klärung“ rot sobald ein Problem gemeldet ist
 
 Aufruf: python werkzeuge/mit_pg.py -- python tests/test_auftraege_entwurf4.py
 """
@@ -19,7 +21,7 @@ sys.path.insert(0, str(HIER))
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from rohrlaser import auftraege as au, design, stil  # noqa: E402
+from rohrlaser import auftraege as au, auftrag_produktion as pr, design, stil  # noqa: E402
 from rohrlaser.datenbank import Datenbank  # noqa: E402
 
 app = QApplication.instance() or QApplication([])
@@ -70,6 +72,33 @@ au.status_setzen(db, uid, au.ABGESCHLOSSEN)
 s.neu_laden()
 pruefe(s.kacheln["offen"].wert.text() == "0" and s.kacheln["verzoegert"].wert.property("vorzeichen") == "",
        "K2 nach Abschluss: 0 offen, Kachel Verzögert nicht mehr rot")
+
+# P1 ------------------------------------------------------------------------------------------------------------
+ag = [dict(status=pr.LAEUFT, sollzeit=120, fortschritt=0.5), dict(status=pr.GESTOERT, sollzeit=60, fortschritt=0),
+      dict(status=pr.EINGEPLANT, sollzeit=30, fortschritt=0), dict(status=pr.PAUSE, sollzeit=0, fortschritt=0),
+      dict(status=pr.FERTIG, sollzeit=600, fortschritt=1)]
+k = pr.kennzahlen(ag)
+pruefe(k == dict(laeuft=1, problem=1, wartet=2, rest_h=2.5), f"P1 Kennzahlen Produktion {k}")
+
+# P2 ------------------------------------------------------------------------------------------------------------
+from rohrlaser import auftrag_av as av  # noqa: E402
+import beispiel_angebot  # noqa: E402
+i2 = beispiel_angebot.anlegen(db)
+u2 = au.uebernehmen(db, [i2])
+f.auftrag_zeigen(u2)
+f.auftraege.av.vorschlaege_uebernehmen()
+av.freigeben(db, u2, "Test Entwurf 4: Sonderfreigabe der AV")
+from rohrlaser.produktion_seite import KACHELN as PK, ProduktionSeite  # noqa: E402
+ps = ProduktionSeite(f)
+ps.neu_laden()
+pruefe([x[0] for x in PK] == list(ps.kacheln) and ps.alle, f"P2 vier Kacheln, {len(ps.alle)} Arbeitsgänge")
+pruefe(ps.kacheln["wartet"].wert.text() == str(pr.kennzahlen(ps.alle)["wartet"]) != "0"
+       and ps.kacheln["rest"].wert.text().endswith(" h"), "P2 Werte aus den echten Arbeitsgängen")
+z0 = ps.alle[0]
+pr.rueckmelden(db, z0["auftrag"], z0["position"], z0["ag"], pr.PROBLEM, grund="Material fehlt")
+ps.neu_laden()
+pruefe(ps.kacheln["problem"].wert.text() == "1" and ps.kacheln["problem"].wert.property("vorzeichen") == "minus",
+       "P2 Problem gemeldet: Kachel rot")
 
 print(f"\n{len(fehler)} Fehler" if fehler else "\nAlles in Ordnung.")
 import qt_beenden  # noqa: E402

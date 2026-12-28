@@ -258,6 +258,18 @@ def filtern(zeilen_, platz="", status="", suche=""):
     return out
 
 
+def kennzahlen(zeilen_):
+    """Entwurf 4 (UI-M4): Kennzahlen für die Kacheln über der Produktion, nur aus echten Arbeitsgängen:
+    laeuft (in Bearbeitung), problem (Problem / Klärung), wartet (offen, eingeplant oder unterbrochen),
+    rest_h (Restzeit der nicht fertigen Arbeitsgänge = Sollzeit × offener Anteil, Stunden)."""
+    offen = [z for z in zeilen_ if z["status"] != FERTIG]
+    rest = sum(float(z.get("sollzeit") or 0) * (1 - float(z.get("fortschritt") or 0)) for z in offen)
+    return dict(laeuft=sum(1 for z in offen if z["status"] == LAEUFT),
+                problem=sum(1 for z in offen if z["status"] == GESTOERT),
+                wartet=sum(1 for z in offen if z["status"] in (OFFEN, EINGEPLANT, PAUSE)),
+                rest_h=round(rest / 60, 1))
+
+
 def verlauf(p, ag_uid):
     """Rückmeldungen eines Arbeitsgangs zum Anzeigen (neueste zuerst), stornierte markiert."""
     weg = {(r.get("daten") or {}).get("bezug") for r in rueckmeldungen(p, ag_uid) if r.get("typ") == STORNO}

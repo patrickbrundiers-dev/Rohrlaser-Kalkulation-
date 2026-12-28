@@ -14252,6 +14252,10 @@ def kapitel_produktion(i):
            "Aufträge, die in der Arbeitsvorbereitung produktionsbereit gemeldet sind ([[auftraege]]). Am gewählten "
            "Arbeitsgang meldet die Werkstatt mit großen Knöpfen zurück; Zeiten und Mengen hält das Programm selbst "
            "fest.", kurz=True)
+    i.text("Ganz oben stehen seit 0.9.852 vier <b>Kacheln</b> aus den echten Arbeitsgängen: <i>In Bearbeitung</i>, "
+           "<i>Problem / Klärung</i> (rot, sobald ein Problem gemeldet ist), <i>Wartet</i> (offen, eingeplant oder "
+           "unterbrochen) und <i>Offene Arbeit</i> (Restzeit der nicht fertigen Arbeitsgänge in Stunden: Sollzeit "
+           "mal offener Anteil).", kurz=True)
     i.liste("Oben Reiter je Status mit Anzahl: <i>Nicht fertig</i> (Vorgabe), <i>Offen</i>, "
             "<i>Eingeplant</i> (geplanter Start eingetragen), <i>In Bearbeitung</i>, <i>Unterbrochen</i>, "
             "<i>Problem / Klärung</i>, <i>Fertiggestellt</i> und <i>Alle</i>. Daneben die Auswahl des "
