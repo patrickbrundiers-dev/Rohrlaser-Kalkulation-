@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.848", "<b>Neues Design, Editor</b>: Im Rohr-Editor bekommt die 3D-Ansicht mehr Platz, die Skizze darunter "
+                "bleibt ganz lesbar. Die Kachel Stückpreis steht dezent grün. In der Statuszeile unten liegen Maus, "
+                "Auswahl und Modellmaß nicht mehr übereinander.",
+     "Editor: größere 3D-Ansicht, Statuszeile repariert"],
     ["0.9.847", "<b>Neues Design, Angebot</b>: Der Detailbereich rechts neben der Positionsliste zeigt oben ein "
                 "3D-Bild der gewählten Position, wenn genug Platz ist. Im Reiter Kalkulation ist der Preisaufbau Zeile "
                 "für Zeile jetzt aufklappbar (<i>Preisaufbau im Detail</i>, ab Werk zu).",

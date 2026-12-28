@@ -52,6 +52,7 @@ GRUPPEN = ("Teil", "Enden", "Innenkonturen", "Knicke", "Biegungen", "Anbauteile"
 FARBE_HERKUNFT = {STEP: stil.GRUEN, GEAENDERT: stil.ORANGE, MANUELL: stil.TEXT, VORGABE: stil.TEXT_GRAU}
 FARBE_STUFE = {dfm.FEHLER: stil.ROT, dfm.WARNUNG: stil.GELB_TEXT, dfm.HINWEIS: stil.TEXT_GRAU}
 FOLGE_TAKT = 1000           # ms je Schritt beim Abspielen der Schneidvorschau
+ANSICHT_ANTEIL = 0.62           # Rohr-Editor: Anteil der Ansichten (3D und Skizze) an der Höhe der Mitte
 VERZOEGERUNG = 150          # ms nach der letzten Eingabe: Baum, Prüfmeldungen, Rückgängig-Schritt
 VERZOEGERUNG_MAX = 600      # A1: höchstens so lange bei großen Teilen (1,5 × Dauer des letzten Neuaufbaus)
 BAND_SYMBOL = {sw.BOHRUNG: "bohrung", sw.SENKUNG: "bohrung", sw.FLOWDRILL: "bohrung", sw.LANGLOCH: "langloch",
@@ -448,7 +449,12 @@ class EditorRahmen(QObject):
         self.waagerecht.setSizes(self._seiten_start)
         if rohr:
             hoehe = max(500, d.height() - 260)
-            self.mitte.setSizes([int(hoehe * 0.55), hoehe - int(hoehe * 0.55)])
+            # Entwurf 4 (UI-M3): Ansichten 62 % statt 55 % der Höhe, die Eingaben darunter rollen
+            self.mitte.setSizes([int(hoehe * ANSICHT_ANTEIL), hoehe - int(hoehe * ANSICHT_ANTEIL)])
+            oben = int(hoehe * ANSICHT_ANTEIL)
+            # die Skizze behält ihre volle Höhe (Maße lesbar), höchstens die halbe; den Rest bekommt die 3D-Ansicht
+            skizze = min(max(d.skizze.sizeHint().height(), d.skizze.minimumHeight()), oben // 2)
+            self.ansichten.teiler.setSizes([oben - skizze, skizze])
         unten = QWidget()
         ul = QVBoxLayout(unten)
         ul.setContentsMargins(0, 0, 0, 0)

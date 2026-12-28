@@ -27,6 +27,7 @@ QLabel#gruppentitel { font-weight: bold; color: #3A4656; padding-bottom: 2px; bo
 QFrame#kennzahl { background: #FFFFFF; border: 1px solid #E3E7EC; border-radius: 8px; }
 QFrame#kennzahl_vk { background: #E3F4E8; border: 1px solid #B7DFC3; border-radius: 8px; }
 QFrame#kennzahl_vk QLabel#kennzahl_gross { color: #1E6B34; }
+QFrame#kennzahl_vk QLabel#kennzahlwert { color: #1E6B34; }
 QLabel[vorzeichen="plus"] { color: #1E6B34; }
 QLabel[vorzeichen="minus"] { color: #B42318; }
 QLabel#kennzahl_gross[vorzeichen="plus"] { color: #1E6B34; }
