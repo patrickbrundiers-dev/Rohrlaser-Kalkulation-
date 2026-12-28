@@ -15860,7 +15860,8 @@ def kapitel_einstellungen(i):
 
 def kapitel_austausch(i):
     i.kapitel("Austauschordner: gemeinsame Dateien, Aufgaben und Versionen", marke="austausch")
-    i.text("Seite <b>Austausch</b> in der Seitenleiste unter <i>Arbeiten</i>: der gemeinsame Ordner als Datei- und "
+    i.text("Seite <b>Austausch</b> in der Seitenleiste unter <i>Arbeiten</i> (oben seit 0.9.855 mit demselben "
+           "Seitenkopf wie die übrigen Bereiche): der gemeinsame Ordner als Datei- und "
            "Projektverwaltung im Programm. Dateien hochladen, ansehen, einem Kunden, Angebot oder Auftrag zuordnen, "
            "einem Kollegen zuweisen, kommentieren und alte Fassungen zurückholen, ohne den Windows-Explorer. Es gibt "
            "<b>keinen Server</b>: die Dateien liegen im gemeinsamen Ordner ([[mehrere_arbeitsplaetze]]) im "
