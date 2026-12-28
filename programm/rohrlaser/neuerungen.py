@@ -21,6 +21,11 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.851", "<b>Neues Design, Aufträge</b>: Über der Auftragsliste zeigen vier Kacheln auf einen Blick, wie viele "
+                "Aufträge offen sind (davon in Produktion), wie viele verzögert sind (rot), was diese Woche fällig ist "
+                "und den offenen Auftragswert (grün). In der Liste steht der Auftragswert grün, ein überschrittener "
+                "Liefertermin rot.",
+     "Aufträge: Kennzahlen auf einen Blick"],
     ["0.9.850", "<b>Neues Design, Satz in 3D und Schweißbaugruppe</b>: Wie im Rohr-Editor bekommt die 3D-Ansicht "
                 "beim Öffnen den größeren Teil der Mitte, die Tabellen darunter rollen. Der Teiler lässt sich wie "
                 "gewohnt verschieben.",

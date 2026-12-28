@@ -32,6 +32,9 @@ HIST_SPALTEN = ("Zeit", "Benutzer", "Ereignis", "Feld", "Vorher", "Neu", "Bemerk
 FARBE = {au.VERZOEGERT: design.ROT_FLAECHE, au.ABGESCHLOSSEN: design.NEUTRAL_FLAECHE, au.AUSGELIEFERT: design.NEUTRAL_FLAECHE,
          au.MATERIAL_FEHLT: design.GELB_FLAECHE, au.FERTIG: design.GRUEN_FLAECHE}
 FILTER = au.FILTER
+# Entwurf 4 (UI-M4): Kacheln über der Liste (Schlüssel, Titel, Verkaufswert grün)
+KACHELN = (("offen", "Offene Aufträge", False), ("verzoegert", "Verzögert", False),
+           ("woche", "Diese Woche fällig", False), ("wert", "Auftragswert offen", True))
 
 
 def _datum(iso):
@@ -422,7 +425,16 @@ class AuftraegeSeite(QWidget):
         self.teiler.setStretchFactor(0, 1)
         self.teiler.setStretchFactor(1, 1)
         self.info = QLabel()
+        # Entwurf 4 (UI-M4, Konzept 5.4): Kennzahlen auf einen Blick, nur aus echten Aufträgen
+        kz = QHBoxLayout()
+        kz.setSpacing(design.ABSTAND)
+        self.kacheln = {}
+        for key, titel, vk in KACHELN:
+            k = bausteine.kennzahl(titel, "–", vk=vk)
+            self.kacheln[key] = k
+            kz.addWidget(k, 1)
         lay = QVBoxLayout(self)
+        lay.addLayout(kz)
         lay.addWidget(self.status_leiste)
         lay.addLayout(oben)
         lay.addLayout(knoepfe)
@@ -495,17 +507,30 @@ class AuftraegeSeite(QWidget):
                      z["projekt"], z["positionen"], _datum(z["auftragsdatum"]), z["verantwortlich"],
                      ", ".join(z["angebote"])]
             for c, w in enumerate(werte):
-                _zelle(self.tabelle, r, c, w, rechts=c in (2, 5, 7), farbe=farbe)
+                it = _zelle(self.tabelle, r, c, w, rechts=c in (2, 5, 7), farbe=farbe)
+                if c == 5:
+                    it.setForeground(stil.farbe(design.VK_TEXT))        # Entwurf 4: Verkaufswerte dezent grün
+                elif c == 4 and z["verzoegert"]:
+                    it.setForeground(stil.farbe(design.MINUS_TEXT))     # überschrittener Liefertermin rot
         self.tabelle.blockSignals(False)
         r = next((r for r, z in enumerate(self.zeilen) if z["uid"] == gewaehlt), 0 if self.zeilen else -1)
         if r >= 0:
             self.tabelle.selectRow(r)
         self.detail_zeigen()
+        self._kacheln_setzen(alle)
         offen = sum(1 for z in alle if z["status"] in au.OFFEN)
         frei = len(self._ohne_auftrag())
         wert = sum(z["wert"] for z in self.zeilen)
         self.info.setText(f"{len(self.zeilen)} Aufträge gezeigt (Wert {_eur(wert)} €) · {offen} offen"
                           + (f" · {frei} beauftragte Angebote noch ohne Auftrag" if frei else ""))
+
+    def _kacheln_setzen(self, alle):
+        k = au.kennzahlen(alle)
+        self.kacheln["offen"].setzen(str(k["offen"]), f"davon {k['produktion']} in Produktion")
+        self.kacheln["verzoegert"].setzen(str(k["verzoegert"]), "Liefertermin überschritten")
+        bausteine.vorzeichen(self.kacheln["verzoegert"].wert, -k["verzoegert"])      # rot, sobald einer verzögert ist
+        self.kacheln["woche"].setzen(str(k["woche"]), "offene Aufträge mit Liefertermin diese Woche")
+        self.kacheln["wert"].setzen(f"{_eur(k['wert_offen'])} €", "Summe der offenen Aufträge (netto)")
 
     def status_filter(self):
         i = self.status_leiste.currentIndex()
