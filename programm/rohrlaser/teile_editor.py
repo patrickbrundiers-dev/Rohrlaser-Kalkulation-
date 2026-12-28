@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (QComboBox, QDialogButtonBox, QDoubleSpinBox, QHea
 
 from . import (ansicht3d_leiste, biegerohr, dfm, editor_ausschnitt, editor_griffe, editor_kanten, einblendung, nachzeichnen_dialog, naht, rechnen, rohr3d, stil, symbole,
                tastatur)
-from . import editor_konturwerkzeuge, funktionen, werkzeug_koerper
+from . import design, editor_konturwerkzeuge, funktionen, werkzeug_koerper
 from . import schneidweg as sw
 from . import teilefamilie as tf
 from .ansicht3d import (DARSTELLUNG_TIPP, DARSTELLUNGEN, DURCHSICHTIG, MESS_WINKEL, MIT_KANTEN, SCHATTIERT,
@@ -52,7 +52,7 @@ GRUPPEN = ("Teil", "Enden", "Innenkonturen", "Knicke", "Biegungen", "Anbauteile"
 FARBE_HERKUNFT = {STEP: stil.GRUEN, GEAENDERT: stil.ORANGE, MANUELL: stil.TEXT, VORGABE: stil.TEXT_GRAU}
 FARBE_STUFE = {dfm.FEHLER: stil.ROT, dfm.WARNUNG: stil.GELB_TEXT, dfm.HINWEIS: stil.TEXT_GRAU}
 FOLGE_TAKT = 1000           # ms je Schritt beim Abspielen der Schneidvorschau
-ANSICHT_ANTEIL = 0.62           # Rohr-Editor: Anteil der Ansichten (3D und Skizze) an der Höhe der Mitte
+ANSICHT_ANTEIL = design.EDITOR_ANSICHT_ANTEIL     # Rohr-Editor: Anteil der Ansichten (3D und Skizze)
 VERZOEGERUNG = 150          # ms nach der letzten Eingabe: Baum, Prüfmeldungen, Rückgängig-Schritt
 VERZOEGERUNG_MAX = 600      # A1: höchstens so lange bei großen Teilen (1,5 × Dauer des letzten Neuaufbaus)
 BAND_SYMBOL = {sw.BOHRUNG: "bohrung", sw.SENKUNG: "bohrung", sw.FLOWDRILL: "bohrung", sw.LANGLOCH: "langloch",
