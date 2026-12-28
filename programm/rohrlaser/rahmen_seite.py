@@ -23,6 +23,9 @@ from . import rahmenauftrag as ra
 from .auftraege_seite import _datum, _eur, _zeit
 from . import bausteine
 
+# Entwurf 4 (UI-M5): Kacheln über der Liste (Schlüssel, Titel, Verkaufswert grün)
+KACHELN = (("aktiv", "Aktive Rahmen", False), ("volumen", "Volumen", True), ("restwert", "Restwert", False),
+           ("ueberfaellig", "Abrufe überfällig", False))
 AMPEL = {rk.GRUEN: design.GRUEN, rk.GELB: design.ORANGE, rk.ROT: design.ROT}
 AMPEL_FL = {rk.GRUEN: design.GRUEN_FLAECHE, rk.GELB: design.GELB_FLAECHE, rk.ROT: design.ROT_FLAECHE}
 SPALTEN = ("", "Rahmen", "Kunde", "Projekt", "Status", "Ende", "Menge", "Abgerufen", "Geliefert", "Offen",
@@ -98,8 +101,13 @@ class RahmenSeite(QWidget):
         self.f, self.db = fenster, fenster.db
         self.stumm = getattr(fenster, "stumm", False)
         self.zeilen = []
-        self.kacheln = QLabel()
-        self.kacheln.setTextFormat(Qt.RichText)
+        # Entwurf 4 (UI-M5): Kennzahlen als Kacheln wie auf den Seiten Aufträge und Produktion
+        self.kacheln = {}
+        kz = QHBoxLayout()
+        kz.setSpacing(design.ABSTAND)
+        for key, titel, vk in KACHELN:
+            self.kacheln[key] = bausteine.kennzahl(titel, "–", vk=vk)
+            kz.addWidget(self.kacheln[key], 1)
         self.kunde = QLineEdit()
         self.kunde.setPlaceholderText("Kunde …")
         self.artikel = QLineEdit()
@@ -133,7 +141,7 @@ class RahmenSeite(QWidget):
             self.knopf[name] = b
         knoepfe.addStretch(1)
         lay = QVBoxLayout(self)
-        lay.addWidget(self.kacheln)
+        lay.addLayout(kz)
         # Aktionen über der Liste wie auf den übrigen Vorgangsseiten (UI-Masterplan P5), Hauptaktion blau
         lay.addLayout(knoepfe)
         lay.addLayout(oben)
@@ -153,11 +161,12 @@ class RahmenSeite(QWidget):
     def neu_laden(self, *_):
         self.zeilen = ra.dashboard(self.db, marge_min=self.marge_min(), filter_=self.filter_werte())
         s = ra.summen(self.zeilen)
-        self.kacheln.setText(
-            f"<b>{s['aktiv']}</b> aktive Rahmen · Volumen <b>{_eur(s['volumen'])} €</b> · Restwert "
-            f"<b>{_eur(s['restwert'])} €</b> · abgerufen {_z(s['abgerufen'])} / offen {_z(s['offen'])} Stk. · "
-            f"<span style='color:{AMPEL[rk.ROT]}'>{s['rot']} rot</span> · "
-            f"<span style='color:{AMPEL[rk.GELB]}'>{s['gelb']} gelb</span> · {s['ueberfaellig']} Abrufe überfällig")
+        k = self.kacheln
+        k["aktiv"].setzen(str(s["aktiv"]), f"abgerufen {_z(s['abgerufen'])} / offen {_z(s['offen'])} Stk.")
+        k["volumen"].setzen(f"{_eur(s['volumen'])} €", "Vertragswert der aktiven Rahmen (netto)")
+        k["restwert"].setzen(f"{_eur(s['restwert'])} €", "noch nicht geliefert")
+        k["ueberfaellig"].setzen(str(s["ueberfaellig"]), f"Ampel: {s['rot']} rot · {s['gelb']} gelb")
+        bausteine.vorzeichen(k["ueberfaellig"].wert, -s["ueberfaellig"])     # rot, sobald ein Abruf überfällig ist
         zeilen = []
         for r, z in enumerate(self.zeilen):
             zeilen.append(["●", z["nummer"] or "", z["kunde"] or "", z["projekt"] or "", z["status"] or "",

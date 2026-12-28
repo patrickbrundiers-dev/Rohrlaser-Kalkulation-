@@ -14165,7 +14165,9 @@ def kapitel_rahmenauftraege(i):
             "Positionen mit Stückpreis und Gewicht; die Rahmenmenge je Position aus der Jahresmenge des "
             "Abruf-Angebots ([[angebot]]) oder der Stückzahl. <i>Aus Angebot …</i> auf der Seite fragt die "
             "Angebotsnummer ab. Die Nummer ist <b>RA-2026-0001</b> (mit gemeinsamem Ordner dort reserviert).",
-            "<b>Übersicht</b>: Kacheln (aktive Rahmen, Vertragswert, Restwert, rot/gelb, überfällige Abrufe), Filter "
+            "<b>Übersicht</b>: vier Kacheln (seit 0.9.854 im neuen Design): <i>Aktive Rahmen</i> (abgerufen / offen), "
+            "<i>Volumen</i> (grün), <i>Restwert</i> und <i>Abrufe überfällig</i> (rot, sobald einer überfällig ist; "
+            "darunter die Ampel rot/gelb), Filter "
             "nach Kunde, Artikel, Laufzeit (endet in 30/90/180 Tagen) und Status, darunter je Rahmen eine Zeile mit "
             "<b>Ampel</b>, Menge, abgerufen, geliefert, offen, Restwert, offene und überfällige Abrufe, Marge und "
             "Warnungen. <i>Öffnen</i> oder Doppelklick öffnet das Fenster <b>Rahmenauftrag</b>.", kurz=True)

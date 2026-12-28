@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.854", "<b>Neues Design, Rahmenaufträge</b>: Statt einer Textzeile zeigen oben vier Kacheln die aktiven "
+                "Rahmen, das Volumen (grün), den Restwert und die überfälligen Abrufe (rot, sobald einer überfällig "
+                "ist), wie auf den Seiten Aufträge und Produktion.",
+     "Rahmenaufträge: Kennzahlen als Kacheln"],
     ["0.9.853", "<b>Neues Design, Kunden</b>: Die Seite Kunden hat jetzt denselben Seitenkopf wie die übrigen "
                 "Bereiche (Titel groß, kurze Erklärung daneben).",
      "Kunden: einheitlicher Seitenkopf"],
