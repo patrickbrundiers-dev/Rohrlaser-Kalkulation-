@@ -14021,6 +14021,10 @@ def kapitel_auftraege(i):
     i.text("Ein beauftragtes Angebot wird mit wenigen Klicks zum <b>Auftrag</b>. Der Auftrag friert den Stand des "
            "Angebots ein (Positionen, Zeiten, Kosten, Preise, Zeichnungen und CAD-Dateien) und führt alles Weitere "
            "an einer Stelle: Seite <b>Aufträge</b> in der Seitenleiste unter <i>Auftrag</i>.", kurz=True)
+    i.text("Oben stehen seit 0.9.851 vier <b>Kacheln</b> aus den echten Aufträgen: <i>Offene Aufträge</i> (davon in "
+           "Produktion), <i>Verzögert</i> (Liefertermin überschritten, rot sobald es einen gibt), <i>Diese Woche "
+           "fällig</i> und <i>Auftragswert offen</i> (netto, grün). In der Liste steht der Auftragswert grün und ein "
+           "überschrittener Liefertermin rot.", kurz=True)
     i.liste("<b>Übernehmen</b>: Nach <i>Vorgang → Beauftragt</i> ([[angebote]]) erscheint gleich die "
             "<b>Auftragszusammenfassung</b>; sonst <i>Vorgang → In Auftrag übernehmen …</i> in der Angebotsliste "
             "(mehrere markierte Angebote gehen zusammen) oder <i>Angebot übernehmen …</i> auf der Seite Aufträge.",

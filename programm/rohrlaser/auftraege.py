@@ -814,6 +814,17 @@ def anzahl_je_filter(zeilen):
     return {f: sum(1 for z in zeilen if status_passt(z, f)) for f in FILTER}
 
 
+def kennzahlen(zeilen, heute=None):
+    """Entwurf 4 (UI-M4): Kennzahlen für die Kacheln über der Auftragsliste, nur aus echten Aufträgen:
+    offen (Anzahl), produktion (davon in Produktion), verzoegert (Liefertermin überschritten), woche (offen und
+    diese Woche fällig), wert_offen (Auftragswert der offenen Aufträge, €)."""
+    offen = [z for z in zeilen if z["status"] in OFFEN]
+    return dict(offen=len(offen), produktion=sum(1 for z in offen if z["status"] == PRODUKTION),
+                verzoegert=sum(1 for z in zeilen if z["verzoegert"]),
+                woche=sum(1 for z in offen if termin_passt(z["liefertermin"], "Diese Woche", heute)),
+                wert_offen=round(sum(float(z["wert"] or 0) for z in offen), 2))
+
+
 def angebot_geaendert(db, a):
     """Nummern der Angebote des Auftrags, die sich seit der Übernahme geändert haben (eigene, noch vorhandene)."""
     from . import fertigung
