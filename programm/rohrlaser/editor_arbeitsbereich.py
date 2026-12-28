@@ -236,8 +236,10 @@ class Statuszeile(QWidget):
         self.pruefung.setToolTip("Prüfstatus des Teils (Fertigungsprüfung und 3D-Modell)")
         # Mauskoordinaten und Auswahl dürfen schrumpfen (Text gekürzt, voll im Tooltip), damit Modellmaß und Einheit bei schmalem Fenster
         # nicht übereinander liegen (Dialog-Rundgang 24.12.2026)
+        # Preferred statt Ignored: mit Ignored legte das Layout sie auf Breite 0 und die Mindestbreite ragte in die
+        # Nachbarn („Maus“, „Auswahl“ und „Modell“ übereinander, Entwurf 4 UI-M3 28.12.2026)
         for w, breite in ((self.koordinaten, 120), (self.auswahl, 60)):
-            w.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            w.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
             w.setMinimumWidth(breite)
         for w in (self.koordinaten, self.auswahl, self.modell, self.einheit):
             stil.textrolle(w, "neben")

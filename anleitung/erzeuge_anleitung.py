@@ -7706,10 +7706,11 @@ def kapitel_optimieren(i):
            "und ändern. Die Schweißnaht wird hier ebenfalls gewählt, und <b>Zeichnung als PDF</b> (<i>Ausgabe</i>) macht aus allem "
            "eine maßstäbliche Zeichnung.")
     i.text("Aufbau des Fensters wie in einem CAM-Programm: oben das Menüband, links die Merkmale, in der Mitte "
-           "3D-Modell und Skizze untereinander, darunter die Eingaben mit der Konturtabelle, rechts die Eigenschaften "
+           "3D-Modell und Skizze untereinander (die 3D-Ansicht bekommt den größeren Teil, die Skizze ihre volle Höhe), "
+           "darunter die Eingaben mit der Konturtabelle, rechts die Eigenschaften "
            "des gewählten Merkmals und das Ergebnis je Teil, ganz unten Kennzahlen und der Zähler der Prüfmeldungen. "
            "Die Trennlinien lassen sich ziehen. Das Fenster öffnet so groß, wie der Bildschirm erlaubt. Die erste "
-           "Kachel <b>Stückpreis</b> zeigt bei einer Position im Angebot laufend den Preis je Stück mit den Eingaben "
+           "Kachel <b>Stückpreis</b> (dezent grün wie der Verkaufspreis im Angebot) zeigt bei einer Position im Angebot laufend den Preis je Stück mit den Eingaben "
            "im Editor und die Änderung gegenüber dem Öffnen, z. B. <i>10,93 € (+0,71 €)</i> nach 12 Bohrungen. "
            "Gerechnet wird mit dem Schnittplan des Angebots: Laserzeit, Konturen und Zusatzarbeiten neu, das Material "
            "wie geplant (nach einer Längenänderung erst nach dem Optimieren genau). Die Anzeige ändert nichts; bei "

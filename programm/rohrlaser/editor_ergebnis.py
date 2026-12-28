@@ -9,6 +9,10 @@ from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLay
 from . import dfm, stil
 
 
+# Kacheln mit dem Verkaufspreis des Teils (dezent grün wie in Angebot und Kalkulation, Entwurf 4)
+VK_KACHELN = ("Stückpreis",)
+
+
 class Kachel(QFrame):
     def __init__(self, titel):
         super().__init__()
@@ -72,6 +76,12 @@ class Ergebnisleiste(QWidget):
                 titel, wert, tipp = (tuple(werte[i]) + ("",))[:3]
                 k.titel.setText(titel)
                 k.wert.setText(wert)
+                vk = titel in VK_KACHELN            # Entwurf 4 (UI-M3): Verkaufspreis dezent grün
+                if (k.objectName() == "kennzahl_vk") != vk:
+                    k.setObjectName("kennzahl_vk" if vk else "kennzahl")
+                    for w in (k, k.titel, k.wert):
+                        w.style().unpolish(w)
+                        w.style().polish(w)
                 k.setToolTip(tipp)
                 k.show()
             else:
