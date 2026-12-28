@@ -16451,7 +16451,8 @@ def kapitel_stammdaten(i):
         [30, 95, 140])
     i.abschnitt("Kunden", marke="kunden")
     i.bild("kunden_uebersicht", "Reiter Kunden: Ansicht oben, darunter die Kundenübersicht", hoehe=100 * mm)
-    i.liste("Ansicht: Kundenübersicht, Archivierte Kunden oder Tabellenansicht (alle Felder); Bearbeiten, "
+    i.liste("Oben steht seit 0.9.853 wie bei den übrigen Bereichen der Seitenkopf <i>Kunden</i> mit kurzer "
+        "Erklärung.", "Ansicht: Kundenübersicht, Archivierte Kunden oder Tabellenansicht (alle Felder); Bearbeiten, "
         "Ansprechpartner, Angebote, Aufträge, Dokumente und Historie sind Reiter im Kundenprofil und stehen im Menü "
         "<i>Kunden</i>", "Live-Suche über Nummer, Firma, Ort, Ansprechpartner, Telefon, "
         "E-Mail und Gruppe", "Filter Status (und Gruppe daneben)", "Neuen Kunden anlegen", "Tabelle oder Karten",

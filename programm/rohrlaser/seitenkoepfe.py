@@ -3,7 +3,8 @@
 Start und Einstellungen haben seit Phase 2 und 4 einen Seitenkopf mit Titel und kurzer Erklärung. Hier bekommen die
 übrigen Bereiche denselben Kopf, aber einzeilig (Titel groß, Erklärung daneben), damit Tabellen kaum Höhe verlieren.
 Der Kopf wird oben in das vorhandene Layout der Seite gesetzt: dieselben Seitenobjekte, dieselben Knöpfe, nichts an
-den Funktionen ändert sich. Bereiche mit eigenem Kopf (Start, Kunden, Einstellungen, Austausch, Auswertung) bleiben, wie sie sind.
+den Funktionen ändert sich. Bereiche mit eigenem Kopf (Start, Einstellungen, Austausch, Auswertung) bleiben, wie sie sind;
+Kunden hat seit Entwurf 4 (UI-M4) denselben Kopf wie die übrigen Bereiche.
 """
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
@@ -23,6 +24,7 @@ KOEPFE = (
     ("fracht", "Frachtkosten einer Sendung rechnen und vergleichen."),
     ("zukauf", "Zukaufartikel mit Kategorien, Lieferanten und Aufschlägen."),
     ("material", "Werkstoffe, Abmessungen, Einkaufspreise und Lieferanten."),
+    ("kunden", "Kundenstamm mit Ansprechpartnern, Angeboten und Aufträgen je Kunde."),
     ("bauteile", "Gespeicherte Bauteile suchen, in 3D ansehen und pflegen. Einsetzen geht im Angebot."),
     ("stammdaten", "Alle Stammdaten auf einen Blick. Öffnen führt zur Seite unter Einstellungen."),
 )

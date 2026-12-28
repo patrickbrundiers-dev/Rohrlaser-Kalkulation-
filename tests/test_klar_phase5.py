@@ -2,7 +2,7 @@
 
 S1 jeder Bereich der Liste seitenkoepfe.KOEPFE hat oben einen einzeiligen Seitenkopf, Titel = Text des Reiters;
 S2 der Kopf steht über dem bisherigen Inhalt derselben Seite (gleiches Objekt, Tabelle darunter), kein Doppel bei
-   erneutem Aufruf; Bereiche mit eigenem Kopf (Start, Kunden, Einstellungen) bekommen keinen zweiten;
+   erneutem Aufruf; Bereiche mit eigenem Kopf (Start, Einstellungen) bekommen keinen zweiten;
 S3 Auswertung: Titel im Stil der Seitentitel;
 E1 Einfacher Modus: erledigte Schritte mit ✓ und Kennzeichen „erledigt“, offene mit Nummer.
 Aufruf: python tests/test_klar_phase5.py (mit PostgreSQL wie die übrigen Fenster-Tests)
@@ -62,8 +62,8 @@ anzahl = sum(1 for i in range(f.angebote.layout().count())
              if f.angebote.layout().itemAt(i).widget() is k)
 seitenkoepfe.anwenden(f)
 pruefe(anzahl == 1 and f.angebote.layout().itemAt(1).widget() is not k, "S2 erneuter Aufruf setzt keinen zweiten Kopf")
-pruefe(all(getattr(getattr(f, a), "seitenkopf", None) is None for a in ("start", "kunden", "bereich")),
-       "S2 Start, Kunden und Einstellungen behalten ihren eigenen Kopf")
+pruefe(all(getattr(getattr(f, a), "seitenkopf", None) is None for a in ("start", "bereich")),
+       "S2 Start und Einstellungen behalten ihren eigenen Kopf (Kunden seit Entwurf 4 mit Seitenkopf)")
 
 # ---------------------------------------------------------------- S3
 pruefe(any(lb.text() == "Auswertung der Aufträge" and lb.objectName() == "seitentitel"
