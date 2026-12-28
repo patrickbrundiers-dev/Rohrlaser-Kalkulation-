@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.849", "<b>Neues Design, Bauteile</b>: Die Bauteilbibliothek (Seite Bauteile und Fenster aus dem Angebot) "
+                "ist jetzt dreigeteilt: links die Liste, in der Mitte die große 3D-Ansicht, rechts die Karte "
+                "Eigenschaften mit Profil, Länge, Kategorie, Artikel und Bezeichnung des gewählten Teils.",
+     "Bauteile: Liste, 3D und Eigenschaften nebeneinander"],
     ["0.9.848", "<b>Neues Design, Editor</b>: Im Rohr-Editor bekommt die 3D-Ansicht mehr Platz, die Skizze darunter "
                 "bleibt ganz lesbar. Die Kachel Stückpreis steht dezent grün. In der Statuszeile unten liegen Maus, "
                 "Auswahl und Modellmaß nicht mehr übereinander.",

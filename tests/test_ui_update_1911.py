@@ -285,6 +285,9 @@ assert "Halter" in [b.kategorie.itemText(i) for i in range(b.kategorie.count())]
 assert b._kopieren("Neu aus Bibliothek") and b.tabelle.rowCount() == 4
 assert b._loeschen(frage=False) and b.tabelle.rowCount() == 3
 b.tabelle.selectRow(0)
+# Entwurf 4 (UI-M3): Liste | 3D | Eigenschaften als Karte rechts
+assert b.teiler.count() == 3 and b.teiler.widget(2) is b.eigenschaften and b.eigenschaften.isAncestorOf(b.info)
+assert b.aktuell()["name"] in b.info.text()
 b.einsetzen()
 assert b.gewaehlt == b.aktuell()["id"]
 ok("U6 Bauteilbibliothek: Kategorie, Favorit (zuerst), Suche, Kopieren mit gleichem Inhalt, Dialog mit Vorschau, "
