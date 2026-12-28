@@ -13106,7 +13106,9 @@ def kapitel_ausgabe(i, seiten, ablage):
            "eintragen. Gleicher Name ersetzt die alte Vorlage.", kurz=True)
     i.text("Seit 0.9.402 sind die Vorlagen die <b>Bauteilbibliothek</b> (Ausgaben → <i>Bauteilbibliothek …</i> oder "
            "<i>Neue Position → Aus Vorlage</i>): links die Liste mit Suche (Name, Profil, Werkstoff, Artikel, "
-           "Kategorie), Auswahl der <b>Kategorie</b> und <i>Nur Favoriten</i>, rechts die <b>3D-Vorschau</b> des Teils. "
+           "Kategorie), Auswahl der <b>Kategorie</b> und <i>Nur Favoriten</i>, in der Mitte die <b>3D-Vorschau</b> des "
+           "Teils, rechts die Karte <b>Eigenschaften</b> (Name, Profil, Werkstoff, Länge, Kategorie, Artikel, "
+           "Bezeichnung; seit 0.9.849 im neuen Design). "
            "<b>☆ Favorit</b> (oder Doppelklick auf die Stern-Spalte) stellt ein Teil nach oben, <b>Kategorie …</b> "
            "ordnet es ein (neue Kategorie eintippen), <b>Kopieren …</b> legt eine Kopie zum Abwandeln an, "
            "<b>Löschen …</b> nimmt es heraus (Angebote bleiben unverändert). <b>Als Position einsetzen</b> bzw. "

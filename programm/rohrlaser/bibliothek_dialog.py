@@ -56,12 +56,22 @@ class BibliothekDialog(QDialog):
         self.vorschau = Ansicht3DMitKnoepfen()
         self.vorschau.setMinimumSize(360, 260)
         rl.addWidget(self.vorschau, 1)
+        teiler.addWidget(rechts)
+        # Entwurf 4 (UI-M3): links die Liste, in der Mitte groß das 3D-Modell, rechts die Eigenschaften als Karte
+        self.eigenschaften = bausteine.karte("Eigenschaften")
+        self.eigenschaften.setMinimumWidth(220)
         self.info = QLabel("")
         self.info.setWordWrap(True)
+        self.info.setAlignment(Qt.AlignTop | Qt.AlignLeft)
         self.info.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        rl.addWidget(self.info)
-        teiler.addWidget(rechts)
-        teiler.setSizes([640, 520])
+        self.eigenschaften.inhalt.addWidget(self.info)
+        self.eigenschaften.inhalt.addStretch(1)
+        teiler.addWidget(self.eigenschaften)
+        teiler.setStretchFactor(0, 2)
+        teiler.setStretchFactor(1, 3)
+        teiler.setStretchFactor(2, 0)
+        teiler.setSizes([480, 460, 240])
+        self.teiler = teiler
         lay.addWidget(teiler, 1)
         unten = QHBoxLayout()
         self.knoepfe = {}
@@ -154,6 +164,8 @@ class BibliothekDialog(QDialog):
         self.vorschau.setzen(netz, v.get("name") or "")
         d = PV.werte(v) or {}
         zeilen = [f"<b>{v.get('name')}</b>", v.get("inhalt") or ""]
+        if v.get("kategorie"):
+            zeilen.append(f"Kategorie: {v['kategorie']}")
         for feld, titel in (("artikel", "Artikel"), ("bezeichnung", "Bezeichnung"), ("oberflaeche", "Oberfläche")):
             if d.get(feld):
                 zeilen.append(f"{titel}: {d[feld]}")
