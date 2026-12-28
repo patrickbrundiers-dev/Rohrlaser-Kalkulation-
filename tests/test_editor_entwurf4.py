@@ -69,8 +69,10 @@ pruefe(0.55 < teile_editor.ANSICHT_ANTEIL < 0.8, f"E3 Ansichten {teile_editor.AN
 
 
 src = Path(editor_ansicht.__file__).read_text(encoding="utf-8")
-pruefe("self.teiler.setStretchFactor(0, 2)" in src and "self.teiler.setStretchFactor(1, 1)" in src,
-       "E3 beim Vergrößern wächst die 3D-Ansicht doppelt so schnell wie die Skizze")
+# Der gemeinsame Teiler bleibt 3:2: der Blech-Editor arbeitet in der Abwicklung (Griffe, Rechtsklick an Kanten),
+# eine kleinere Skizze dort würde das Bearbeiten erschweren. Der Rohr-Editor setzt seine Höhen selbst (E3).
+pruefe("self.teiler.setStretchFactor(0, 3)" in src and "self.teiler.setStretchFactor(1, 2)" in src,
+       "E3 gemeinsamer Teiler unverändert (Blech-Abwicklung behält ihre Größe)")
 
 print(f"\n{len(fehler)} Fehler" if fehler else "\nAlles in Ordnung.")
 import qt_beenden  # noqa: E402

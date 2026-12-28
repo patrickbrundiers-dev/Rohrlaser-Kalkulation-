@@ -27,8 +27,8 @@ class Ansichtsbereich(QWidget):
         self.teiler.setChildrenCollapsible(False)
         self.teiler.addWidget(ansicht3d)
         self.teiler.addWidget(skizze)
-        self.teiler.setStretchFactor(0, 2)      # Entwurf 4 (UI-M3): die 3D-Ansicht bekommt den größeren Teil
-        self.teiler.setStretchFactor(1, 1)
+        self.teiler.setStretchFactor(0, 3)
+        self.teiler.setStretchFactor(1, 2)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.addWidget(self.teiler)
