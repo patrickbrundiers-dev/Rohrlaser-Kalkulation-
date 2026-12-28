@@ -19,6 +19,9 @@ SPALTEN = ("Auftrag", "Pos.", "Artikel", "Arbeitsgang", "Arbeitsplatz", "Mitarbe
            "Gut / Soll", "Ausschuss", "Soll [min]", "Ist [min]", "Start geplant", "Liefertermin", "Kunde")
 VERLAUF_SPALTEN = ("Zeit", "Benutzer", "Rückmeldung", "Menge", "Ausschuss", "Minuten", "Bemerkung")
 FILTER = (pr.NICHT_FERTIG,) + pr.AG_STATUS + ("Alle",)
+# Entwurf 4 (UI-M4, Konzept 5.4): Kacheln über der Liste (Schlüssel, Titel)
+KACHELN = (("laeuft", "In Bearbeitung"), ("problem", "Problem / Klärung"), ("wartet", "Wartet"),
+           ("rest", "Offene Arbeit"))
 FARBE = {pr.LAEUFT: design.AKZENT_FLAECHE, pr.GESTOERT: design.ROT_FLAECHE, pr.PAUSE: design.GELB_FLAECHE, pr.FERTIG: design.GRUEN_FLAECHE}
 
 
@@ -203,7 +206,15 @@ class ProduktionSeite(QWidget):
         teiler.setStretchFactor(0, 3)
         teiler.setStretchFactor(1, 1)
         self.info = QLabel()
+        from . import bausteine
+        kz = QHBoxLayout()
+        kz.setSpacing(design.ABSTAND)
+        self.kacheln = {}
+        for key, titel in KACHELN:
+            self.kacheln[key] = bausteine.kennzahl(titel, "–")
+            kz.addWidget(self.kacheln[key], 1)
         lay = QVBoxLayout(self)
+        lay.addLayout(kz)
         lay.addWidget(self.leiste)
         lay.addLayout(oben)
         lay.addLayout(knoepfe)
@@ -286,10 +297,20 @@ class ProduktionSeite(QWidget):
         if r >= 0:
             self.tabelle.selectRow(r)
         self.detail_zeigen()
+        self._kacheln_setzen()
         laeuft = sum(1 for z in self.alle if z["status"] == pr.LAEUFT)
         stoer = sum(1 for z in self.alle if z["status"] == pr.GESTOERT)
         self.info.setText(f"{len(self.zeilen)} Arbeitsgänge gezeigt · {laeuft} in Bearbeitung"
                           + (f" · {stoer} mit Problem" if stoer else ""))
+
+    def _kacheln_setzen(self):
+        from . import bausteine
+        k = pr.kennzahlen(self.alle)
+        self.kacheln["laeuft"].setzen(str(k["laeuft"]), "Arbeitsgänge, die gerade laufen")
+        self.kacheln["problem"].setzen(str(k["problem"]), "Arbeitsgänge mit gemeldetem Problem")
+        bausteine.vorzeichen(self.kacheln["problem"].wert, -k["problem"])      # rot, sobald es ein Problem gibt
+        self.kacheln["wartet"].setzen(str(k["wartet"]), "offen, eingeplant oder unterbrochen")
+        self.kacheln["rest"].setzen(f"{_zahl(k['rest_h'])} h", "Restzeit der nicht fertigen Arbeitsgänge (Soll)")
 
     def gewaehlt(self):
         z = self.zeile()

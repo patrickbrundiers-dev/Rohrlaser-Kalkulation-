@@ -21,6 +21,9 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.852", "<b>Neues Design, Produktion</b>: Über den Arbeitsgängen zeigen vier Kacheln, was gerade läuft, wo "
+                "ein Problem gemeldet ist (rot), was wartet und wie viele Stunden Arbeit noch offen sind.",
+     "Produktion: Kennzahlen auf einen Blick"],
     ["0.9.851", "<b>Neues Design, Aufträge</b>: Über der Auftragsliste zeigen vier Kacheln auf einen Blick, wie viele "
                 "Aufträge offen sind (davon in Produktion), wie viele verzögert sind (rot), was diese Woche fällig ist "
                 "und den offenen Auftragswert (grün). In der Liste steht der Auftragswert grün, ein überschrittener "
