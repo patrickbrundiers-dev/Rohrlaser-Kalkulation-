@@ -9,7 +9,7 @@ die das Programm ohnehin rechnet (arbeitsgaenge.position, rechnen.kalkulation); 
 from html import escape
 
 from PySide6.QtCore import QRect, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QStyle, QStyledItemDelegate, QVBoxLayout, QWidget
 
 from . import design
@@ -288,6 +288,13 @@ class PositionsDetail(QFrame):
         ps.addWidget(self.formel_link)
         ps.addWidget(self.formel)
         ps.addStretch(1)
+        # Entwurf 4 (UI-M2): 3D-Vorschau der gewählten Position oben im Detailpanel rechts (nur Bild, schräg von vorn
+        # oben wie in der Liste; die drehbare Ansicht öffnet weiter der Knopf „3D-Ansicht …“)
+        self.bild = QLabel()
+        self.bild.setObjectName("detail_bild")
+        self.bild.setAlignment(Qt.AlignCenter)
+        self.bild.setToolTip("3D-Vorschau der gewählten Position; drehen und messen: Knopf „3D-Ansicht …“")
+        self.bild.hide()
         self.rechts = None
         self.lage_setzen(False)
 
@@ -298,12 +305,12 @@ class PositionsDetail(QFrame):
             return
         self.rechts = rechts
         lay = self.layout()
-        for w in (self.titel, self.ag_box, self.material, self.preis_box, self.zeit, *self.kopf.values()):
+        for w in (self.titel, self.bild, self.ag_box, self.material, self.preis_box, self.zeit, *self.kopf.values()):
             lay.removeWidget(w)
         for c in range(4):
             lay.setColumnStretch(c, 0)
         if rechts:
-            folge = (self.titel, self.ag_box, self.kopf[0], self.material, self.kopf[1], self.preis_box, self.kopf[2],
+            folge = (self.titel, self.bild, self.ag_box, self.kopf[0], self.material, self.kopf[1], self.preis_box, self.kopf[2],
                      self.zeit)
             for i, w in enumerate(folge):
                 lay.addWidget(w, i, 0)
@@ -313,6 +320,7 @@ class PositionsDetail(QFrame):
             lay.setColumnStretch(0, 1)
             self.setFixedWidth(DETAIL_RECHTS_BREITE)
         else:
+            self.bild.hide()                # unter der Liste ist kein Platz für das Bild
             lay.addWidget(self.titel, 0, 0)
             for i in range(3):
                 lay.addWidget(self.kopf[i], 0, i + 1)
@@ -327,6 +335,29 @@ class PositionsDetail(QFrame):
                 lay.setColumnStretch(c, st)
             self.setMinimumWidth(0)
             self.setMaximumWidth(16777215)
+
+    BILD_HOEHE = 90
+    _pixmap = None
+
+    def bild_setzen(self, pixmap):
+        """3D-Vorschau (QPixmap oder None) oben im Detailpanel; nur in der Lage rechts und nur, wenn das Panel dafür
+        Platz hat (das Bild darf die Positionsseite nie höher machen, sonst rücken Kopf und Fracht weg)."""
+        self._pixmap = pixmap
+        self.bild.setPixmap(pixmap if pixmap is not None else QPixmap())
+        self._bild_pruefen()
+
+    def _bild_pruefen(self):
+        if not self.rechts or self._pixmap is None:
+            self.bild.hide()
+            return
+        self.bild.hide()
+        self.layout().invalidate()          # Mindesthöhe ohne Bild neu rechnen
+        frei = self.height() - self.layout().minimumSize().height()
+        self.bild.setVisible(frei >= self.BILD_HOEHE + self.layout().verticalSpacing())
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._bild_pruefen()
 
     @staticmethod
     def _tabelle(zeilen):

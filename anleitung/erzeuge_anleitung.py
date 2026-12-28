@@ -724,7 +724,9 @@ def kapitel_ueberblick(i):
            "Zusatzarbeiten. Blau wird gerechnet, gelb ist nur vorgeschlagen oder zu prüfen; der Tooltip nennt alle "
            "Namen, ein Doppelklick wählt Gewinde und Zusatzarbeiten. Für die gewählte Position steht der "
            "<b>Detailbereich</b> auf breiten Bildschirmen (Positionsliste ab 1.400 Pixel breit) als Spalte rechts "
-           "neben der Liste, sonst darunter: die Arbeitsgänge ausgeschrieben (mit „+ Arbeitsgang“), das Material (Profil, "
+           "neben der Liste, sonst darunter. Als Spalte rechts zeigt er oben ein <b>3D-Bild</b> der Position (dasselbe "
+           "Modell wie das kleine Bild in der Liste), wenn genug Höhe frei ist; drehen und messen geht über "
+           "<i>3D-Ansicht …</i>. Er zeigt die Arbeitsgänge ausgeschrieben (mit „+ Arbeitsgang“), das Material (Profil, "
            "Werkstoff, Meterpreis, Länge, Gewicht je Teil) und der Preis je Teil (Material, Laser + Rüsten, "
            "Herstellkosten, Verkauf, dieselben Zahlen wie im Reiter <i>Kalkulation</i>) sowie die <b>Zeit je "
            "Teil</b> offen gelegt: Schneiden (groß, mittel, klein, Gravur …), Einstechen (Einstiche × Einstechzeit), "
@@ -2600,8 +2602,9 @@ def kapitel_angebot(i):
            "zusammen mit den Herstellkosten die Selbstkosten), <i>Selbstkosten</i>, <i>Verkaufspreis netto</i> "
            "(dezent grün), <i>Gewinn</i> und <i>Marge</i> (vom Warenwert, wie im Angebotskopf). Gewinn und Marge "
            "stehen grün, wenn sie positiv sind, und rot, wenn sie negativ sind. Darunter zeigt der Balken <b>Woraus sich der Preis "
-           "zusammensetzt</b> die Kostengruppen in ihrer Größe, mit Legende und Beträgen. Alle Beträge kommen "
-           "unverändert aus dem Preisaufbau.")
+           "zusammensetzt</b> die Kostengruppen in ihrer Größe, mit Legende und Beträgen. Alle Kostenarten einzeln stehen "
+           "unter <b>▸ Preisaufbau im Detail</b> (ab Werk zugeklappt; offen oder zu merkt sich der Arbeitsplatz). Alle "
+           "Beträge kommen unverändert aus dem Preisaufbau.")
     i.genauer("Karten auf- und zuklappen, Spaltenbreiten")
     i.text("Links oben stehen die Karten <b>Angebotskopf</b>, <b>Kalkulation dieses Angebots</b> und <b>Fracht</b>. "
            "Der Angebotskopf ist bei einem neuen Angebot aufgeklappt; sobald Kunde und Positionen eingetragen sind, "

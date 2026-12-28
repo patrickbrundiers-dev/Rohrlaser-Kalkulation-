@@ -118,6 +118,31 @@ pruefe(len(kk.balken.teile) >= 2 and all(b > 0 for _, b in kk.balken.teile),
        f"A3 Preisbalken mit {len(kk.balken.teile)} Teilen")
 kk.balken.grab()             # Zeichnen ohne Fehler
 
+# ---------------------------------------------------------------- A7 Preisaufbau aufklappbar, 3D-Bild im Detailpanel
+pa = s.preisaufbau
+pruefe(not pa.offen() and not s.summen.isVisibleTo(s) and "Verkaufspreis" in s.summen.text(),
+       "A7 Preisaufbau im Detail ab Werk zugeklappt, Inhalt unverändert")
+pa.knopf.click()
+QTest.qWait(30)
+pruefe(pa.offen() and db.einstellung(angebot_fenster.PREISAUFBAU_EINSTELLUNG) is True, "A7 aufgeklappt und gemerkt")
+pa.knopf.click()
+bild = s._detail_bild(s.pos_modell.daten[0], 0)
+pruefe(bild is not None and not bild.isNull() and s._detail_bild(s.pos_modell.daten[0], 0) is bild,
+       "A7 3D-Vorschau der Position aus den Eingaben, gemerkt")
+d = s.pos_detail
+d.lage_setzen(True)
+d.bild_setzen(bild)
+d.resize(d.width(), d.layout().minimumSize().height() + 200)
+d._bild_pruefen()           # verdeckt kommt kein resizeEvent
+pruefe(d.bild.isVisibleTo(d), "A7 Bild im Detailpanel rechts sichtbar, wenn Platz ist")
+d.bild.hide()
+d.layout().invalidate()
+d.resize(d.width(), d.layout().minimumSize().height() + 20)
+d._bild_pruefen()
+pruefe(not d.bild.isVisibleTo(d), "A7 ohne Platz kein Bild (Detailpanel wird nicht höher)")
+d.lage_setzen(False)
+pruefe(not d.bild.isVisibleTo(d), "A7 unter der Liste ohne Bild")
+
 f.close()
 print(f"\n{len(fehler)} Fehler." if fehler else "\nAlles in Ordnung.")
 sys.exit(1 if fehler else 0)
