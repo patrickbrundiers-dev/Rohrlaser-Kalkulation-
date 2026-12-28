@@ -8782,7 +8782,8 @@ def kapitel_optimieren(i):
     i.text("<b>Alle Editoren gleich aufgebaut</b> (seit 0.9.272): Rohr (Schneidweg-Rechner), Blech, "
            "Schweißbaugruppe und Satz in 3D haben oben dasselbe Menüband (Konstruktion, Ansicht, Ausgabe), links die "
            "Struktur bzw. Merkmale, in der Mitte die Ansicht mit den Eingaben darunter, rechts das Ergebnis und unten "
-           "die Kennzahlen mit den Prüfmeldungen; übernommen wird unten rechts. Alle öffnen maximiert "
+           "die Kennzahlen mit den Prüfmeldungen; übernommen wird unten rechts. Die 3D-Ansicht nimmt beim Öffnen gut "
+           "drei Fünftel der Höhe der Mitte ein (seit 0.9.850 in allen drei gleich). Alle öffnen maximiert "
            "([[schweissbaugruppe]], [[satz_3d]]).", kurz=True)
     i.text("<b>Gleiche Tasten in allen Editoren</b> (seit 0.9.771): <b>Strg+Z</b> / <b>Strg+Y</b> Rückgängig und "
            "Wiederholen, <b>Strg+1</b> blendet die linke Seite (Merkmale bzw. Struktur) aus und ein, <b>Strg+2</b> die "

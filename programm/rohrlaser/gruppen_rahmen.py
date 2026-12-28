@@ -124,7 +124,8 @@ class GruppenRahmen(QObject):
         breite = max(1000, d.width())
         self.waagerecht.setSizes([250, breite - 250 - 290, 290])
         hoehe = max(500, d.height() - 260)
-        self.mitte.setSizes([int(hoehe * 0.5), hoehe - int(hoehe * 0.5)])
+        oben = int(hoehe * design.EDITOR_ANSICHT_ANTEIL)     # Entwurf 4 (UI-M3): 3D wie im Rohr-Editor größer
+        self.mitte.setSizes([oben, hoehe - oben])
         # unten: Prüfmeldungen (aufklappbar) und Ergebnisleiste
         self.meldungen_liste = QListWidget()
         self.meldungen_liste.setWordWrap(True)

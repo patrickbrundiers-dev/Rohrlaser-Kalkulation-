@@ -4,6 +4,7 @@ E1 Ergebnisleiste: Kachel Stückpreis dezent grün (kennzahl_vk), andere Kacheln
 E2 Stylesheet: grüner Wert in der Kachel, Dunkel hat eine Entsprechung
 E3 Rohr-Editor: Ansichten nehmen mehr als die Hälfte der Mitte ein, 3D größer als die Skizze
 E4 Statuszeile ohne übereinanderliegende Texte (Fehler: Mindestbreite bei Größenregel Ignored)
+E5 Satz in 3D und Schweißbaugruppe (gruppen_rahmen): 3D-Anteil wie im Rohr-Editor (design.EDITOR_ANSICHT_ANTEIL)
 
 Aufruf: python tests/test_editor_entwurf4.py
 """
@@ -67,6 +68,19 @@ pruefe(all(a.geometry().right() < b.geometry().left() for a, b in zip(teile, tei
 d.reject()
 pruefe(0.55 < teile_editor.ANSICHT_ANTEIL < 0.8, f"E3 Ansichten {teile_editor.ANSICHT_ANTEIL:.0%} der Mitte")
 
+
+# E5 Satz in 3D und Schweißbaugruppe (gruppen_rahmen): 3D-Anteil wie im Rohr-Editor
+from PySide6.QtWidgets import QDialog, QTabWidget, QVBoxLayout, QWidget  # noqa: E402
+from rohrlaser import gruppen_rahmen  # noqa: E402
+gd = QDialog()
+gd.resize(1600, 900)
+alt = QWidget()
+QVBoxLayout(gd).addWidget(alt)
+gr = gruppen_rahmen.GruppenRahmen(gd, alt, QWidget(), QTabWidget(), [], ansicht3d=QWidget())
+o, u = gr.mitte.sizes()
+pruefe(teile_editor.ANSICHT_ANTEIL == design.EDITOR_ANSICHT_ANTEIL and abs(o / (o + u) - design.EDITOR_ANSICHT_ANTEIL) < 0.02,
+       f"E5 Satz in 3D/Baugruppe: 3D {o} px von {o + u} px (wie Rohr-Editor)")
+gd.deleteLater()
 
 src = Path(editor_ansicht.__file__).read_text(encoding="utf-8")
 # Der gemeinsame Teiler bleibt 3:2: der Blech-Editor arbeitet in der Abwicklung (Griffe, Rechtsklick an Kanten),

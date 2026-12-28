@@ -75,6 +75,8 @@ SCHATTEN_UNSCHAERFE, SCHATTEN_VERSATZ, SCHATTEN_DECKUNG = 14, 2, 26
 # Einheitliche Höhe der Eingabefelder (Textfeld, Auswahl, Zahlenfeld) je Dichte [px]; kompakt ohne Vorgabe (Zellen-
 # Editoren in 18-px-Zeilen)
 EINGABE_HOEHE = {"normal": 20, "komfortabel": 26}
+# Entwurf 4 (UI-M3): Anteil der 3D-Ansicht an der Höhe der Editor-Mitte (Rohr-Editor, Satz in 3D, Baugruppe)
+EDITOR_ANSICHT_ANTEIL = 0.62
 
 # Preisbalken der Kalkulation (UI Next Level Phase 3): Kostengruppen von dunkel (Material) nach hell, Gewinn grün
 PREIS_BALKEN = ("#1F4E78", "#2E6DA4", "#5B8FC7", "#8DB3DC", "#A6C2E0", "#BCCAD9", "#9AA7B6", "#C5CCD6")

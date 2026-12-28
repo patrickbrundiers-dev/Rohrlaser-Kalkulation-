@@ -21,6 +21,10 @@ def als_html(neuerungen=None):
 
 
 NEUERUNGEN = [
+    ["0.9.850", "<b>Neues Design, Satz in 3D und Schweißbaugruppe</b>: Wie im Rohr-Editor bekommt die 3D-Ansicht "
+                "beim Öffnen den größeren Teil der Mitte, die Tabellen darunter rollen. Der Teiler lässt sich wie "
+                "gewohnt verschieben.",
+     "Satz in 3D, Baugruppe: größere 3D-Ansicht"],
     ["0.9.849", "<b>Neues Design, Bauteile</b>: Die Bauteilbibliothek (Seite Bauteile und Fenster aus dem Angebot) "
                 "ist jetzt dreigeteilt: links die Liste, in der Mitte die große 3D-Ansicht, rechts die Karte "
                 "Eigenschaften mit Profil, Länge, Kategorie, Artikel und Bezeichnung des gewählten Teils.",
