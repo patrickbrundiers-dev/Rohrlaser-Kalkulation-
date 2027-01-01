@@ -918,7 +918,7 @@ jobs:
           }
           $global:LASTEXITCODE = 0
       - name: Release "aktuell" aktualisieren
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: aktuell
           name: Rohrlaser Angebotskalkulation (aktueller Stand)
@@ -963,7 +963,7 @@ jobs:
           make_latest: true
       - name: Fester Release v0.9.x (nie überschrieben, zum Nachvollziehen und Zurückgehen)
         if: steps.version.outputs.neu
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: v${{ steps.version.outputs.version }}
           target_commitish: ${{ env.RL_COMMIT }}
