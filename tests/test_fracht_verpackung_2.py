@@ -217,7 +217,8 @@ ok(f"MBE: ohne Angebot keine Fracht (Tariflücke), CSV-Angebot übernommen (Sich
    f"mit Stand heute, Palette {e['gesamt']:.2f} €; unbekannter Tarif in der CSV = Fehler")
 
 # ------------------------------------------------------------------ Vergleich DE / EU / international
-sp = dict(land="DE", plz="80331", absender_plz="33129", netto=8.0, versandart="Paket", lht=[k("K-M")])
+sp = dict(land="DE", plz="80331", absender_plz="33129", netto=8.0, versandart="Paket", lht=[k("K-M")],
+          datum="2026-06-01")   # Vergleich mit Liste 2026 (DHL 2026 gilt bis 31.12.2026)
 v = fracht_vergleich.vergleich(daten, {"Paket": sp, "Palette": dict(s_pal, versandart=None)})
 z = {x["tarif_id"]: x for x in v["zeilen"]}
 assert z["DHL-PAKET-2026"]["gesamt"] == 10.49 and z["DHL-PAKET-2026"]["preisart"] == "Anbieterpreis"
