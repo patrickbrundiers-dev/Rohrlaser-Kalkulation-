@@ -4,6 +4,7 @@ Angebot, Zuweisen an markierte Positionen, Mehrfach ändern, Archivieren, Export
 
 Aufruf: python tests/test_material_seite.py   (Oberfläche ohne Bildschirm: QT_QPA_PLATFORM=offscreen)
 """
+import datetime
 import os
 import sys
 import tempfile
@@ -23,6 +24,8 @@ from rohrlaser.fenster import Hauptfenster  # noqa: E402
 from rohrlaser.navigation import GRUPPE, SYMBOL, TIPP  # noqa: E402
 from rohrlaser.symbole import PFADE  # noqa: E402
 from zeitgrenzen import unter  # noqa: E402  (unter coverage ohne Zeitgrenzen, SYS-011)
+
+BIS = f"31.12.{datetime.date.today().year + 1}"   # Preise immer noch gültig (keine Jahresfalle)
 
 
 def ok(text):
@@ -83,7 +86,7 @@ ok("Detail: Übersicht mit Gewicht und Preis, Verwendung im Angebot")
 
 # Lieferantenpreis anlegen und als aktiven Preis übernehmen
 i = m.lieferant_neu(dict(lieferant="Stahlhandel Nord", basis="€/kg", preis="1,11", laenge="6000",
-                         gueltig_bis="31.12.2026", lieferzeit="5", artikelnr="SN-4242"), dialog=lambda d: True)
+                         gueltig_bis=BIS, lieferzeit="5", artikelnr="SN-4242"), dialog=lambda d: True)
 assert i and m.lief_tabelle.rowCount() == 1 and m.detail.currentIndex() == 1
 lz = db.zeilen(mp.LIEFERANTEN_TABELLE)[0]
 assert (lz["lieferant"], lz["preis"], lz["laenge"], lz["artikelnr"]) == ("Stahlhandel Nord", 1.11, 6000, "SN-4242")
@@ -161,7 +164,7 @@ ok("Matrix Abmessung × Werkstoff, Doppelklick springt in die Liste")
 pfad = tmp / "material.csv"
 assert m.exportieren(pfad=str(pfad)) and pfad.read_text(encoding="utf-8-sig").count("\n") >= len(m.sichtbar)
 liste = tmp / "preisliste.csv"
-liste.write_text("Profil;Werkstoff;Preis;Basis;Länge;Gültig bis\nRR 42,4x2,0;S235-10219;1,05;€/kg;6000;31.12.2026\n"
+liste.write_text(f"Profil;Werkstoff;Preis;Basis;Länge;Gültig bis\nRR 42,4x2,0;S235-10219;1,05;€/kg;6000;{BIS}\n"
                  "XY 1x1;S235-10219;1;€/kg;6000;\n", encoding="utf-8")
 r = m.preisliste_importieren(str(liste), "Stahlhandel Süd", frage=False)
 assert r["neu"] == 1 and len(r["fehler"]) == 1, r

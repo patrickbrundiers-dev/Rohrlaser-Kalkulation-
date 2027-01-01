@@ -104,7 +104,7 @@ assert {z["jahr"] for z in kundenwert.zeilen(db) if z["kunde"] == "Alpha Rohr"} 
 assert "2026" in kundenwert.jahre(db) and "2025" in kundenwert.jahre(db)
 seite = next(x for x in f.seiten if x.t.name == "kunden")
 d = seite.kundenwert(dialog=lambda d_: None)
-assert d.tab.rowCount() == len(d.zeilen) > 0 and d.jahr.currentData() == "2026"
+assert d.tab.rowCount() == len(d.zeilen) > 0 and d.jahr.currentData() == kundenwert.jahre(db)[0]   # neuestes Jahr
 ok("D5 Kundenwert 2026: Alpha 3 Angebote, 2 Aufträge, Umsatz 2.500 €, DB Ist 700 € (1 von 2 nachkalkuliert); "
    "Beta ohne Nachkalkulation ohne DB")
 

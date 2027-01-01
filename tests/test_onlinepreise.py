@@ -107,8 +107,9 @@ assert any("Mindestmenge" in h for h in n["hinweise"])
 ok("Umrechnung €/m, €/kg, €/Stange; brutto/netto, Rabatt, Mengenstaffel, Fracht und Zuschläge, Mindestmenge")
 
 # ------------------------------------------------------------------ Preisliste
+JAHR = datetime.date.today().year + 1                   # Gültig bis immer in der Zukunft (keine Jahresfalle)
 CSV = ("Artikelnr;Bezeichnung;Güte;Länge;Nettopreis;Einheit;Mindestmenge;Lieferzeit;Gültig bis;Staffel\n"
-       "4711;Rechteckrohr 60x40x3;S235JRH EN 10219;6000;138,00;100 kg;2;3;31.12.2026;\n"
+       f"4711;Rechteckrohr 60x40x3;S235JRH EN 10219;6000;138,00;100 kg;2;3;31.12.{JAHR};\n"
        "4712;Rundrohr 42,4x2,0;S235JRH EN 10219;6;4,10;m;;2;;ab 1: 4,10 | ab 300: 3,90\n"
        "4713;Quadratrohr 40x40x3;S235JRH EN 10219;6000;29,90;St;;;;\n"
        "4714;Rundrohr 42,4x2,0;S355J2H;6000;4,05;m;;;;\n"
@@ -117,7 +118,7 @@ CSV = ("Artikelnr;Bezeichnung;Güte;Länge;Nettopreis;Einheit;Mindestmenge;Liefe
 eintraege, meldungen = ad.preisliste_lesen(CSV, "liste.csv", {})
 assert len(eintraege) == 4 and len(meldungen) == 2          # ohne Preis und mit unbekannter Einheit: gemeldet
 e1 = eintraege[0]
-assert e1["basis"] == "€/kg" and abs(e1["preis"] - 1.38) < 1e-9 and e1["gueltig_bis"] == "2026-12-31"
+assert e1["basis"] == "€/kg" and abs(e1["preis"] - 1.38) < 1e-9 and e1["gueltig_bis"] == f"{JAHR}-12-31"
 assert eintraege[1]["laenge"] == 6000 and eintraege[1]["staffel"].startswith("ab 1")
 assert any("kein Preis" in m for m in meldungen) and any("Paket" in m for m in meldungen)
 # Excel (.xlsx) mit Kopf nicht in Zeile 1 und Preis €/m im Spaltenkopf

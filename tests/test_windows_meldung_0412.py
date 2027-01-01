@@ -114,7 +114,7 @@ assert any(k.startswith("neu:") for k in merk) and any(k.startswith("erinnern:")
 alt = (datetime.date.today() - datetime.timedelta(days=ase.GEMELDET_TAGE + 1)).isoformat()
 seite._gemeldet = dict(merk, **{"neu:A-2025-00001": alt})
 assert seite._windows_melden(lambda n: f"{n} neue Anfragen", [("neu:A-2026-09999", "Test: neu"),
-                                                                  ("neu:A-2026-00003", "schon gemeldet")]) \
+                                                                  (next(k for k in merk if k.startswith("neu:")), "schon gemeldet")]) \
     == ["Test: neu"]
 assert meldungen()[-1] == "1 neue Anfragen" and "neu:A-2025-00001" not in db.einstellung(ase.GEMELDET)
 assert seite._windows_melden("x", [("neu:A-2026-09999", "Test: neu")]) == []
